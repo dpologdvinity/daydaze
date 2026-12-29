@@ -18,7 +18,11 @@ export const TIME_SCALE = flag >= 0.02 && flag <= 1 ? flag : 1;
 let devScale: number | null = null;
 const scaleListeners = new Set<() => void>();
 
-/** Active time scale: dev override in development, else URL flag (1 default). */
+/**
+ * Active time scale: dev override in development, else URL flag (1 default).
+ * Only the dev panel reads this; game code reads the constant TIME_SCALE, so
+ * the dev override does not yet reach the player, dolls or traffic.
+ */
 export function getTimeScale(): number {
   return import.meta.env?.DEV && devScale !== null ? devScale : TIME_SCALE;
 }

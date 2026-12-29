@@ -2,6 +2,8 @@
 // top triangle offenders, exposure, DPR override, tone mapping, background
 // color, FOV, step-frame when paused, fog, shadow map controls, and lights.
 // Edits only touch the running scene and are lost on a room change or reload.
+// Exposure and tone mapping change the renderer's own settings, so they show
+// only where the scene is drawn without the post stack's tone-mapping pass.
 // Development only.
 // cspell:ignore sparkline Reinhard Cineon
 import { useState } from "react";
@@ -14,6 +16,7 @@ import { Section, SliderRow } from "./widgets.tsx";
 /** Per-scene fog stashed by the off switch, restored when turned back on. */
 const stashedFog = new WeakMap<THREE.Scene, THREE.Scene["fog"]>();
 
+/** The renderer tone mappings offered (the composer's own pass is separate). */
 const TONE_MAPPINGS: readonly { label: string; value: THREE.ToneMapping }[] = [
   { label: "ACESFilmic", value: THREE.ACESFilmicToneMapping },
   { label: "AgX", value: THREE.AgXToneMapping },
@@ -23,8 +26,10 @@ const TONE_MAPPINGS: readonly { label: string; value: THREE.ToneMapping }[] = [
   { label: "None", value: THREE.NoToneMapping },
 ];
 
+/** The light types that can cast shadows. */
 type ShadowLight = THREE.DirectionalLight | THREE.PointLight | THREE.SpotLight;
 
+/** Type guard for a shadow-capable light. */
 function isShadowLight(o: THREE.Object3D): o is ShadowLight {
   return (
     o instanceof THREE.DirectionalLight ||
@@ -33,6 +38,7 @@ function isShadowLight(o: THREE.Object3D): o is ShadowLight {
   );
 }
 
+/** Signed difference from the baseline ("+3", "-1", "0"), or an em dash before a baseline exists. */
 function formatDelta(current: number, baseline: number | null): string {
   if (baseline === null) return "—";
   const diff = current - baseline;
@@ -40,6 +46,7 @@ function formatDelta(current: number, baseline: number | null): string {
   return diff > 0 ? `+${diff}` : String(diff);
 }
 
+/** A small line chart of recent samples scaled between their min and max (260 wide viewBox). */
 function Sparkline({
   samples,
   color,
@@ -86,6 +93,7 @@ function Sparkline({
   );
 }
 
+/** Toggle, color and intensity (0 to the larger of 10 and twice the current) of one light. */
 function LightRow({ light }: { light: THREE.Light }) {
   const name = light.name || light.type;
   return (
@@ -131,6 +139,7 @@ function LightRow({ light }: { light: THREE.Light }) {
   );
 }
 
+/** A shadow caster's on/off and, when on, its bias and normal bias. Each edit asks the renderer to redraw shadows. */
 function ShadowLightCard({
   light,
   gl,
@@ -192,6 +201,11 @@ function ShadowLightCard({
   );
 }
 
+/**
+ * The Render tab: performance and memory readouts, then exposure, DPR, tone
+ * map, background, FOV, fog, shadows and lights. Reads the live scene, so it
+ * re-renders on each stats tick; renders nothing until the scene is registered.
+ */
 export function RenderSection() {
   // re-reads the live values on every stats tick
   const {
@@ -210,6 +224,7 @@ export function RenderSection() {
   const [metric, setMetric] = useState<"fps" | "ms">("fps");
   const [offendersOpen, setOffendersOpen] = useState(false);
   const [offenders, setOffenders] = useState<readonly TriangleOffender[]>([]);
+  // the live scene, renderer and camera, registered by DevProbe
   const { scene, gl } = canvas;
   const camera = canvas.camera();
   if (!scene || !gl) return null;

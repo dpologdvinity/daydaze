@@ -8,6 +8,10 @@ import { coldDesk } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { Section, SliderRow } from "./widgets.tsx";
 
+/**
+ * Calls a `?debug=1` test hook on `window` by name (for example
+ * `daydazeStepOut`); false when the hook is not installed.
+ */
 function callWindowFn(name: string, ...args: readonly unknown[]): boolean {
   const fn: unknown = Reflect.get(window, name);
   if (typeof fn !== "function") return false;
@@ -20,15 +24,19 @@ export function PlayerExtras({
   coins,
   onCoins,
 }: {
+  /** The player's current coins. */
   coins: number;
+  /** Adds `delta` (may be negative) to the saved coins. */
   onCoins: (delta: number) => void;
 }) {
   const [coinTarget, setCoinTarget] = useState(String(coins));
   const [energy, setEnergy] = useState(() => Math.round(coldDesk.cold.energy));
   const [status, setStatus] = useState("");
+  // two-click confirmations; they lapse after 3.5 s (the effect below)
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
 
+  // the slider follows the live cold energy, sampled twice a second
   useEffect(() => {
     const id = window.setInterval(
       () => setEnergy(Math.round(coldDesk.cold.energy)),
@@ -46,6 +54,7 @@ export function PlayerExtras({
     return () => window.clearTimeout(t);
   }, [confirmReset, confirmWipe]);
 
+  // sets coins to the typed whole amount by adding the difference
   const applyCoins = () => {
     const parsed = Number(coinTarget);
     if (!Number.isFinite(parsed) || parsed < 0) {
@@ -57,6 +66,7 @@ export function PlayerExtras({
     setStatus(`Set coins to ${target.toLocaleString()}.`);
   };
 
+  // second click: marks the saved game as not onboarded and reloads
   const resetOnboarding = () => {
     if (!confirmReset) {
       setConfirmReset(true);
@@ -90,6 +100,7 @@ export function PlayerExtras({
     }
   };
 
+  // second click: deletes the saved game from localStorage and reloads
   const wipeSave = () => {
     if (!confirmWipe) {
       setConfirmWipe(true);
