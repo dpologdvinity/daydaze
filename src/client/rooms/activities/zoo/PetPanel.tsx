@@ -23,6 +23,7 @@ import {
   TRICK_LABEL,
   type Trick,
 } from "../../../../game/hobbies/petTraining.ts";
+import { playPetSound } from "../../../../audio/petSounds.ts";
 import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk } from "./petDesk.ts";
 
@@ -73,7 +74,13 @@ export function PetPanel(): JSX.Element {
           type="button"
           className="game-main"
           disabled={!act || !isValidPetName(name.trim())}
-          onClick={() => act?.(() => adopt(kind, name, Date.now()))}
+          onClick={() => {
+            if (!act) return;
+            const adopted = adopt(kind, name, Date.now());
+            if (!adopted) return;
+            act(() => adopted);
+            playPetSound(adopted.kind, "adopt");
+          }}
         >
           Adopt {PET_LABEL[kind]}
         </button>
@@ -106,7 +113,12 @@ export function PetPanel(): JSX.Element {
           type="button"
           className="game-main"
           disabled={!canFeed(pet, now)}
-          onClick={() => act?.((p) => (p ? feed(p, Date.now()) : p))}
+          onClick={() => {
+            const at = Date.now();
+            if (!act || !canFeed(pet, at)) return;
+            act((p) => (p ? feed(p, at) : p));
+            playPetSound(pet.kind, "treat");
+          }}
         >
           Give a treat
         </button>

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { footstepsFor } from "./footstepIds.ts";
-import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
+import { ambienceFor, filesCover, hasMusicBed, soundsFor } from "./ambience.ts";
 import {
   APARTMENT_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
@@ -73,7 +73,9 @@ test("waterfront layers are distinct and fall away inland", () => {
 test("rooms select only their own ambience", () => {
   assert.deepEqual(ambienceFor("stadium", "downtown", 12), { stadium: 0.3 });
   assert.deepEqual(ambienceFor("plaza", "downtown", 12), { fountain: 0.3 });
-  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {});
+  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {
+    "music-apartment": 0.2,
+  });
 });
 test("music beds play only in their rooms", () => {
   assert.equal(ambienceFor("tiki-bar", "downtown", 12)["music-boardwalk"], 0.2);
@@ -129,6 +131,9 @@ test("rooms preload only the one-shots they use", () => {
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
   ]);
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
@@ -150,6 +155,17 @@ test("bowling preloads the roll and pin contact sounds", () => {
   const sounds = soundsFor("bowling");
   assert.ok(sounds.includes("bowling-roll"));
   assert.ok(sounds.includes("bowling-pins"));
+});
+
+test("skatepark preloads the rolling, wheels, and landing sounds", () => {
+  const sounds = soundsFor("skatepark");
+  for (const id of ["skate-roll", "skate-wheels", "skate-land"] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  }
 });
 
 test("the forest trail hears recorded birdsong over the creek, day and night", () => {
@@ -189,6 +205,9 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
   ]);
   assert.deepEqual(soundsFor("apartment", "adult"), [
     ...footstepsFor("apartment"),
@@ -200,6 +219,9 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "strain-puff",
     "strain-wrapper",
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
     "farm-plant",
     "farm-water",
     "farm-harvest",
@@ -234,6 +256,77 @@ test("new original sound downloads are preferred over their Ogg fallbacks", () =
 test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(soundsFor("hospital").includes("hospital-treatment"));
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
+});
+
+test("gym and boxing-gym use gym ambience and gym preloads its routine cues", () => {
+  assert.deepEqual(ambienceFor("gym", "downtown", 12), { gym: 0.22 });
+  assert.deepEqual(ambienceFor("boxing-gym", "downtown", 12), { gym: 0.22 });
+  assert.ok(existsSync("public/audio/gym.ogg"), "gym.ogg");
+  const sounds = soundsFor("gym");
+  for (const id of ["gym-mat-land", "gym-stumble", "fight-cheer"] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(existsSync(`public/audio/${id}.ogg`), id);
+  }
+});
+
+test("open-water preloads shoreline entry, swim bubbles, and sand/puddle footsteps", () => {
+  const sounds = soundsFor("open-water");
+  for (const id of [
+    "footstep-sand",
+    "footstep-sand-alt",
+    "footstep-puddle",
+    "footstep-puddle-alt",
+    "splash",
+    "waterpark-splash",
+    "shoreline-entry",
+    "shoreline-bubbles",
+  ] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(existsSync(`public/audio/${id}.ogg`), `${id}.ogg`);
+  }
+});
+
+test("city preloads fuel pump cues and checkout receipt sound", () => {
+  const city = soundsFor("city");
+  assert.ok(city.includes("fuel-pump-start"));
+  assert.ok(city.includes("fuel-pump-stop"));
+  assert.ok(city.includes("shop-checkout"));
+});
+
+test("recorded venue music is distinct and yields to an override", () => {
+  const venues = [
+    "apartment",
+    "aquarium",
+    "boba-matcha",
+    "bookshop",
+    "boardwalk-arcade",
+    "espresso-lab",
+    "galleria",
+    "haunted-house",
+    "hospital",
+    "hotel-rooftop",
+    "museum",
+    "ramen-shop",
+    "speedway",
+    "thrift-temple",
+  ] as const;
+  for (const room of venues) {
+    const track = `music-${room}` as const;
+    const levels = ambienceFor(room, "downtown", 12);
+    assert.deepEqual(
+      Object.keys(levels).filter((id) => id.startsWith("music-")),
+      [track],
+    );
+    assert.equal(hasMusicBed(levels, new Set()), true);
+    assert.equal(hasMusicBed(levels, new Set([track])), false);
+    const overridden = ambienceFor(room, "downtown", 12, false, false, true);
+    assert.equal(hasMusicBed(overridden, new Set()), false);
+    const { [track]: music, ...physicalSounds } = levels;
+    assert.equal(music, 0.2);
+    assert.deepEqual(overridden, physicalSounds);
+    assert.ok(existsSync(`public/audio/music-${room}.ogg`));
+    assert.ok(existsSync(`public/audio/music-${room}.mp3`));
+  }
 });
 
 test("vending cues preload in rooms with vending machines", () => {

@@ -31,6 +31,17 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** Subtle UI cues for the in-game phone, delivery notifications, and chat. */
+export const PHONE_SOUND_IDS = [
+  "phone-message-pop",
+  "phone-message-received",
+  "phone-message-sent",
+  "phone-notification",
+] as const;
+
+/** Fuel pump one-shots for gas stations in the city. */
+export const FUEL_SOUND_IDS = ["fuel-pump-start", "fuel-pump-stop"] as const;
+
 /** Vending machine interaction recordings (public/audio/<id>.ogg). */
 export const VENDING_SOUND_IDS = [
   "vending-button",
@@ -73,16 +84,46 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** Animal-specific pet interaction one-shots (public/audio/<id>.ogg). */
+export const PET_SOUND_IDS = [
+  "pet-dog",
+  "pet-cat-meow",
+  "pet-cat-purr",
+] as const;
+
+/** Shoreline entry and swim-stroke recordings, preloaded at Open Water. */
+export const SHORELINE_SOUND_IDS = [
+  "shoreline-entry",
+  "shoreline-bubbles",
+] as const;
+
+/** Skatepark rolling loop, wheel spin, and ollie landing recordings. */
+export const SKATE_SOUND_IDS = [
+  "skate-roll",
+  "skate-wheels",
+  "skate-land",
+] as const;
+
+/** City weather storm recordings: rain loop and thunder one-shots. */
+export const STORM_LOOP_ID = "city-rain" as const;
+export const STORM_SOUND_IDS = ["storm-thunder-a", "storm-thunder-b"] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | FootstepId
   | (typeof ROOM_DOOR_SOUND_IDS)[number]
   | (typeof CAR_DOOR_SOUND_IDS)[number]
+  | (typeof FUEL_SOUND_IDS)[number]
   | (typeof APARTMENT_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof PET_SOUND_IDS)[number]
+  | (typeof SHORELINE_SOUND_IDS)[number]
+  | (typeof PHONE_SOUND_IDS)[number]
+  | (typeof SKATE_SOUND_IDS)[number]
+  | (typeof STORM_SOUND_IDS)[number]
   | (typeof VENDING_SOUND_IDS)[number]
   | "horn"
   | "coin"
@@ -93,6 +134,8 @@ export type OneShotId =
   | "booth-shutter"
   | "bowling-roll"
   | "bowling-pins"
+  | "gym-mat-land"
+  | "gym-stumble"
   | "wardrobe-equip"
   | "wardrobe-save"
   | "elephant"
@@ -138,6 +181,7 @@ export type OneShotId =
   | "fight-bell"
   | "fight-cheer"
   | "street-coffee"
+  | "espresso-clink"
   | "street-popcorn"
   | "street-chop"
   | "street-ice"

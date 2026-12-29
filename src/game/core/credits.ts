@@ -25,6 +25,14 @@ export const CREDITS: readonly {
           "Successful hospital treatment; faded and encoded to mono Opus.",
       },
       {
+        title: "Fuel pump",
+        author: "Nomracer",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nomracer/sounds/750486/",
+        usedFor:
+          "Gas station refueling start click, motor loop and shutoff click; trimmed, normalized and encoded to mono Opus.",
+      },
+      {
         title: "Cash Register",
         author: "sidequesting",
         license: "CC0 1.0",
@@ -227,6 +235,30 @@ export const CREDITS: readonly {
         usedFor: "Bowling pin impact. Trimmed and encoded to mono Opus.",
       },
       {
+        title: "skate board rolling.wav",
+        author: "bruno.auzet",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/836284/",
+        usedFor:
+          "Skateboard rolling loop on the half-pipe. Trimmed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "skateboard wheels 2.ogg",
+        author: "FOSSarts",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/FOSSarts/sounds/669932/",
+        usedFor:
+          "Skate wheel spin on lip launches and skatepark pushes. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Ollie.wav",
+        author: "BlackNeon1234",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BlackNeon1234/sounds/348321/",
+        usedFor:
+          "Half-pipe landing impact. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
         title: "cloth ribbon rustle",
         author: "Vrymaa",
         license: "CC0 1.0",
@@ -241,6 +273,105 @@ export const CREDITS: readonly {
         url: "https://freesound.org/s/878254/",
         usedFor:
           "Short confirmation cue when saving a look or outfit in the dressing room.",
+      },
+      {
+        title: "Calm.mp3",
+        author: "wi-photos",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/wi-photos/sounds/504987/",
+        usedFor: "Aquarium background music.",
+      },
+      {
+        title: "Peaceful Piano Loop",
+        author: "archtects",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/archtects/sounds/577461/",
+        usedFor: "Bookshop background music.",
+      },
+      {
+        title: "8-bit Brisk Music Loop.wav",
+        author: "EVRetro",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/EVRetro/sounds/583613/",
+        usedFor: "Boardwalk Arcade background music.",
+      },
+      {
+        title: "85 BPM Lofi Melody Loop.wav",
+        author: "holizna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/holizna/sounds/621176/",
+        usedFor: "Starlight Galleria background music.",
+      },
+      {
+        title: "Lounge Piano Loop",
+        author: "NearTheAtmoshphere",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/NearTheAtmoshphere/sounds/704972/",
+        usedFor: "Skydeck background music.",
+      },
+      {
+        title: "Synthwave music loop",
+        author: "Abstact_Wave",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Abstact_Wave/sounds/750761/",
+        usedFor: "Speedway background music.",
+      },
+      {
+        title: "Ambient Lofi Melody Loop 75 BPM",
+        author: "holizna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/holizna/sounds/629149/",
+        usedFor: "Boba & Matcha background music.",
+      },
+      {
+        title: "Relaxing Lofi Beat",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/678894/",
+        usedFor: "Steam Ladle Ramen background music.",
+      },
+      {
+        title: "Lofi Guitar Drum Loop",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/679004/",
+        usedFor: "Thrift Temple background music.",
+      },
+      {
+        title: "Fuzzy Lofi Synth Song",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/680134/",
+        usedFor: "Apartment background music.",
+      },
+      {
+        title: "Vanilla Lofi Beat",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/691510/",
+        usedFor: "Hospital background music.",
+      },
+      {
+        title: "Lofi Beat Loop Schmoop",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/722425/",
+        usedFor: "Espresso Lab background music.",
+      },
+      {
+        title:
+          "Soft Ambient Background with Shimmering Guitar Reverberations in F major",
+        author: "bassimat",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/bassimat/sounds/878124/",
+        usedFor: "Museum background music.",
+      },
+      {
+        title: "Quiet Ruins – Calm Mysterious Ambient Game Music (Loop)",
+        author: "caboodle.tools",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/caboodle.tools/sounds/883531/",
+        usedFor: "Haunted House background music.",
       },
       {
         title: "ElevenLabs-generated sounds",
@@ -293,6 +424,14 @@ export const CREDITS: readonly {
         usedFor: "Setting down a finished ceramic keepsake.",
       },
       {
+        title: "Glass_Clink.aif",
+        author: "kbnevel",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kbnevel/sounds/119839/",
+        usedFor:
+          "Espresso Lab cup clink when garnishing or returning a wrong order. Trimmed and encoded to mono Opus.",
+      },
+      {
         title: "Tap Water 1",
         author: "OwlStorm",
         license: "CC0 1.0",
@@ -343,6 +482,30 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/kywr/sounds/241985/",
         usedFor: "Audience applause at the end of a pet show.",
+      },
+      {
+        title: "A dog groaning, moaning, sniffing, panting and grunting",
+        author: "felix.blume",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/felix.blume/sounds/137981/",
+        usedFor:
+          "Dog pet interaction responses; trimmed, level-adjusted and encoded to mono Opus.",
+      },
+      {
+        title: "Cat purr.wav",
+        author: "rareguy27",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/rareguy27/sounds/690620/",
+        usedFor:
+          "Cat pet treat purr response; trimmed, filtered, level-adjusted and encoded to mono Opus.",
+      },
+      {
+        title: "cat-meow-01.wav",
+        author: "templeofhades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/templeofhades/sounds/95516/",
+        usedFor:
+          "Cat pet interaction meow response; trimmed, level-adjusted and encoded to mono Opus.",
       },
       {
         title: "Water falling on grass.WAV",
@@ -418,6 +581,54 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Message Pop",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879790/",
+        usedFor:
+          "Plate Rush phone order confirmation. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Received Chime",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879791/",
+        usedFor:
+          "Incoming foreground chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Sent Swoosh",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879792/",
+        usedFor:
+          "Sending a chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Notification Ding",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879783/",
+        usedFor:
+          "New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Summer Rain on Quiet City Street",
+        author: "tarasyoung",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/tarasyoung/sounds/399685/",
+        usedFor:
+          "Looping city rain bed (`city-rain.ogg`). Trimmed, filtered, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "THUNDERSTORM & RAIN",
+        author: "SamuelGremaud",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/SamuelGremaud/sounds/429189/",
+        usedFor:
+          "Distant and close storm thunder (`storm-thunder-a.ogg`, `storm-thunder-b.ogg`). Trimmed to mono Opus clips.",
+      },
+      {
         title: "Sea Waves Against Rocks",
         author: "emainta",
         license: "CC0 1.0",
@@ -450,6 +661,22 @@ export const CREDITS: readonly {
         usedFor: "Diving pool entry. Trimmed and encoded to mono Opus.",
       },
       {
+        title: "Big Water Splash",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/442773/",
+        usedFor:
+          "Open Water deep entry splash. Trimmed, level-adjusted, and encoded to mono Opus.",
+      },
+      {
+        title: "bubbles",
+        author: "locontrario23",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/locontrario23/sounds/395914/",
+        usedFor:
+          "Open Water surface swim stroke. Trimmed, faded, and encoded to mono Opus.",
+      },
+      {
         title: "WaterSplash",
         author: "Ryanz-Official",
         license: "CC0 1.0",
@@ -464,6 +691,22 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/TRP/sounds/571210/",
         usedFor:
           "Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "gym ambience.wav",
+        author: "waweee",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/waweee/sounds/370967/",
+        usedFor:
+          "Gym and boxing-gym ambience loop. Trimmed, crossfaded, and encoded to stereo Opus.",
+      },
+      {
+        title: "Punching bag sound effects",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/53985/",
+        usedFor:
+          "Gym routine mat landing and stumble thuds. Trimmed, level-adjusted, and encoded to mono Opus.",
       },
       {
         title: "Gem Sparkle",

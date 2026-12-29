@@ -5,7 +5,14 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { playClick } from "../../../audio/worldSounds.ts";
+import {
+  BOUNCE_FRACTION,
+  newTennisAudioState,
+  playTennisCue,
+  resetTennisAudio,
+  stepTennisAudio,
+  type TennisAudioSnapshot,
+} from "../../../audio/tennisAudio.ts";
 import {
   BENCH_X,
   COURT,
@@ -174,7 +181,7 @@ function courtTexture() {
 }
 
 /** Where the ball is `f` (0..1) of the way between two players: up over
- * the net, a bounce at 70%, then up to the hitter's racket. */
+ * the net, a bounce at `BOUNCE_FRACTION`, then up to the hitter's racket. */
 function arc(
   from: THREE.Vector3,
   to: THREE.Vector3,
@@ -183,9 +190,15 @@ function arc(
 ) {
   out.lerpVectors(from, to, f);
   out.y =
-    f < 0.7
-      ? 1 + (0.05 - 1) * (f / 0.7) + Math.sin((f / 0.7) * Math.PI) * 1.7
-      : 0.05 + Math.sin(((f - 0.7) / 0.3) * (Math.PI / 2)) * 0.95;
+    f < BOUNCE_FRACTION
+      ? 1 +
+        (0.05 - 1) * (f / BOUNCE_FRACTION) +
+        Math.sin((f / BOUNCE_FRACTION) * Math.PI) * 1.7
+      : 0.05 +
+        Math.sin(
+          ((f - BOUNCE_FRACTION) / (1 - BOUNCE_FRACTION)) * (Math.PI / 2),
+        ) *
+          0.95;
   return out;
 }
 
@@ -205,9 +218,19 @@ function Rally({ player }: { player: Player }) {
     }),
     [],
   );
-  const heard = useRef(0);
+  const audio = useRef(newTennisAudioState());
+  const snap = useRef<TennisAudioSnapshot>({
+    phase: "off",
+    since: 0,
+    arrives: 0,
+    now: 0,
+    rally: 0,
+    lastSwing: null,
+    lastOutcome: null,
+  });
   useEffect(
     () => () => {
+      resetTennisAudio(audio.current);
       leave();
       player.seat = null;
       if (cameraHold.by === "courtside") cameraHold.by = null;
@@ -218,6 +241,19 @@ function Rally({ player }: { player: Player }) {
     const now = performance.now();
     tick(now);
     const s = tennis.get();
+    const audioSnap = snap.current;
+    audioSnap.phase = s.phase;
+    audioSnap.since = s.since;
+    audioSnap.arrives = s.arrives;
+    audioSnap.now = now;
+    audioSnap.rally = s.match.rally;
+    audioSnap.lastSwing = s.last ? s.last.swing : null;
+    audioSnap.lastOutcome = s.last ? s.last.outcome : null;
+    const audioState = stepTennisAudio(audio.current, audioSnap);
+    for (let i = 0; i < audioState.cueCount; i++) {
+      const cue = audioState.cues[i];
+      if (cue) playTennisCue(cue.kind, cue.gain);
+    }
     cameraHold.by = s.phase !== "off" ? "courtside" : null;
     const b = ball.current;
     const p = pro.current;
@@ -249,10 +285,6 @@ function Rally({ player }: { player: Player }) {
       const f = (now - s.since) / total;
       arc(v.a, v.b, Math.min(f, 1.15), b.position);
     } else if (s.phase === "outgoing") {
-      if (heard.current !== s.since) {
-        heard.current = s.since;
-        playClick();
-      }
       const f = Math.min(1, (now - s.since) / (OUTGOING * 1000));
       arc(v.b, v.a.set(side * 2.2, 0, PRO[1] + 0.6), f, b.position);
     }

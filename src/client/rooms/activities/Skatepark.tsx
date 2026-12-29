@@ -26,6 +26,13 @@ import {
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
+import { playSoundFile, setLoop } from "../../../audio/soundFiles.ts";
+import {
+  newSkateAudioState,
+  pipeSpeedAt,
+  resetSkateAudio,
+  stepSkateAudio,
+} from "../../../audio/skateAudio.ts";
 import { bail, runTime, skate, tick } from "./skatepark/session.ts";
 import { react } from "../../world/reaction.ts";
 import { Doll } from "../../avatar/Doll.tsx";
@@ -370,11 +377,14 @@ function Ride({ player }: { player: Player }) {
   const camera = useThree((s) => s.camera);
   const board = useRef<THREE.Group>(null);
   const lastTrick = useRef<unknown>(null);
+  const audioState = useRef(newSkateAudioState());
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(
     () => () => {
+      const stop = resetSkateAudio(audioState.current);
+      setLoop("skate-roll", stop.level, stop.rate);
       bail();
       player.seat = null;
       if (cameraHold.by === "skatepark") cameraHold.by = null;
@@ -395,6 +405,16 @@ function Ride({ player }: { player: Player }) {
     cameraHold.by = s.phase !== "off" ? "skatepark" : null;
     const b = board.current;
     if (!riding) {
+      const off = stepSkateAudio(
+        audioState.current,
+        false,
+        false,
+        0,
+        0,
+        null,
+        false,
+      );
+      setLoop("skate-roll", off.roll.level, off.roll.rate);
       if (player.seat && s.phase === "off") player.seat = null;
       if (b) b.visible = false;
       if (s.phase !== "off") {
@@ -403,7 +423,26 @@ function Ride({ player }: { player: Player }) {
       }
       return;
     }
-    const pose = riderAt(runTime(now));
+    const t = runTime(now);
+    const pose = riderAt(t);
+    const trickOnLip = Boolean(s.run.last && s.run.used.includes(pose.lip));
+    const audio = stepSkateAudio(
+      audioState.current,
+      true,
+      pose.air !== null,
+      pipeSpeedAt(t),
+      pose.lip,
+      s.run.last?.grade ?? null,
+      trickOnLip,
+    );
+    setLoop("skate-roll", audio.roll.level, audio.roll.rate);
+    for (let i = 0; i < audio.cueCount; i++) {
+      const cue = audio.cues[i];
+      void playSoundFile(
+        cue.kind === "land" ? "skate-land" : "skate-wheels",
+        cue.gain,
+      );
+    }
     const [rx, rz] = pipeToRoom(pose.x);
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
     player.seat ??= { position: new THREE.Vector3(), yaw: 0 };
