@@ -65,3 +65,27 @@ test("every move gives the partners different poses", () => {
     assert.notDeepEqual(lead.joints, follow.joints, m.id);
   }
 });
+
+test("the follow's body offset mirrors sideways only; rise and travel stay", () => {
+  // Joints are rotations, so a mirror negates their Y and Z. The root is a
+  // translation, so a mirror flips only its sideways X: the follow must not sink
+  // when the lead rises or walk backward when the lead steps forward.
+  let checked = 0;
+  for (const m of ALL_DANCE_MOVES) {
+    for (const t of [0, 0.3, 0.8, 1.4]) {
+      const source = poseAt(m, t + m.period / 2);
+      const follow = couplePoseAt(m, "follow", t, createPose());
+      // close, not equal: negating 0 gives -0, which strict equality rejects
+      const near = (a: number, b: number, what: string) =>
+        assert.ok(Math.abs(a - b) < 1e-9, `${m.id} ${what} @${t}`);
+      near(follow.root[0], -source.root[0], "x");
+      near(follow.root[1], source.root[1], "y");
+      near(follow.root[2], source.root[2], "z");
+      if (source.root[1] !== 0 || source.root[2] !== 0) checked++;
+    }
+  }
+  assert.ok(
+    checked > 0,
+    "some move must move its root, or this proves nothing",
+  );
+});
