@@ -4,7 +4,9 @@
 // lanterns, carved totems and masks, peacock chairs, rattan lounges round a
 // fire bowl, torches, and the open back onto the sunset. Torch and fire
 // flames use the shared FLAME material so TikiBar can flicker them all at
-// once. The south side stays open for the camera.
+// once. The south side stays open for the camera. Note the "grog list" board
+// names cocktails and prices and is not tier-aware (unlike the bottle labels),
+// so every age reads it.
 
 import * as THREE from "three";
 import {
@@ -28,10 +30,14 @@ import {
 import { boardSign, lightPool, WALL_YAW, wallFrame } from "../../real/bar.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the open back), z1 south.
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Ceiling height in meters (the thatch). */
 export const HEIGHT = 3.2;
 const frame = wallFrame(x1, z0);
+// wall placement helpers: "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room width (x) and depth (z), meters. */
 const LEN = x1 - x0;
 const SIDE = z1 - z0;
 
@@ -40,6 +46,9 @@ export const FLAME = new THREE.MeshBasicMaterial({
   color: hdr("#ff9a2e", 3),
   toneMapped: false,
 });
+// Materials: bamboo and plank walls, polished bar top, rattan and cushions
+// for the lounges, the thatch (ceiling faces down only; the canopy is double
+// sided), a carved-tiki totem print and tapa cloth.
 const BAMBOO = surface("bamboo_wall", { scale: 0.7, color: "#b08a58" });
 const PLANKS = surface("wood_plank_wall", {
   scale: 0.6,
@@ -141,14 +150,23 @@ const TAPA = new THREE.MeshStandardMaterial({
   ),
   roughness: 0.95,
 });
+/** Unit plane for the wall masks (scaled per use). */
 const PLANE = new THREE.PlaneGeometry(1, 1);
+/** Tiki mug glaze colors (sRGB hex), cycled along the shelf. */
 const MUGS = ["#4a2a18", "#8a3a22", "#1a1210", "#2a5a4a", "#a8782a"];
 
-/** The mug shelf's height and the bottle rows' z, shared with TikiBar.tsx. */
+/** The mug shelf's height in meters (used only here). */
 export const MUG_Y = 2.2;
+/** z (meters) of the back counter behind the bar; TikiBar.tsx stands its bottle rows there. */
 export const BACK_Z = -5.15;
 
-/** Adds the tiki bar's shell, bar, lounges, fire bowl and dressing to `kit`. */
+/**
+ * Adds the tiki bar's shell, bar, lounges, fire bowl and dressing to `kit`:
+ * thatch ceiling with beams, bamboo and tapa walls, the open back rail, the
+ * bamboo bar under its thatch canopy with the mug shelf and sign, blowfish
+ * lamps, totems and masks, the grog list, torches, glass floats, the rattan
+ * lounges, the fire bowl and two peacock chairs.
+ */
 export function buildTiki(kit: Kit) {
   kit.mat(CEILING, DOWN, [0, HEIGHT, 0], [LEN + 0.6, 1, SIDE + 0.6]);
   // bamboo beams under the thatch (none over the front: they'd cross the view)
