@@ -50,7 +50,7 @@ function seabed(): THREE.BufferGeometry {
     }
     if (r > 0) {
       const a = (r - 1) * 2;
-      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
   }
   const g = new THREE.BufferGeometry();
