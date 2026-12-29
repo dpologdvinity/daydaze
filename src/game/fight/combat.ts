@@ -4,13 +4,17 @@
 // src/client/ and, online, driven by the messages in ./consent.ts.
 import { reactionSeconds } from "../social/reactions.ts";
 
+/** The four moves: two attacks (shove, jab) and two defenses (guard, dodge). */
 export const FIGHT_MOVES = ["shove", "jab", "guard", "dodge"] as const;
 export type FightMove = (typeof FIGHT_MOVES)[number];
+/** Which side of the bout: 0 or 1. */
 export type FighterIndex = 0 | 1;
+/** A "street" fight can leave lasting injuries; "sparring" cannot. */
 export type FightKind = "street" | "sparring";
 
 // Per-move tuning, all in milliseconds except cost and stagger. `cost` is
-// stamina spent (of 100); `windup` is the delay from commit to impact;
+// stamina spent (of 100); `windup` is the delay from commit to impact (0 for
+// the defenses, which never impact);
 // `recovery` is how long the fighter is busy from commitment; `stagger` is added to
 // the target on a landed hit; `defense` is how long the move blocks or evades
 // an incoming hit after it starts.
@@ -54,7 +58,9 @@ export type Fighter = {
   /** Clock time of the last hit taken; hit-stun blocks acting for 450 ms. */
   hitAt: number;
 };
-/** A whole bout. `online` bouts use the committed range and add network lag. */
+/** A whole bout. `online` bouts use the committed range and add network lag.
+ * `now` is the clock the fighters have been stepped to (ms); `winner` is the
+ * fighter who landed the second knockdown, null while the bout runs. */
 export type Fight = {
   kind: FightKind;
   online: boolean;
@@ -63,6 +69,7 @@ export type Fight = {
   winner: FighterIndex | null;
 };
 
+// A fresh fighter: full stamina, no damage, ready at once.
 const fighter = (): Fighter => ({
   stamina: 100,
   stagger: 0,
@@ -113,8 +120,9 @@ export function canMove(
   return now >= readyAt(fighter) && fighter.stamina >= MOVES[move].cost;
 }
 
-// Advance to an impact before advancing the clock farther. This also handles
-// a long frame crossing both fighters' impact and recovery windows.
+// Moves the clock to `now`, regenerating stamina for the time each fighter
+// spent ready. stepFight calls it up to each impact first, so a long frame
+// crossing both fighters' impact and recovery windows still resolves in order.
 function advance(s: Fight, now: number): void {
   for (const f of s.fighters) {
     f.stamina = Math.min(
@@ -126,6 +134,9 @@ function advance(s: Fight, now: number): void {
   s.now = now;
 }
 
+// Resolves a committed move's impact: a guard or dodge in its defense window
+// stops it (a guard also counts a block); otherwise it hits, and 100 stagger
+// knocks the target down.
 function impact(s: Fight, who: FighterIndex, inRange: boolean): void {
   const source = s.fighters[who];
   const target = s.fighters[opponentOf(who)];
