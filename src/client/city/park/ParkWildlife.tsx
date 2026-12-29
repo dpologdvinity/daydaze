@@ -17,6 +17,7 @@ import { WanderingCreature } from "../../creatures/Wanderer.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useDetail } from "../../world/quality.ts";
 
+/** The park's animals, mounted only near the park (`wildlifeNear`); `tier` thins the set on low. */
 export function ParkWildlife({
   player,
 }: {
@@ -31,6 +32,7 @@ export function ParkWildlife({
   const shown = near ? wildlifeFor(tier) : [];
   // how many animals are drawn, for the browser tests
   useEffect(() => {
+    // note: the page's first canvas, assumed to be the game canvas
     const dom = document.querySelector("canvas")?.dataset;
     if (dom) dom.wildlife = String(shown.length);
   }, [shown.length]);
