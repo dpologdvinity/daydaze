@@ -39,6 +39,15 @@ export const PHONE_SOUND_IDS = [
   "phone-notification",
 ] as const;
 
+/** Apartment furnishing and appliance one-shots, preloaded inside the flat. */
+export const APARTMENT_SOUND_IDS = [
+  "apartment-place",
+  "apartment-move",
+  "apartment-switch",
+  "apartment-fridge",
+  "apartment-oven",
+] as const;
+
 /** New city transit recordings. Loop files load only within audible range. */
 export const TRANSIT_SOUND_IDS = [
   "transit-door-open",
@@ -69,6 +78,7 @@ export type OneShotId =
   | FootstepId
   | (typeof ROOM_DOOR_SOUND_IDS)[number]
   | (typeof CAR_DOOR_SOUND_IDS)[number]
+  | (typeof APARTMENT_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]

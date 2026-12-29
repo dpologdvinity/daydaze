@@ -33,6 +33,7 @@ import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import type { PickHandler } from "../shared/Floor.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { carrying, playClip } from "./homeUses.ts";
+import { playApartmentCue } from "./apartmentAudio.ts";
 
 const AREA = areaOf(ROOMS.apartment);
 /** How long the bend to pick up or set down plays, seconds. */
@@ -133,6 +134,7 @@ export function useCarry(
       if (!item || carrying.get().key) return;
       carrying.set({ key: e.key });
       playClip("pick-up", BEND_SECONDS);
+      playApartmentCue("move");
       showToast(
         `You pick up the ${FURNITURE_CATALOG[item.id].name.toLowerCase()}. Tap the floor to set it down.`,
       );
@@ -147,6 +149,7 @@ export function useCarry(
     change({ ...now, furniture: next });
     carrying.set({ key: null });
     playClip("pick-up", BEND_SECONDS);
+    playApartmentCue("place");
   });
 
   const floor: PickHandler = (point) => {
