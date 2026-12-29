@@ -2,7 +2,10 @@
 // 120 BPM chart, and you hit them on the line with D F J K, the arrows or the
 // pads. The chart and judging live in engine.ts; this owns the timing loop, the
 // drum and mixer sound and the best set of the visit, which is reported once on
-// close.
+// close. Opened lazily from `src/client/ui/panels/Minigames.tsx` and from
+// `src/client/ui/hud/JailHud.tsx`; the frame is `../Dialog.tsx`. Timing windows
+// widen by the offline adult-only "high" assist (`minigameAssist`, 0 for
+// everyone else, so 13+ play is unaffected).
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../Dialog.tsx";
@@ -29,6 +32,8 @@ import {
 import { minigameAssist } from "../../client/effects/minigameAssist.ts";
 import "./Bassline.css";
 
+// Lets the inline styles below set the CSS custom properties Bassline.css reads:
+// `--p` (a note's 0-1 fall progress) and `--energy` (crowd meter, 0-1).
 declare module "react" {
   interface CSSProperties {
     "--p"?: number;
@@ -36,15 +41,22 @@ declare module "react" {
   }
 }
 
+/** Chart and backing tempo; the engine puts one note on every beat. */
 const BPM = 120;
+/** How long a note takes to fall from the top to the hit line, ms. It also
+ * pads the end of the set: the set finishes this long after the last note. */
 const NOTE_TRAVEL_MS = 1800;
+/** The one fixed chart every set plays (deterministic, built at load). */
 const CHART = generateChart(DJ_BEAT_COUNT, BPM);
+/** Song time of the final note, ms. */
 const LAST_NOTE_MS = CHART[CHART.length - 1].timeMs;
-// Drum kit voices per lane: kick, snare, hi-hat, crash.
+// Drum pad per lane into `playInstrumentNote("drums", pad)`: kick (0), snare
+// (1), hi-hat (2), crash (5), per `DRUM_LABELS` in `src/audio/instrumentSynths.ts`.
 const LANE_DRUM = [0, 1, 2, 5] as const;
-// Crowd energy peaks when the streak reaches the 4x multiplier.
+// Streak length at which the crowd meter is full: the 4x multiplier tier.
 const FULL_ENERGY_STREAK = 30;
 
+/** The result screen's headline per grade. */
 const GRADE_LINE: Record<Grade, string> = {
   S: "The floor is yours.",
   A: "The crowd is on its feet.",
@@ -52,6 +64,7 @@ const GRADE_LINE: Record<Grade, string> = {
   C: "A warm-up set. Go again.",
 };
 
+/** Which screen the dialog shows. */
 type Phase = "intro" | "playing" | "done";
 
 /**
@@ -65,6 +78,7 @@ export type BasslineProps = {
   muted?: boolean;
 };
 
+/** Decorative silhouettes behind the lanes; hidden from assistive tech. */
 function Crowd() {
   // Staggered by a 16th so the crowd bobs in waves rather than in lockstep.
   return (
@@ -102,16 +116,26 @@ export function Bassline({
   muted = false,
 }: BasslineProps) {
   const [phase, setPhase] = useState<Phase>("intro");
+  /** This set's judgments so far (a render copy of `judgmentsRef`). */
   const [judgments, setJudgments] = useState<readonly Judgment[]>([]);
+  /** Song time in ms, updated each animation frame while playing. */
   const [elapsed, setElapsed] = useState(0);
+  /** The finished set shown on the result screen. */
   const [last, setLast] = useState<Result | null>(null);
 
+  /** Mutable source of truth for judgments, so key handlers never read a stale render. */
   const judgmentsRef = useRef<Judgment[]>([]);
+  /** Ids of notes already hit or expired (each note is judged once). */
   const judgedIds = useRef(new Set<number>());
+  /** `performance.now()` at the set's start; song time is now minus this. */
   const startedAt = useRef(0);
+  /** True between `start` and `finish`/`close`; gates input. */
   const running = useRef(false);
+  /** The best-scoring set of the visit, reported on close. */
   const best = useRef<Result | null>(null);
+  /** Guards `onClose` so it fires once. */
   const closed = useRef(false);
+  /** The backing mixer, created on the first unmuted set. */
   const mixer = useRef<DJMixerEngine | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const padRef = useRef<HTMLButtonElement>(null);
@@ -128,11 +152,14 @@ export function Bassline({
     else replayRef.current?.focus();
   }, [phase]);
 
+  /** Appends a judgment and refreshes the render copy. */
   const record = (judgment: Judgment) => {
     judgmentsRef.current.push(judgment);
     setJudgments([...judgmentsRef.current]);
   };
 
+  /** Marks every note whose hit window has passed as a miss. The Good window
+   * here repeats `judgeWithin`'s assist widening, so keep the two in step. */
   const expireNotes = (now: number) => {
     for (const note of CHART) {
       if (
@@ -146,6 +173,8 @@ export function Bassline({
     }
   };
 
+  /** Ends the set: stops the groove, keeps the result if it beats the best
+   * score (by score, not grade) and shows the result screen. */
   const finish = () => {
     if (!running.current) return;
     running.current = false;
@@ -158,6 +187,8 @@ export function Bassline({
     setPhase("done");
   };
 
+  /** Reports the best set (or null) to the parent, once. Mid-set quits drop
+   * the unfinished set. */
   const close = () => {
     if (closed.current) return;
     closed.current = true;
@@ -165,6 +196,8 @@ export function Bassline({
     onClose(best.current);
   };
 
+  // The set's clock: one animation-frame loop that expires missed notes,
+  // updates `elapsed` and finishes after the last note has fallen.
   useEffect(() => {
     if (phase !== "playing") return;
     let frame = 0;
@@ -183,6 +216,9 @@ export function Bassline({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  /** One press on `lane` (key or pad): plays the drum, judges the nearest
+   * note within reach (an empty press is free, never a miss), and fires an
+   * airhorn on every 10th streak hit. */
   const hitLane = (lane: Lane) => {
     if (!running.current) return;
     const now = performance.now() - startedAt.current;
@@ -205,6 +241,8 @@ export function Bassline({
     }
   };
 
+  // Keyboard input while playing: D F J K or arrows, ignoring held-key repeat
+  // and shortcut chords.
   useEffect(() => {
     if (phase !== "playing") return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -221,6 +259,8 @@ export function Bassline({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  /** Begins (or replays) a set: clears state, zeroes the clock and starts the
+   * backing groove unless muted. */
   const start = () => {
     judgmentsRef.current = [];
     judgedIds.current = new Set();
