@@ -166,11 +166,11 @@ export function menuBoard(tier: ContentTier): {
     {
       title: "tonight",
       lines: [
-        "Skyline Spritz ... 9",
+        "Sunset Soda ...... 9",
         "Rooftop Cooler .... 9",
         "Frozen Berry ...... 8",
-        "Ginger Mule ....... 8",
-        "Root beer ......... 4",
+        "Ginger Lime Fizz . 8",
+        "Cola ............. 4",
       ],
     },
     tier,

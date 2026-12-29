@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { menuBoard } from "./rooftop.ts";
 
-const ALCOHOL = /\b(old fashioned|ros[eé]|mezcal|draft beer|wine|gin|rum)\b/i;
+const ALCOHOL =
+  /\b(spritz|old fashioned|ros[eé]|mezcal|mule|draft beer|wine|gin|rum)\b/i;
 
 test("the teen menu names no alcohol and shares no line with the adult one", () => {
   const teen = menuBoard("teen");
