@@ -1,4 +1,8 @@
-// Pointer/touch profile shaping with equivalent labeled keyboard sliders.
+// The Clay Day pottery panel: pick a target shape, shape the clay by dragging
+// the pot's profile (pointer or touch) or with equivalent labeled keyboard
+// sliders, choose a glaze, fire it and keep the piece. It renders the
+// module-level wheel session in `./session.ts`; scoring and clay rules are in
+// `src/game/minigames/pottery.ts`; the 3D pot is `./PotMesh.tsx`.
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -11,17 +15,27 @@ import {
 import { finishFiring, pottery, startPot } from "./session.ts";
 import "./pottery.css";
 
+/** The pottery panel; the content depends on the session phase
+ * (idle/done, throw, glaze, firing). */
 export function PotteryPanel() {
   const state = pottery.use();
   const [target, setTarget] = useState<PotTarget>("bowl");
+  // The band (0 base to 7 rim) the sliders and guide line act on.
   const [band, setBand] = useState(4);
+  // The pointer id currently shaping the clay, so one finger/mouse drives it.
   const pointer = useRef<number | null>(null);
   const result = scorePot(state.clay, state.target);
   useEffect(() => {
     if (state.phase !== "firing") return;
+    // the kiln takes 2.5 s; leaving the panel cancels, and the pot is kept
+    // only when `finishFiring` runs
     const timer = window.setTimeout(finishFiring, 2500);
     return () => window.clearTimeout(timer);
   }, [state.phase]);
+  // Maps a pointer position over the 240 x 170 profile drawing to a clay edit:
+  // y picks the band (18 units apart, base at y 150), x picks the side of the
+  // center line (x 120) and the radius (100 units per 1.0, clamped by
+  // `shapeClay`).
   const drag = (event: PointerEvent<SVGSVGElement>) => {
     if (state.phase !== "throw" || result.collapsed) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -112,7 +126,10 @@ export function PotteryPanel() {
               pointer.current = null;
             }}
           >
+            {/* the wheel axis */}
             <line x1="120" x2="120" y1="10" y2="156" stroke="#c9a88a" />
+            {/* the clay outline: left edge base to rim, then right edge rim to
+                base, mirrored about the axis */}
             <polygon
               points={state.clay.left
                 .map((r, i) => `${120 - r * 100},${150 - i * 18}`)
@@ -126,6 +143,7 @@ export function PotteryPanel() {
               stroke="#8b573f"
               strokeWidth="2"
             />
+            {/* the dashed target profile on both sides */}
             {[-1, 1].map((side) => (
               <polyline
                 key={side}
@@ -138,6 +156,7 @@ export function PotteryPanel() {
                 strokeWidth="2"
               />
             ))}
+            {/* the selected band */}
             <line
               x1="20"
               x2="220"
@@ -199,6 +218,7 @@ export function PotteryPanel() {
               }
             />
           </label>
+          {/* walls under 35 mm collapse the pot (scorePot) */}
           <p role="status">
             {result.collapsed
               ? "The wall got too thin and collapsed. Start with fresh clay."

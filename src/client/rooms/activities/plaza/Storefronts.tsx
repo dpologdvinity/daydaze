@@ -29,7 +29,9 @@ import {
 } from "../../shared/Neon.tsx";
 import { HALF_WIDTH, SHOP_HEIGHT, SHOP_Z, SHOPS, type Shop } from "./layout.ts";
 
+/** Facade thickness in meters; the facade stands north of the glass plane. */
 const DEPTH = 0.5;
+/** Door and shutter height in meters. */
 const DOOR_H = 2.6;
 
 // Glazed tile facade: dark lacquered bricks with a faint sheen per course.
@@ -103,7 +105,7 @@ const PIXEL_MATS = [
   neonMat("#3fe0d0", 3),
 ];
 
-// Arcade heart, one lit square per cell.
+// Arcade heart, one lit square per "X"; centered on the arcade facade.
 const HEART = [
   ".XX.XX.",
   "XXXXXXX",
@@ -113,7 +115,8 @@ const HEART = [
   "...X...",
 ];
 
-// Velvet ropes: [shop, x0, x1, z], x relative to the shop center.
+// Velvet ropes: [shop id, x0, x1, z]; x is relative to the shop center, z is
+// meters in front of the shop line (SHOP_Z, +z toward the street).
 const ROPES = [
   ["velvet-room", -1.9, -1.0, 0.55],
   ["velvet-room", 1.0, 1.9, 0.55],
@@ -168,6 +171,8 @@ function awningTex(color: string) {
   });
 }
 
+/** Points every ~0.3 m along a line in the z = 0 plane, from the start up to
+ * but excluding the end. */
 function edge(x0: number, y0: number, x1: number, y1: number) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3);
   return Array.from(
@@ -177,6 +182,7 @@ function edge(x0: number, y0: number, x1: number, y1: number) {
   );
 }
 
+/** Looks a shop up by id; throws if the layout has no such shop. */
 function shopAt(id: string) {
   const found = SHOPS.find((s) => s.id === id);
   if (!found) throw new Error(`No shop called ${id}`);
@@ -280,7 +286,9 @@ function addRope(b: Batch, x: number, x0: number, x1: number, z: number) {
   }
 }
 
-/** Blade signs and plain walls closing the street at both ends. */
+/** The tall brick blocks closing the street at both ends (x +-14), each with
+ * a lacquer blade sign standing out toward the street (labeled by
+ * `SideSigns`). */
 function addSideBlocks(b: Batch) {
   const z0 = SHOP_Z - 0.5;
   const z1 = 3.5;
@@ -326,7 +334,7 @@ function buildStatics() {
   return b.build();
 }
 
-/** A neon martini glass for the bar. */
+/** A neon martini glass (glass outline, stem and an olive) for the bar sign. */
 function MartiniNeon(props: { position: [number, number, number] }) {
   const glass = useMemo(
     () =>
@@ -359,7 +367,9 @@ function MartiniNeon(props: { position: [number, number, number] }) {
   );
 }
 
-/** Chasing marquee bulbs around the club sign. */
+/** Chasing marquee bulbs in a `w` x `h` meter rectangle (centered, at height
+ * `y`), around a shop's name sign; every third bulb is dimmed and the pattern
+ * steps six times a second (still under reduced motion). */
 function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
@@ -386,6 +396,7 @@ function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   }, [spots]);
   const calm = useReducedMotion();
   const on = useMemo(() => hdr("#ffe6a0", 5), []);
+  // the last chase step uploaded, so the colors only change when it moves
   const shown = useRef(-1);
   const off = useMemo(() => hdr("#ffb02e", 0.8), []);
   useFrame(({ clock }) => {
@@ -538,7 +549,8 @@ export function Storefronts() {
   );
 }
 
-/** Neon labels on the blade signs at each end of the street. */
+/** Neon labels on the blade signs at each end of the street (karaoke in the
+ * west, hotel in the east); the text runs vertically. */
 function SideSigns() {
   const z1 = 3.5;
   return (
