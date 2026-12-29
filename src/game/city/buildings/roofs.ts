@@ -13,6 +13,8 @@ export type RoofKind = "roof" | "roofGravel" | "roofSkin";
 /** The surface and tint of a roof; the tint multiplies the texture. */
 export type RoofLook = { kind: RoofKind; color: string };
 
+/** Tint palettes per roof surface; the tint multiplies the texture, and the
+ * pure white entry leaves it as photographed. */
 const TAR = ["#ffffff", "#d9cfc4", "#c9d2d8", "#e0c9b8", "#b8b2aa"];
 const GRAVEL = ["#ffffff", "#e8dcc8", "#cfd6d9", "#d9c9b0"];
 /** Membranes: white, silver, painted green, terracotta, tan, blue. */
@@ -51,6 +53,7 @@ export type RoofKit = {
   garden: boolean;
 };
 
+/** Share of buildings with a roof garden. */
 const GARDEN_SHARE = 0.1;
 
 /** The kit of the building whose center is (cx, cz). */

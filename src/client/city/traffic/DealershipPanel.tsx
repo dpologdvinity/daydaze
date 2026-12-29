@@ -7,7 +7,11 @@ import { DISPLAY } from "../../../game/venues/dining/dealership.ts";
 import { carById } from "../../../game/driving/roster.ts";
 import { priceOf, repairPrice } from "../../../game/venues/dining/garage.ts";
 
-/** The showroom's price list: buy a car, and it's yours to drive. */
+/**
+ * The showroom's price list: buy a car, and it's yours to drive. `coins` is
+ * the player's balance, `garage` the ids she owns, `damage` the car's wear (for
+ * the repair price). Buying is blocked while the dealership is closed.
+ */
 export function DealershipPanel({
   coins,
   garage,

@@ -2,10 +2,14 @@
 // pilot's floor, inner walls, front wall with its door and window openings,
 // ceiling, clear storefront glass, sill and a few furnishing proxies,
 // placed by the registry in game/city/buildings/walkIns.ts so they line up with the
-// facade openings realFacade.ts leaves and the walls the walker stops at.
+// facade openings realFacade.ts (this folder) leaves and the walls the walker
+// stops at. Shell-local coordinates: +z points out toward the street, the
+// facade plane is at `bounds.z1`, and `floor.yaw`/`floor.origin` place it in
+// the city.
 // All shells merge into one mesh per material (WALK_IN_DRAW_CALLS), built
 // once; all venues' furnishing proxies share one merged mesh whose index
-// buffer hides venues while WalkInInteriors draws their real rooms inside.
+// buffer hides venues while WalkInInteriors.tsx (`mountedInteriors`) draws their
+// real rooms inside.
 import { useEffect, useLayoutEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -28,7 +32,7 @@ import { mountedInteriors } from "./WalkInInteriors.tsx";
 /** The floor's top sits a centimeter under the room's own floor (y = 0),
  * so a mounted room's floor shows and the two never fight. */
 const FLOOR_TOP = -0.01;
-/** Inner faces stand this far inside the facade's planes, clear of them. */
+/** Inner faces stand this far (m) inside the facade's planes, clear of them. */
 const SKIN = 0.02;
 
 // Geometry pieces of one shell, grouped by material so each group merges
@@ -43,7 +47,7 @@ type Parts = {
   props: THREE.BufferGeometry[];
 };
 
-/** A local box x0..x1, y0..y1, z0..z1, optionally vertex-colored. */
+/** A local box x0..x1, y0..y1, z0..z1 (meters), optionally vertex-colored. */
 function box(
   x0: number,
   y0: number,
@@ -68,7 +72,10 @@ function box(
   return g;
 }
 
-/** One shell's pieces in its room-local frame, moved into the city. */
+/**
+ * One shell's pieces, built in its room-local frame and moved into the city
+ * by its floor placement, appended to the matching lists of `into`.
+ */
 function shellParts(w: WalkIn, into: Parts): void {
   const { bounds, wall, front, height, door, entrance, windows, props } =
     w.shell;
@@ -134,7 +141,7 @@ function shellParts(w: WalkIn, into: Parts): void {
   // sill rail and a center mullion on the windows, jambs and a head on the
   // door, all at the glass line
   const gz = z1 - front / 2;
-  const F = 0.05;
+  const F = 0.05; // frame bar width (m)
   const rail = (a: number, b: number, y0: number, y1: number) =>
     add(into.frames, box(a, y0, gz - 0.035, b, y1, gz + 0.035));
   for (const o of windows) {
@@ -191,7 +198,7 @@ function shellParts(w: WalkIn, into: Parts): void {
     add(into.props, box(a, 0, b, c, h, d, "#8a5a3c"));
 }
 
-/** Every shell merged per material, built once and shared; the furnishing
+/** Every shell merged per material (plus a `props` entry with its index ranges per venue), built once and shared; the furnishing
  * proxies merge into one indexed mesh so mounted rooms hide by index range. */
 function buildShells() {
   const parts: Parts = {
@@ -271,7 +278,7 @@ function lit(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   return filled(m) ?? m;
 }
 
-/** The walk-in shells, for CityScene. */
+/** The walk-in shells, for CityScene: one mesh per material, glowing with the interior fill after dark. */
 export function WalkInShells(): JSX.Element {
   const geometry = useMemo(buildShells, []);
   const mounted = mountedInteriors.use().venues;

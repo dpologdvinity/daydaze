@@ -15,6 +15,7 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
   ArrowRight: [1, 0],
 };
 
+/** Every keyboard code that moves the player (the keys of `MOVE_KEYS`). */
 export const MOVE_CODES: ReadonlySet<string> = new Set(Object.keys(MOVE_KEYS));
 
 /** Keys that hold to sprint (run faster while walking). */

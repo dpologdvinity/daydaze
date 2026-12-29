@@ -1,5 +1,6 @@
 // The 3D world: picks the current room's scene (each lazy-loaded), warms its
 // shaders, and mounts the player, camera and effects.
+import { DEFAULT_EXPOSURE } from "./exposure.ts";
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -86,7 +87,7 @@ const DressingStudio = lazy(() =>
     default: m.DressingStudio,
   })),
 );
-// The city is the heaviest scene, so it loads on first visit only.
+// Each room scene is its own chunk, loaded on first visit; the city is the heaviest.
 const VelvetRoom = lazy(() =>
   import("../rooms/nightlife/VelvetRoom.tsx").then((m) => ({
     default: m.VelvetRoom,
@@ -128,8 +129,11 @@ const MartWatch = lazy(() =>
   import("../inventory/MartWatch.tsx").then((m) => ({ default: m.MartWatch })),
 );
 
-// Enough for the environment map, face textures and reflector to settle, and
-// the 10 that `data-frames` counts up to, which tests and screenshots wait on.
+/**
+ * With `?still=1` the scene draws this many frames, then stops. Enough for the
+ * environment map, face textures and reflector to settle; it is also the
+ * `data-frames` count tests and screenshots wait for.
+ */
 const STILL_FRAMES = 10;
 
 // The Speedway and the park are big and rarely visited, so their code loads on first arrival.
@@ -462,6 +466,7 @@ const UbeBakery = lazy(() =>
   })),
 );
 
+/** `?programs=1` makes FrameCount log every linked shader program (for scripts/perf-profile.ts). */
 const PROGRAMS_FLAG = new URLSearchParams(location.search).has("programs");
 
 /**
@@ -545,7 +550,8 @@ function FpsMeter({ tier }: { tier: QualityTier }) {
 /**
  * The key light, shared so a doll looks the same in every room. With shadows
  * on it casts them, riding along with the player so a small map around the doll
- * stays sharp wherever she walks.
+ * stays sharp wherever she walks (a 1024 px map over an 18 m square). With
+ * shadows off it is a fixed light at (2, 5, 6).
  */
 function KeyLight({
   player,
@@ -558,6 +564,7 @@ function KeyLight({
   fill: boolean;
 }) {
   const light = useRef<THREE.DirectionalLight>(null);
+  // the light aims at this object, which follows the player when shadows are on
   const target = useMemo(() => new THREE.Object3D(), []);
   // the city's fill fades with the sun, so pale stone goes dark after dusk
   const sun = useDaylight().sun;
@@ -691,6 +698,7 @@ function Warmup() {
  * programs in parallel and the draw finds them ready (compileGate.ts).
  */
 function LateWarmup() {
+  // checked once a second; at most one compile every 2 s (CompileGate)
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -744,14 +752,20 @@ function Dancing({ mood, move }: { mood: Mood; move: DanceMoveId }) {
 
 const Effects = lazy(() => import("./Effects.tsx"));
 
+/** What every room scene (except the city) is given by World. */
 type SceneProps = {
+  /** A tap on the floor: walks the player there. */
   onPick: PickHandler;
+  /** Starts a ride on water-park slide `slide` (an index into SLIDES). */
   onRide: (slide: number) => void;
   /** Opens a minigame overlay from a floor hotspot. */
   onGame: (game: MinigameId) => void;
+  /** The live player (position, seat, walk state) for the room to read. */
   player: Player;
   home: HomeSave;
+  /** Opens the apartment's shoplifting practice shelf. */
   onShelf: () => void;
+  /** Absent while visiting a friend's place (read-only). */
   onHome?: ((home: HomeSave) => void) | undefined;
 };
 
@@ -761,6 +775,7 @@ const Pottery = lazy(() =>
   })),
 );
 
+/** Every room's scene component; the city is separate (CityScene, mounted below). */
 const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
   "velvet-room": VelvetRoom,
   pulse: Pulse,
@@ -843,11 +858,14 @@ const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
   "ube-bakery": UbeBakery,
 };
 
+/** What App passes to World: the player's look and settings, the room, and callbacks. */
 export type WorldProps = {
+  /** The dressing room panel is open (the doll is framed for it). */
   dressing: boolean;
   /** Holds the dressing-room doll's pose still. */
   dollFrozen: boolean;
   room: RoomId;
+  /** Where the player appears on entering `room`. */
   arrival: Spawn;
   look: Look;
   swim: SwimLook;
@@ -860,6 +878,7 @@ export type WorldProps = {
   slideAt: number | null;
   mood: Mood;
   dance: DanceMoveId;
+  /** What the doll holds while dancing (hands, props). */
   holds: Holds;
   /** The local player's drunk setting; off, low or full. */
   effects: Intensity;
@@ -867,13 +886,17 @@ export type WorldProps = {
   highAudio?: boolean;
   /** Called when the player starts walking. */
   onMove: () => void;
+  /** The camera shot: the room view or a close-up of the doll. */
   view: View;
+  /** The nametag element that follows the doll's head (CameraRig positions it). */
   tag: RefObject<HTMLDivElement | null>;
   /** A tier forced by the URL's `?quality=` flag; null follows `graphics`. */
   quality: QualityTier | null;
   /** The Graphics menu's settings (Auto lets the frame rate decide). */
   graphics: Graphics;
+  /** `?still=1`: draw a few frames, then only on demand (screenshots). */
   still: boolean;
+  /** Takes a door; returns whether the trip started (false when refused). */
   onPortal: (portal: Portal) => boolean;
   home: HomeSave;
   /** The practice shelf in the apartment opens the shoplifting practice. */
@@ -883,6 +906,7 @@ export type WorldProps = {
   onHome?: ((home: HomeSave) => void) | undefined;
   /** Your car, parked in the city, and where to save it when you park. */
   car: ParkedCar;
+  /** Saves where the car was parked. */
   onPark: (car: ParkedCar) => void;
   /** Your adopted pet, which follows you everywhere. */
   pet: PetSave | null;
@@ -893,6 +917,11 @@ const DevProbe = import.meta.env.DEV
   ? lazy(() => import("./DevTools.tsx").then((m) => ({ default: m.DevProbe })))
   : null;
 
+/**
+ * The whole 3D canvas for the current room: the room scene (or the city),
+ * the player and camera, lighting, post effects and the dev/test hooks. Picks
+ * the active graphics tier (Auto steps it down when frames struggle).
+ */
 export function World({
   dressing,
   dollFrozen,
@@ -989,7 +1018,7 @@ export function World({
         powerPreference: "high-performance",
         // AgX: filmic without the saturated ACES look, so scanned materials read as photographed
         toneMapping: THREE.AgXToneMapping,
-        toneMappingExposure: 1.25,
+        toneMappingExposure: DEFAULT_EXPOSURE,
       }}
       camera={{ position: [6.4, 5.4, 10], fov: 38, near: 0.05, far: 600 }}
       onCreated={({ gl }) => {
@@ -1005,6 +1034,7 @@ export function World({
         <GraphicsContext.Provider value={active}>
           {autoMode && !still && (
             <PerformanceMonitor
+              // below 45 fps steps down; above 60 is healthy (frames per second)
               bounds={() => [45, 60]}
               onDecline={() => setStep((n) => Math.min(n + 1, 2))}
             />
@@ -1012,6 +1042,7 @@ export function World({
           <FrameCount still={still} />
           <FpsMeter tier={tier} />
           <DrawDistance far={DRAW_FAR[active.distance]} />
+          {/* a still scene draws on demand, so it needs no cap */}
           {!still && <FrameCap cap={active.fpsCap} />}
           <Suspense fallback={null}>
             <Photo />
@@ -1169,6 +1200,7 @@ export function World({
               ) : (
                 <NeonClamp key={`clamp-${room}`} />
               ))}
+            {/* keyed by room so each arrival warms up and gates afresh */}
             <Warmup key={`warm-${room}`} />
             <LateWarmup key={`late-${room}`} />
           </Suspense>

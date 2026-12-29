@@ -5,6 +5,8 @@
 import { cleanMutes, MUTES_KEY, toggleMute } from "../../net/mutes.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
+/** The saved mute list, cleaned by `cleanMutes` (bad entries dropped); empty
+ * when storage is missing or blocked. */
 function loadMutes(): string[] {
   try {
     return cleanMutes(localStorage.getItem(MUTES_KEY));
@@ -22,7 +24,8 @@ export const peerCard = createStore<{
   mutes: loadMutes(),
 });
 
-/** Mutes or unmutes a player's chat and saves the list. */
+/** Mutes a player's chat, or unmutes them if already muted (a toggle), and
+ * saves the list. */
 export function mute(id: string) {
   const mutes = toggleMute(peerCard.get().mutes, id);
   peerCard.set({ mutes });

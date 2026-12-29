@@ -10,16 +10,22 @@ import { Batch } from "../../shared/batch.ts";
 import { hdr } from "../../shared/materials.ts";
 import { HALF_WIDTH, LAMP_TOP, LAMPS, SHOP_HEIGHT, SHOP_Z } from "./layout.ts";
 
+/** Target distance between bulbs along a wire, meters. */
 const BULB_GAP = 0.55;
+/** How far a wire hangs below its straight line at the middle, meters. */
 const SAG = 0.9;
+/** Bulb colors, cycled by bulb index; HDR values so they bloom. */
 const PALETTE = ["#fff1c8", "#ff6ac8", "#ffb02e", "#fff1c8", "#9b5cff"].map(
   (h) => hdr(h, 3.2),
 );
 
 // Wires run from the shop cornices out to the lamp posts and back, zig-zag.
+// x of the cornice anchor points; the i-th is paired with LAMPS[i] (the last
+// has no lamp, so the string ends on the cornice).
 const BACK_X = [-HALF_WIDTH, -6, 3, HALF_WIDTH];
 const WIRE = new THREE.MeshBasicMaterial({ color: "#1a0d1d" });
 
+/** The ordered anchor points: cornice, lamp, cornice, lamp, ... */
 function anchors() {
   const out: THREE.Vector3[] = [];
   BACK_X.forEach((x, i) => {
@@ -30,7 +36,8 @@ function anchors() {
   return out;
 }
 
-/** A sagging wire between two anchors, as a quadratic curve. */
+/** A sagging wire between two anchors, as a quadratic curve. The control
+ * point drops by 2 x SAG, which sags the curve itself by SAG at the middle. */
 function span(a: THREE.Vector3, b: THREE.Vector3) {
   const mid = a.clone().lerp(b, 0.5);
   mid.y -= SAG * 2;
@@ -45,6 +52,7 @@ export function StringLights() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const { wires, bulbs } = useMemo(() => {
     const pts = anchors();
+    // one curve per consecutive pair of anchors; bulbs at even arc spacing
     const curves = pts.slice(1).map((p, i) => span(pts[i], p));
     const bulbs: THREE.Vector3[] = [];
     for (const c of curves) {
@@ -63,6 +71,7 @@ export function StringLights() {
     const o = new THREE.Object3D();
     bulbs.forEach((p, i) => {
       o.position.copy(p);
+      // hang the bulb just below the wire
       o.position.y -= 0.06;
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);

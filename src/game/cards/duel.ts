@@ -6,20 +6,27 @@
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import { seatDraw, seatPlay, type Table, type Who } from "./crazyEights.ts";
 
+/** The relay messages: invite and accept carry the shared seed (0 to 2^32-1);
+ * `play` and `draw` carry the move number `n` (0 to 10000). */
 export type DuelMessage =
   | { k: "invite"; seed: number }
   | { k: "accept"; seed: number }
   | { k: "decline" }
-  /** Move `n` of the game: play card `i` (calling suit `s` for an eight). */
+  /** Move `n` of the game: play card `i` of the mover's hand (calling suit
+   * `s`, 0-3 as in SUITS, for an eight). */
   | { k: "play"; n: number; i: number; s?: number }
   | { k: "draw"; n: number }
   | { k: "quit" };
 
+/** The wire form of a duel message (JSON). */
 export const encodeDuel = (m: DuelMessage): string => JSON.stringify(m);
 
+// Whether `v` is a whole number from 0 to `max` (type guard for untrusted fields).
 const int = (v: unknown, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
 
+/** A relayed message if it is a well-formed duel message; null for oversized
+ * data, bad JSON, an unknown kind or a field out of range. */
 export function parseDuel(data: string): DuelMessage | null {
   if (data.length > MAX_GAME_DATA) return null;
   let value: unknown;
@@ -64,4 +71,5 @@ export function applyMove(t: Table, who: Who, m: DuelMessage): Table {
   return t;
 }
 
+/** The other seat at the table. */
 export const otherSeat = (who: Who): Who => (who === "you" ? "guard" : "you");

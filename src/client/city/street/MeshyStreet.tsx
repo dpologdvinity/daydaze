@@ -2,9 +2,12 @@
 // meshy/street/, see art/meshy/meshy-tasks.json): cobra-head street lights
 // along the avenues, mast-arm signals and litter baskets at every crossing,
 // newsstands, bus shelters, hot dog carts and sidewalk sheds at a share of
-// corners, and wooden water tanks
-// on the roofs realFacade.ts picks. Each model is normalized at load (base at
-// y=0, centered, scaled to its real height) and drawn as instanced parts.
+// corners, and wooden water tanks on the roofs buildings/realFacade.ts picks.
+// Each model is normalized at load (base at y=0, centered on its footprint,
+// scaled to its real height) and drawn as instanced parts. The prop table
+// (`STREET_PROPS`, game/city/street/meshyStreet.ts, plus the facade-derived
+// ones in meshyFacadeProps.ts) says where each goes and at what range; the low
+// tier draws only the `-lo` twins within `LOW_RANGE` (meshyStreet.ts).
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -28,14 +31,18 @@ import { facadeProps } from "../buildings/RealBuildings.tsx";
 import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 import { Footings } from "../../rooms/shared/Footings.tsx";
 
+/** Where the GLBs live unless a prop names its own `dir`. */
 const DIR = "/models/meshy/street";
 
 /** The most instances a ranged prop draws at once. */
 const RANGE_CAPACITY = 3000;
+/** Instances for the facade-hung props (window units, fire escapes), which grow as chunks build. */
 const LIVE_CAPACITY = 8000;
 
+/** Every prop: the layout's, then the ones whose spots come from facade recipes. */
 const PROPS: readonly Prop[] = [...STREET_PROPS, ...facadeStreetProps()];
 
+/** The picked spots (ranged props), split by which model draws them. */
 const NO_SPOTS: readonly Spot[] = [];
 type Picked = { full: readonly Spot[]; twin: readonly Spot[] };
 const NOTHING: Picked = { full: NO_SPOTS, twin: NO_SPOTS };
@@ -90,8 +97,8 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     range ?? Infinity,
     twinned && (!low || useFullOnLow) ? nearFull : Infinity,
   );
-  // a ranged prop keeps the spots around the player, picked again once she
-  // has walked a quarter of the reach (the filter allocates only then); on
+  // a ranged prop keeps the spots around the player, picked again once the
+  // player has walked a quarter of the reach (the filter allocates only then); on
   // the low tier every prop is ranged, the live ones included
   const [picked, setPicked] = useState<Picked>(NOTHING);
   const pickedAt = useRef(new THREE.Vector3(Infinity, 0, Infinity));
@@ -105,7 +112,7 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     const p = player.pos;
     if (p.distanceTo(pickedAt.current) < reach / 4) return;
     pickedAt.current.copy(p);
-    // on the low tier (performance/balanced) she may walk reach / 4 before the
+    // on the low tier (performance/balanced) the player may walk reach / 4 before the
     // next pick, so pick that much short of the range (budget.ts). In visuals
     // mode use the full range so the 24-30 m ring draws -lo twins instead of
     // clipping out where range - reach / 4 equals nearFull.
@@ -166,7 +173,11 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
   );
 }
 
-/** `spots` of one model, drawn as instanced parts. */
+/**
+ * `spots` of one model file, drawn as instanced parts (at most `capacity`).
+ * Adds its meshes straight to the scene; the matrices are rewritten whenever
+ * `spots` changes. Renders nothing itself.
+ */
 function Instances({
   prop,
   file,
@@ -248,6 +259,7 @@ function Instances({
   return null;
 }
 
+/** Every Meshy street prop (high-only ones skipped on the low tier). */
 export function MeshyStreet({ player }: { player: Player }) {
   const detail = useDetail();
   return (
@@ -265,8 +277,10 @@ export function MeshyStreet({ player }: { player: Player }) {
   );
 }
 
+// start fetching every non-streamed model at load (streamed ones load on first use)
 for (const p of PROPS) {
   if (p.stream) continue;
   useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
-  if (MESHY_TWINS.has(p.file)) useGLTF.preload(`${DIR}/${p.file}-lo.glb`);
+  if (MESHY_TWINS.has(p.file))
+    useGLTF.preload(`${p.dir ?? DIR}/${p.file}-lo.glb`);
 }

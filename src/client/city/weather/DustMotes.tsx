@@ -1,11 +1,16 @@
 // Subtle GPU-animated atmospheric dust motes floating in the city air on
-// Balanced and Realistic (skipped on Performance and reduced motion).
+// Balanced and Realistic (CityScene skips it on Performance and reduced
+// motion). Visibility by hour and weather comes from `dustVisibility`
+// (game/city/weather/atmosphere.ts); this file only draws.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { ShaderMaterial } from "three";
 import { dustVisibility } from "../../../game/city/weather/atmosphere.ts";
 import { hash } from "../../../game/city/hash.ts";
 
+// Vertex shader: 240 motes wrap inside a 28 m square and 11 m tall box that
+// follows the camera, drifting slowly; they fade near the camera, at the box
+// edge and near the ground and the top.
 const VERTEX = /* glsl */ `
   attribute float aSeed;
   uniform float uTime;
@@ -49,6 +54,10 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
+/**
+ * The mote field. `sun` and `golden` (0..1) and `rain` (0..1) and `storm` set
+ * how visible and how warm it is, through `dustVisibility`.
+ */
 export function DustMotes({
   sun,
   golden,

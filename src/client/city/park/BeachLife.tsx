@@ -1,6 +1,9 @@
 // Beachside's sand dressing: bonfires with animated flames and log seats, and
-// the volleyball court (net and boundary tape). Wood, flames and tape are one
-// instanced draw each; flames hold still under reduced motion.
+// the volleyball court's net posts, net and boundary tape (the rally itself is
+// VolleyCourt.tsx). Wood, flames and tape are one instanced draw each; flames
+// hold still under reduced motion. Bonfire crackle is mixed by distance
+// (audio/bonfireAudio.ts). Positions come from `BONFIRES` and `VOLLEYBALL` in
+// game/city/layout.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -13,7 +16,9 @@ import { BONFIRES, VOLLEYBALL } from "../../../game/city/layout.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 
+/** Flame cones per bonfire. */
 const FLAMES = 3;
+/** Log seats per bonfire. */
 const LOGS = 4;
 
 /**
@@ -127,10 +132,12 @@ export function BeachLife({ player }: { player: Player }) {
   );
 }
 
+/** Reused by the flame animation so frames allocate no matrices. */
 const scratch = new THREE.Object3D();
 
 /** The court's boundary tape on the sand: two sidelines, two end lines and
  * the center line under the net, one instanced draw. */
+// Built once at module load and never disposed (it lives as long as the page).
 const tape = (() => {
   const { x, z, half, depth } = VOLLEYBALL;
   const lines: [number, number, number, number][] = [

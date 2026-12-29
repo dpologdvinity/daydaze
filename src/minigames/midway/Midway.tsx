@@ -1,8 +1,9 @@
 // The Midway's four carnival booths in one dialog: whack-a-mole, the shooting
 // gallery, the water-gun race and ring toss, each at three difficulties. Booth
 // rules live in engine.ts; each booth component runs its own clock and calls
-// onFinish once with its score. The best-paying result of the visit is reported
-// on close.
+// onFinish once with its score. The best result of the visit (grade pay first, then desk score) is reported
+// on close; Minigames.tsx then sends only that booth's score to the prize desk
+// (`midway-<booth>` in `src/game/economy/prizes.ts`). The frame is `../Dialog.tsx`.
 
 import {
   useEffect,
@@ -11,6 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -35,6 +37,7 @@ import {
   WHACK_POINTS,
   WHACK_SECONDS,
   galleryTargets,
+  deskScore,
   grade,
   meters,
   moleSchedule,
@@ -48,13 +51,24 @@ import {
 } from "./engine.ts";
 import "./Midway.css";
 
-type Result = { grade: PayGrade; score: number; booth: BoothId; level: Level };
+/** What a visit reports: the best round's grade, score, desk score, booth and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  booth: BoothId;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
+  /** Accepted for parity with the other games; unused by the booths. */
   reducedMotion?: boolean;
 };
 
-/** Seconds since mount, refreshed every animation frame while `running`. */
+/** Seconds since `running` last became true (mount, for the booths, which
+ * always pass true), refreshed every animation frame; the re-render each
+ * frame is what animates the booths. */
 function useClock(running: boolean) {
   const [t, setT] = useState(0);
   const start = useRef(performance.now());
@@ -72,13 +86,15 @@ function useClock(running: boolean) {
   return t;
 }
 
+/** Props every booth takes: it plays one round and reports its score once. */
 type BoothProps = {
   level: Level;
   seed: number;
   onFinish: (score: number) => void;
 };
 
-/** What the gallery fires: corks at the Midway, light at the range. */
+/** Optional name for the gallery's shots in the HUD. Only the default ("corks")
+ * is used today; no other caller passes `ammo`. */
 type Ammo = { ammo?: string };
 
 // ------------------------------------------------------------ whack-a-mole
@@ -96,6 +112,8 @@ const KEY_TO_HOLE: Record<string, number> = {
   "9": 8,
 };
 
+/** Whack-a-mole: 30 s, tap a hole or press keys 1-9 when a mole is up. The
+ * score never drops below 0. Calls `onFinish` once when time is up. */
 function Whack({ level, seed, onFinish }: BoothProps) {
   const moles = useMemo(() => moleSchedule(level, seed), [level, seed]);
   const t = useClock(true);
@@ -122,16 +140,19 @@ function Whack({ level, seed, onFinish }: BoothProps) {
     });
   };
 
+  const bopRef = useRef(bop);
+  bopRef.current = bop;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const hole = KEY_TO_HOLE[e.key];
       if (hole === undefined) return;
       e.preventDefault();
-      bop(hole);
+      bopRef.current(hole);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   return (
     <section className="mw-booth mw-whack" aria-label="Whack-a-mole">
@@ -175,6 +196,7 @@ function Whack({ level, seed, onFinish }: BoothProps) {
 
 // --------------------------------------------------------- shooting gallery
 
+/** The SVG for one gallery target kind. */
 function TargetArt({ kind }: { kind: "duck" | "star" | "can" }) {
   if (kind === "star")
     return (
@@ -241,8 +263,11 @@ export function Gallery({
     onFinish(score);
   }, [over, score, onFinish]);
 
+  const corksRef = useRef(corks);
+  corksRef.current = corks;
   const fire = (x: number, lane: number) => {
-    if (over) return;
+    if (corksRef.current <= 0) return;
+    corksRef.current -= 1;
     setCorks((c) => c - 1);
     const hit = shoot(targets, level, lane, x, t);
     if (hit) setScore((s) => s + TARGET_POINTS[hit.kind]);
@@ -258,25 +283,28 @@ export function Gallery({
     return { x, lane };
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const move: Record<string, () => void> = {
-        ArrowLeft: () => setAim((a) => ({ ...a, x: Math.max(0, a.x - 0.03) })),
-        ArrowRight: () => setAim((a) => ({ ...a, x: Math.min(1, a.x + 0.03) })),
-        ArrowUp: () => setAim((a) => ({ ...a, lane: Math.max(0, a.lane - 1) })),
-        ArrowDown: () =>
-          setAim((a) => ({ ...a, lane: Math.min(LANES - 1, a.lane + 1) })),
-        " ": () => fire(aim.x, aim.lane),
-        Enter: () => fire(aim.x, aim.lane),
-      };
-      const fn = move[e.key];
-      if (!fn) return;
-      e.preventDefault();
-      fn();
+  const galleryKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  galleryKeyRef.current = (e: KeyboardEvent) => {
+    const move: Record<string, () => void> = {
+      ArrowLeft: () => setAim((a) => ({ ...a, x: Math.max(0, a.x - 0.03) })),
+      ArrowRight: () => setAim((a) => ({ ...a, x: Math.min(1, a.x + 0.03) })),
+      ArrowUp: () => setAim((a) => ({ ...a, lane: Math.max(0, a.lane - 1) })),
+      ArrowDown: () =>
+        setAim((a) => ({ ...a, lane: Math.min(LANES - 1, a.lane + 1) })),
+      " ": () => fire(aim.x, aim.lane),
+      Enter: () => fire(aim.x, aim.lane),
     };
+    const fn = move[e.key];
+    if (!fn) return;
+    e.preventDefault();
+    fn();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => galleryKeyRef.current(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const cross: CSSProperties = {
     left: `${aim.x * 100}%`,
@@ -344,8 +372,16 @@ export function Gallery({
 
 // ---------------------------------------------------------- water-gun race
 
+/** Names of the four racers; index 0 is the player. */
 const HORSES = ["You", "Blue", "Gold", "Green"] as const;
 
+/**
+ * Water-gun race: hold the stream on the drifting bullseye to fill your
+ * horse's meter (FILL_RATE per second); three rivals run a steady pace. Ends
+ * when a horse tops out or time runs out; winning (you first, ties lose) adds
+ * 50 points. Progress is advanced during render from the frame delta, capped
+ * at 0.1 s so a stalled frame cannot jump the horse.
+ */
 function Squirt({ level, seed, onFinish }: BoothProps) {
   const t = useClock(true);
   const [aim, setAim] = useState({ x: 0.5, y: 0.5 });
@@ -473,6 +509,8 @@ function Squirt({ level, seed, onFinish }: BoothProps) {
 
 // ---------------------------------------------------------------- ring toss
 
+/** Ring toss: ten throws, each stopping the two swinging meters (Space, Enter
+ * or the button). Ends after the tenth throw. */
 function Rings({ level, onFinish }: BoothProps) {
   const t = useClock(true);
   const [tosses, setTosses] = useState<Toss[]>([]);
@@ -487,20 +525,26 @@ function Rings({ level, onFinish }: BoothProps) {
     onFinish(score);
   }, [done, score, onFinish]);
 
+  const tossCountRef = useRef(tosses.length);
+  tossCountRef.current = tosses.length;
   const throwRing = () => {
-    if (done) return;
+    if (tossCountRef.current >= RINGS) return;
+    tossCountRef.current += 1;
     setTosses((list) => [...list, toss(level, aim, power)]);
   };
+
+  const throwRingRef = useRef(throwRing);
+  throwRingRef.current = throwRing;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== " " && e.key !== "Enter") return;
       e.preventDefault();
-      throwRing();
+      throwRingRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const last = tosses[tosses.length - 1];
   return (
@@ -577,6 +621,7 @@ function Rings({ level, onFinish }: BoothProps) {
 
 // ---------------------------------------------------------------- the game
 
+/** The booth's top line: score, optional seconds left, and a control hint. */
 function Hud({
   score,
   left,
@@ -604,10 +649,13 @@ function Hud({
  */
 export function Midway({ onClose }: Props) {
   const [phase, setPhase] = useState<"intro" | "play" | "done">("intro");
+  /** The booth and level picked on the intro screen. */
   const [booth, setBooth] = useState<BoothId>("whack");
   const [level, setLevel] = useState<Level>("easy");
+  /** Seeds the round's schedule or targets; new on each `start`. */
   const [seed, setSeed] = useState(1);
   const [result, setResult] = useState<Result | null>(null);
+  /** The best-paying round of the visit (ties keep the earlier one). */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -617,17 +665,23 @@ export function Midway({ onClose }: Props) {
     if (phase === "done") againRef.current?.focus();
   }, [phase]);
 
+  /** Called by a booth once with its score: grades it, files it and shows the result. */
   const finish = useMemo(
     () => (score: number) => {
       const r: Result = {
         score,
         booth,
         level,
+        desk: deskScore(booth, level, score),
         grade: grade(booth, level, score),
       };
       setResult(r);
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      // booths grade on their own bars, so a desk score only ranks rounds
+      // within one grade: the grade pay leads, then the score
+      best.current = keepBest(best.current, r, (x) => [
+        payoutFor(x.grade),
+        x.desk,
+      ]);
       setPhase("done");
     },
     [booth, level],
@@ -704,7 +758,8 @@ export function Midway({ onClose }: Props) {
           <p>
             {result.score} points at {info.label.toLowerCase()} on{" "}
             {result.level}. The prize counter pays{" "}
-            <strong>{payoutFor(result.grade)} coins</strong>.
+            <strong>{payoutFor(result.grade)} coins</strong>, plus {BEST_BONUS}{" "}
+            for a new personal best.
           </p>
           <div className="mw-result-actions">
             <button

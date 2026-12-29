@@ -1,10 +1,16 @@
-// Photon Zone's arena fit-out beyond the glowing cover: a black ceiling with
-// rows of violet blacklight tubes and a cable tray (flat strips, so the camera under it sees no beams), UV tape on the black
-// rubber floor (a border, a center ring and dashed lanes), LED strips round
-// the walls, glowing wall targets, vest racks with lit vests on both side
-// walls, a briefing bench and score screen in the south-west corner, and the
-// safety rules sign by the exit. Built once in `useMemo`; the walls, cover,
-// rivals and beams are LaserTag.tsx's.
+// Photon Zone's arena fit-out beyond the glowing cover, part of the
+// `activities/lasertag` folder (composed by `../LaserTag.tsx`): a black ceiling
+// with rows of violet blacklight tubes and a cable tray (all flat strips, so
+// the camera under it sees no beams), UV tape on the black rubber floor (a
+// border, a center ring and dashed lanes), LED strips round the walls, glowing
+// wall targets, vest racks with lit vests on both side walls, a briefing
+// bench and a score screen in the south-west corner, and the safety rules
+// sign near the south exit. Built once in `useMemo` into one merged group; the
+// walls, cover, rivals and beams are LaserTag.tsx's, and the target range on
+// the north wall is `./Range.tsx`.
+//
+// Room space: the arena is `ARENA` (x -10..10, z -8..8, meters; +z south, the
+// entrance and exit at the south end, the range on the north wall).
 
 import * as THREE from "three";
 import { ARENA } from "../../../../game/minigames/laserTag.ts";
@@ -21,20 +27,29 @@ import {
 import { hdr } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = ARENA;
+/** The arena's width (x) and depth (z), meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** The wall height LaserTag.tsx builds to. */
+/**
+ * The wall and ceiling height, meters. LaserTag.tsx keeps its own `H = 4.4`
+ * for the walls rather than importing this one, so change both together.
+ */
 export const H = 4.4;
 const CYAN = "#4fe3ff";
 const PINK = "#ff4fb3";
 const LIME = "#7dff6b";
 const YELLOW = "#ffd84f";
-/** 365 nm tubes read as a deep violet glow. */
+/** 365 nm tubes read as a deep violet glow (an HDR color so it blooms). */
 const UV = hdr("#9a3cff", 2.6);
+/** The four rival colors, in `LASER_FIELD.rivals` order, for vests and targets. */
 const TEAMS = [PINK, CYAN, LIME, YELLOW] as const;
+/** The thin floor ring (radius 1.9-2 m), laid flat in the floor plane. */
 const RING = new THREE.RingGeometry(1.9, 2, 48).rotateX(-Math.PI / 2);
 
-/** A glowing target: concentric rings on black. */
+/**
+ * A glowing wall target (concentric rings on black), a lit-sign material
+ * cached by `key` (one per team color, so six wall targets draw four canvases).
+ */
 function target(key: string, color: string) {
   return sign(
     key,
@@ -54,7 +69,7 @@ function target(key: string, color: string) {
   );
 }
 
-/** The score screen: two teams and a clock. */
+/** The arena screen: neutral decor matching the solo free-for-all mode. */
 function scores() {
   return sign(
     "tag-scores",
@@ -63,25 +78,28 @@ function scores() {
     (ctx, w, h) => {
       ctx.fillStyle = "#08041a";
       ctx.fillRect(0, 0, w, h);
+      const band = w / TEAMS.length;
+      TEAMS.forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.fillRect(i * band, 0, band, 6);
+        ctx.fillRect(i * band, h - 6, band, 6);
+      });
       ctx.textAlign = "center";
-      ctx.font = `bold 22px ${PRINT}`;
+      ctx.font = `bold 28px ${PRINT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("ROUND SCORE", w / 2, 30);
-      ctx.font = `bold 44px ${PRINT}`;
-      ctx.fillStyle = PINK;
-      ctx.fillText("1200", w * 0.27, 90);
+      ctx.fillText("PHOTON ZONE", w / 2, 56);
+      ctx.font = `bold 20px ${PRINT}`;
       ctx.fillStyle = CYAN;
-      ctx.fillText("0900", w * 0.73, 90);
-      ctx.font = `20px ${PRINT}`;
+      ctx.fillText("FREE-FOR-ALL", w / 2, 92);
+      ctx.font = `16px ${PRINT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("PINK", w * 0.27, 120);
-      ctx.fillText("CYAN", w * 0.73, 120);
+      ctx.fillText("SCORE ON HUD", w / 2, 120);
     },
     1.1,
   );
 }
 
-/** The safety rules by the exit. */
+/** The safety rules sign (yellow on black) hung by the south exit. */
 function rules() {
   return sign(
     "tag-rules",
@@ -110,10 +128,16 @@ function rules() {
   );
 }
 
-/** A rack of vests: a dark board with six hooks and a glowing vest on each. */
+/**
+ * A rack of vests on a side wall at (x, z): a dark board, a hook rail, and
+ * six vests each lit in a random team color (drawn from `seed`). `yaw` turns
+ * the rack to face into the room (yaw 0 faces south; PI/2 faces east, used on
+ * the west wall).
+ */
 function vestRack(kit: Kit, x: number, z: number, yaw: number, seed: number) {
   const rnd = seeded(seed);
   const rot: readonly [number, number, number] = [0, yaw, 0];
+  // a point `lz` along the rack's width and `d` out from the wall at height y
   const along = (
     lz: number,
     y: number,
@@ -134,13 +158,15 @@ function vestRack(kit: Kit, x: number, z: number, yaw: number, seed: number) {
   }
 }
 
-/** Everything the arena adds. */
+/** Everything the arena adds, merged into one group in room space. */
 export function buildLaserTag(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(2929);
   const cz = (z0 + z1) / 2;
 
-  // the ceiling: black, with violet UV tubes in rows and a cable tray (flat strips, so the camera under it sees no beams)
+  // the ceiling: black, with violet UV tubes in rows (five columns of four,
+  // 4 m apart) and a cable tray across the middle; all flat strips hung a few
+  // millimeters to 20 cm under the ceiling, so the camera sees no beams
   kit.piece("matte", DOWN, "#06040c", [0, H - 0.003, cz], [W, 1, D]);
   for (let x = x0 + 2; x < x1; x += 4) {
     kit.piece("matte", DOWN, "#120e1c", [x, H - 0.006, cz], [0.3, 1, D]);
@@ -149,7 +175,8 @@ export function buildLaserTag(): THREE.Group {
   }
   kit.piece("matte", DOWN, "#120e1c", [0, H - 0.006, 0], [W, 1, 0.5]);
 
-  // UV tape on the floor: a border, a center ring, dashed lanes
+  // UV tape on the floor: a cyan border 0.5 m in from the walls, a pink
+  // center ring, and dashed lime lanes at x = +-5
   const tape = (color: string, x: number, z: number, w: number, d: number) =>
     kit.box("glow", hdr(color, 1.7), [x, 0.012, z], [w, 0.014, d]);
   for (const [x, z, w, d] of [
@@ -178,7 +205,8 @@ export function buildLaserTag(): THREE.Group {
       kit.box("glow", hdr(color, 2), [x, y, cz], [0.03, 0.05, D]);
   }
 
-  // glowing targets on the walls, in the teams' colors
+  // six glowing targets on the walls in the teams' colors: three along the
+  // north wall, three on the east and west walls, all facing into the room
   for (let i = 0; i < 6; i++) {
     const c = TEAMS[i % TEAMS.length] ?? PINK;
     const t = target(`tag-target-${i % TEAMS.length}`, c);
@@ -194,11 +222,12 @@ export function buildLaserTag(): THREE.Group {
       );
   }
 
-  // vest racks on both side walls by the entrance end
+  // vest racks on both side walls by the south (entrance) end, facing in
   vestRack(kit, x0 + 0.12, 4.9, Math.PI / 2, 11);
   vestRack(kit, x1 - 0.12, 4.9, -Math.PI / 2, 12);
 
-  // the briefing bench and the score screen in the south-west corner
+  // the briefing bench and the score screen in the south-west corner (the
+  // screen on the west wall, the rules sign on the east wall near the exit)
   kit.box("matte", "#1a1428", [-7.8, 0.22, z1 - 0.45], [3, 0.08, 0.5]);
   for (const dx of [-1.3, 1.3])
     kit.box("matte", "#1a1428", [-7.8 + dx, 0.1, z1 - 0.45], [0.1, 0.2, 0.4]);

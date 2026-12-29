@@ -2,6 +2,9 @@
 // read this week's top lines, your own rank and when the week resets. Boards
 // come from the server (anyone may read them; only accounts are on them), so
 // the panel only appears online and says so when the server can't be reached.
+// Lives in the Game menu (`hud/Overlay.tsx`); the selected board is in
+// `../state/weeklyBoardStore.ts` so the prize card's "Weekly board" button can
+// jump straight to a game's board. Board shapes: `src/net/progress.ts`.
 import { useEffect, useState } from "react";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../../game/economy/prizes.ts";
 import { LADDERS } from "../../../game/progression/progression.ts";
@@ -16,7 +19,9 @@ import { account } from "../../net/account.ts";
 import { ONLINE, onlineSession } from "../../net/online.ts";
 import { weeklyBoard } from "../state/weeklyBoardStore.ts";
 
+// Display names for the ladder boards.
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
+// The scored minigames, alphabetical by display name, for the picker.
 const GAMES = [...PRIZE_GAMES].sort((a, b) =>
   PRIZE_TABLES[a].label.localeCompare(PRIZE_TABLES[b].label),
 );
@@ -34,15 +39,22 @@ function useClock(ms: number): number {
 /** A board as loaded for a player (`me`, "" for none) and a picker value. */
 type Shown = { key: string; me: string; board: Board | null };
 
-/** The weekly boards, or nothing when the game is offline. */
+/**
+ * The weekly boards, or nothing when the game is offline. Reloads when the
+ * board key changes, the account changes, the store bumps `version` (new
+ * scores), or the week ends.
+ */
 export function WeeklyBoards() {
   const { key, version } = weeklyBoard.use();
   // the board last loaded and the key it answers; null board: it failed
   const [shown, setShown] = useState<Shown | null>(null);
+  // `me` is the signed-in account (guests included); its id keys the "you" line,
+  // so a board loaded for another account is never shown.
   const { me } = account.use();
   const meId = me?.id ?? "";
   // bumped when the week ends, to load the new week's board
   const [week, setWeek] = useState(0);
+  // The selected board decoded from its key, or null for an unknown key.
   const choice = boardChoice(key);
   useEffect(() => {
     const session = onlineSession();
@@ -63,7 +75,8 @@ export function WeeklyBoards() {
   const endsAt = shown?.board?.endsAt;
   useEffect(() => {
     if (endsAt === undefined) return;
-    // at least 10 s, so a board that is already over can't reload in a loop
+    // At least 10 s, so a board that is already over can't reload in a tight
+    // loop (it will retry every 10 s until the server serves the new week).
     const wait = Math.max(endsAt - Date.now() + 1000, 10_000);
     const timer = window.setTimeout(() => setWeek((n) => n + 1), wait);
     return () => window.clearTimeout(timer);
@@ -103,6 +116,7 @@ export function WeeklyBoards() {
   );
 }
 
+/** The loaded board: reset countdown, ranked lines, and the player's own rank or a prompt. `guest` picks the "log in" prompt. */
 function BoardLines({
   choice,
   shown,

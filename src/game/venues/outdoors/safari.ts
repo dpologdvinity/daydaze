@@ -5,14 +5,18 @@
 import type { Vec2 } from "../../core/walk.ts";
 import type { Species } from "./zoo.ts";
 
+/** The hunt's time limit in seconds, and how many animals are on the list. */
 export const HUNT_SECONDS = 120;
 export const LIST_SIZE = 4;
-/** How far the camera reaches, and half its field of view. */
+/** How far the camera reaches (meters), and half its field of view (radians). */
 export const RANGE = 14;
 export const HALF_FOV = (35 * Math.PI) / 180;
+/** Points for any listed animal in frame, plus up to CLOSE_BONUS more for a
+ * well-framed (close, centered) shot. */
 const SHOT_POINTS = 25;
 const CLOSE_BONUS = 15;
 
+/** The animals a hunt can ask for, with their display labels. */
 export const SPECIES: readonly { id: Species; label: string }[] = [
   { id: "giraffe", label: "Giraffe" },
   { id: "zebra", label: "Zebra" },
@@ -24,7 +28,8 @@ export const SPECIES: readonly { id: Species; label: string }[] = [
   { id: "flamingo", label: "Flamingo" },
 ];
 
-/** Four different animals, picked by the seed. */
+/** Four different animals, picked by the seed (a hash step per pick, without
+ * replacement, so the same seed gives the same list). */
 export function huntList(seed: number): Species[] {
   const pool = SPECIES.map((s) => s.id);
   const out: Species[] = [];
@@ -50,18 +55,22 @@ export function framing(from: Vec2, yaw: number, at: Vec2): number | null {
   return (1 - dist / RANGE) * 0.7 + (1 - off / HALF_FOV) * 0.3;
 }
 
+/** A hunt in progress: the list and what has been photographed. */
 export type Hunt = {
   list: readonly Species[];
   /** What's been photographed, with the points each shot scored. */
   shots: readonly { kind: Species; points: number }[];
 };
 
+/** A fresh hunt for `seed`. */
 export const newHunt = (seed: number): Hunt => ({
   list: huntList(seed),
   shots: [],
 });
 
+/** Whether every animal on the list has been photographed. */
 export const huntDone = (h: Hunt) => h.shots.length >= h.list.length;
+/** Points across the shots taken so far. */
 export const huntScore = (h: Hunt) =>
   h.shots.reduce((sum, s) => sum + s.points, 0);
 
@@ -69,7 +78,8 @@ export const huntScore = (h: Hunt) =>
 export const finalScore = (h: Hunt, secondsLeft: number) =>
   huntScore(h) + (huntDone(h) ? Math.max(0, Math.floor(secondsLeft)) : 0);
 
-/** Snap: every listed animal not yet shot, best framed of its kind. */
+/** Snap: every listed animal not yet shot that is in frame is ticked off,
+ * scoring its best-framed individual. Returns the new hunt and the kinds got. */
 export function snap(
   h: Hunt,
   from: Vec2,

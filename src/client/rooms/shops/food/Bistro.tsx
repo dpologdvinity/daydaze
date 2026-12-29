@@ -5,10 +5,13 @@
 // brass-framed mirrors with globe sconces, marble-top tables with candles and
 // paper runners, bentwood-style chairs and a chalkboard of the day. The wine
 // bottles on the back-bar shelves exist only behind ADULT_OK (src/client/
-// adult.ts); the all-ages room shows sodas, carafes and oils in their place.
-// The plan is the standard food shell (game/city/buildings/walkInShells.ts) and the
-// three table spots of the shared seats. Throws on render if the "bistro-rue"
-// venue is missing from FOOD_VENUES.
+// adult.ts); the all-ages room shows soda-colored bottles in their place.
+// The plan is the standard food shell (src/game/city/buildings/walkInShells.ts)
+// and the three table spots of the shared seats (src/game/seats.ts). Throws on
+// render if the "bistro-rue" venue is missing from FOOD_VENUES. The shell,
+// staff and lights come from ./real/RealFoodRoom.tsx. Part of the shops rooms
+// (see ../README.md). Axes: +x east, +z south (the door), -z north (the back
+// bar and its mirrors).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -39,16 +42,20 @@ import { RealFoodRoom, type ShellSpec } from "./real/RealFoodRoom.tsx";
 import { tipJar } from "./wave2/fixtures.ts";
 import { drawExit, drawGrade } from "./wave2/signs.ts";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "bistro-rue");
+/** Floor to ceiling, in meters. */
 const H = 3.5;
+/** Palette: oxblood walls and leather, bar green, brass trim, dark wood. */
 const OXBLOOD = "#6e2226";
 const GREEN = "#27483a";
 const BRASS = "#c9a24a";
 const WOOD = "#2a1a12";
-/** The bar top's height, and its zinc. */
+/** The bar top's height in meters, and its zinc color. */
 const BAR = 1.05;
 const ZINC = "#aab0b2";
 
+/** Settings for the shared `RealFoodRoom` shell: hex-tile floor, oxblood walls over a cream wainscot, two warm point lights. */
 const SHELL: ShellSpec = {
   room: "bistro",
   height: H,
@@ -82,7 +89,7 @@ const SHELL: ShellSpec = {
   background: "#1a0f0c",
 };
 
-/** A mirror: polished silver the room's environment shows in. */
+/** A mirror: polished silver the room's environment shows in (shared, never disposed). */
 const MIRROR = new THREE.MeshStandardMaterial({
   color: "#d4dde0",
   metalness: 1,
@@ -264,6 +271,13 @@ function banquette(kit: Kit, side: -1 | 1, z0: number, z1: number) {
   kit.box("metal", BRASS, [side * 3.94, 1.1, zc], [0.03, 0.03, len]);
 }
 
+/**
+ * The bistro's static fit-out, merged per material: tin ceiling, bar, back
+ * bars with mirrors, banquettes, tables, wall signs and the umbrella stand.
+ * `adult` is ADULT_OK: when false the back-bar shelves get soda-colored
+ * bottles; when true they are left bare here and `Fitout` places the wine
+ * bottle model instead. Nothing in it takes clicks. The caller disposes it.
+ */
 function buildKit(adult: boolean): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(381);
@@ -334,7 +348,8 @@ function buildKit(adult: boolean): THREE.Group {
         [0.07, 0.06, 0.05],
       );
   }
-  // glasses: tumblers always; the shelf stock is below
+  // glasses: tumblers always; the shelf stock follows (all ages) or is the
+  // wine model added by Fitout (ADULT_OK)
   for (const s of [-1, 1])
     for (let i = 0; i < 9; i++) {
       kit.cyl(
@@ -353,7 +368,7 @@ function buildKit(adult: boolean): THREE.Group {
       );
     }
   if (!adult) {
-    // all-ages stock: sodas, seltzer siphons, oil and vinegar cruets, jam
+    // all-ages stock: soda-colored bottles on both shelves of each back bar
     const SODA = [
       "#3f8f78",
       "#c98a3a",
@@ -563,7 +578,12 @@ function buildKit(adult: boolean): THREE.Group {
   return group;
 }
 
-/** Everything the bistro adds to the shared shell. */
+/**
+ * Everything the bistro adds to the shared shell: the merged kit, instanced
+ * stools, chairs (table 1 has no third chair; the side two-tops get an aisle
+ * chair), chandeliers, mirrors, a register, signs, and, only when ADULT_OK,
+ * the wine bottles on the back-bar shelves.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(() => buildKit(ADULT_OK), []);
   useEffect(() => () => disposeGroup(group), [group]);

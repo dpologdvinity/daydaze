@@ -1,6 +1,6 @@
 // The Velvet Room's furniture and wall dressing that is plain geometry: the
 // oxblood banquette on the west wall with its two cocktail tables, the high-top
-// at the bar's east end, the handwritten specials board, the chandelier's
+// at the bar's east end, the handwritten specials board (cocktails at 18+, mocktails at 13+), the chandelier's
 // chain and the hall of small things that make a bar look used. Added to the
 // room's Kit. The models (chairs, chandelier, mirror, plants) are in
 // VelvetRoom.tsx.
@@ -14,17 +14,19 @@ import {
   coupe,
   tumbler,
 } from "../../real/bar.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { HEIGHT, ROOM } from "./layout.ts";
+import { specialsBoard } from "../../../../game/venues/nightlife/velvetRoom.ts";
 import { onWall } from "./shell.ts";
 
-/** The banquette runs along the west wall from z0 to z1. */
+/** The banquette runs along the west wall from z0 to z1 (meters, z south). */
 export const BANQUETTE = { z0: 0.6, z1: 3.8 } as const;
-/** The cocktail tables in front of it: x, z. */
+/** The cocktail tables in front of it: x, z in meters. */
 export const TABLES: readonly (readonly [number, number])[] = [
   [-5.12, 1.5],
   [-5.12, 2.95],
 ];
-/** Cocktail tables at the dance floor's east edge, each with two chairs. */
+/** Cocktail tables at the dance floor's east edge, each with two chairs: x, z in meters. */
 export const FLOOR_TABLES: readonly (readonly [number, number])[] = [
   [-0.2, 0.3],
   [-0.2, 2.7],
@@ -36,13 +38,14 @@ export const FLOOR_CHAIRS: readonly (readonly [number, number, number])[] =
     [x, z + 0.55, Math.PI] as const,
   ]);
 
-/** The high-top beside the bar's east end, and its two stools (x, z, yaw). */
+/** The high-top beside the bar's east end (x, z), and its two stools (x, z,
+ * yaw), turned to face it. */
 export const HIGH_TOP = [3.6, -4.9] as const;
 export const HIGH_STOOLS: readonly (readonly [number, number, number])[] = [
   [3.15, -4.45, Math.atan2(0.45, -0.45)],
   [4.05, -4.45, Math.atan2(-0.45, -0.45)],
 ];
-/** Where the chandelier hangs. */
+/** Where the chandelier hangs (x, z, meters). */
 export const CHANDELIER = [2.2, -1.0] as const;
 
 /** Adds the banquette, tables, high-top, board and small clutter to `kit`. */
@@ -79,17 +82,11 @@ export function buildFurniture(kit: Kit) {
   tumbler(kit, [hx - 0.15, 1.07, hz + 0.05], "#7a2a1a");
 
   // the specials board, hung east of the bar: walnut frame, chalk lettering
+  const specials = specialsBoard(activeTier());
   const board = boardSign(
-    "vel-board",
-    "tonight",
-    [
-      "Velvet Hour .... 14",
-      "Cherry Smoke ... 16",
-      "Pink Negroni ... 15",
-      "Orchard Sour ... 14",
-      "Midnight Mule .. 13",
-      "House red/white 11",
-    ],
+    `vel-board-${activeTier()}`,
+    specials.title,
+    specials.lines,
     { w: 320, h: 400 },
   );
   const bx = 3.7;

@@ -1,8 +1,11 @@
 // Handwritten lines for the Uptown farmers market vendors, keyed by
-// situation. Read through `pickLine`, never directly.
+// situation. Registered as the `produce-vendor` role in index.ts. Read through
+// `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the produce-vendor role. `action-selling` is the vendor buying the
+// player's farm harvest; `action-ordering` is the player buying from the stall.
 export const produceVendorBank: RoleBank = {
   "greeting-first": [
     "Good morning, welcome! Take a look around, and smell the tomatoes before you decide anything.",

@@ -9,6 +9,8 @@ import {
 } from "./cold.ts";
 import type { Vec2 } from "../core/walk.ts";
 
+/** A nearby character to measure: position (x, z, meters), optional facing
+ * (yaw, 0 faces +z) and whether they are sick. */
 export type ReachCharacter = {
   id: string;
   x: number;
@@ -17,6 +19,7 @@ export type ReachCharacter = {
   sick?: boolean;
 };
 
+/** The player: position, facing and whether she wears a mask. */
 export type ReachPlayer = {
   x: number;
   z: number;
@@ -24,6 +27,10 @@ export type ReachPlayer = {
   masked: boolean;
 };
 
+/** One measured character: `dist` in meters; `out*` is the chance (0..1) that
+ * the player infects them with a sneeze or cough, `in*` the chance they infect
+ * the player (null without a yaw); the range flags say whether `dist` is
+ * within the sneeze or cough reach and the avoid radius. */
 export type ReachEntry = {
   id: string;
   x: number;
@@ -40,9 +47,12 @@ export type ReachEntry = {
   inAvoidRadius: boolean;
 };
 
+/** Defaults: ignore characters beyond 12 m, and report at most 8. */
 export const REACH_DEFAULT_MAX_DIST = 12;
 export const REACH_DEFAULT_LIMIT = 8;
 
+// The sneeze and cough chances (0..1) from one character at `fromPos` facing
+// `fromYaw` to another at `toPos`.
 function pairChances(
   fromPos: Vec2,
   fromYaw: number,

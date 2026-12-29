@@ -27,6 +27,7 @@ function bucketOf(mesh: THREE.Mesh): BodyBucket | null {
 /** The vertex colors as plain floats, three to a vertex (the GLB stores bytes). */
 function floatColors(g: THREE.BufferGeometry): void {
   const c = g.getAttribute("color");
+  if (!c) return;
   const out = new Float32Array(g.getAttribute("position").count * 3);
   for (let i = 0; i < c.count; i++) {
     out[i * 3] = c.getX(i);
@@ -36,6 +37,7 @@ function floatColors(g: THREE.BufferGeometry): void {
   g.setAttribute("color", new THREE.BufferAttribute(out, 3));
 }
 
+// Cache of baked geometry per loaded body scene (see bodyGeometry).
 const made = new WeakMap<THREE.Object3D, BodyGeometry>();
 
 /**

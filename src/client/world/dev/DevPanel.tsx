@@ -144,6 +144,7 @@ import {
 } from "./widgets.tsx";
 import "./devPanel.css";
 
+/** One-tap city hours (0-24): dawn 6:00, noon, golden hour 18:30 and night 22:00. */
 const HOUR_PRESETS = [
   { label: "Dawn", hour: 6 },
   { label: "Noon", hour: 12 },
@@ -151,6 +152,7 @@ const HOUR_PRESETS = [
   { label: "Night", hour: 22 },
 ] as const;
 
+/** Weather overrides; Auto (null) follows the URL flag or the live weather. */
 const WEATHER_OPTIONS: readonly { label: string; value: DevWeather }[] = [
   { label: "Auto", value: null },
   { label: "Clear", value: "clear" },
@@ -159,14 +161,18 @@ const WEATHER_OPTIONS: readonly { label: string; value: DevWeather }[] = [
   { label: "Snow", value: "snow" },
 ];
 
+/** City building ids for the spot picker, sorted. */
 const SPOT_IDS: readonly string[] = BUILDINGS.map((b) => b.id).sort();
 
+/** Every reaction the Reactions section can trigger. */
 const REACTION_IDS = Object.keys(REACTIONS).filter(
   (k): k is ReactionId => k in REACTIONS,
 );
 
+/** Every dose the adult-only Substances section can trigger. */
 const DOSE_IDS: readonly Dose[] = Object.keys(DOSES).filter(isDose);
 
+/** The tabs always shown; "net" is appended once online frames exist. */
 const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "go", label: "Go" },
   { id: "view", label: "View" },
@@ -674,11 +680,9 @@ function GoSection({
   const [tpZ, setTpZ] = useState("0");
   const [recentJumps, setRecentJumps] = useState<RecentJump[]>(loadRecentJumps);
   const pushJump = (entry: Omit<RecentJump, "at">) => {
-    setRecentJumps((prev) => {
-      const next = recordRecentJump(prev, entry);
-      saveRecentJumps(next);
-      return next;
-    });
+    const next = recordRecentJump(recentJumps, entry);
+    setRecentJumps(next);
+    saveRecentJumps(next);
   };
   const jumpRoom = (id: RoomId) => {
     pushJump({ label: id, room: id });
@@ -1007,7 +1011,7 @@ function useResize(): {
   return { size: dragSize ?? saved, onPointerDown };
 }
 
-/** Adult-mode only: dose triggers, strain picker, live meters and time skip. */
+/** Adult-mode only (rendered only when `ADULT_OK`): dose triggers, strain picker, live meters and time skip. */
 function SubstancesSection() {
   const [strain, setStrain] = useState<Strain>("hybrid");
   const meters = getMeters();
@@ -1255,7 +1259,7 @@ function PlayerSection({
   );
 }
 
-/** Runtime overview camera override controls. */
+/** Runtime overview camera override controls: type six numbers, pin the current view, or clear. Leaving the field applies it, and text that does not parse clears the override. */
 function CamOverrideControl() {
   const [override, setOverride] = useState(() => getCamOverride());
   const [text, setText] = useState(() => formatCamOverride(override));
@@ -1340,6 +1344,11 @@ function CamOverrideControl() {
   );
 }
 
+/**
+ * The panel. `onGo` travels to a room, `onGame` opens a minigame, `save` is
+ * shown and dumped, and `onCoins` adds coins. Renders nothing while closed.
+ * The command palette is only mounted while the panel is not minimized.
+ */
 export function DevPanel({
   onGo,
   onGame,
@@ -1357,8 +1366,10 @@ export function DevPanel({
   const resize = useResize();
   const [paletteOpen, setPaletteOpen] = useState(false);
   useSyncExternalStore(subscribeNetLog, netLogVersion);
+  // the Net tab appears once any online frame has been logged
   const hasNet = netCounts().size > 0;
 
+  // "Hide HUD" sets a data attribute on <html> that devPanel.css reacts to
   useEffect(() => {
     const root = document.documentElement;
     if (s.hideHud) {
@@ -1371,6 +1382,7 @@ export function DevPanel({
     };
   }, [s.hideHud]);
 
+  // ` toggles the panel (unless typing in a field); Ctrl or Cmd + K toggles the palette while open
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -1397,6 +1409,7 @@ export function DevPanel({
     ? [...BASE_TABS, { id: "net" as const, label: "Net" }]
     : BASE_TABS;
   const activeTab: DevTab = s.tab === "net" && !hasNet ? "go" : s.tab;
+  // budgets are the low tier's: 250 draw calls, 600k triangles, 4 real lights
   const fpsStatus = fpsTone(s.fps);
   const callStatus = budgetTone(s.calls, 250, false);
   const triStatus = budgetTone(s.triangles, 600_000, false);
@@ -1556,13 +1569,6 @@ export function DevPanel({
             {activeTab === "audio" && <AudioTab />}
             {activeTab === "net" && <NetLog />}
           </div>
-          <CommandPalette
-            open={paletteOpen}
-            onClose={() => setPaletteOpen(false)}
-            onGo={onGo}
-            onGame={onGame}
-            onScreenshot={() => captureScreenshot("viewport")}
-          />
           <div
             className="dp-resize-handle"
             role="separator"
@@ -1573,6 +1579,13 @@ export function DevPanel({
           />
         </>
       )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onGo={onGo}
+        onGame={onGame}
+        onScreenshot={() => captureScreenshot("viewport")}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // The Zoo's animal calls: now and then one of the animals that has a recorded
 // call (elephants, lions, flamingos, zebras, penguins, the cow and the donkey)
-// lets one out, as loud as it is near. Pure: the client passes where the listener and the animals are.
+// lets one out, as loud as it is near. Pure: the client passes where the
+// listener and the animals are.
 import type { Vec2 } from "../../core/walk.ts";
 import type { Species } from "./zoo.ts";
 
@@ -14,9 +15,11 @@ export const CALLS = {
   cow: "cow",
   donkey: "donkey",
 } as const satisfies Partial<Record<Species | "cow" | "donkey", string>>;
+/** A call file id. */
 export type CallId = (typeof CALLS)[keyof typeof CALLS];
 /** An animal that may call: a habitat species or one of the farm's voices. */
 export type Caller = Species | "cow" | "donkey";
+/** Whether `kind` has a recorded call (own keys only). */
 const hasCall = (kind: Caller): kind is keyof typeof CALLS =>
   Object.hasOwn(CALLS, kind);
 
@@ -33,8 +36,9 @@ export function loudness(distance: number): number {
   return t * t;
 }
 
-/** The next call, or null when nothing worth hearing is in range. `pick` (0..1) chooses
- * which of the animals with a call speaks up. */
+/** The next call, or null when nothing worth hearing is in range. `pick` (0..1)
+ * chooses which of the animals with a call speaks up (any distance); the call
+ * is dropped when that animal is too far to be heard (gain under 0.03). */
 export function pickCall(
   listener: Vec2,
   animals: readonly { kind: Caller; at: Vec2 }[],

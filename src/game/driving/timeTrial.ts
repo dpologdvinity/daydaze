@@ -1,13 +1,21 @@
 // Time trials: a best time per runner per route, the route record, and the
-// ghost of each best run to race against. Pure reducers over plain data.
+// ghost of each best run to race against. Pure reducers over plain data. The
+// book is saved with the player, so submitRun and the lookups are written to
+// tolerate odd keys (see Object.hasOwn below) and non-finite numbers.
 
+/**
+ * One recorded point of a run: `t` ms into the run, the car's [x, z] meters
+ * and its yaw in radians (0 faces +z).
+ */
 export type GhostSample = { t: number; x: number; z: number; yaw: number };
+/** A runner's best on a route: total ms and the ghost to replay. */
 export type TrialRun = { timeMs: number; ghost: readonly GhostSample[] };
 /** routes[routeId][runnerId] is that runner's best. */
 export type TrialBook = {
   routes: Readonly<Record<string, Readonly<Record<string, TrialRun>>>>;
 };
 
+/** Most samples a stored ghost keeps; longer ones are thinned evenly. */
 export const MAX_GHOST_SAMPLES = 600;
 /** XP per run (feeds Street). Bonuses stack on `finish`. */
 export const TRIAL_XP = {
@@ -16,14 +24,21 @@ export const TRIAL_XP = {
   routeRecord: 25,
 } as const;
 
+/**
+ * A submitted run's outcome: the (possibly unchanged) book plus whether it set
+ * a personal best and the route record, or `bad-time` for a time that is not a
+ * positive finite number.
+ */
 export type SubmitResult =
   | { ok: true; book: TrialBook; personalBest: boolean; routeRecord: boolean }
   | { ok: false; reason: "bad-time" };
 
+/** A book with no runs. */
 export function newTrialBook(): TrialBook {
   return { routes: {} };
 }
 
+/** A runner's best run on a route, or undefined if they have none. */
 export function personalBest(
   book: TrialBook,
   routeId: string,
@@ -57,6 +72,10 @@ export function routeRecord(
   return best;
 }
 
+/**
+ * The ghost as stored: finite samples only, copied and sorted by time, thinned
+ * to MAX_GHOST_SAMPLES evenly by index (keeping the first and last).
+ */
 function downsample(ghost: readonly GhostSample[]): GhostSample[] {
   // copies, so the caller keeps no handle on the stored replay, in time order
   // because ghostAt reads the first and last samples as its bounds
@@ -80,7 +99,12 @@ function downsample(ghost: readonly GhostSample[]): GhostSample[] {
   return out;
 }
 
-/** Records a finished run. Only a strictly faster time replaces the runner's best. */
+/**
+ * Records a finished run of `timeMs`. Only a strictly faster time replaces the
+ * runner's best; otherwise the same book comes back with both flags false.
+ * `routeRecord` is true when it also beats everyone's best (or is the first on
+ * the route). Returns a new book; `book` is not mutated.
+ */
 export function submitRun(
   book: TrialBook,
   routeId: string,
@@ -112,7 +136,11 @@ export function submitRun(
   };
 }
 
-/** Where a ghost is at `t` ms into its run: linear in position, shortest arc in yaw. */
+/**
+ * Where a ghost is at `t` ms into its run: linear in position, shortest arc in
+ * yaw. Before the first sample or after the last, that end sample is returned
+ * as is (the car waits at the start or finish); null for an empty ghost.
+ */
 export function ghostAt(
   ghost: readonly GhostSample[],
   t: number,
@@ -141,6 +169,7 @@ export function ghostAt(
   return last;
 }
 
+/** XP for one run: the finish XP plus any bonuses it earned (they stack). */
 export function trialXp(r: {
   personalBest: boolean;
   routeRecord: boolean;

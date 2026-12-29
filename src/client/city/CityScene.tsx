@@ -1,4 +1,11 @@
-// Stream the city's ground, life and authored architecture around the player.
+// The city scene: streams the city's ground, life and authored architecture
+// around the player. It owns the instanced plan meshes (meshes.ts), the sun,
+// moon, hemisphere and sign lights driven by the hour and weather
+// (weather/daylight.ts), the shared shader clock, and publishes the player's
+// neighborhood, venue and collision data (here.ts, cityStaticStore.ts). All
+// layout and rules come from src/game/city/; the layers mounted at the bottom
+// (traffic/, crowd/, park/, events/, street/, buildings/) draw the rest. World
+// mounts it for the "city" room.
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   lazy,
@@ -327,8 +334,8 @@ const LIGHTNING_BOOST = 2.2;
 const EMERGENCY_SHARE = 0.55;
 
 /**
- * The downtown slice. Cells within VIEW_RADIUS of the player are written into
- * one InstancedMesh per kind. The loaded set is rebuilt only after the player
+ * The city around the player. The plan for the cells within VIEW_RADIUS
+ * (160 m, game/city/tuning.ts) of her is written into one mesh per kind. The loaded set is rebuilt only after the player
  * has moved RELOAD_DISTANCE, so most frames do no work at all. Between
  * rebuilds the only motion is the shared clock in the shaders.
  */
@@ -599,8 +606,9 @@ export function CityScene({
   }, [day, rain, isStorm, stormAmt, background, meshes, far, hdriLit, power]);
 
   // Everything streamed into the city casts and receives the sun's shadow:
-  // dolls, cars, trees, furniture and the El, as they mount. Surfaces only
-  // receive, and the sky, sea and land planes stay out of the shadow pass.
+  // dolls, cars, trees, furniture and the El, as they mount (found by a scene
+  // sweep every 90 frames, skipped on the low tier). Surfaces only receive, and
+  // the sky, sea and land planes stay out of the shadow pass.
   const shadowSweep = useRef(0);
   const scene = useThree((state) => state.scene);
   const surfaces = useMemo(
@@ -697,7 +705,7 @@ export function CityScene({
     const dom = gl.domElement.dataset;
     // Sync the player's own parked car into carSolidStore; clear while driving.
     const carBody = bodyOfCar(car.id);
-    const carActive = driving.session?.kind !== "city" && carBody !== null;
+    const carActive = !driving.session && carBody !== null;
     const carX = car.at[0];
     const carZ = car.at[1];
     // PlayerCar uses walk/OBB yaw (0 = +z); carTierSolids expects traffic yaw (0 = +x).

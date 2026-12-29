@@ -37,7 +37,9 @@ const BAND: readonly [number, number, number] = (() => {
 /**
  * `field` scattered stars over the whole sky, and `band` dim ones crowded along
  * the Milky Way, none lower than `floor` (the sine of the elevation: a room
- * whose ground stops short of the horizon lets the stars come down to meet it). Most are tiny points; a few are bright and large.
+ * whose ground stops short of the horizon lets the stars come down to meet it).
+ * Most are tiny points; a few are bright and large. Deterministic: the same
+ * arguments always give the same sky, so every player sees one.
  */
 export function starField(
   field: number,
@@ -112,7 +114,9 @@ export function starField(
 
 /** Seconds between shooting stars, when in the cycle one starts, and its length. */
 const STREAK_EVERY = 11;
+/** Seconds into each cycle when the streak begins. */
 const STREAK_AT = 4;
+/** Seconds the streak lasts. */
 const STREAK_LEN = 0.9;
 
 /**
@@ -131,7 +135,7 @@ export function shootingStarPoint(
   const p = (local - lag) / STREAK_LEN;
   if (p < 0 || p > 1) return false;
   const az = rand(cycle, 11) * Math.PI * 2 + p * 0.5;
-  // from high (sine 0.9) down to about 0.45 over the streak
+  // starts at an elevation sine of 0.55 to 0.9 and drops 0.4 over the streak
   const y = 0.55 + rand(cycle, 12) * 0.35 - p * 0.4;
   const r = Math.sqrt(1 - y * y);
   out[0] = Math.cos(az) * r;

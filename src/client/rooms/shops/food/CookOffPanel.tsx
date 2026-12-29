@@ -1,7 +1,9 @@
 // Kamayan Hall's cook-off panel: eight Filipino tickets on the shared order
 // panel, against Tita Baby's ghost score or another player's score over the net
 // (src/client/net/cookOff.ts). A match only counts when its seed matches the
-// running shift's seed.
+// running shift's seed. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is in Kamayan
+// Hall's kitchen; the session is ./cookOffSession.ts. Part of the shops rooms
+// (see ./README.md).
 
 import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
@@ -12,14 +14,21 @@ import { cookOff, endCookOff, sendScore } from "../../../net/cookOff.ts";
 import { OrderPanel } from "../../shared/OrderPanel.tsx";
 import { cookOffSession as session } from "./cookOffSession.ts";
 
+/** The rival panel's line for each result of `outcome(mine, theirs)`. */
 const VERDICT = {
   win: "You win the cook-off!",
   lose: "They take it this time.",
   tie: "Dead even. Rematch?",
 } as const;
 
-/** Kamayan Hall's kitchen: eight Filipino tickets against Tita Baby's ghost
- * score, or the same eight against another player. */
+/**
+ * Kamayan Hall's kitchen: eight Filipino tickets against Tita Baby's ghost
+ * score, or the same eight against another player (a net match whose seed
+ * equals the shift's). Before the shift it shows the intro and a start button
+ * (disabled while closed, unless a match is waiting); during it, the shared
+ * order panel plus a rival panel. At the end of a net match it sends your
+ * score once.
+ */
 export function CookOffPanel(): JSX.Element {
   const s = session.store.use();
   const closed = useServiceStatus(session.service);

@@ -3,7 +3,10 @@
 // cut down by art/fair/build_train.py) run round a loop of rails and ties
 // behind a glowing fence, stopping at nothing: while the player rides, the
 // first wagon is the one carrying her (src/game/venues/water/amusementPark.ts keeps the
-// seat, `coasterRiders` moves the train under it).
+// seat, `coasterRiders` moves the train under it). The infield (pond,
+// fountain, flower beds) is `./KiddieInfield.tsx`. Used by
+// `../AmusementPark.tsx`. Meters, room space; the rail tubes are not disposed
+// on unmount.
 
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -30,7 +33,9 @@ import { coasterRiders } from "./Rides.tsx";
 const GAUGE = 0.7;
 /** Half the distance between a car's two axles: its heading comes from them. */
 const AXLE = 1.5;
+// Wagon paint, one color per wagon in turn.
 const WAGON_TINTS = ["#ff6ac8", "#ffd84f"];
+// Steel for the two rails.
 const RAIL = new THREE.MeshStandardMaterial({
   color: "#c9c3dc",
   metalness: 0.8,
@@ -60,10 +65,14 @@ const FENCE_BULBS: readonly Vec3[] = Array.from(
   },
 );
 
-/** Cars run `meters` per second round the loop: a lap in `seconds`. */
+/** Seconds per lap of the loop at normal speed and under reduced motion. */
 const SECONDS = { normal: 28, calm: 42 };
 
-/** One group of cars of the same model, each `KIDDIE_CARS[index]` behind the engine. */
+/** One group of cars of the same model, each `KIDDIE_CARS[index]` meters behind
+ * the engine (`indexes` lists which cars this model draws). While the player
+ * rides, the train is driven from the ride's clock (`coasterRiders`) so the
+ * wagon under her stays put; otherwise from the elapsed time. `tints` and
+ * `emissive` pass to `InstancedModel`. */
 function Cars({
   url,
   indexes,
@@ -105,7 +114,9 @@ function Cars({
   );
 }
 
-/** The rails (two tubes), the ties, the fence round them and the station. */
+/** The rails (two tubes), the ties, the fence round them (posts, bulbs and a
+ * neon rail), the station platform, the sign and the train. The rails' normal
+ * offset uses the neighboring samples, so they stay `GAUGE` apart on bends. */
 export function KiddieLand() {
   const parts = useMemo(() => {
     const rails: THREE.TubeGeometry[] = [];
@@ -186,7 +197,7 @@ export function KiddieLand() {
       <Segments items={parts.posts} />
       <Bulbs points={FENCE_BULBS} radius={0.07} detail={[6, 4]} />
       <Neon points={parts.fence} color="#ff6ac8" k={3} radius={0.03} closed />
-      {/* the station: a low platform and a striped roof on four posts */}
+      {/* the station: a low platform and a pink roof on four posts */}
       <mesh position={[platformX, 0.12, KIDDIE.cz]}>
         <boxGeometry args={[0.9, 0.24, 7]} />
         <meshStandardMaterial color="#ffd84f" roughness={0.7} />

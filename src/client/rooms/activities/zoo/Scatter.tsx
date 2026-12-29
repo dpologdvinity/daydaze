@@ -1,6 +1,8 @@
 // Draws a downloaded GLB prop many times: one InstancedMesh per part of the
-// model, one matrix per spot (zoo.ts Spot). Static, so the matrices are built
-// once. Used for the zoo's fences, rocks and trees.
+// model, one matrix per spot (`Spot` in `src/game/venues/outdoors/zoo.ts`).
+// Static, so the matrices are built once per `spots`/option change and the
+// meshes are disposed on unmount. Used by `../Zoo.tsx` for the zoo's fences,
+// rocks and trees, so a few draw calls cover hundreds of props.
 
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type JSX } from "react";
@@ -11,6 +13,8 @@ import { disposeInstanced } from "../../../city/dispose.ts";
 import { bakedGeometry } from "../../../world/bakedGeometry.ts";
 import { isMesh } from "../../../world/guards.ts";
 
+/** Instances the GLB at `url` once per entry of `spots`. Pass a stable
+ * (memoized) `spots` array: a new array identity rebuilds every mesh. */
 export function Scatter({
   url,
   spots,
@@ -31,8 +35,11 @@ export function Scatter({
   smooth?: boolean;
 }): JSX.Element {
   const gltf = useGLTF(url);
+  // One InstancedMesh per mesh node in the model; geometry and materials are
+  // private copies, so recoloring never touches the cached drei scene.
   const meshes = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
+    // scratch objects reused for every spot (built once, never per frame)
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -50,6 +57,7 @@ export function Scatter({
         geometry = mergeVertices(geometry, 1e-3);
         geometry.computeVertexNormals();
       }
+      // multi-material meshes use only their first material
       const source = Array.isArray(o.material) ? o.material[0] : o.material;
       const material = source?.clone();
       if (color && material instanceof THREE.MeshStandardMaterial) {
@@ -78,11 +86,13 @@ export function Scatter({
         );
         inst.setMatrixAt(i, m);
       });
+      // the bounding sphere is that of one prop, not the whole scatter
       inst.frustumCulled = false;
       out.push(inst);
     });
     return out;
   }, [gltf, spots, color, cutout, smooth]);
+  // geometry and cloned materials are ours to free
   useEffect(() => () => disposeInstanced(meshes, true), [meshes]);
   return (
     <>

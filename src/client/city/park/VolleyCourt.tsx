@@ -1,9 +1,11 @@
 // A volleyball rally drawn on a court: the ball flies each touch the session
 // (volleySession.ts) calls, the pair across the net run under it and dig or
 // spike, the player's doll steps to the dig spot and the spike spot and plays
-// her dig and spike clips, and landings throw sand (or water, in the pool).
-// Contact thumps, a kill gets a cheer. Shared by the beach net (city) and the
-// pool court (Water Park); the panel keeps only score and controls.
+// the dig and spike clips, and landings throw sand (or water, in the pool).
+// A kill gets a cheer; the contact sounds themselves come from
+// volleySession.ts. Shared by the beach net (city) and the pool court (Water
+// Park); the panel (VolleyStop.tsx) keeps only score and controls. Court
+// geometry and shot flights are pure code in game/minigames/volleyball.ts.
 
 import { claimSeat, releaseSeat } from "../../rooms/shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -77,11 +79,14 @@ const OPPONENTS: readonly { look: Look; swim: SwimLook }[] = [
 
 /** A court in the world: its size, its center (the foot of the net, on the
  * playing surface the ball lands on), the height the dolls stand at, and
- * where the player's side faces (yaw 0: her side is toward -z). */
+ * where the player's side faces (yaw 0: the player's side is toward -z, i.e.
+ * north, and the pair across the net stand toward +z, south). */
 export type CourtSpot = {
   court: Court;
   center: Vec3;
+  /** World y the dolls stand at. */
   floor: number;
+  /** Rotation of the court about Y (radians); default 0. */
   yaw?: number;
   /** The camera: how far behind the back line and how high (default 4.2
    * back, 3.6 up). */
@@ -97,6 +102,7 @@ export const BEACH_COURT: CourtSpot = {
   floor: 0,
 };
 
+/** Scratch outputs shared by the frame callbacks (nothing allocated per frame). */
 const local: Vec3 = [0, 0, 0];
 const v = new THREE.Vector3();
 
@@ -111,6 +117,7 @@ function toWorld(spot: CourtSpot, p: Vec3, out: Vec3): Vec3 {
   return out;
 }
 
+/** The ball's current flight in the session store. */
 type Touch = NonNullable<ReturnType<typeof volley.get>["flight"]>;
 
 /** What a scene needs for the current touch, worked out once per flight: the
@@ -124,6 +131,7 @@ type Cached = {
   theirs: [[number, number], [number, number]];
 };
 
+/** A getter for the current touch's cached geometry (recomputed only when a new flight starts, by its counter `n`). */
 function useFlight(spot: CourtSpot): () => Cached | null {
   const cache = useRef<Cached | null>(null);
   return () => {
@@ -225,6 +233,7 @@ function Opponent({
  * The rally on one court while its game is on (`prize` names whose game it
  * is, since the beach and the pool share the session).
  */
+/** Mounts the rally only while this court's game is on. */
 export function VolleyCourt({
   spot,
   prize,
@@ -242,6 +251,7 @@ export function VolleyCourt({
   return on ? <Rally spot={spot} player={player} water={water} /> : null;
 }
 
+/** The rally itself: ball, opponents, sand/splash, the player's striding seat and the camera. */
 function Rally({
   spot,
   player,
@@ -255,7 +265,9 @@ function Rally({
   const flightOf = useFlight(spot);
   const puff = useRef<BurstHandle>(null);
   const canvas = useThree((st) => st.gl.domElement);
+  // last flight number whose landing (puff and sound) has fired
   const landed = useRef(-1);
+  // last flight number published to the canvas dataset (not an audio cue)
   const heard = useRef(-1);
 
   // the player's clip: a dig or a spike right after each touch she makes
@@ -296,8 +308,9 @@ function Rally({
   useEffect(
     () => () => {
       if (took.current) releaseSeat(player, took.current);
+      delete canvas.dataset.volleyBall;
     },
-    [player],
+    [player, canvas],
   );
   const here: Vec3 = useMemo(() => [0, 0, 0], []);
   const want = useRef<{ n: number; at: Vec3 }>({ n: -1, at: [0, 0, 0] });

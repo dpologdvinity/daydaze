@@ -1,9 +1,13 @@
-// Small set dressing for every room (posters, plants, condiments), added to a
-// room's Batch so each material costs one draw call however many pieces.
+// Small set dressing for every room, added to a room's Batch so a wall of
+// posters, a row of plants or a whole diner's condiments costs one draw call
+// per material. Every material here is shared (and `surface()` caches by its
+// arguments), so pieces from different helpers in one Batch merge too. Pieces
+// are authored in a `Frame` (`place.ts`) in meters, with y up.
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
 import type { Batch } from "./batch.ts";
 import { canvasTex, GOLD, hdr } from "./materials.ts";
+import { drawPosters, POSTER_COLS, POSTER_ROWS } from "./posterArt.ts";
 import { inFrame, type Frame } from "./place.ts";
 
 // Small set dressing for every room, added to a room's Batch so a wall of
@@ -11,136 +15,9 @@ import { inFrame, type Frame } from "./place.ts";
 // per material. Every material here is shared, so pieces from different
 // helpers in one Batch merge too.
 
-const POSTER_COLS = 4;
-const POSTER_ROWS = 2;
-
-// Eight poster designs in one atlas: gig bills, a sunset, a cocktail, a
-// palm, stripes, a star, a heart and a moon.
-function drawPosters(ctx: CanvasRenderingContext2D) {
-  const W = 128;
-  const H = 128;
-  const designs: ((x: number, y: number) => void)[] = [
-    (x, y) => {
-      ctx.fillStyle = "#ff2f9a";
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#ffe14d";
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillText("LIVE", x + 14, y + 44);
-      ctx.fillStyle = "#1a0820";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText("FRI · SAT · SUN", x + 14, y + 70);
-      ctx.fillRect(x + 14, y + 84, 100, 4);
-      ctx.fillText("DOORS 9PM", x + 14, y + 108);
-    },
-    (x, y) => {
-      const g = ctx.createLinearGradient(0, y, 0, y + H);
-      g.addColorStop(0, "#3a0a6a");
-      g.addColorStop(0.55, "#ff6a3d");
-      g.addColorStop(1, "#ffd27a");
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#ffe9a8";
-      ctx.beginPath();
-      ctx.arc(x + 64, y + 78, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#2a0838";
-      for (let k = 0; k < 5; k++) ctx.fillRect(x, y + 92 + k * 7, W, 3);
-    },
-    (x, y) => {
-      ctx.fillStyle = "#12324a";
-      ctx.fillRect(x, y, W, H);
-      ctx.strokeStyle = "#7af0ff";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(x + 34, y + 30);
-      ctx.lineTo(x + 94, y + 30);
-      ctx.lineTo(x + 64, y + 70);
-      ctx.closePath();
-      ctx.moveTo(x + 64, y + 70);
-      ctx.lineTo(x + 64, y + 100);
-      ctx.moveTo(x + 46, y + 102);
-      ctx.lineTo(x + 82, y + 102);
-      ctx.stroke();
-      ctx.fillStyle = "#ff5aa8";
-      ctx.beginPath();
-      ctx.arc(x + 82, y + 30, 8, 0, Math.PI * 2);
-      ctx.fill();
-    },
-    (x, y) => {
-      ctx.fillStyle = "#ffcf5a";
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#1f6b4a";
-      ctx.fillRect(x + 60, y + 50, 8, 70);
-      for (let k = 0; k < 6; k++) {
-        ctx.save();
-        ctx.translate(x + 64, y + 50);
-        ctx.rotate((k / 6) * Math.PI * 2);
-        ctx.beginPath();
-        ctx.ellipse(22, 0, 24, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    },
-    (x, y) => {
-      const cols = ["#ff2f6a", "#ffb02e", "#3dd6a0", "#5ab0ff", "#c04dff"];
-      cols.forEach((c, k) => {
-        ctx.fillStyle = c;
-        ctx.fillRect(x, y + (k * H) / cols.length, W, H / cols.length);
-      });
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText("SUMMER", x + 18, y + 72);
-    },
-    (x, y) => {
-      ctx.fillStyle = "#0e0a24";
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#ffe14d";
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const r = k % 2 ? 18 : 44;
-        const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
-        ctx.lineTo(x + 64 + Math.cos(a) * r, y + 60 + Math.sin(a) * r);
-      }
-      ctx.fill();
-      ctx.font = "bold 13px sans-serif";
-      ctx.fillText("ALL STARS", x + 30, y + 120);
-    },
-    (x, y) => {
-      ctx.fillStyle = "#ffd6e8";
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#e0185a";
-      ctx.beginPath();
-      ctx.moveTo(x + 64, y + 104);
-      ctx.bezierCurveTo(x + 4, y + 60, x + 30, y + 14, x + 64, y + 42);
-      ctx.bezierCurveTo(x + 98, y + 14, x + 124, y + 60, x + 64, y + 104);
-      ctx.fill();
-    },
-    (x, y) => {
-      const g = ctx.createRadialGradient(x + 64, y + 64, 4, x + 64, y + 64, 90);
-      g.addColorStop(0, "#5a3aa8");
-      g.addColorStop(1, "#120628");
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, W, H);
-      ctx.fillStyle = "#fff4c8";
-      ctx.beginPath();
-      ctx.arc(x + 70, y + 56, 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#120628";
-      ctx.beginPath();
-      ctx.arc(x + 84, y + 46, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#fff4c8";
-      for (let k = 0; k < 14; k++)
-        ctx.fillRect(x + ((k * 37) % W), y + ((k * 53) % H), 2, 2);
-    },
-  ];
-  designs.forEach((draw, i) =>
-    draw((i % POSTER_COLS) * W, Math.floor(i / POSTER_COLS) * H),
-  );
-}
-
 /** Poster art; it glows a little, so it reads in a dark club too. */
 const POSTER_ART = canvasTex(128 * POSTER_COLS, 128 * POSTER_ROWS, drawPosters);
+/** The poster material (lit, and self-lit at 0.35 so it reads in a dark club). */
 export const POSTER = new THREE.MeshStandardMaterial({
   map: POSTER_ART,
   emissiveMap: POSTER_ART,
@@ -148,11 +25,13 @@ export const POSTER = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.35,
   roughness: 0.45,
 });
+/** The default poster frame: dark, slightly metallic. */
 export const FRAME_BLACK = new THREE.MeshStandardMaterial({
   color: "#141016",
   roughness: 0.4,
   metalness: 0.3,
 });
+/** How many designs the atlas holds (eight). */
 export const POSTER_COUNT = POSTER_COLS * POSTER_ROWS;
 
 const FOLIAGE = new THREE.MeshStandardMaterial({
@@ -183,6 +62,7 @@ const MUSTARD = new THREE.MeshStandardMaterial({
 });
 const WIRE = new THREE.MeshBasicMaterial({ color: "#1a1418" });
 
+/** Bulb materials by hex, so the same color is always one material. */
 const bulbs = new Map<string, THREE.MeshBasicMaterial>();
 /** A bright, unlit bulb color, shared per hex so every bulb merges. */
 export function bulb(hex: string) {
@@ -197,6 +77,9 @@ export function bulb(hex: string) {
   return m;
 }
 
+// Unit geometries scaled per piece: BOX is 1 m on a side, CYL and POT are 1 m
+// tall with radius 1 (POT narrows to 0.75 at the bottom), BALL and LEAF are
+// unit spheres. Never edited (the Batch copies them).
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 10);
 const POT = new THREE.CylinderGeometry(1, 0.75, 1, 12);
@@ -205,7 +88,8 @@ const LEAF = new THREE.SphereGeometry(1, 6, 4);
 
 /**
  * A framed poster on a wall, art `design` (0 to 7) from the shared atlas.
- * It faces +z in `frame` (x along the wall, y up); `w` by `h` meters.
+ * It faces +z in `frame` (x along the wall, y up); `w` by `h` meters, in a
+ * `border` slab 3 cm deep and 6 cm larger. A `design` outside 0 to 7 wraps.
  */
 export function poster(
   b: Batch,
@@ -231,7 +115,11 @@ export function poster(
   at.add(art, POSTER, { position: [0, 0, 0.017] });
 }
 
-/** A potted plant standing at `frame`, about `s` meters tall. */
+/**
+ * A potted plant standing at `frame`, about `s` (times 1 m) tall: a clay pot
+ * (or `pot`), soil and nine leaves fanned around by a seed from the frame's
+ * place, so neighbors do not match.
+ */
 export function plant(b: Batch, frame: Frame, s = 1, pot?: THREE.Material) {
   const at = inFrame(b, frame);
   const potMat =
@@ -263,7 +151,9 @@ export function plant(b: Batch, frame: Frame, s = 1, pot?: THREE.Material) {
 
 /**
  * A string of bulbs sagging from `a` to `b` (meters, room space), `count`
- * bulbs in `color` on a dark wire.
+ * bulbs in `color` on a dark wire. The wire dips by up to `sag` meters at the
+ * middle and each bulb hangs 5 cm below it. Unlike `poster` it takes room
+ * coordinates, not a frame.
  */
 export function stringLights(
   batch: Batch,
@@ -300,8 +190,9 @@ export function stringLights(
 }
 
 /**
- * A diner table's clutter, centered at `frame` on the tabletop: a chrome
- * napkin holder, salt and pepper, ketchup and mustard, and a menu card.
+ * A diner table's clutter, at `frame` on the tabletop (y = the tabletop): a
+ * chrome napkin holder, salt and pepper, ketchup and mustard, and a menu card.
+ * The condiments sit off to either side of the holder along local x.
  */
 export function tableSetting(b: Batch, frame: Frame) {
   const at = inFrame(b, frame);
@@ -345,7 +236,7 @@ export function tableSetting(b: Batch, frame: Frame) {
 }
 
 // paper flags in their own colors (vertex colors), so a whole room of
-// bunting is one draw call
+// bunting is one draw call; faintly self-lit so they read in a dim room
 const FLAG = new THREE.MeshStandardMaterial({
   vertexColors: true,
   side: THREE.DoubleSide,
@@ -356,7 +247,9 @@ const FLAG = new THREE.MeshStandardMaterial({
 
 /**
  * Bunting or papel picado: `count` paper flags hanging from a line sagging
- * from `a` to `b`, cycling through `colors`.
+ * from `a` to `b` (room space, meters), cycling through `colors`. Each flag is
+ * `size` wide and 1.2 `size` tall, hangs from the line, and turns to run along
+ * it. The line itself is not drawn.
  */
 export function bunting(
   batch: Batch,
@@ -408,7 +301,8 @@ export function painted(geometry: THREE.BufferGeometry, hex: string) {
   return g;
 }
 
-/** A rug of `w` by `d` meters at `frame`, a woven pattern tinted `color`. */
+/** A rug of `w` by `d` meters at `frame`, a woven pattern tinted `color`, with
+ * a gold edge 3 cm wider on every side. */
 export function rug(
   b: Batch,
   frame: Frame,
@@ -427,7 +321,8 @@ export function rug(
   });
 }
 
-/** A shelf board of `w` meters at `frame`, its top at the frame's y. */
+/** A shelf board `w` meters long and `depth` deep at `frame`, 3 cm thick, its
+ * top at the frame's y. */
 export function shelf(
   b: Batch,
   frame: Frame,

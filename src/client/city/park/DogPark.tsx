@@ -1,7 +1,7 @@
 // The dog yard in Uptown's park (src/game/city/park/dogPark.ts): a timber fence
 // with a gate, an agility tunnel, ramp and seesaw, a water bowl and a tennis
-// ball, with four off-leash dogs (the animated labrador, husky and Shiba
-// Inu) romping on the shared simulation (`parkWorld`). Everything is mounted
+// ball, with four off-leash dogs (two animated labradors, a husky and a Shiba
+// Inu) romping on the shared simulation (`parkWorld`, parkDesk.ts). Everything is mounted
 // only while the player is within range, so the rest of the city never pays
 // for it; the low tier draws one dog fewer. Props are instanced downloads
 // (Quaternius, Kay Lousberg and Poly Pizza; see docs/assets.md). The canvas
@@ -39,6 +39,7 @@ import { DOG_PARK } from "../../../game/city/park/park.ts";
 import { usePreloadNear } from "../preloadNear.ts";
 import { typedKeys } from "../../../game/core/typed.ts";
 
+/** Model files, by role: the fence, the agility gear, the water bowl and the ball. */
 const URLS = {
   fence: "/models/farm/fence.glb",
   "agility-tunnel": "/models/park/agility-tunnel.glb",
@@ -47,6 +48,7 @@ const URLS = {
   "dog-bowl": "/models/park/dog-bowl.glb",
   ball: "/models/park/tennis-ball.glb",
 } as const;
+/** A role in `URLS`. */
 type Key = keyof typeof URLS;
 const KEYS = typedKeys(URLS);
 const PATHS = KEYS.map((k) => URLS[k]);
@@ -55,8 +57,10 @@ const DOG_PARK_AT: readonly [number, number] = [
   (DOG_PARK.x0 + DOG_PARK.x1) / 2,
   (DOG_PARK.z0 + DOG_PARK.z1) / 2,
 ];
+/** Meters from the yard at which its models start downloading. */
 const PRELOAD_RANGE = 260;
 
+/** Mounts the yard only while the player is near it (`dogParkNear`). */
 export function DogPark({ player }: { player: Player }): JSX.Element | null {
   const [near, setNear] = useState(false);
   useFrame(() => {
@@ -71,6 +75,11 @@ export function DogPark({ player }: { player: Player }): JSX.Element | null {
   ) : null;
 }
 
+/**
+ * The yard: fence, gear, bowl and ball as instanced props, and the dogs. Steps
+ * the shared simulation each frame (capped at 0.1 s) and moves the ball to
+ * match, so the sim only runs while the yard is mounted.
+ */
 function Yard(): JSX.Element {
   const low = useDetail() === "low";
   const canvas = useThree((s) => s.gl.domElement);

@@ -1,4 +1,7 @@
-// The seal show's overlay: the shared routine card with the show's wording.
+// The seal show's overlay: the shared routine card (the gym's `RoutineCard`)
+// with the show's wording. State is `./session.ts`; the 3D pool and Pepper are
+// `./SealShow.tsx`. The show has eight cues (seven distinct tricks; the nose
+// balance comes twice).
 import type { JSX } from "react";
 import { RoutineCard } from "../../activities/gym/RoutinePanel.tsx";
 import { sealShow } from "./session.ts";

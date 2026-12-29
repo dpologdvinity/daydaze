@@ -1,8 +1,9 @@
 // One animated creature (a zoo animal, a fish, later a pet): the species' GLB
 // is loaded once (drei caches it), each instance gets its own skeleton clone
 // and AnimationMixer, and the caller's `drive` callback says every frame where
-// it stands and which clip to play. Clips crossfade. Far-off creatures, and
-// all of them on the low tier, update their animation less often.
+// it stands and which clip to play. Clips crossfade. Past 22 m (12 m on the
+// low detail tier) a creature animates only every 4th frame; under reduced
+// motion its clips are frozen. Used by `Wanderer`, `Swimmer` and `PetFollower`.
 //
 //   <Creature kind="alpaca" drive={(dt, pose) => { pose.x = ...; pose.clip = "walk"; }} />
 
@@ -24,7 +25,8 @@ import { useReducedMotion } from "../motion.ts";
 import { useDetail } from "../world/quality.ts";
 import { isMesh, isSkinnedMesh } from "../world/guards.ts";
 
-/** Where a creature stands, which way it faces and what it is doing. */
+/** Where a creature stands, which way it faces and what it is doing: a world
+ * position in meters, `yaw` in radians (0 faces +z), and the clip to play. */
 export type CreaturePose = {
   x: number;
   y: number;
@@ -33,6 +35,7 @@ export type CreaturePose = {
   clip: Clip;
 };
 
+/** A fresh pose at the origin, idling; each `Creature` keeps one and reuses it. */
 export const newPose = (): CreaturePose => ({
   x: 0,
   y: 0,
@@ -41,9 +44,11 @@ export const newPose = (): CreaturePose => ({
   clip: "idle",
 });
 
+/** Seconds a clip crossfades into the next. */
 const FADE = 0.3;
 /** Animation updates only every n-th frame past these distances (meters). */
 const FAR = { high: 22, low: 12 } as const;
+/** Past those distances the mixer advances only every this-many frames. */
 const FAR_EVERY = 4;
 
 /** The scale that makes a model's longest horizontal extent `length` meters,
@@ -60,6 +65,10 @@ function fit(root: THREE.Object3D, length: number) {
 /** Stride speed (rad/s) of the sway that walks a model with no skeleton. */
 const STRIDE = 7;
 
+/** One animated creature of species `kind`. `drive(dt, pose)` runs every frame
+ * and must set the pose in place. Each instance clones the skeleton, builds its
+ * own mixer and frees its skeleton textures on unmount. A model with no walk
+ * clip sways along instead of playing one. */
 export function Creature({
   kind,
   drive,
@@ -67,7 +76,7 @@ export function Creature({
   glow = 0,
 }: {
   kind: CreatureKind;
-  /** Called every frame (dt seconds) to fill in `pose`; no allocation. */
+  /** Called every frame (dt seconds) to fill in `pose`; should not allocate. */
   drive: (dt: number, pose: CreaturePose) => void;
   /** Multiplies the kind's usual size. */
   scale?: number | undefined;
@@ -124,9 +133,12 @@ export function Creature({
     [rig],
   );
 
+  // group places and turns the creature; sway holds the posture (sit, sleep, bob)
   const group = useRef<THREE.Group>(null);
   const sway = useRef<THREE.Group>(null);
   const pose = useRef(newPose());
+  // clip: the clip name playing; owed: dt not yet given to the mixer (skipped
+  // far frames); frame: far-frame counter; t: the sway clock (frozen when calm)
   const state = useRef({
     clip: "",
     owed: 0,

@@ -1,7 +1,10 @@
 // The player and NPC doll. Doll shows the Blender-built 3D doll and falls back
 // to ToonDoll, the older procedural toon doll, while its models load. ToonDoll
 // owns toon materials, the painted face, pose animation and a distance LOD
-// (outlines and small jewelry drop past 8.5 m).
+// (outlines and small jewelry drop past 8.5 m). Mounted by the world, rooms,
+// online peers and `Couple.tsx`; `NpcSolidScope` makes non-player dolls solid
+// for the player's collisions. Materials come from `toon.ts`, the shared
+// geometry from `dollParts.ts` and `dollGeometry.ts`, motion from `pose.ts`.
 
 import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
 import {
@@ -18,6 +21,8 @@ import { couplePoseAt, type CoupleRole } from "../../game/dance/couple.ts";
 import { danceTime, type Tempo } from "../../game/dance/sync.ts";
 import { readDanceClock, type DanceClock } from "./danceClock.ts";
 
+// Scratch buffers for `readDanceClock`, shared by every doll (one read per
+// dancing doll per frame, used at once, so sharing is safe).
 const danceClockBuf: DanceClock = { now: 0, tempo: null };
 const danceTempoBuf: Tempo = { bpm: 0, startedAt: 0 };
 import {
@@ -67,9 +72,11 @@ import { hairTime, makeHair, makeToon } from "./toon.ts";
 import { isMesh } from "../world/guards.ts";
 
 type Mat = THREE.Material;
+/** A body part: a mesh plus its inverted-hull outline. */
 type PartProps = {
   geometry: THREE.BufferGeometry;
   material: Mat;
+  /** The outline material (the body's by default); null for none (belts, nails). */
   outline?: Mat | null;
 } & Omit<ThreeElements["group"], "children">;
 
@@ -84,6 +91,7 @@ function Part({ geometry, material, outline = OUTLINE, ...rest }: PartProps) {
 
 // ------------------------------------------------------------- materials
 
+/** `hex` with its HSL lightness shifted by `l` (-1..1, result clamped). */
 function shade(hex: string, l: number) {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -116,6 +124,9 @@ const TOON_CUT: Record<Outfit, "flares" | "mini" | "fur"> = {
   "night-runner": "flares",
 };
 
+/** The toon materials for a look (skin, face, cloth, hair...), rebuilt only
+ * when the colors or cut change and disposed with the old set. A swimsuit's
+ * color replaces the outfit color. */
 function useDollMaterials(look: Look, swim: SwimLook | null) {
   const { skin, hairColor } = look;
   const outfitColor = swim?.color ?? look.outfitColor;
@@ -156,6 +167,10 @@ function useDollMaterials(look: Look, swim: SwimLook | null) {
   return mats;
 }
 
+/** Paints the face textures for a look in the background and assigns the open-eye
+ * map to `face` when ready (the face is blank until then, and stays blank if
+ * the art fails to load). Returns the open and closed textures for blinking, or
+ * null while loading. Textures are disposed when the look changes or on unmount. */
 function useFace(look: Look, face: THREE.MeshToonMaterial) {
   const invalidate = useThree((s) => s.invalidate);
   const [tex, setTex] = useState<{
@@ -199,15 +214,20 @@ function useFace(look: Look, face: THREE.MeshToonMaterial) {
 // does not flicker between the two.
 const FAR_RANGE = 8.5;
 const NEAR_RANGE = 7.5;
+// geometries hidden entirely when far (they are tiny)
 const detailParts = new Set<THREE.BufferGeometry>([
   G.ear,
   G.hoop,
   G.nails,
   G.scrunchie,
 ]);
+// each mesh's full-detail geometry, remembered so a doll can swap back from the coarse one
 const nearGeometry = new WeakMap<THREE.Mesh, THREE.BufferGeometry>();
+// scratch for the doll's world position in the frame loop
 const worldPos = new THREE.Vector3();
 
+/** Switches a doll's meshes between near and far detail: far hides outlines and
+ * `detailParts` and swaps in coarse twins where there are some. */
 function setLod(root: THREE.Object3D, far: boolean) {
   root.traverse((o) => {
     if (!isMesh(o)) return;
@@ -225,7 +245,8 @@ function setLod(root: THREE.Object3D, far: boolean) {
 
 /**
  * Shared each frame by the walker: current speed in meters per second (0
- * standing).
+ * standing). The doll reads it, never writes it (except `react`, which
+ * `FightOpponent` and the reaction code set to start a clip).
  */
 export type WalkState = {
   speed: number;
@@ -258,14 +279,17 @@ type DollProps = {
   partnerFace?: number | undefined;
   /** A held motion-capture pose (STILL_CLIPS id) for the pose and sit moods. */
   hold?: string | undefined;
-  /** Wobbles with the local player's buzz. */
+  /** Wears boxing gloves (the 3D doll's alone). */
   boxing?: boolean | undefined;
+  /** Wobbles with the local player's buzz. */
   buzzed?: boolean | undefined;
   /** A peer's felt substance (the 3D doll's alone). */
   under?: Substance | undefined;
+  /** The mover's shared state (speed, jumps, reactions). */
   walk?: { current: WalkState } | undefined;
+  /** Varies idle timing, blink and dance phase between dolls. */
   seed?: number | undefined;
-  /** The player's own doll: full detail at any distance on the low tier. */
+  /** The player's own doll: full-rate animation, gaze into the camera, her live effects. (On the low model-detail tier it still wears the low-poly body and twins; see `HumanDoll.tsx` `updateLod`.) */
   own?: boolean | undefined;
   /** A gameplay actor already resolves its movement in world coordinates. */
   scriptedNpcMotion?: boolean | undefined;
@@ -276,7 +300,8 @@ type DollProps = {
   joins?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
-/** The original toon doll, shown while the 3D doll's models load. */
+/** The original toon doll, shown while the 3D doll's models load. Several props
+ * are accepted only so `DollProps` is shared with the 3D doll and are ignored here. */
 export function ToonDoll({
   look,
   swim = null,
@@ -290,6 +315,7 @@ export function ToonDoll({
   hold: _hold, // the 3D doll's alone
   joins: _joins, // the 3D doll's alone
   under: _under, // the 3D doll's alone
+  own: _own, // the 3D doll's alone
   boxing: _boxing,
   buzzed = false,
   walk,
@@ -301,13 +327,17 @@ export function ToonDoll({
   const face = useFace(look, m.face);
   const hair = hairGeometry(look.hairStyle);
   const root = useRef<THREE.Group>(null);
+  // whether the doll is currently drawn in far detail (null: not applied yet)
   const lod = useRef<boolean | null>(null);
+  // the joint groups, filled by the `ref`s below
   const rig = useRef<Rig>({});
   const set = (k: keyof Rig) => (g: THREE.Group | null) => {
     rig.current[k] = g;
   };
   const calm = useReducedMotion();
+  // walk-cycle phase in radians, advanced by speed
   const phase = useRef(0);
+  // the clock time (s) of the next blink
   const blinkAt = useRef(2 + seed);
   // one pose buffer per doll, rewritten each frame, so the loop allocates nothing
   const sampled = useMemo<Pose>(createPose, []);
@@ -533,7 +563,7 @@ export function ToonDoll({
   );
 }
 
-/** Heeled sandals, or flat flip-flops with the swimsuit. */
+/** Heeled sandals, or flat flip-flops with the swimsuit. `m` is the doll's materials. */
 function Shoe({
   m,
   flat,
@@ -593,6 +623,9 @@ function DollView({
   );
 }
 
+/** A doll that registers as a solid NPC (a collision body of 0.35 m radius, 1.8 m
+ * tall or 1.3 m seated) and, when it follows `walk`, plays from the walk state
+ * the solids system resolves (`shown`) rather than the raw one. */
 function SolidNpcDoll(props: DollProps) {
   const root = useRef<THREE.Group>(null);
   const shown = useRef<WalkState>({ speed: 0 });
@@ -616,6 +649,8 @@ function SolidNpcDoll(props: DollProps) {
   );
 }
 
+/** The doll every scene uses. Inside an `NpcSolidScope` a non-`own` doll is a
+ * solid NPC the player bumps into; the player's own doll is never solid. */
 export function Doll(props: DollProps) {
   const solid = useContext(NpcSolidScope);
   return solid && !props.own ? (

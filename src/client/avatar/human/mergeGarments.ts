@@ -1,7 +1,9 @@
 // Merges a far doll's garment twins (top, bottom, outerwear...) into one
 // skinned mesh tinted per vertex and textured from one atlas, so
 // mix-and-match clothes cost one draw call at a distance, like the single
-// outfit model they replaced.
+// outfit model they replaced. Called by `HumanDoll.tsx` for far dolls; the
+// merge is pure geometry work (no scene), so `mergeGarments.test.ts` runs it
+// without a browser.
 import * as THREE from "three";
 
 /** Where a piece's detail map sits in the atlas, in atlas UVs: x, y, width,
@@ -17,13 +19,15 @@ export type Piece = {
   rect?: Rect | undefined;
 };
 
+/** How close (matrix element difference) two bind matrices must be to count as the same joint frame. */
 const TOLERANCE = 1e-4;
 
 /** The far twins' atlas: at most this many pixels a side, one cell per
  * detail map and a white cell (for untextured garments) last. */
 export const ATLAS = 1024;
 
-/** Each image's cell in the atlas grid, the white cell last. */
+/** The atlas grid's columns (and rows): a square just big enough for `images`
+ * cells plus the white one, filled row by row. */
 export const atlasCols = (images: number) => Math.ceil(Math.sqrt(images + 1));
 
 /** Where image `i` of `count` sits in the atlas, inset a texel or two so
@@ -53,6 +57,7 @@ function floats(
   return out;
 }
 
+/** Whether two matrices agree element by element within `TOLERANCE`. */
 const near = (a: THREE.Matrix4, b: THREE.Matrix4) =>
   a.elements.every((x, i) => Math.abs(x - (b.elements[i] ?? 0)) < TOLERANCE);
 
@@ -78,6 +83,8 @@ export function mergeGarments(
   const bones: THREE.Bone[] = [];
   const binds: THREE.Matrix4[] = [];
   const slot = new Map<THREE.Bone, number>();
+  // the morph target names every piece will carry, in first-seen order; the
+  // `in_*` targets are skipped except the worn shoe's (`shoeTuck`)
   const names: string[] = [];
   for (const { mesh } of pieces)
     for (const name of Object.keys(mesh.morphTargetDictionary ?? {}))
@@ -86,12 +93,14 @@ export function mergeGarments(
         !names.includes(name)
       )
         names.push(name);
+  // normal morph deltas are merged only if every morphing piece has them
   const withNormals = pieces.every(
     ({ mesh }) =>
       !mesh.morphTargetDictionary ||
       Object.keys(mesh.morphTargetDictionary).length === 0 ||
       mesh.geometry.morphAttributes.normal !== undefined,
   );
+  // each piece's geometry in the shared frame, merged at the end
   const geoms: THREE.BufferGeometry[] = [];
   const linear = new THREE.Color();
   const atlas = pieces.some((p) => p.rect);
@@ -171,7 +180,9 @@ export function mergeGarments(
     for (let i = 0; i < pos.count; i++) linear.toArray(tint, i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(tint, 3));
     if (atlas) {
-      // the piece's UVs, clamped into its cell (no map: the cell's corner)
+      // the piece's UVs, clamped into its cell (a piece with no UVs gets the
+      // cell's corner; with no rect at all, the atlas's own corner, so callers
+      // give untextured pieces the white cell's rect)
       const [x, y, w, h] = rect ?? [0, 0, 0, 0];
       const uv = src.getAttribute("uv");
       const out = new Float32Array(pos.count * 2);
@@ -224,7 +235,8 @@ export function mergeGarments(
   return out;
 }
 
-/** Concatenates geometries that share the same attributes and morphs. */
+/** Concatenates geometries that share the same attributes and morphs; null if
+ * any lacks one of the standard attributes as a plain `BufferAttribute`. */
 function mergeAll(geoms: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
   const out = new THREE.BufferGeometry();
   const total = geoms.reduce((n, g) => n + g.getAttribute("position").count, 0);

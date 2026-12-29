@@ -1,4 +1,5 @@
 // The karaoke songbook, part: Cuban danzón from early 20th-century scores.
+// Spread into SONGS by ../karaokeSongs.ts.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
 // and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
@@ -11,6 +12,7 @@
 
 import type { KaraokeSong } from "../karaokeTypes.ts";
 
+/** The danzón pieces, in the order the songbook lists them. */
 export const DANZON: readonly KaraokeSong[] = [
   // source: https://gallica.bnf.fr/ark:/12148/bpt6k872284r (also on Wikimedia Commons)
   // Alberto Soler, "Regina: Danzón Cubano" (Paris, copyright 1913). First strain, top voice of the piano score, down an octave.

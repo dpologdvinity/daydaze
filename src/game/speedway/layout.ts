@@ -1,13 +1,17 @@
-// Where the Speedway's bumper arena and race tracks sit in the room.
+// Where the Speedway's bumper arena and race tracks sit in the room, as fixed
+// room-local origins (meters; +x east, +z south, -z north). Shared by the pure
+// track/arena code here and the client scene, so both place things identically.
 import type { Vec2 } from "../core/walk.ts";
 
-/** Where the bumper arena sits in the Speedway room. */
+/** Room-local [x, z] origin of the bumper arena, meters (east of the pits). */
 export const ARENA_ORIGIN: Vec2 = [36, -2];
 
 /**
  * Where each race track sits in the Speedway room, behind the grandstand. The
  * Boardwalk Loop's walls reach 69 m from its origin, so it sits 7 m clear of
- * the oval's far wall (origin z -84 + 50) on the far side.
+ * the oval's far (north) wall: the oval's origin z is -84 and its wall is 50 m
+ * out, so z -134, and -210 + 69 = -141 leaves the 7 m gap. Origins are [x, z]
+ * in meters.
  */
 export const TRACK_ORIGINS: Readonly<
   Record<"neon-oval" | "boardwalk-loop", Vec2>

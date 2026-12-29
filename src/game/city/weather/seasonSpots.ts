@@ -3,7 +3,8 @@
 // spiral of bulbs, red lantern strings over Chinatown and Koreatown, and the
 // pumpkins and paper bats on the avenue stoops. Everything follows the real
 // building footprints and doors in layout.ts, so a new storefront is dressed
-// for free.
+// for free. World coordinates are meters, x east and z south; the avenue runs
+// along x between the z = -14 (north) and z = +14 (south) facade lines.
 
 import { BUILDINGS, type Building } from "../layout.ts";
 import type { Vec2 } from "../../core/walk.ts";
@@ -23,13 +24,16 @@ export type Piece = {
 
 /** The avenue's facades stand on these two lines (z = ±14). */
 const FACADE_Z = 14;
-/** Fairy lights hang this far off the wall and this high. */
+/** Fairy lights hang this far off the wall (m) and this high (m, at the anchors). */
 const SWAG_OFF = 0.4;
 const SWAG_HEIGHT = 3.9;
+/** How far (m) a swag dips at the middle of each span, and the target span length (m) between anchors. */
 const SWAG_SAG = 0.7;
 const SWAG_SPAN = 6;
+/** Meters between bulbs along a swag. */
 const BULB_GAP = 1.2;
 
+/** Bulb color palettes (CSS hex), cycled bulb by bulb: warm white, rainbow, Halloween. */
 export const WARM_LIGHTS = [
   "#ffd9a0",
   "#ffb347",
@@ -51,10 +55,12 @@ export const HALLOWEEN_LIGHTS = [
   "#7bff5a",
 ] as const;
 
-/** The Plaza's tree stands east of the fountain's bench ring. */
+/** The Plaza's tree stands east of the fountain's bench ring: [x, z] meters, and its height in meters. */
 export const PLAZA_TREE: Vec2 = [12, 29];
 export const PLAZA_TREE_HEIGHT = 8;
 
+/** An avenue-fronting building: its x extent and which side of the avenue it
+ * is on (+1 south, z = +14; -1 north, z = -14). */
 type Front = { b: Building; x0: number; x1: number; side: 1 | -1 };
 
 /** Buildings whose front is on the avenue (z = ±14), with the side they stand on. */
@@ -71,7 +77,9 @@ function avenueFronts(): Front[] {
   return out;
 }
 
-/** A point on the facade swag between x0 and x1 (t from 0 to 1), sagging between anchors. */
+/** A point [x, y, z] on the facade swag between x0 and x1 (t from 0 to 1),
+ * sagging between anchors: the swag is `spans` equal parabolic arcs, each
+ * dipping SWAG_SAG at its middle. */
 function swagAt(
   x0: number,
   x1: number,
@@ -88,7 +96,9 @@ function swagAt(
   ] as const;
 }
 
-/** Calls `emit` for every point (t in 0..1) of every facade swag, `perMeter` per meter. */
+/** Calls `emit(point, n)` for every point of every facade swag on Downtown's
+ * and Nightlife Row's fronts, `perMeter` points per meter; `n` counts the
+ * points emitted so far across all swags (used to cycle bulb colors). */
 function eachSwag(
   perMeter: number,
   emit: (at: readonly [number, number, number], n: number) => void,
@@ -125,7 +135,8 @@ export function facadeCord(): Bulb[] {
   return cord;
 }
 
-/** The Plaza tree's string of lights, spiraling up its cone. */
+/** The Plaza tree's string of 72 lights, spiraling up its cone: five turns
+ * from a 2.25 m radius at 0.9 m high to 0.15 m near the top. */
 export function treeLights(): Bulb[] {
   const colors = ["#fff0c8", "#ff5a5a", "#ffd24d", "#6ec6ff"] as const;
   const bulbs: Bulb[] = [];
@@ -147,7 +158,10 @@ export function treeLights(): Bulb[] {
   return bulbs;
 }
 
-/** Strings across the avenue every 12 m through Chinatown and Koreatown: lanterns and the cord's dots. */
+/** Strings across the avenue every 12 m through Chinatown and Koreatown
+ * (starting 6 m in from the first front): each runs from the north facade
+ * line to the south one, 7.4 m up at the ends and dipping 1.6 m in the middle,
+ * with five lanterns hanging 0.8 m below it, plus the cord's dots. */
 export function lanternStrings(): { lanterns: Piece[]; cord: Bulb[] } {
   const lanterns: Piece[] = [];
   const cord: Bulb[] = [];
@@ -181,7 +195,7 @@ function stoops(): { x: number; side: 1 | -1 }[] {
   return out;
 }
 
-/** Two pumpkins beside every avenue door. */
+/** Two pumpkins (full size, then 75%) beside every avenue door, at z = ±13.2 (between the stoop line at ±12.5 and the wall at ±14). */
 export function pumpkins(): Piece[] {
   return stoops().flatMap(({ x, side }, i) =>
     [-1.4, 1.5].map((dx, j) => ({
@@ -192,7 +206,9 @@ export function pumpkins(): Piece[] {
   );
 }
 
-/** Three paper bats on the wall above every avenue door, facing the street. */
+/** Three paper bats on the wall above every avenue door, facing the street
+ * (yaw PI faces north from the south side, 0 faces south from the north side,
+ * since yaw 0 faces +z). */
 export function bats(): Piece[] {
   return stoops().flatMap(({ x, side }) =>
     [-2.2, 0.4, 2.4].map((dx, j) => ({

@@ -1,10 +1,16 @@
 // Amusement Park: ride tuning, ride motion and state, string-light spacing.
-// Pure math and data; the 3D scene samples these every frame.
+// Pure math and data; the 3D scene samples these every frame. Coordinates are
+// room-local meters (x east, z south, y up) in the fairground scene; angles are
+// radians; `calm` is the reduced-motion setting, which slows every ride.
+// Motion functions are pure in time and write into a caller-owned Pose so a
+// frame loop allocates nothing. Decor placement lives in amusementParkDecor.ts.
 
 import type { DialogueRole } from "../../dialogue/types.ts";
 
+/** A 3D point or control point: [x, y, z] in meters. */
 export type Vec3 = readonly [x: number, y: number, z: number];
 
+/** Every ride, in menu order. */
 export const RIDE_IDS = [
   "ferris-wheel",
   "coaster",
@@ -20,15 +26,18 @@ export const RIDE_IDS = [
   "super-slide",
   "kiddie-train",
 ] as const;
+/** One of `RIDE_IDS`. */
 export type RideId = (typeof RIDE_IDS)[number];
 
-// Where the turning rides stand on the fairground (x, z).
+// Where the turning rides stand on the fairground (x, z), room-local meters.
 export const CAROUSEL_AT: readonly [number, number] = [-4.5, -20];
 export const TEACUPS_AT: readonly [number, number] = [-11.5, -20];
 export const SWING_AT: readonly [number, number] = [9, -30];
 export const DROP_TOWER_AT: readonly [number, number] = [-11.5, -28];
 /** The pirate ship's pivot (x, z); it swings along z. */
 export const PIRATE_AT: readonly [number, number] = [14.5, -31];
+/** The ship's pivot height above the ground and the arm length from pivot to
+ * the middle bench (meters). */
 export const PIRATE_PIVOT = 7;
 export const PIRATE_ARM = 5.4;
 /** The Scrambler in the east lot past the coasters, and the Starship rotor
@@ -51,15 +60,14 @@ export const KIDDIE_SEAT_BACK = KIDDIE_CARS[2];
 /** A rider's seat above the rails: the wagon's floor, then a bench. */
 export const KIDDIE_SEAT = 0.55;
 
-// Ride tuning. Calm (reduced motion) rides take longer, so the same motion reads
-// slower. `seated` rides sit the doll down (a horse, a cup, a chair, a
-// coaster car); in the wheel's gondola she stands.
 /** The Super Slide in the east lot: four wavy lanes from the tower at the
  * north end down to the run-out, a chain lift up its east side. */
 export const SUPER_SLIDE = {
+  /** The lane's middle x; `lanes` are offsets from it. */
   x: 24,
   topZ: -50,
   bottomZ: -38,
+  /** Height of the tower's top (meters). */
   top: 7.5,
   lanes: [-1.5, -0.5, 0.5, 1.5],
   liftX: 26.6,
@@ -75,6 +83,10 @@ export function slideHeight(s: number): number {
   return Math.max(0, SUPER_SLIDE.top * (1 - k) ** 1.2 + humps);
 }
 
+// Ride tuning. `spot` is the boarding spot (x, z) where the doll steps on and
+// off. Calm (reduced motion) rides take longer, so the same motion reads
+// slower. `seated` rides sit the doll down (a horse, a cup, a chair, a
+// coaster car); in the wheel's gondola and on the Starship's wall she stands.
 export const RIDES: Record<
   RideId,
   {
@@ -170,6 +182,7 @@ export const RIDES: Record<
 /** Seconds for the doll to step off a ride back onto its boarding spot. */
 export const EXIT_SECONDS = 1.2;
 
+/** The wheel: hub position and rim radius (meters). */
 export type FerrisWheel = { hub: Vec3; radius: number };
 
 export const FERRIS: FerrisWheel = { hub: [-6.5, 7.6, -10], radius: 6 };
@@ -185,6 +198,7 @@ export const COASTER_CONTROLS: readonly Vec3[] = [
   [3.5, 1.4, -14],
 ];
 
+/** How long a ride lasts: its calm or normal duration in seconds. */
 export function rideSeconds(ride: RideId, calm: boolean): number {
   const seconds = RIDES[ride].seconds;
   return calm ? seconds.calm : seconds.normal;
@@ -214,6 +228,7 @@ export type Pose = {
   pitch: number;
 };
 
+/** A zeroed Pose to use as scratch. */
 export function newPose(): Pose {
   return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
 }
@@ -235,6 +250,8 @@ export function ferrisPose(
   return out;
 }
 
+/** A closed track sampled as a polyline: `samples` points, the arc length to
+ * each in `distances`, and the total `length` (meters). */
 export type Track = {
   samples: readonly Vec3[];
   /** Distance along the track to the start of each sample. */
@@ -242,7 +259,8 @@ export type Track = {
   length: number;
 };
 
-// Uniform Catmull-Rom (tension 0.5) on a closed loop of control points.
+// One Catmull-Rom segment (uniform, tension 0.5) from `p1` to `p2` at `t`
+// (0..1), with `p0` and `p3` the neighbors that set the tangents.
 function hermite(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: number): Vec3 {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -259,11 +277,13 @@ function hermite(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: number): Vec3 {
   return out;
 }
 
+/** Straight-line distance between two points (meters). */
 function distance(a: Vec3, b: Vec3): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-/** Samples a closed spline through `controls` and measures its length. */
+/** Samples a closed spline through `controls` (`steps` samples per segment)
+ * and measures its length. */
 export function buildTrack(controls: readonly Vec3[], steps = 16): Track {
   const n = controls.length;
   const samples: Vec3[] = [];
@@ -285,10 +305,12 @@ export function buildTrack(controls: readonly Vec3[], steps = 16): Track {
   return { samples, distances, length };
 }
 
+/** The coaster's sampled track. */
 export const COASTER_TRACK = buildTrack(COASTER_CONTROLS);
 
 // The kiddie train's oval, twelve points round, from the station at the west
 // end heading away from the midway.
+/** Control points of the toy train's oval track. */
 export const KIDDIE_CONTROLS: readonly Vec3[] = Array.from(
   { length: 12 },
   (_, k): Vec3 => {
@@ -300,11 +322,13 @@ export const KIDDIE_CONTROLS: readonly Vec3[] = Array.from(
     ];
   },
 );
+/** The toy train's sampled track. */
 export const KIDDIE_TRACK = buildTrack(KIDDIE_CONTROLS, 12);
 
 // The Starlight: a hyper coaster in the back lot, through the carnival arch.
 // Out of the station along +x, up a 20 m lift, a steep first drop, a camelback
 // and a turning valley home. It never inverts: the rider's seat only turns.
+/** Control points of the Starlight, the first being the station. */
 export const STARLIGHT_CONTROLS: readonly Vec3[] = [
   [-3, 1.4, -37],
   [3, 2.6, -37],
@@ -318,11 +342,13 @@ export const STARLIGHT_CONTROLS: readonly Vec3[] = [
   [-13, 4, -40.5],
   [-8, 1.6, -37.4],
 ];
+/** The Starlight's sampled track. */
 export const STARLIGHT_TRACK = buildTrack(STARLIGHT_CONTROLS, 24);
 
 // The log flume, in the water-ride lot left of the fairground: out of the
 // station along -z, up a 9 m lift, round the top, a steep chute into the
 // splash pool and a lazy float home. The trough's water follows this line.
+/** Control points of the flume's trough, the first being the station. */
 export const FLUME_CONTROLS: readonly Vec3[] = [
   [-20, 0.6, -12],
   [-20, 0.6, -19],
@@ -336,15 +362,18 @@ export const FLUME_CONTROLS: readonly Vec3[] = [
   [-28, 0.7, -15],
   [-24.5, 0.6, -10.5],
 ];
+/** The flume's sampled track. */
 export const FLUME_TRACK = buildTrack(FLUME_CONTROLS, 20);
 /** The splash pool at the foot of the chute (x, z) and its radius. */
 export const SPLASH_POOL = { at: [-28.5, -20] as const, radius: 2.6 };
 
 // How the turning rides turn, by scene time in seconds. The scenery and the
 // rider's seat both read these, so she stays on her horse, cup or chair.
+/** The carousel's turn angle (radians) at scene time `t` seconds. */
 export function carouselTurn(t: number, calm: boolean): number {
   return t * (calm ? 0.2 : 0.55);
 }
+/** The swing ride's turn angle at scene time `t`. */
 export function swingTurn(t: number, calm: boolean): number {
   return t * (calm ? 0.25 : 0.9);
 }
@@ -353,6 +382,7 @@ export function teacupTurns(t: number, calm: boolean) {
   const s = t * (calm ? 0.5 : 1);
   return { plate: s * 0.35, cup: -s * 0.9 };
 }
+/** The drop tower's cycle clock at scene time `t` (slower when calm). */
 export function dropClock(t: number, calm: boolean): number {
   return t * (calm ? 0.6 : 1);
 }
@@ -370,6 +400,9 @@ export function shipSwing(t: number, calm: boolean): number {
   return (calm ? 0.3 : 0.95) * Math.sin((t * Math.PI * 2) / 6);
 }
 
+/** Ride geometry in meters: where a rider sits out from each ride's center
+ * (carousel, swing, teacup), the swing's top height, and the drop tower's
+ * top and base car heights. */
 export const CAROUSEL_RADIUS = 2.6;
 export const SWING_RADIUS = 2.8;
 export const SWING_TOP = 6.4;
@@ -504,8 +537,10 @@ export function trackPose(
   return out;
 }
 
+/** The rides that run on a sampled track. */
 export type TrackRide = "coaster" | "starlight" | "log-flume" | "kiddie-train";
 
+/** Type guard: whether `ride` runs on a track. */
 export function isTrackRide(ride: RideId): ride is TrackRide {
   return (
     ride === "coaster" ||
@@ -515,7 +550,7 @@ export function isTrackRide(ride: RideId): ride is TrackRide {
   );
 }
 
-/** The track a coaster or the flume runs on. */
+/** The track a coaster, the Starlight, the flume or the toy train runs on. */
 export function trackOf(ride: TrackRide): Track {
   return ride === "coaster"
     ? COASTER_TRACK
@@ -585,16 +620,21 @@ function superSlidePose(progress: number, out: Pose): Pose {
   out.y = slideHeight(s) + 0.12 - SIT_HIPS;
   out.yaw = 0;
   const ds = 0.01;
-  out.pitch = -Math.atan2(slideHeight(s + ds) - slideHeight(s), len * ds);
+  // nose up (+) on a rise, down (-) on a fall, as trackPose does
+  out.pitch = Math.atan2(slideHeight(s + ds) - slideHeight(s), len * ds);
   return out;
 }
 
+/** Where a rider is in a ride's life; see `rideStep`. `start` is the scene
+ * time (seconds) the phase began. */
 export type RideState =
   | { phase: "idle" }
   | { phase: "boarding"; ride: RideId }
   | { phase: "riding"; ride: RideId; start: number; seconds: number }
   | { phase: "exiting"; ride: RideId; start: number };
 
+/** What can happen to a rider: choose a ride, reach the boarding spot, walk
+ * away, or the clock advancing. */
 export type RideEvent =
   | { type: "board"; ride: RideId }
   /** The doll reached the boarding spot. */
@@ -641,8 +681,10 @@ export function rideStep(state: RideState, event: RideEvent): RideState {
   }
 }
 
+/** Scratch pose for the ride's final seat while stepping off (reused). */
 const RIDE_END = newPose();
 
+/** Ease-in-out from 0 to 1 for `t` in 0..1. */
 function smoothstep(t: number): number {
   return t * t * (3 - 2 * t);
 }
@@ -683,7 +725,7 @@ export function seatPose(
   }
 }
 
-// Drop tower cycle: lift, hold at the top, fall, rest on the ground.
+// Drop tower cycle in seconds: lift, hold at the top, fall, rest on the ground.
 const DROP = { rise: 4, hold: 1.5, fall: 1.1, rest: 1.4 };
 const DROP_CYCLE = DROP.rise + DROP.hold + DROP.fall + DROP.rest;
 
@@ -701,7 +743,8 @@ export function dropTowerHeight(time: number, bottom: number, top: number) {
   return bottom;
 }
 
-/** Evenly spaced bulbs along a string that sags between two anchors. */
+/** Evenly spaced bulbs (about `gap` meters apart, excluding the anchors) along
+ * a string that sags `sag` meters at its middle between two anchors. */
 export function stringPoints(
   a: Vec3,
   b: Vec3,
@@ -728,6 +771,7 @@ export function stringPoints(
   return out;
 }
 
+/** The park's tappable staff and visitors. */
 export type ParkNpcId =
   "tamsin" | "gus" | "mabel" | "dex" | "sunny" | "rafe" | "ayo";
 

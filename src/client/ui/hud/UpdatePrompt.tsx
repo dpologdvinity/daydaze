@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { Card, Button } from "../kit/index.ts";
 import { applyUpdate, update } from "../../serviceWorker.ts";
 
-// `waiting` is true once a new service worker is installed. Dismissing hides
-// the card until the next update re-arms it.
+// `waiting` is the installed-but-not-active service worker from the
+// `update` store (`../../serviceWorker.ts`); the card shows while one exists.
+// Dismissing hides the card until `waiting` clears and a later update re-arms it.
+// "Reload" calls `applyUpdate`, which activates the waiting worker.
 export function UpdatePrompt() {
   const { waiting } = update.use();
   const [dismissed, setDismissed] = useState(false);

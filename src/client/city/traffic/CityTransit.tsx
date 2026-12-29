@@ -16,6 +16,7 @@ import {
   canGetOff,
   nextBusIn,
 } from "../../../game/city/traffic/transit.ts";
+import { wallSeconds } from "../../../game/core/clock.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { driving } from "../../world/driving.ts";
@@ -40,18 +41,24 @@ import {
 } from "./transitModels.ts";
 import { setData } from "../../world/dataset.ts";
 
+// The one instanced transit model drawn here (the stop shelter loads separately).
 const KINDS: readonly TransitModel[] = ["bus"];
+// Public URL of the bus shelter model, instanced at every stop.
 const STOP_URL = "/models/street/busstop.glb";
 
+/**
+ * A waiting or alighting passenger at bus stop `stop`: a doll that walks to or
+ * from the shelter in step with the bus's arrival and appears only on the
+ * cycles `busRiderScheduled` picks for the `hour`. `origin` is the timestamp
+ * (seconds) the bus clock started at.
+ */
 function Rider({
   stop,
   leaving,
-  origin,
   hour,
 }: {
   stop: number;
   leaving: boolean;
-  origin: React.RefObject<number | null>;
   hour: number;
 }) {
   const group = useRef<THREE.Group>(null);
@@ -59,8 +66,8 @@ function Rider({
   const walk = useMemo(() => ({ current: { speed: 1.2 } }), []);
   const scheduled = useRef({ cycle: -Infinity, visible: false });
   useFrame(() => {
-    if (!group.current || origin.current === null) return;
-    const seconds = performance.now() / 1000 - origin.current;
+    if (!group.current) return;
+    const seconds = wallSeconds();
     const moving = busRiderAt(seconds, stop, leaving, pose);
     if (moving) {
       const phase = busStopPhase(seconds, stop);
@@ -96,6 +103,13 @@ function Rider({
     </group>
   );
 }
+/**
+ * The Line 1 bus, its stops and passengers. Each frame it advances the bus
+ * along the pure timetable, handles board and leave requests from BusPanel
+ * (`busMotion.request`), carries and films her while she rides, and publishes
+ * `busRide` for the panel. The bus clock starts when this mounts (per player,
+ * not shared across the network).
+ */
 export function CityTransit({ player }: { player: Player }) {
   const low = useDetail() === "low";
   const { models, all } = useTransitModels(KINDS, 4);
@@ -131,7 +145,6 @@ export function CityTransit({ player }: { player: Player }) {
       }
     };
   }, [stopMeshes]);
-  const origin = useRef<number | null>(null);
   const riding = useRef(false);
   const lastStop = useRef(0);
   const seat = useMemo(
@@ -186,9 +199,8 @@ export function CityTransit({ player }: { player: Player }) {
   );
   useFrame(({ camera, gl }) => {
     if (!isSceneReady()) return;
-    const now = performance.now() / 1000;
-    if (origin.current === null) origin.current = now;
-    const t = now - origin.current;
+    // Shared wall-clock seconds so every player sees the bus in the same place.
+    const t = wallSeconds();
     busMotion.active = true;
     busMotion.seconds = t;
     const pose = busMotion.pose;
@@ -304,16 +316,10 @@ export function CityTransit({ player }: { player: Player }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={i} stop={i} leaving={false} origin={origin} hour={hour} />
+        <Rider key={i} stop={i} leaving={false} hour={hour} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider
-          key={`leave-${i}`}
-          stop={i}
-          leaving
-          origin={origin}
-          hour={hour}
-        />
+        <Rider key={`leave-${i}`} stop={i} leaving hour={hour} />
       ))}
       <group visible={!HIDE_FOR_SHOT}>
         {all.map((mesh) => (

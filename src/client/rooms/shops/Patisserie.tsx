@@ -6,7 +6,10 @@
 // chandelier, round marble tables with tea sets and the marble stand where the
 // macaron tower minigame builds. The tower draws at most MAX_LAYERS layers;
 // tower units become meters through UNIT. Layout numbers (bounds, case, stand,
-// tables, baker) are the game's, in game/venues/dining/patisserie.ts.
+// tables, baker) are the game's, in src/game/venues/dining/patisserie.ts. The
+// tower's state is in ./patisserie/session.ts and its overlay in
+// ./patisserie/TowerPanel.tsx. Part of the shops rooms (see ./README.md).
+// Axes: +x east, +z south (the door), -z north (the case and back counter).
 
 import { useFrame } from "@react-three/fiber";
 import {
@@ -66,26 +69,34 @@ import { DISC_DOWN, tipJar } from "./food/wave2/fixtures.ts";
 import { drawExit } from "./food/wave2/signs.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
+/** Floor to ceiling, in meters. */
 const H = 3.8;
-/** Meters per tower unit, a macaron's thickness, and the stand's top. */
+/** Meters per tower unit (a full macaron is `WIDTH` units, so 0.32 m wide). */
 const UNIT = 0.32;
+/** A macaron's thickness in meters. */
 const LAYER = 0.07;
+/** Height in meters of the marble stand's top, where the first macaron sits. */
 const STAND_TOP = 1.05;
+/** Most macarons drawn on the tower (the instanced mesh's capacity); taller towers stop growing visually. */
 const MAX_LAYERS = 60;
+/** Pastel shell colors cycled up the tower, one per layer. */
 const MACARON_COLORS = ["#ffb3d9", "#b8f0d8", "#fff0a8", "#d8c0ff", "#ffc8a8"];
 
+/** Shop palette: gold trim, cream and blush cabinetry, sage paneling, rose accents, dark ink for lettering. */
 const GOLD = "#d9b45a";
 const CREAM = "#f6eee0";
 const BLUSH = "#f2c9d4";
 const SAGE = "#bfdccb";
 const ROSE = "#c85a78";
 const INK = "#3a2a2e";
-/** The case: cabinet top, and the two glass tiers' floors. */
+/** Heights in meters: the case's marble top (the lower tier's floor) and the upper glass tier's shelf. */
 const TOP = 0.94;
 const SHELF = 1.22;
 
+/** Colette, the baker behind the case. */
 const BAKER_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "top-knot",
@@ -96,6 +107,7 @@ const BAKER_LOOK: Look = {
   outfitColor: "#e8e2ff",
   shadow: "#ffd1f0",
 };
+/** The guest chatting by the east wall, a recolor of the baker's look. */
 const GUEST: Look = {
   ...BAKER_LOOK,
   skin: "#633c29",
@@ -106,7 +118,7 @@ const GUEST: Look = {
   shadow: "#d23cff",
 };
 
-/** The case's trays of macarons: x of each tray's left edge, and its flavor. */
+/** Macaron flavor colors (pistachio, raspberry, lemon, rose, lavender, chocolate, caramel, mint); indexed by tray and reused for jars and tea-table treats. */
 const FLAVORS = [
   "#9fcf9a",
   "#e8607a",
@@ -117,11 +129,15 @@ const FLAVORS = [
   "#d8a05a",
   "#8fd0d0",
 ] as const;
+/** Seven trays of macarons on the upper tier: x of the first tray's left edge, and the spacing between trays, in meters. */
 const TRAYS = 7;
 const TRAY_X0 = -4.2;
 const TRAY_PITCH = 0.42;
 
-/** Every macaron in the case: [x, y, z, color index]. */
+/**
+ * Every macaron in the case (7 trays of 5 by 3): [x, y, z, FLAVORS index].
+ * The z values sit inside the case (CASE.z0 -4.4 to z1 -3.6).
+ */
 const MACARONS: readonly (readonly [number, number, number, number])[] =
   (() => {
     const out: (readonly [number, number, number, number])[] = [];
@@ -137,6 +153,7 @@ const MACARONS: readonly (readonly [number, number, number, number])[] =
     return out;
   })();
 
+/** Name and dollar price of each pastry on the case's front price cards (decor only). */
 const PRICES = [
   ["Opera", "9"],
   ["Paris-Brest", "8"],
@@ -169,7 +186,10 @@ function drawTags(ctx: CanvasRenderingContext2D, w: number, h: number) {
   });
 }
 
-/** A lit menu board: a script title, a gold rule and priced lines. */
+/**
+ * Returns a canvas painter for a lit menu board: a title, a gold rule, up to
+ * about seven [name, price] lines and a footer line. Prices are display text.
+ */
 function drawBoard(
   title: string,
   lines: readonly (readonly [string, string])[],
@@ -206,6 +226,7 @@ function drawBoard(
   };
 }
 
+/** The two menu boards that flank the script sign (decor; not the game's price list). */
 const drawPastryBoard = drawBoard(
   "PATISSERIE",
   [
@@ -373,9 +394,17 @@ const MIRROR = new THREE.MeshStandardMaterial({
   emissive: "#2c3032",
 });
 
+/** Octahedron for the chandelier's crystal drops. */
 const OCT = new THREE.OctahedronGeometry(0.5);
+/** Pale box and jar colors for cake boxes, tins and gift shelves. */
 const PASTELS = ["#f4c8d6", "#c8e8d4", "#e0d0f0", "#fbf1d6"] as const;
 
+/**
+ * The static fit-out as one merged group: paneled walls, ceiling and rug, the
+ * pastry case with its trays, the back counter, gift shelves, mirrors,
+ * consoles, prints, fridge, tables, the tower's marble stand and the
+ * chandelier. Nothing in it takes clicks. The caller disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(551);
@@ -395,6 +424,7 @@ function buildKit(): THREE.Group {
     roughness: 0.2,
   });
   const lamp = new THREE.Color("#ffe4bc").multiplyScalar(1.8);
+  // the case and back counter are 9 m long (CASE.x1 - CASE.x0); cz is the case's middle line
   const cw = 9;
   const cz = (CASE.z0 + CASE.z1) / 2;
 
@@ -486,7 +516,7 @@ function buildKit(): THREE.Group {
     const x = 1.55 + t * 0.7;
     kit.box("gloss", "#faf6ea", [x, SHELF + 0.006, -4.05], [0.62, 0.012, 0.4]);
     kit.box("metal", GOLD, [x, SHELF + 0.006, -3.855], [0.62, 0.014, 0.01]);
-    // eclairs: a bun, a glaze and a line of cream, three rows of three
+    // eclairs: a bun with a glaze, three rows of four on each tray
     for (let r = 0; r < 3; r++)
       for (let k = 0; k < 4; k++) {
         const ex = x - 0.24 + k * 0.16;
@@ -533,7 +563,7 @@ function buildKit(): THREE.Group {
     kit.cyl(
       "gloss",
       "#faf6ea",
-      [2.9 + i * 0.12, 1.4 + (i % 2 ? 0 : 0), z0 + 0.3],
+      [2.9 + i * 0.12, 1.4 + (i % 2 ? 0.04 : 0), z0 + 0.3],
       0.07,
       0.05,
     );
@@ -830,7 +860,10 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** The macarons in the case: two instanced draws, a shell and a cream band. */
+/**
+ * The macarons in the case: two instanced draws (shells tinted per instance,
+ * and a cream filling band), matrices written once in a layout effect.
+ */
 function Macarons(): JSX.Element {
   const shells = useRef<THREE.InstancedMesh>(null);
   const cream = useRef<THREE.InstancedMesh>(null);
@@ -874,7 +907,11 @@ function Macarons(): JSX.Element {
   );
 }
 
-/** The tower going up on the stand, and the macaron sliding over it. */
+/**
+ * The tower going up on the stand, and the macaron sliding over it. Layers
+ * are rewritten when the session state changes; the sliding macaron follows
+ * the clock each frame (no allocation: it only sets position and scale).
+ */
 function Tower() {
   const s = tower.use();
   const layers = useRef<THREE.InstancedMesh>(null);
@@ -937,8 +974,7 @@ function Tower() {
   );
 }
 
-/** The lower tier of the case: Bakery-pack pies, tarts and cakes, one on
- * every 0.6 m of the marble, skipping the slots the two layer cakes take. */
+/** Models cycled along the case's lower tier (the Bakery pack). */
 const CASE_MODELS = [
   "tart-fruit",
   "pie-berry",
@@ -947,7 +983,9 @@ const CASE_MODELS = [
   "pie-lattice",
   "cake-strawberry",
 ] as const;
+/** Slots (of 14, one per 0.6 m of marble) left empty for the two layer cakes `Fitout` draws. */
 const CAKE_SLOTS = new Set([4, 9]);
+/** The lower tier's pies and tarts: one per 0.6 m on the marble, minus the cake slots. */
 const CASE_BAKES: readonly Bake[] = Array.from({ length: 14 }, (_, i) => ({
   model: CASE_MODELS[i % CASE_MODELS.length] ?? "pie-berry",
   x: CASE.x0 + 0.4 + i * 0.6,
@@ -992,7 +1030,7 @@ function RibbonCounter(): JSX.Element {
   );
 }
 
-/** The salon's furnishings: instanced models and the room kit. */
+/** The patisserie's furnishings: the merged kit plus the instanced models (chairs, tea sets, cakes, croissants, vases, register). */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

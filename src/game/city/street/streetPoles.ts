@@ -6,7 +6,8 @@ import { ROAD_EDGES, ROAD_NODES } from "../layout.ts";
 import { POLES } from "./poles.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
-/** A prop's foot and yaw, the shape MeshyStreet instances. */
+/** A prop's foot (world meters, y up) and yaw in radians, the shape
+ * MeshyStreet instances; `flat` marks one laid flat on the ground. */
 export type Spot = {
   x: number;
   y: number;
@@ -15,8 +16,9 @@ export type Spot = {
   flat?: boolean;
 };
 
-/** Corners of every crossing: the four sidewalk corners, each with the yaw
- * that faces the street. */
+/** Corners of every road node: the four sidewalk corners 8.6 m off the
+ * node's center on each axis, in the order north-east, north-west,
+ * south-west, south-east (north is -z), each with its yaw. */
 export function crossings(): { x: number; z: number; corners: Spot[] }[] {
   const out: { x: number; z: number; corners: Spot[] }[] = [];
   for (const n of ROAD_NODES) {
@@ -41,7 +43,9 @@ export function signalSpot(nw: Spot): Spot {
   return { ...nw, x: nw.x - 0.4, z: nw.z - 0.4, yaw: 0 };
 }
 
-/** Street lights every 28 m down both sides of each road, turned to the curb. */
+/** Street lights every 28 m down both sides of each road at least 30 m long
+ * (stopping 14 m from the start and 12 m from the end), 0.7 m past the curb
+ * line, arms turned out over the road. */
 export function lightSpots(): Spot[] {
   const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
   const out: Spot[] = [];
@@ -66,7 +70,7 @@ export function lightSpots(): Spot[] {
           x,
           y: 0,
           z,
-          yaw: Math.atan2(uz * side, ux * side) + Math.PI,
+          yaw: Math.atan2(uz * side, -ux * side),
         });
       }
     }
@@ -80,7 +84,10 @@ function signCorner(p: Vec2): Vec2 {
   return [p[0] + 8.2, p[1] - 8.2];
 }
 
-/** The name of the road an edge belongs to, from its axis and position. */
+/** The name of the road an edge belongs to, from its axis and position:
+ * north-south roads are avenues numbered west to east (64 m apart, from
+ * x -260), east-west roads are "E n St" numbered from the south (z +340)
+ * northward (32 m apart). */
 function roadName(x0: number, z0: number, x1: number, z1: number): string {
   const ordinal = (n: number) =>
     `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;

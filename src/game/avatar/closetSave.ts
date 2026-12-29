@@ -33,7 +33,7 @@ export type ClosetCategory =
   | "hearing"
   | "jewelry";
 
-/** The saved outfit and character limits, and the longest name. */
+/** The most saved outfits, the most saved characters, and the longest name (characters). */
 export const MAX_OUTFITS = 12;
 export const MAX_LOOKS = 12;
 export const MAX_NAME = 24;
@@ -51,11 +51,15 @@ type SavedLook = {
 
 /** What the player keeps in the closet between sessions. */
 export type ClosetSave = {
+  /** Item keys from `favoriteKey`: a bare garment id, or `category:id`. */
   favorites: string[];
+  /** Clothing-only saves, at most `MAX_OUTFITS`. */
   outfits: SavedOutfit[];
+  /** Full character snapshots, at most `MAX_LOOKS`; absent in older saves. */
   looks?: SavedLook[];
 };
 
+/** The empty closet; copy it (and its arrays) before changing anything. */
 export const NO_CLOSET: ClosetSave = { favorites: [], outfits: [] };
 
 /** Storage key for a favorite item. Garments stay unprefixed for save compatibility. */
@@ -63,6 +67,7 @@ export function favoriteKey(category: ClosetCategory, id: string): string {
   return category === "garment" ? id : `${category}:${id}`;
 }
 
+/** The catalog each non-garment category's favorites are validated against. */
 const CATEGORY_ITEMS: Record<
   Exclude<ClosetCategory, "garment">,
   readonly { id: string; label: string; color?: string }[]
@@ -79,11 +84,13 @@ const CATEGORY_ITEMS: Record<
   jewelry: JEWELRY,
 };
 
+/** Whether `cat` names a non-garment category. */
 function isCategory(cat: string): cat is Exclude<ClosetCategory, "garment"> {
   // own keys only: "constructor" or "toString" from a tampered save is not a category
   return Object.hasOwn(CATEGORY_ITEMS, cat);
 }
 
+/** Whether a favorite key names a real item (so a tampered save cannot add junk). */
 function isValidFavorite(key: string): boolean {
   if (garment(key)) return true;
   const idx = key.indexOf(":");
@@ -114,6 +121,7 @@ export function toggleFavorite(closet: ClosetSave, id: string): ClosetSave {
   return toggleItemFavorite(closet, "garment", id);
 }
 
+/** Names are unique ignoring case. */
 const sameName = (a: string, b: string): boolean =>
   a.toLowerCase() === b.toLowerCase();
 

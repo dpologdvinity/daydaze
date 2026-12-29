@@ -1,13 +1,16 @@
 // Ink & Needle's counters: the piercing counter (choose a spot, then buy or put
 // in a piece of jewelry, or take one out) and, on the other tab, the jewelry
 // case (JewelryCounter.tsx). Purchases go through onBuy; failed purchases show
-// a reason and leave the look as it was.
+// a reason and leave the look as it was. Both counters stop buying while the
+// shop is closed (`useServiceStatus("piercing")`) but let you wear owned pieces.
+// Mounted by `hud/Overlay.tsx` in the Ink & Needle room.
 
 import {
   serviceIsOpen,
   useServiceStatus,
 } from "../../city/weather/daylight.ts";
 import { Panel } from "../kit/index.ts";
+import { onRadioKeyDown } from "../controls.tsx";
 import { lazy, useState, type JSX } from "react";
 import {
   PIERCING_SPOTS,
@@ -24,15 +27,18 @@ import {
 import { Chips } from "../controls.tsx";
 import { LazyPanel } from "../hud/ReloadBoundary.tsx";
 
+// The jewelry case loads only when its tab is first opened.
 const JewelryCounter = lazy(() =>
   import("./JewelryCounter.tsx").then((m) => ({ default: m.JewelryCounter })),
 );
 
+/** The two tabs of the panel. */
 const COUNTERS = [
   { id: "piercing", label: "Piercings" },
   { id: "jewelry", label: "Jewelry case" },
 ] as const;
 
+// The message for each way a purchase can fail.
 const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   unknown: "That piece isn't in the case.",
   owned: "You already own that piece.",
@@ -46,6 +52,7 @@ export function PiercingPanel(props: {
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
 }): JSX.Element {
+  // The closed-sign message (null while open); passed down as a boolean.
   const closed = useServiceStatus("piercing");
   const [tab, setTab] = useState<(typeof COUNTERS)[number]["id"]>("piercing");
   return (
@@ -85,22 +92,27 @@ function Piercings({
   onBuy: (id: string) => PurchaseResult;
   closed: boolean;
 }): JSX.Element {
+  // The chosen body spot and the status line.
   const [spot, setSpot] = useState<PiercingSpot>("nose");
   const [note, setNote] = useState("");
+  // The style id worn at that spot ("none" when empty).
   const worn = piercingsOf(look)[spot];
+  // Display name of a piercing style id (falls back to the id).
   const label = (id: string) =>
     PIERCING_STYLES.find((s) => s.id === id)?.label ?? id;
   return (
     <>
       <p className="game-call">Pick a spot, then a piece.</p>
       <div className="parlor-spots" role="radiogroup" aria-label="Spot">
-        {PIERCING_SPOTS.map((s) => (
+        {PIERCING_SPOTS.map((s, idx) => (
           <button
             key={s.id}
             type="button"
             role="radio"
             aria-checked={s.id === spot}
+            tabIndex={s.id === spot ? 0 : -1}
             onClick={() => setSpot(s.id)}
+            onKeyDown={(e) => onRadioKeyDown(e, PIERCING_SPOTS, idx, setSpot)}
           >
             {s.label}
           </button>
@@ -120,6 +132,7 @@ function Piercings({
                   disabled={!owned && closed}
                   onClick={() => {
                     if (!owned) {
+                      // re-check at click time: the shop may have closed since render
                       if (!serviceIsOpen("piercing")) return;
                       const r = onBuy(item.id);
                       if (!r.ok) return setNote(SAY[r.reason]);

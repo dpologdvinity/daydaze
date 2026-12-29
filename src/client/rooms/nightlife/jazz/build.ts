@@ -1,20 +1,24 @@
-// The Midnight Horn as a Greenwich Village basement jazz club, built into one
-// Kit: scuffed wood floor, brick walls hung with framed black-and-white
+// The Midnight Horn (an uptown club on Park Avenue, styled as a Greenwich
+// Village basement jazz club), built into one Kit: scuffed wood floor, brick walls hung with framed black-and-white
 // photos, a low black ceiling with exposed pipe, a wood stage with an upright
 // piano, an upright bass and a drum kit under amber spots with a little haze,
 // red velvet stage drapes, a marble bar down the east wall, candlelit round
-// tables, a handwritten set-times board and a cover-charge sign. The south
+// tables, a handwritten set-times board (a drink minimum at 18+, a tea and soda bar
+// at 13+) and a cover-charge sign. The south
 // side stays open for the camera. Models (tables, chairs, stools, radio) are
-// placed in ../JazzClub.tsx.
+// placed in ../JazzClub.tsx. Note the "tonight" board (cover and "2 drink
+// min.") is not tier-aware, unlike the bottle labels on the back bar.
 
 import * as THREE from "three";
 import {
   BAND,
   BAR,
   BOUNDS,
+  setsBoard,
   STAGE,
   TABLES,
 } from "../../../../game/venues/nightlife/jazzClub.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -44,10 +48,15 @@ import {
   wallFrame,
 } from "../../real/bar.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the stage wall), z1 south
+// (the open front).
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Ceiling height in meters (a low basement ceiling). */
 export const HEIGHT = 3.2;
 const frame = wallFrame(x1, z0);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room width (x), depth (z) and the z of its center, meters. */
 const LEN = x1 - x0;
 const SIDE = z1 - z0;
 const ZC = (z0 + z1) / 2;
@@ -72,9 +81,14 @@ const CURTAIN = surface("velour_velvet", {
   color: "#6a1424",
   roughness: 0.9,
 });
+/** The warm amber of the spots, haze and light pools (sRGB hex). */
 const AMBER = "#ffa848";
 
-/** Adds the jazz club's shell, stage, band gear, bar and table settings. */
+/**
+ * Adds the jazz club's shell, stage, band gear, bar and table settings to
+ * `kit`. The band's gear sits at BAND[i].at (piano, bass, drums, horn); the
+ * musicians themselves are CrowdFigures in ../JazzClub.tsx.
+ */
 export function buildJazz(kit: Kit) {
   // low black ceiling with exposed pipe and a spot rail over the stage
   kit.piece("matte", DOWN, "#0a0808", [0, HEIGHT, ZC], [LEN, 1, SIDE]);
@@ -336,19 +350,12 @@ export function buildJazz(kit: Kit) {
     "#1a1a1a",
     true,
   );
+  const sets = setsBoard(activeTier());
   kit.mat(
-    boardSign(
-      "jz-sets",
-      "tonight",
-      [
-        "8:00  trio set",
-        "9:30  the Horn quartet",
-        "11:00 late jam",
-        "cover $10",
-        "2 drink min.",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`jz-sets-${activeTier()}`, sets.title, sets.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("W", 4.2, 1.7, 0.03),
     [0.8, 1.0, 1],

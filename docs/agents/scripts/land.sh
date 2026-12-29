@@ -1,14 +1,31 @@
 #!/bin/bash
-# land.sh <branch> <worktree-name> <message>: push the branch, open its PR (reusing one
-# that exists) and, once CodeRabbit and Sourcery have reviewed it, turn on GitHub's auto-merge. main merges a PR once it has no
-# conflicts with main and every required check passes (browser suites included); it need
-# not be up to date, so green PRs merge in parallel. This waits for that merge, then removes the worktree and the
-# local and remote branch. No local verify: the owner's machine stays free.
+# land.sh <branch> <worktree-name> <message>: land one branch from push to cleanup.
+#
+# Steps: push the branch, open its PR (reusing an open one; created as a draft,
+# then marked ready), wait up to 30 min for CodeRabbit and Sourcery to review the
+# head with every review thread resolved, then turn on GitHub's auto-merge bound
+# to that head. main merges a PR once it has no conflicts with main and every
+# required check passes (browser suites included); it need not be up to date, so
+# green PRs merge in parallel. The script then polls every 3 min (up to 4 hours)
+# for the merge, reporting failed checks, pending screenshot review and
+# unresolved review threads, and finally removes the worktree and the local and
+# remote branch. No local verify: the owner's machine stays free.
+#
+# Env: DAYDAZE_MAIN (main checkout, default ~/git/daydaze), GH_REPO (owner/name;
+# default derived from the origin remote).
+# Output: one status line per event, prefixed with the worktree name (QUEUED,
+# MERGED, CONFLICT, CHECK-FAIL, NO-REVIEW, TIMEOUT, ...). Exit 0 only after the
+# merge; 1 on any stop condition. Holds a flock shared with prune-worktrees.sh so
+# the worktree is not pruned mid-landing.
 set -o pipefail
-b=$1; w=$2; msg=$3; M=${DAYDAZE_MAIN:-$HOME/git/daydaze}; d=$M/.worktrees/$w
+b=$1; w=$2; msg=$3
+# Canonical path (pwd -P), like prune-worktrees.sh: both hash the worktree path for the
+# shared lock below, and git worktree list reports resolved paths, not symlinks.
+M=$(cd "${DAYDAZE_MAIN:-$HOME/git/daydaze}" && pwd -P) || exit 1; d=$M/.worktrees/$w
 # Coordinate with prune-worktrees.sh; keep the checkout reserved until landing ends.
 cleanup_dir=$(git -C "$M" rev-parse --path-format=absolute --git-common-dir)
-cleanup_key=$(printf '%s' "$d" | sha256sum | cut -c1-16)
+# realpath -m resolves a symlinked .worktrees or worktree name too (no part needs to exist yet)
+cleanup_key=$(printf '%s' "$(realpath -m "$d")" | sha256sum | cut -c1-16)
 exec 9>"$cleanup_dir/daydaze-cleanup-$cleanup_key.lock"
 flock -n 9 || { echo "Another landing or cleanup is active; retry later."; exit 1; }
 # gh finds the repo from the cwd, which another landing of the same PR can delete

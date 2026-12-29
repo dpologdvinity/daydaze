@@ -1,15 +1,20 @@
 // The Skylark as a Lower Manhattan rooftop bar, built into one Kit: a painted
 // parapet under glass rails with a steel cap, a pergola over the bar at 2.6 m
 // with patio heaters beside it, a reclaimed-wood bar under a white marble top
-// with a back cabinet, a chalkboard menu and no-smoking placards, candles and
+// with a back cabinet, a chalkboard menu (cocktails at 18+, mocktails at 13+) and no-smoking
+// placards, candles and
 // glasses, a distant water tower. The sky, light and skyline are RoofSky.
 // Models (stools, tables, planters) and the fire pit are in ../RooftopBar.tsx.
+// Note the chalk "tonight" menu names drinks and prices and is not tier-aware
+// (unlike the bottle labels), so every age reads it.
 
 import {
   BAR,
   HIGH_TABLES,
   KIOSK,
+  menuBoard,
 } from "../../../../game/venues/nightlife/rooftop.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -34,16 +39,20 @@ import {
 import { hdr } from "../../shared/materials.ts";
 
 /**
- * Deck bounds in meters: glass rails at x = ±RAIL_X and z = RAIL_Z, the lobby
- * door wall at z = LOBBY_Z, and the street far below at y = STREET_Y.
+ * Deck bounds in meters: glass rails at x = ±RAIL_X and z = RAIL_Z (north),
+ * the lobby door wall at z = LOBBY_Z (south), and the street far below at
+ * y = STREET_Y. Exported for ../RooftopBar.tsx's floor, skyline and sky.
  */
 export const RAIL_X = 8.2;
 export const RAIL_Z = -6;
 export const LOBBY_Z = 7.1;
 export const STREET_Y = -30;
+/** Deck depth (z extent) and its center z, meters. */
 const SIDE = LOBBY_Z - RAIL_Z;
 const MID_Z = (LOBBY_Z + RAIL_Z) / 2;
 
+// Materials: painted stucco parapet, reclaimed wood bar, darker back cabinet,
+// white marble, pergola timber, and the water tower's staves.
 const STUCCO = surface("white_plaster_02", {
   scale: 0.6,
   color: "#e8e2d8",
@@ -78,10 +87,14 @@ const TANK = surface("wood_plank_wall", {
 /** Where the chalk menu's A-frame stands along the bar. */
 const MENU_X = -6;
 
-/** The bar-back's bottle rows' heights, shared with RooftopBar.tsx. */
+/** The bar counter body's height in meters (the marble top sits just above it). */
 export const COUNTER_Y = 1.04;
 
-/** Adds the roof's parapet, pergola, bar, signs and water tower to `kit`. */
+/**
+ * Adds the roof's parapet and glass rails (south rail only from the kiosk
+ * east), the pergola over the bar, patio heaters, the bar and back cabinet,
+ * high tables, the chalk menu, placards and the distant water tower to `kit`.
+ */
 export function buildRoof(kit: Kit) {
   kit.mat(wearMaterial(), UP, [-1, 0.006, -3.2], [7, 1, 1.6]);
   kit.mat(wearMaterial(), UP, [0, 0.006, 5.5], [8, 1, 2.4]);
@@ -185,19 +198,12 @@ export function buildRoof(kit: Kit) {
 
   // ---- the chalk menu on an A-frame (west of the bar, clear of the Meshy
   // feather bar that stands east of it), and the placards on the north rail ----
+  const menu = menuBoard(activeTier());
   kit.mat(
-    boardSign(
-      "sk-menu",
-      "tonight",
-      [
-        "Skyline Spritz ... 15",
-        "Rooftop Old Fashioned 17",
-        "Frozen Rosé ...... 14",
-        "Mezcal Mule ...... 16",
-        "Draft beer ........ 8",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`sk-menu-${activeTier()}`, menu.title, menu.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     [MENU_X, 0.95, -4.55],
     [0.8, 1.0, 1],

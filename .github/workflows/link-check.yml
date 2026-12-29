@@ -3,6 +3,15 @@ name: Link check
 # sources and credits rot). Broken links are listed in the run summary and kept
 # in one open issue, updated each week and closed by hand once fixed.
 # Settings: .lychee.toml. By hand: lychee --config .lychee.toml README.md CONTRIBUTING.md docs
+#
+# Required check: no (scheduled and manual only). It never fails the run on broken
+#   links (`fail: false`); the issue is the signal. A run on a dispatched branch
+#   still files the issue, so dispatch from main to avoid noise.
+# Concurrency: one run per ref; a manual run on a branch cancels the previous one,
+#   on main it queues.
+# Permissions: contents read; `issues: write` to open or update the report issue
+#   with the repo's own GITHUB_TOKEN. No other secrets. The scheduled minute (Mondays
+#   06:41 UTC) is off the hour so it does not collide with codeql and gitleaks.
 on:
   schedule:
     - cron: "41 6 * * 1"
@@ -19,6 +28,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # exit_code is non-zero when links are broken; `fail: false` keeps the job green
+      # so the next step can file the issue
       - id: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
@@ -32,6 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: "docs: broken links found by the link check"
+        # the title is a fixed string here, so it is safe in a search and a create call
         run: |
           id=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
           if [ -n "$id" ]; then

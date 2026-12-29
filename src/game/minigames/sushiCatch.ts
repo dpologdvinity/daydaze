@@ -3,6 +3,7 @@
 // as it passes. A right plate is 10, a full ticket 10 more and a new ticket;
 // a wrong one costs 5. A minute on the clock. Pure: the client keeps time.
 
+/** The six plates; `color` tints the plate in the scene. */
 export const PLATES = [
   { id: "salmon", label: "Salmon nigiri", color: "#ff8a5a" },
   { id: "tuna", label: "Tuna nigiri", color: "#d0283a" },
@@ -11,8 +12,10 @@ export const PLATES = [
   { id: "shrimp", label: "Shrimp nigiri", color: "#ffb0a0" },
   { id: "eel", label: "Unagi", color: "#6a3a22" },
 ] as const;
+/** One of the PLATES ids. */
 export type Plate = (typeof PLATES)[number]["id"];
 
+/** Round length, seconds. */
 export const ROUND_SECONDS = 60;
 /** Meters between plates, the belt's length in view, and where you sit. */
 export const SPACING = 0.8;
@@ -23,6 +26,7 @@ export const REACH = 0.35;
 /** Belt speed in m/s: it starts here and gains this much every second. */
 const V0 = 0.6;
 const ACCEL = 0.012;
+/** Plates on a ticket. */
 export const TICKET_SIZE = 3;
 
 /** How far the belt has run after `t` seconds. */
@@ -32,12 +36,15 @@ export const travel = (t: number) => V0 * t + (ACCEL * t * t) / 2;
 export const plateX = (n: number, t: number) =>
   -BELT / 2 + travel(t) - n * SPACING;
 
+// Integer hash of a seed and a plate index: the belt's contents are fixed by
+// the seed, so every player in a seed sees the same plates.
 function hash(seed: number, n: number): number {
   let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** What plate number `n` on the belt is. */
 export function plateKind(seed: number, n: number): Plate {
   return PLATES[hash(seed, n) % PLATES.length]?.id ?? "salmon";
 }
@@ -58,10 +65,12 @@ export function onBelt(t: number): { first: number; last: number } {
   };
 }
 
+/** A round in progress, immutable (grab returns a new one). */
 export type Round = {
   seed: number;
   /** Plates grabbed off the belt, by index. */
   taken: readonly number[];
+  /** Index of the current ticket. */
   ticket: number;
   /** The plates of this ticket still wanted. */
   wanted: readonly Plate[];
@@ -70,6 +79,7 @@ export type Round = {
   wrong: number;
 };
 
+/** A fresh round with its first ticket. */
 export const newRound = (seed: number): Round => ({
   seed,
   taken: [],
@@ -80,6 +90,7 @@ export const newRound = (seed: number): Round => ({
   wrong: 0,
 });
 
+/** Whether the minute is up at `t`. */
 export const roundOver = (t: number) => t >= ROUND_SECONDS;
 
 /** The plate in reach of your seat at `t`, if any (the nearest). */
@@ -94,6 +105,8 @@ export function inReach(r: Round, t: number): number | null {
   return best;
 }
 
+/** What a grab did: the new round, the plate she got, and whether it was on
+ * the ticket. */
 export type Grab = { round: Round; got: Plate | null; right: boolean };
 
 /** Grab what's in front of you: nothing there, nothing happens. */

@@ -6,23 +6,29 @@ import type { LandKind } from "../../venues/outdoors/creatures.ts";
 import type { Rect } from "../../venues/outdoors/zoo.ts";
 import { GROUND, PARK } from "./park.ts";
 
+/** One animal pacing a loop round the edge of its pen. */
 export type Wildlife = {
   kind: LandKind;
+  /** The lawn rectangle (m) it paces round. */
   pen: Rect;
   /** Meters per second while walking. */
   speed: number;
   /** Starting angle round the loop. */
   phase: number;
+  /** Which way round the loop: 1 or -1. */
   dir: 1 | -1;
   /** Only drawn on the high quality tier. */
   highOnly?: boolean;
 };
 
+// The pens: the east lawn (deer), the rabbits' corner of it, the south-west
+// lawn (fox) and the west lawn (doe).
 const EAST_LAWN: Rect = { x0: 258, x1: 296, z0: -285, z1: -268 };
 const RABBIT_PEN: Rect = { x0: 262, x1: 274, z0: -284, z1: -272 };
 const SW_LAWN: Rect = { x0: 206, x1: 222, z0: -285, z1: -272 };
 const WEST_LAWN: Rect = { x0: 205, x1: 217, z0: -312, z1: -292 };
 
+/** Every animal; the high-only ones are second members of a species and the doe. */
 export const WILDLIFE: readonly Wildlife[] = [
   { kind: "deer", pen: EAST_LAWN, speed: 0.6, phase: 0, dir: 1 },
   {

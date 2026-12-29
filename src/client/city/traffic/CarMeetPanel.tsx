@@ -1,4 +1,7 @@
-// The city car-meet board checks the actual parked car and nearby player.
+// The city car-meet board: a launcher button that opens the live meet, a check-in
+// that needs the actual parked car and the player standing beside it, and the
+// next few scheduled meets (schedule rules in game/city/traffic/carMeets.ts).
+// Hidden while she is driving or riding in a car.
 import { useEffect, useState } from "react";
 import { Button, Chip, Panel } from "../../ui/kit/index.ts";
 import {
@@ -16,8 +19,10 @@ import { requestCityMap } from "../../ui/state/cityMapRequest.ts";
 import { takePhoto } from "../../world/photoRequest.ts";
 import "./carMeet.css";
 
+// How many upcoming meets the schedule lists.
 const SCHEDULE_SLOTS = 4;
 
+// Local time of day for a millisecond timestamp, as hours and minutes.
 function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString([], {
     hour: "2-digit",
@@ -25,6 +30,10 @@ function formatClock(ms: number): string {
   });
 }
 
+/**
+ * `car` is her parked car (or null), `journal` her meet history, and `onJoin`
+ * checks in to a meet slot, resolving false if the check-in was not confirmed.
+ */
 export function CarMeetPanel({
   car,
   journal,
@@ -46,12 +55,8 @@ export function CarMeetPanel({
   const meet = schedule[0];
   if (!meet || driving.session || driving.passenger) return null;
   const checked = meet.attended;
-  const near = canAttendMeet(
-    meet,
-    car,
-    [playerSpot.x, playerSpot.z],
-    !!driving.session || !!driving.passenger,
-  );
+  // The early return above guarantees the player is neither driving nor a passenger.
+  const near = canAttendMeet(meet, car, [playerSpot.x, playerSpot.z], false);
   const distance = Math.round(
     Math.hypot(playerSpot.x - meet.at[0], playerSpot.z - meet.at[1]),
   );

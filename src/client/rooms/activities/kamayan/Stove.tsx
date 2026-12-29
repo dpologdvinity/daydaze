@@ -1,5 +1,5 @@
-// The cook-off kitchen at Kamayan Hall: two gas ranges on the back wall, a
-// wok on each over a glowing burner, a board and knife beside it. During a
+// The cook-off kitchen at Kamayan Hall: two gas ranges on the back (north)
+// wall, a wok on each over a glowing burner, a board and knife beside it. During a
 // cook-off the player stands at her stove (myStove: online rivals take the
 // other one); each ingredient she adds lands in the wok as low-poly pieces
 // with a sizzle (or a chop on the board first), she stirs between, steam
@@ -29,7 +29,7 @@ import { useGameClip } from "../../shared/game3d/gameClip.ts";
 import { useGameShot } from "../../shared/game3d/useGameShot.ts";
 import { Prop } from "../../shared/Prop.tsx";
 
-/** How each ingredient looks in the wok: a color and a piece's size. */
+/** How each ingredient looks in the wok, by ingredient id: a color, one piece's size in meters (x, y, z) and how many pieces are scattered. */
 const LOOKS: Record<string, { color: string; size: Vec3; pieces: number }> = {
   rice: { color: "#f4f1e6", size: [0.03, 0.03, 0.03], pieces: 10 },
   pork: { color: "#c9806b", size: [0.06, 0.05, 0.06], pieces: 5 },
@@ -55,12 +55,14 @@ const CHOPPED = new Set([
   "calamansi",
   "shrimp",
 ]);
-/** The most pieces a wok holds (a full ticket of five ingredients). */
+/** The most pieces a wok instances (more are dropped), enough for a full ticket of five ingredients. */
 const MAX_PIECES = 48;
-/** The stove's cooktop height and the wok's center above it. */
+/** The stove's cooktop height in meters; the wok and pieces sit above it. */
 const TOP = 0.9;
+/** How many steam puffs rise from a wok. */
 const STEAM = 10;
 
+/** Tita Baby, the offline rival cook. */
 const TITA: Look = {
   skin: "#c48d68",
   hairStyle: "bob",
@@ -72,12 +74,14 @@ const TITA: Look = {
   shadow: "#ff2f9a",
 };
 
-/** A small seeded jitter, so each piece has its own spot in the wok. */
+/** A deterministic jitter in [-0.5, 0.5) from piece `i` and channel `k` (a sine hash), so each piece has its own spot in the wok. */
 const jitter = (i: number, k: number) => {
   const h = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return h - Math.floor(h) - 0.5;
 };
 
+// Module-level scratch objects, reused by the per-frame loops so nothing is
+// allocated in `useFrame` (matrix, quaternion, euler, position, scale, color).
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
@@ -85,6 +89,7 @@ const v = new THREE.Vector3();
 const s = new THREE.Vector3();
 const c = new THREE.Color();
 
+/** The burner ring's blue, pushed past 1 so it glows. */
 const FLAME = new THREE.Color("#4f8bff").multiplyScalar(2.2);
 
 /** A gas range with its burner, wok, board and knife. Always there. */
@@ -104,7 +109,7 @@ function Range({ x, z }: { x: number; z: number }) {
         <torusGeometry args={[0.13, 0.025, 6, 20]} />
         <meshBasicMaterial color={FLAME} toneMapped={false} />
       </mesh>
-      {/* the wok: a dark steel bowl with two handles */}
+      {/* the wok: a dark steel bowl (a flipped sphere cap) with a wooden handle */}
       <mesh position={[0, TOP + 0.12, 0.05]} rotation-x={Math.PI}>
         <sphereGeometry
           args={[0.26, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2.6]}
@@ -134,8 +139,9 @@ function Range({ x, z }: { x: number; z: number }) {
 }
 
 /**
- * The pieces in one wok: `count()` says how many ingredients are in, `items()`
- * which ones; tossed while `stirring()`.
+ * The pieces in one wok at (x, z), as one instanced mesh rewritten each frame:
+ * `items()` says which ingredients are in, `limit()` how many of them are in
+ * now (all by default), and they are tossed round the wok while `stirring()`.
  */
 function WokPieces({
   x,
@@ -197,7 +203,7 @@ function WokPieces({
   );
 }
 
-/** Steam curling up off a wok while it cooks. */
+/** Steam curling up off the wok at (x, z) while `on()`: ten translucent puffs rising 0.9 m and growing as they go. */
 function Steam({ x, z, on }: { x: number; z: number; on: () => boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const calm = useReducedMotion();
@@ -239,7 +245,12 @@ function Steam({ x, z, on }: { x: number; z: number; on: () => boolean }) {
   );
 }
 
-/** The cook-off kitchen and everything cooking in it. */
+/**
+ * The cook-off kitchen and everything cooking in it: both ranges, the player's
+ * wok and steam, the served plate, the player seated at her stove and the
+ * camera shot while a shift is on, and (offline, with no match) Tita Baby
+ * cooking at the other stove.
+ */
 export function Kitchen({ player }: { player: Player }) {
   const s = cookOffSession.store.use();
   const match = cookOff.use().match;
@@ -248,7 +259,8 @@ export function Kitchen({ player }: { player: Player }) {
   const other = STOVES[mine === STOVES[0] ? 1 : 0];
   const over = s.on && shiftOver(s.shift);
 
-  // the clip: a chop for cut ingredients, then stirring while she cooks
+  // the clip: a chop for cut ingredients (then a stir 0.7 s later), else
+  // stirring while she cooks; `added` counts the ingredients already handled
   const [clip, setClip] = useState<GameClipId | null>(null);
   const added = useRef(0);
   useEffect(() => {
@@ -289,7 +301,7 @@ export function Kitchen({ player }: { player: Player }) {
     return () => window.clearTimeout(id);
   }, [s.last]);
 
-  // the player at her stove, facing it
+  // the player at her stove, facing it (north); the seat is released when the shift ends
   const took = useRef<GameSeat | null>(null);
   useEffect(
     () => () => {
@@ -328,7 +340,8 @@ export function Kitchen({ player }: { player: Player }) {
     canvas.dataset.cookServed = String(s.on ? s.shift.served : 0);
   }, [canvas, s.on, s.shift]);
 
-  // Tita Baby's wok fills and empties on her own rhythm
+  // Tita Baby's wok fills and empties on her own rhythm: a 6-step cycle at
+  // 0.45 steps per second, chopping for the first third of each step
   const titaCook = !match && s.on && other;
   const titaItems = useMemo(
     () => ["pork", "soy", "vinegar", "garlic", "rice"],

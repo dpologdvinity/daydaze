@@ -1,5 +1,7 @@
 // An apartment wall of the owner's local instant prints, composed into one
-// texture so even a full album takes only a single picture draw call.
+// texture so even a full album takes only a single picture draw call. Hung on
+// the west wall; mounted by `Apartment.tsx` for the owner only (a visitor does
+// not see the owner's album).
 import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
@@ -9,13 +11,22 @@ import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { canvasTex } from "../shared/materials.ts";
 
 /**
- * Size in pixels of the one canvas all prints are composed on; MAT is the
- * white border in pixels around each print.
+ * Size in pixels of the one canvas all prints are composed on (4:3, like the
+ * 1.28 by 0.96 m picture it is shown on); MAT is the gap in pixels left around
+ * each print inside its grid cell (the wall color shows through; no border is
+ * drawn).
  */
 const WIDTH = 2048;
 const HEIGHT = 1536;
 const MAT = 36;
 
+/**
+ * The framed wall of prints from the album (`framedSnaps`), laid out in a
+ * square-ish grid, with a "View photos" button that opens the album and an
+ * instant camera on a ledge. The canvas repaints when the album changes; each
+ * print loads asynchronously. Publishes the print count on the canvas's
+ * `data-apartment-photos` for tests.
+ */
 export function ApartmentPhotos() {
   const { list } = snaps.use();
   const invalidate = useThree((s) => s.invalidate);

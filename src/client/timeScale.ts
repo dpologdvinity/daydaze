@@ -3,19 +3,28 @@
 // half second) still catches each stage of a half-second move. A development
 // aid for screenshots; 1 (normal time) when absent or out of range.
 
-const flag = Number(
-  typeof location === "undefined"
-    ? Number.NaN
-    : new URLSearchParams(location.search).get("timescale"),
+/** Parses `?timescale=` from a query string (0.02 to 10; 1 when missing/invalid). */
+export function parseTimeScale(search: string): number {
+  const raw = new URLSearchParams(search).get("timescale");
+  if (raw === null || raw.trim() === "") return 1;
+  const flag = Number(raw);
+  return Number.isFinite(flag) && flag >= 0.02 && flag <= 10 ? flag : 1;
+}
+
+/** The factor game time runs at, 0.02 to 10 (1 when absent or out of range). */
+export const TIME_SCALE = parseTimeScale(
+  typeof location === "undefined" ? "" : location.search,
 );
 
-/** The factor game time runs at, 0.02 to 1. */
-export const TIME_SCALE = flag >= 0.02 && flag <= 1 ? flag : 1;
-
+// Dev panel override (null = use the URL flag) and its change listeners.
 let devScale: number | null = null;
 const scaleListeners = new Set<() => void>();
 
-/** Active time scale: dev override in development, else URL flag (1 default). */
+/**
+ * Active time scale: dev override in development, else URL flag (1 default).
+ * Only the dev panel reads this; game code reads the constant TIME_SCALE, so
+ * the dev override does not yet reach the player, dolls or traffic.
+ */
 export function getTimeScale(): number {
   return import.meta.env?.DEV && devScale !== null ? devScale : TIME_SCALE;
 }

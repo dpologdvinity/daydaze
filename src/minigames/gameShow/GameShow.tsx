@@ -1,7 +1,9 @@
 // Buzzer & Wheel, game-show night's minigame on the Hotel Rooftop. The rules
 // and scoring live in src/game/events/gameShow.ts; this owns the clue timer (a new
 // clue every few seconds), the buzzer, the answer reveal, the wheel's sweep
-// and the host's patter. The best total of the visit is reported on close.
+// and the host's patter. The best total of the visit is reported on close;
+// Minigames.tsx then sends it to the prize desk (`prizes.ts`, "game-show").
+// The frame is `../Dialog.tsx`; patter is `./host.ts`.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -17,15 +19,17 @@ import {
   wedgeLabel,
   type Show,
 } from "../../game/events/gameShow.ts";
-import { gradeFor } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, gradeFor } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { hostClosing, hostLine, wheelMoment, type HostMoment } from "./host.ts";
 import "./GameShow.css";
 
+/** What a visit reports: the best show's grade and total points. */
 type Result = { grade: PayGrade; score: number };
 type Props = {
   onClose: (result: Result | null) => void;
+  /** Slows the clue clock and skips the wheel's sweep animation. */
   reducedMotion?: boolean;
 };
 
@@ -47,7 +51,10 @@ const LAND_MS = 1500;
 
 /**
  * Buzzer & Wheel: eight prompts, three clues each. Buzz early for big points,
- * answer, and a right answer spins the wheel.
+ * answer, and a right answer spins the wheel. A round runs through four
+ * phases: `clues` (a new clue every few seconds, or a buzz) -> `answer` (no
+ * time limit) -> `reveal` (right answer lit) -> `wheel` (only after a right
+ * answer), then the next round.
  */
 export function GameShow({ onClose, reducedMotion = false }: Props) {
   const [show, setShow] = useState<Show | null>(null);
@@ -57,22 +64,27 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   const [phase, setPhase] = useState<"clues" | "answer" | "reveal" | "wheel">(
     "clues",
   );
+  /** The answer chosen, shown while revealing. */
   const [pick, setPick] = useState<number | null>(null);
   /** The buzz's clue count, held while the answer is picked. */
   const buzzAt = useRef(1);
   /** The wedge lit on the wheel, and the sweep's landing once it stops. */
   const [lit, setLit] = useState<number | null>(null);
   const [landed, setLanded] = useState(false);
+  /** The host's current line. */
   const [hostSays, setHostSays] = useState(() => hostLine("open", 0));
   // Cycle the opening and closing banks by play, independently of the random
   // seed used for prompts and wheel landings.
   const playCount = useRef(0);
+  /** The best-scoring finished show of the visit, reported on close. */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const buzzRef = useRef<HTMLButtonElement>(null);
   const answersRef = useRef<HTMLDivElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
+  /** Ids of every pending `later` timeout, so close or a new show can cancel them. */
   const timers = useRef<number[]>([]);
+  /** Runs `fn` after `ms`, tracked in `timers` (ids are never removed once fired). */
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   };
@@ -100,6 +112,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   const done = show !== null && over(show);
   const round = show ? show.results.length : 0;
 
+  /** Shows the host's line for a moment; `n` picks within the bank. */
   const say = (moment: HostMoment, n = round) =>
     setHostSays(hostLine(moment, n));
 
@@ -119,7 +132,8 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     }
   }, []);
 
-  // the clue clock: a new clue every few seconds, then a round nobody buzzed
+  // The clue clock: a new clue every few seconds; after the last clue, an
+  // unbuzzed round is played with no points either way.
   useEffect(() => {
     if (!show || done || phase !== "clues") return;
     const id = window.setTimeout(
@@ -132,6 +146,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     return () => window.clearTimeout(id);
   }, [show, seen, phase, done, reducedMotion, advance]);
 
+  /** Locks in the current clue count as the stake and opens the answers. */
   const buzz = () => {
     if (phase !== "clues") return;
     buzzAt.current = seen;
@@ -139,6 +154,8 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     say("buzz");
   };
 
+  /** Settles the round with `choice`, lights the right answer for
+   * `REVEAL_MS`, then (on a right answer) sweeps the wheel and advances. */
   const answer = (choice: number) => {
     if (!show || !card || phase !== "answer") return;
     const next = playRound(show, { at: buzzAt.current, pick: choice });
@@ -174,6 +191,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     }, REVEAL_MS);
   };
 
+  /** Starts a fresh show: cancels stray timers and deals a new seeded one. */
   const start = () => {
     for (const id of timers.current) window.clearTimeout(id);
     timers.current = [];
@@ -286,7 +304,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
             <strong>
               {payoutFor(gradeFor("game-show", total(show)))} coins
             </strong>
-            .
+            , plus {BEST_BONUS} for a new personal best.
           </p>
           <div className="gs-actions">
             <button

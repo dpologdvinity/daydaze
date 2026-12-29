@@ -1,12 +1,18 @@
-// Handwritten lines for club DJs (mostly Pulse), keyed by situation: dancing
-// nearby, dance-offs, Pride night, late night. Read through `pickLine`, never
-// directly.
+// Handwritten lines for club DJs (mostly Pulse, plus the Loft Studios music
+// studio, Velvet Room and Orbit 9), keyed by situation: dancing nearby,
+// dance-offs, themed nights, late night. Registered as the `dj` role in
+// index.ts. Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 import { orbitDj } from "./orbit.ts";
 import { djNightLines } from "./eventNights.ts";
 import { djNightLines2 } from "./eventNights2.ts";
 
+// Bank for the dj role. The weekly-night lines are spread first; the explicit
+// keys below do not collide with them (nights covered here: Pride, Y2K, Latin,
+// chiptune and the dance-off). Lines carry `when` venue/time/tier tags: the
+// `music-studio` tapped lines have weight 6 so the studio DJ mostly talks
+// studio there, and the `tier` pairs give 13+ and 18+ variants of a drinks line.
 export const djBank: RoleBank = {
   ...djNightLines,
   ...djNightLines2,
@@ -133,6 +139,7 @@ export const djBank: RoleBank = {
     "Hey, you tapped, so you're the next song. Just kidding. Ask away.",
     "Requests, hype, or just vibes? I'm all three.",
     "Talk to me, DJ's always got time for a good dancer.",
+    // Orbit 9 lines are already venue-tagged in orbit.ts.
     ...orbitDj.tapped,
   ],
   idle: [

@@ -1,5 +1,7 @@
-// Pulse's mirror ball, kept for the roller rink and Sugar Rush, which still
-// hang it; the club's own walls and LED wall moved to pulse/build.ts.
+// A mirror ball kept for the roller rink and Sugar Rush, which still hang it
+// (RollerRink.tsx and SugarRush.tsx). Pulse itself, La Noche and the Karaoke
+// Loft use the near-identical MirrorBall in ./Set.tsx (it takes a position and
+// has a longer pole); the club's own walls and LED wall are in ./build.ts.
 // Materials are module-level and shared.
 
 import { useFrame } from "@react-three/fiber";
@@ -21,7 +23,7 @@ const DISCO = new THREE.MeshBasicMaterial({
   toneMapped: false,
 });
 
-/** A mirror ball over the dance floor, its facets turning in the light. */
+/** A mirror ball fixed at [0, 3.2, 1.2] over the dance floor, its facets turning in the light (still under reduced motion). */
 export function MirrorBall() {
   const ball = useRef<THREE.Mesh>(null);
   const calm = useReducedMotion();

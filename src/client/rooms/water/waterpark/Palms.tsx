@@ -1,6 +1,8 @@
 // The Water Park's potted palms: every trunk, planter and coconut merged into
 // one vertex-colored mesh, and every frond in one instanced mesh, so all palms
-// cost two draw calls. Frond detail drops on the low quality tier.
+// cost two draw calls. Frond detail drops on the low quality tier. Used by
+// `./Deck.tsx`, which supplies the palm spots. The built geometries are not
+// disposed on unmount.
 
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -19,8 +21,11 @@ export type PalmSpec = {
 };
 
 // Trunk: 7 leaning, ringed segments from the planter (0.45 m) to the crown (2.2 m).
+// `CROWN` is the crown height in meters at scale 1.
 const CROWN = 2.2;
+// Frond greens, cycled by frond and palm index.
 const FROND_COLORS = ["#2a7240", "#1f5a34", "#3a8a4c"];
+// Toon-shaded, double-sided so the thin fronds show from below.
 const FROND_MAT = new THREE.MeshToonMaterial({
   gradientMap,
   side: THREE.DoubleSide,
@@ -67,7 +72,9 @@ function frondGeometry(segs: number) {
   return g;
 }
 
-/** Trunks, planters and coconuts in one merged mesh, fronds in one instanced mesh. */
+/** Trunks, planters and coconuts in one merged geometry, fronds in one
+ * instanced mesh: `segs` is each frond's length segments and `fronds` how many
+ * fan round each crown. Runs once per build (it allocates freely). */
 function buildPalms(palms: readonly PalmSpec[], segs: number, fronds: number) {
   const wood = new Props();
   const frond = frondGeometry(segs);

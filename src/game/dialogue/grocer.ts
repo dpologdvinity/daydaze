@@ -3,8 +3,10 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Condition shared by every grocer line: market room only.
 const MARKET = { venue: "market" } as const;
 
+// Bank for the grocer role. `action-selling`, `action-sold` and `action-nothing-to-sell` follow the farm-produce sale flow (weigh, pay, or an empty basket).
 export const grocerBank: RoleBank = {
   "greeting-first": [
     {

@@ -20,12 +20,21 @@ export const BROWS = [
   { id: "brows-upswept", label: "Upswept" },
 ] as const;
 
+/** One brow style id from `BROWS`. */
 type BrowId = (typeof BROWS)[number]["id"];
 
+/**
+ * How a brow is drawn. Lengths are in the face painter's normalized texture
+ * coordinates (a fraction of the face width).
+ */
 export type BrowDesign = {
+  /** Stroke width. */
   thickness: number;
+  /** How high the brow bows above its baseline at the peak. */
   arch: number;
+  /** Rise (positive) or drop (negative) of the outer end; 0 is level. */
   tail: number;
+  /** Default ink, `#rrggbb`. */
   color: string;
   /** Optional peak along the inner 70% of the brow; legacy curves peak at 0.35. */
   peak?: number;
@@ -43,8 +52,10 @@ export const BROW_TUNES = [
   { id: "length", label: "Brow length" },
 ] as const;
 
+/** Slider values (-1 to 1) by `BROW_TUNES` id. */
 export type BrowTune = Record<(typeof BROW_TUNES)[number]["id"], number>;
 
+/** No tweak: every slider centered. */
 export const DEFAULT_BROW_TUNE: BrowTune = {
   height: 0,
   tilt: 0,
@@ -64,6 +75,7 @@ export function tunedBrow(design: BrowDesign, tune: BrowTune): BrowDesign {
   };
 }
 
+/** The drawing parameters of every brow style. */
 export const BROW_DESIGNS: Record<BrowId, BrowDesign> = {
   "brows-y2k-thin": {
     thickness: 0.009,
@@ -189,7 +201,12 @@ export function browColor(look: {
   return look.browColor ?? BROW_DESIGNS[look.brows]?.color ?? "#302019";
 }
 
-/** Height above the eyelid, in the face painter's normalized coordinates. */
+/**
+ * Height above the eyelid, in the face painter's normalized coordinates, at
+ * `t` along the brow (0 inner end, 1 outer end). The arch rises to its peak
+ * and falls to nothing by t = 0.7; beyond that only the tail and a slight
+ * droop shape it.
+ */
 export function browRise(brow: BrowDesign, t: number): number {
   const peak = brow.peak;
   const arch =

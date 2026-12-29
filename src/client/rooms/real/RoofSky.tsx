@@ -3,9 +3,14 @@
 // a gradient dome whose zenith, horizon and glow follow the hour, a sun disc by
 // day and a moon and stars by night, matching fog, a hemisphere fill and a
 // directional sun or moon, and the skyline of towers below the deck, its
-// windows dark glass by day and lit at night. Used by the Skylark, the
-// Marquise and the yacht, so every roof shows the same hour as the street.
-// Lights here count toward the room's four: a hemisphere fill and a sun.
+// windows dark glass by day and lit at night. Used by the outdoor rooms with a
+// skyline (Rooftop Bar, Hotel Rooftop, Stadium, Gridiron, Skatepark, Paintball,
+// Driving Range, Mini-Golf), so every one shows the same hour as the street.
+// Lights here count toward the room's four: a hemisphere fill and one
+// directional light (the sun by day, the moon at night). Distances are meters
+// from the room's origin: the dome has a 400 m radius, the sun and moon sit
+// 300 m out, and the ground disc is 320 m across (a radius), so a skyline from
+// `outdoor.ts` (70 to 150 m) stands inside them all.
 
 import { Stars } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
@@ -14,6 +19,7 @@ import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { canvasTex } from "../shared/materials.ts";
 
+/** A linear-RGB color from the daylight table's [r, g, b] triple (0 to 1). */
 const rgb = (c: readonly [number, number, number]) =>
   new THREE.Color().setRGB(c[0], c[1], c[2]);
 
@@ -35,6 +41,10 @@ const DAY_WINDOWS = canvasTex(
   [1, 1],
 );
 
+// The dome's gradient, by the height of the direction from the room's origin:
+// `uMid` (the horizon color) up to `uTop` (the zenith) over the first 0.6, plus
+// a `uGlow` band hugging the horizon (up to 70 percent of it, fading out by
+// 0.25 high and cut off below the horizon so the ground edge stays clean).
 const SKY_VERTEX = `varying vec3 vDir;
   void main() {
     vDir = normalize(position);
@@ -55,7 +65,10 @@ const SKY_FRAGMENT = `uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uGlow; 
  * texture and `streetY` the street's height (the towers sink toward it on a
  * weekly night, see NightSignature). `fog` is [near, far]; `fill` scales the
  * hemisphere light and `sun` the directional one, since each room's tone
- * differs.
+ * differs. Night is when `light.neon` is above 0.55 (stars, moon, night
+ * windows). The directional light sits 40 m out toward the sun (or the moon
+ * once the sun is down), never lower than 6 m high, so shadows and shading
+ * stay legible near the horizon even though the visible disc sinks lower.
  */
 export function RoofSky({
   skyline,

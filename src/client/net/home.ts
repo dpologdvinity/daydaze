@@ -12,8 +12,10 @@ import { CLOSE_CODES } from "../../net/networkProtocol.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./session.ts";
 
+/** A player as the visit UI shows them: network id and display name. */
 type Who = { id: string; name: string };
 
+/** The visit state; `owner` is null while you are at your own place. */
 export const homeVisit = createStore<{
   owner: Who | null;
   home: HomeSave | null;
@@ -40,14 +42,15 @@ export function endVisit(): void {
     homeVisit.set({ owner: null, home: null, bounced: false });
 }
 
-/** Turned away: the note says why, and App takes you back out. */
+/** Turned away: the note says why, and App takes you back out (`bounced`). */
 function bounce(note: string) {
   homeVisit.set({ owner: null, home: null, bounced: true, note });
 }
 
 /**
  * Called by useOnlineRoom in the apartment: your own place (sending your
- * layout) or the friend's you're visiting.
+ * layout once joined) or the friend's you're visiting (bouncing you with a
+ * note when the server refuses). Does nothing without a session identity.
  */
 export async function enterApartment(
   myHome: HomeSave,
@@ -71,8 +74,9 @@ export async function enterApartment(
     );
 }
 
-/** Starts listening for a visited home's layout and for being sent out;
- * returns the unsubscribe. */
+/** Starts listening for a visited home's layout (validated by `validateHome`,
+ * and only while visiting) and for the server closing the door on you
+ * (`CLOSE_CODES.closed`); returns the unsubscribe. */
 export function listenForHomes(): () => void {
   const session = onlineSession();
   if (!session) return () => {};

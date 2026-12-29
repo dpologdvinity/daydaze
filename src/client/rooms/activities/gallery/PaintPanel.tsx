@@ -1,5 +1,7 @@
 // The gallery easel overlay: a small paint canvas (mouse or touch) whose
-// picture can be hung on the open wall.
+// picture can be hung on the open wall. The painting itself is stored by
+// ./painting.ts; the paints, brushes and canvas size come from
+// src/game/minigames/painting.ts.
 import { Panel } from "../../../ui/kit/index.ts";
 import {
   useEffect,
@@ -13,7 +15,7 @@ import {
   CANVAS_SIZE,
   PAINTS,
 } from "../../../../game/minigames/painting.ts";
-import { hang, painting } from "./painting.ts";
+import { hangResult, painting } from "./painting.ts";
 
 /** The easel: paint with the mouse or a finger, then hang it on the open
  * wall. */
@@ -23,6 +25,7 @@ export function PaintPanel(): JSX.Element {
   const [paint, setPaint] = useState<string>(PAINTS[2]);
   const [brush, setBrush] = useState<number>(BRUSHES[1].size);
   const [note, setNote] = useState("");
+  // the previous pointer point of the stroke in progress (canvas pixels), or null between strokes
   const last = useRef<{ x: number; y: number } | null>(null);
 
   // a fresh canvas, or the painting already on the wall to keep working on
@@ -62,6 +65,7 @@ export function PaintPanel(): JSX.Element {
       </Panel>
     );
 
+  // pointer position in canvas pixels (the canvas may be scaled by CSS)
   const at = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return {
@@ -69,6 +73,7 @@ export function PaintPanel(): JSX.Element {
       y: ((e.clientY - r.top) / r.height) * CANVAS_SIZE,
     };
   };
+  // draws a round-capped segment from the last point (a dot for the first)
   const stroke = (to: { x: number; y: number }) => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
@@ -79,7 +84,7 @@ export function PaintPanel(): JSX.Element {
     ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x + 0.01, to.y);
+    ctx.lineTo(to.x + 0.01, to.y); // a hair of length so a click draws a dot
     ctx.stroke();
     last.current = to;
   };
@@ -89,12 +94,16 @@ export function PaintPanel(): JSX.Element {
     ctx.fillStyle = PAINTS[1];
     ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   };
+  // hangs the canvas on the open wall; the note says if it could not be stored
   const keep = () => {
     const data = canvas.current?.toDataURL("image/png");
+    const outcome = data ? hangResult(data) : "invalid";
     setNote(
-      data && hang(data)
+      outcome === "ok"
         ? "Hung on the open wall."
-        : "It wouldn't save: the browser's storage is full.",
+        : outcome === "storage"
+          ? "It wouldn't save: the browser's storage is full."
+          : "It wouldn't save: the painting could not be read.",
     );
   };
   return (

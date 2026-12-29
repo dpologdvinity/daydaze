@@ -2,6 +2,13 @@
 // The local save is paid first, so the game works offline and a failed call
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
+//
+// Every `report*` function is called from the game (App.tsx runs the flushes
+// every 30 seconds, on reconnect and on room changes). Writes that must not be
+// lost (shifts, courier runs, first visits) are queued in `localStorage`
+// (validated on load) and retried; scores are queued in memory only, so a
+// reload drops them. The transport and the retry/ordering rules are in
+// `src/net/client/progressSync.ts`; reply ordering is in `progressRevision.ts`.
 import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
 import {
   COURIER_DROPS,
@@ -51,7 +58,9 @@ import {
 } from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
-/** Puts the server's XP and title into the local save. */
+/** Puts the server's XP and title (and, when sent, hobbies and the revision
+ * `rev`) into the local save. Every report takes one and calls it with the
+ * server's reply, unless the reply is stale or the account changed. */
 export type Adopt = (
   server: Pick<ServerProgress, "xp" | "title"> & {
     hobbies?: string[];
@@ -59,6 +68,7 @@ export type Adopt = (
   },
 ) => void;
 
+/** Resolves after `ms` milliseconds; the pause between retries. */
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** The signed-in account whose own save has loaded (only then is the server
@@ -68,6 +78,8 @@ const current = () => {
   return me && mayPush(me, cloudReady) ? me.id : null;
 };
 
+/** The stand-in failure for a call skipped because the account changed. Status
+ * 0 reads as transient, so callers never treat it as a final refusal. */
 const SWITCHED = {
   ok: false,
   status: 0,
@@ -100,8 +112,10 @@ async function forAccount<T>(
 }
 
 /** Scores that failed with a transient error (offline, 429, 409, 5xx) and are
- * waiting to be retried once the connection or server recovers. */
+ * waiting to be retried once the connection or server recovers. Memory only:
+ * a reload drops them. */
 let pendingScores: PendingScore[] = [];
+/** True while `flushScores` runs, so two flushes never overlap. */
 let flushingScores = false;
 
 /**
@@ -173,12 +187,15 @@ export async function flushScores(adopt: Adopt): Promise<void> {
   }
 }
 
+/** `localStorage` key for the queued first visits (a JSON array of room ids). */
 const PENDING_VISITS_STORAGE = "daydaze.pendingVisits.v1";
 
+/** Guards stored data: true only for a known room id. */
 function isRoomId(v: unknown): v is RoomId {
   return typeof v === "string" && Object.hasOwn(ROOMS, v);
 }
 
+/** The stored visit queue; anything unreadable or unknown is dropped. */
 function loadUnreported(): Set<RoomId> {
   try {
     const raw = localStorage.getItem(PENDING_VISITS_STORAGE);
@@ -191,6 +208,7 @@ function loadUnreported(): Set<RoomId> {
   }
 }
 
+/** Persists the queue (removing the key when empty); failures are ignored. */
 function saveUnreported(set: ReadonlySet<RoomId>): void {
   try {
     if (set.size === 0) localStorage.removeItem(PENDING_VISITS_STORAGE);
@@ -204,8 +222,10 @@ function saveUnreported(set: ReadonlySet<RoomId>): void {
  * a visit made before sign-in or while offline is sent on a later flush.
  * Persisted in localStorage so a reload before retry succeeds keeps it. */
 const unreported = loadUnreported();
+/** True while `flushVisits` runs. */
 let flushing = false;
 
+/** Remembers a first visit to report on the next flush. */
 export function queueVisit(room: RoomId): void {
   unreported.add(room);
   saveUnreported(unreported);
@@ -230,7 +250,7 @@ export async function flushVisits(adopt: Adopt, here: RoomId): Promise<void> {
       );
       if (current() !== id) return;
       if (result.ok) adoptNow(result.value);
-      // the server hasn't seen her inside yet: keep it, try the next one
+      // the server hasn't seen the player inside yet: keep it, try the next one
       else if (result.error === NOT_IN_VENUE) continue;
       else if (isTransient(result)) return;
       unreported.delete(room);
@@ -292,8 +312,11 @@ export async function reportEventNights(
   if (current() === id && result.ok) adoptNow(result.value);
 }
 
+/** `localStorage` key for unsent shift settlements (a JSON array). */
 const PENDING_SHIFTS_STORAGE = "daydaze.pendingShifts.v1";
 
+/** A fresh random settlement id (`s_` + 16 random bytes, base64url) that
+ * makes a retried shift idempotent on the server. */
 function newShiftSettlementId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `s_${btoa(String.fromCharCode(...bytes))
@@ -302,6 +325,7 @@ function newShiftSettlementId(): string {
     .replace(/=+$/, "")}`;
 }
 
+/** Guards stored data: the queued shift must have every field valid. */
 function isPendingShift(v: unknown): v is PendingShift {
   if (typeof v !== "object" || v === null) return false;
   const f = new Map<string, unknown>(Object.entries(v));
@@ -319,6 +343,8 @@ function isPendingShift(v: unknown): v is PendingShift {
   );
 }
 
+/** The stored shift queue with bad entries dropped; null when storage cannot
+ * be read at all (the caller then keeps its in-memory copy). */
 function loadPendingShifts(): PendingShift[] | null {
   try {
     const raw = localStorage.getItem(PENDING_SHIFTS_STORAGE);
@@ -330,6 +356,7 @@ function loadPendingShifts(): PendingShift[] | null {
   }
 }
 
+/** Persists the queue; false when the write failed. */
 function savePendingShifts(queue: readonly PendingShift[]): boolean {
   try {
     if (queue.length === 0) localStorage.removeItem(PENDING_SHIFTS_STORAGE);
@@ -340,14 +367,20 @@ function savePendingShifts(queue: readonly PendingShift[]): boolean {
   }
 }
 
+/** Map key for a settlement; the NUL separator cannot occur in either id. */
 const shiftKey = (accountId: string, settlementId: string) =>
   `${accountId}\0${settlementId}`;
 
+/** The in-memory shift queue, mirrored to storage on every change. */
 let pendingShifts: PendingShift[] = loadPendingShifts() ?? [];
+/** Mutations whose storage write failed; re-applied on every reload so a
+ * readable but non-writable store cannot lose them. */
 const unsavedShiftUpserts = new Map<string, PendingShift>();
 const unsavedShiftDeletes = new Set<string>();
+/** True while `flushShifts` runs. */
 let flushingShifts = false;
 
+/** One change to the shift queue. */
 type ShiftMutation =
   | { kind: "upsert"; entry: PendingShift }
   | { kind: "delete"; accountId: string; settlementId: string };
@@ -388,8 +421,8 @@ async function withShiftQueueLock<T>(run: () => T): Promise<T> {
   }
 }
 
-/** Atomically reloads, merges unsaved local mutations, applies `mutation`, and
- * persists. Failed writes stay tracked in memory so later reloads preserve them. */
+/** Reloads, merges unsaved local mutations, applies `mutation`, and
+ * persists, under the cross-tab lock when the browser has one. Failed writes stay tracked in memory so later reloads preserve them. */
 function mutatePendingShifts(mutation: ShiftMutation): Promise<PendingShift[]> {
   return withShiftQueueLock(() => {
     const latest = loadAndMergeShifts();
@@ -421,6 +454,7 @@ function mutatePendingShifts(mutation: ShiftMutation): Promise<PendingShift[]> {
   });
 }
 
+/** The queue minus one settlement. */
 function withoutShiftSettlement(
   queue: readonly PendingShift[],
   accountId: string,
@@ -538,8 +572,11 @@ export async function reportLift(
   if (current() === id && reply.ok) adoptNow(reply.value);
 }
 
+/** `localStorage` key for unsent courier settlements (a JSON array). */
 const PENDING_COURIER_STORAGE = "daydaze.pendingCourier.v1";
 
+/** Guards stored data: every field of a queued settlement must be valid
+ * (health is an integer 0 to 100). */
 function isPendingCourierSettle(v: unknown): v is PendingCourierSettle {
   if (typeof v !== "object" || v === null) return false;
   const f = new Map<string, unknown>(Object.entries(v));
@@ -559,6 +596,7 @@ function isPendingCourierSettle(v: unknown): v is PendingCourierSettle {
   );
 }
 
+/** The stored settlement queue, bad entries dropped; null if unreadable. */
 function loadPendingCourier(): PendingCourierSettle[] | null {
   try {
     const raw = localStorage.getItem(PENDING_COURIER_STORAGE);
@@ -570,6 +608,7 @@ function loadPendingCourier(): PendingCourierSettle[] | null {
   }
 }
 
+/** Persists the settlement queue; failures are ignored. */
 function savePendingCourier(queue: readonly PendingCourierSettle[]): void {
   try {
     if (queue.length === 0) localStorage.removeItem(PENDING_COURIER_STORAGE);
@@ -579,9 +618,14 @@ function savePendingCourier(queue: readonly PendingCourierSettle[]): void {
   }
 }
 
+/** Courier settlements waiting for a definitive server reply. */
 let pendingCourier: PendingCourierSettle[] = loadPendingCourier() ?? [];
+/** True while `flushCourierSettlements` runs. */
 let flushingCourier = false;
+/** Runs (keyed by their local end time) whose start request is in flight. */
 const inFlightCourierStarts = new Set<number>();
+/** Runs that ended before their server contract id arrived; settled as soon
+ * as it does. */
 const finishedBeforeClaim = new Map<
   number,
   { accountId: string; outcome: CourierResult; health: number }
@@ -599,6 +643,7 @@ function updatePendingCourier(
   return next;
 }
 
+/** The queue minus one claim. */
 function withoutCourierClaim(
   queue: readonly PendingCourierSettle[],
   accountId: string,
@@ -609,10 +654,16 @@ function withoutCourierClaim(
   );
 }
 
+/** Pauses (ms) before the first and second retry of a courier start. */
 const COURIER_START_RETRY_DELAYS_MS = [250, 750] as const;
+/** How long (ms) past a run's local end a queued start is still retried. */
 const COURIER_START_GRACE_MS = 30_000;
+/** `localStorage` key for courier starts that have not got a contract id. */
 const PENDING_COURIER_STARTS_KEY = "daydaze.pendingCourierStarts.v1";
 
+/** A courier run whose start the server has not confirmed. `localEndsAt` (ms
+ * since the epoch) identifies the run; `finished` is set if it ended while
+ * the start was still queued. */
 type PendingCourierStart = {
   accountId: string;
   pickup: number;
@@ -621,11 +672,14 @@ type PendingCourierStart = {
   finished?: { outcome: CourierResult; health: number };
 };
 
+/** Callbacks to hand a late contract id to the run that asked (memory only,
+ * so a reload recovers the contract but not the callback). */
 const pendingStartCallbacks = new Map<
   number,
   { accountId: string; onClaim: (endsAt: number, claimId: string) => void }
 >();
 
+/** Guards stored data: indexes must be real pickups and drops. */
 function isPendingCourierStart(value: unknown): value is PendingCourierStart {
   if (typeof value !== "object" || value === null) return false;
   const f = new Map<string, unknown>(Object.entries(value));
@@ -664,6 +718,7 @@ function isPendingCourierStart(value: unknown): value is PendingCourierStart {
   );
 }
 
+/** The stored start queue, bad entries dropped; null if unreadable. */
 function loadPendingCourierStarts(): PendingCourierStart[] | null {
   try {
     const raw = localStorage.getItem(PENDING_COURIER_STARTS_KEY);
@@ -675,6 +730,7 @@ function loadPendingCourierStarts(): PendingCourierStart[] | null {
   }
 }
 
+/** Persists the start queue; failures are ignored. */
 function savePendingCourierStarts(queue: readonly PendingCourierStart[]): void {
   try {
     if (queue.length === 0) localStorage.removeItem(PENDING_COURIER_STARTS_KEY);
@@ -685,9 +741,11 @@ function savePendingCourierStarts(queue: readonly PendingCourierStart[]): void {
   }
 }
 
+/** The in-memory start queue, mirrored to storage. */
 let pendingCourierStarts: PendingCourierStart[] =
   loadPendingCourierStarts() ?? [];
 
+/** Reloads the stored queue (other tabs), applies `change`, and saves. */
 function updatePendingCourierStarts(
   change: (queue: PendingCourierStart[]) => PendingCourierStart[],
 ): PendingCourierStart[] {
@@ -698,6 +756,7 @@ function updatePendingCourierStarts(
   return next;
 }
 
+/** The queue minus the run that ends at `localEndsAt`. */
 function withoutCourierStart(
   queue: readonly PendingCourierStart[],
   accountId: string,
@@ -709,6 +768,8 @@ function withoutCourierStart(
   );
 }
 
+/** A start failure worth retrying: transient, or the server has not yet seen
+ * the player at the pickup (409). */
 function isRecoverableCourierStartError(result: {
   ok: false;
   status: number;
@@ -791,7 +852,9 @@ export async function startCourierContract(
   }
 }
 
-/** Retries persisted courier contract starts for the signed-in account. */
+/** Retries persisted courier contract starts for the signed-in account. Drops
+ * starts more than `COURIER_START_GRACE_MS` past their end, and final refusals;
+ * a recovered start settles at once if the run already finished. */
 export async function flushCourierStarts(adopt: Adopt): Promise<void> {
   const session = onlineSession();
   const id = current();
@@ -871,7 +934,9 @@ export async function reportCourierSettle(
   }
 }
 
-/** Reports the end of a courier run, waiting for an in-flight start if needed. */
+/** Reports the end of a courier run. With no contract id yet it parks the
+ * result (in memory while the start is in flight, in the queue if the start is
+ * queued) to settle when the id arrives; with none of those it does nothing. */
 export function reportCourierFinish(
   localEndsAt: number,
   claimId: string | undefined,
@@ -906,7 +971,8 @@ export function reportCourierFinish(
   }
 }
 
-/** Retries persisted courier starts and settlements for the currently signed-in account. */
+/** Retries persisted courier starts, then settlements, for the currently
+ * signed-in account. The settlements stop at the first transient failure. */
 export async function flushCourierSettlements(adopt: Adopt): Promise<void> {
   const session = onlineSession();
   const id = current();

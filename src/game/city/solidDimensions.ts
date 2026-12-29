@@ -7,7 +7,14 @@
 import type { BodyKey } from "../driving/bodies.ts";
 import type { FurnitureKind } from "./street/furniture.ts";
 
-/** Measured collision shape and classification for a furniture kind at scale 1. */
+/**
+ * Measured collision shape and classification for a furniture kind at scale 1.
+ * `hx`/`hz` are half extents (m) along the model's local x and z, `r` a
+ * cylinder radius (m) and `height` the top above its base (m). `climbable`
+ * marks low things she may step onto. `role`: `solid` blocks, `seat` is a
+ * sit trigger (citySeats.ts), `arch` becomes two side pillars so the opening
+ * stays walkable, and `skip` emits nothing (overhead or too small to matter).
+ */
 export type SolidDim =
   | {
       readonly kind: "obb";
@@ -25,7 +32,10 @@ export type SolidDim =
       readonly role: "solid" | "skip";
     };
 
-/** Vertical profile of a vehicle body (road at y = 0, nose toward +z). */
+/** Vertical profile of a vehicle body in meters (road at y = 0, nose toward
+ * the model's local +z): `hoodY`/`roofY`/`trunkY` are heights, `hoodLen` and
+ * `cabinLen` lengths along the car. `boxOnly` marks tall boxy bodies (bus,
+ * ambulance) treated as one block. */
 export type CarHeightProfile = {
   readonly hoodY: number;
   readonly roofY: number;

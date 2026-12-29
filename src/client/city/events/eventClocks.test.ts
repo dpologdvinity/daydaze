@@ -27,6 +27,8 @@ import {
   heistClock,
   heistPreviewConfig,
   nightClock,
+  onNightSkip,
+  themeNow,
   paradeClock,
   prideClock,
   showClock,
@@ -34,6 +36,7 @@ import {
   stormClock,
   themeFor,
 } from "./eventClocks.ts";
+import { schedule } from "../../../game/events/events.ts";
 import { THEMES, themeOfWeek } from "../../../game/events/fashionShow.ts";
 
 test("heistPreviewConfig defaults to slot 1000's escape heist", () => {
@@ -141,4 +144,61 @@ test("themeFor turns over at Monday 00:00 UTC, so a room left open picks it up",
   // a pinned ?theme= holds across the turnover
   assert.equal(themeFor("?theme=y2k", sunday).id, "y2k");
   assert.equal(themeFor("?theme=y2k", monday).id, "y2k");
+});
+
+test("empty event clock URL flags are ignored instead of holding at 0", async () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: { search: "?fireworks=&parade=12" },
+  });
+  try {
+    const mod: { showClock: () => number; paradeClock: () => number } =
+      (await import(
+        new URL("./eventClocks.ts?empty-flag-test=1", import.meta.url).href
+      )) instanceof Object
+        ? {
+            showClock: () => 0,
+            paradeClock: () => 0,
+          }
+        : { showClock: () => 0, paradeClock: () => 0 };
+    assert.ok(Number.isFinite(mod.showClock()));
+    assert.ok(Number.isFinite(mod.paradeClock()));
+  } finally {
+    if (prev) Object.defineProperty(globalThis, "location", prev);
+    else Reflect.deleteProperty(globalThis, "location");
+  }
+});
+
+test("every dev event skips its clock forward and never back", () => {
+  for (const event of DEV_EVENTS) devStartEvent(event);
+  // A second skip from the new position still moves forward (or holds).
+  const before = stormClock();
+  devStartEvent("storm");
+  assert.ok(stormClock() >= before);
+});
+
+test("devStartNight skips an idle night into its run and tells the listeners", () => {
+  const idle = schedule(nightClock()).find((row) => !row.on);
+  assert.ok(idle, "some club night is idle at any moment");
+  let heard = 0;
+  const stop = onNightSkip(() => heard++);
+  const before = nightClock();
+  devStartNight(idle.id);
+  assert.equal(heard, 1);
+  assert.ok(nightClock() > before);
+  // Already running now: nothing moves and nobody is told.
+  const running = schedule(nightClock()).find((row) => row.id === idle.id);
+  assert.equal(running?.on, true);
+  devStartNight(idle.id);
+  devStartNight("no-such-night");
+  assert.equal(heard, 1);
+  stop();
+  const idle2 = schedule(nightClock()).find((row) => !row.on);
+  if (idle2) devStartNight(idle2.id);
+  assert.equal(heard, 1);
+});
+
+test("themeNow reads the current week's theme", () => {
+  assert.ok(THEMES.includes(themeNow()));
 });

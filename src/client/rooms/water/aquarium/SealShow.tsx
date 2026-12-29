@@ -1,7 +1,10 @@
 // The Aquarium's seal show pool: Pepper the seal acts out each trick whose cue
 // the player stuck, from the session in ./session.ts. While the show runs it
 // takes the camera through cameraHold and steers it to the pool; unmounting
-// leaves the show and releases the hold.
+// releases the hold (but does not end the show: the panel does). The cue list,
+// pool rectangle and seal spot are `src/game/events/sealShow.ts`. Coordinates
+// are the Aquarium's room space (+z south), shifted by the parent group when
+// the room sits in the city.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -19,6 +22,7 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { hdr } from "../../shared/materials.ts";
 import { sealShow } from "./session.ts";
 
+// The seal trainer standing by the pool.
 const TRAINER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "ponytail",
@@ -30,6 +34,7 @@ const TRAINER_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
+// Pepper's body color (slate).
 const SEAL = "#4a4a58";
 
 /**
@@ -46,6 +51,8 @@ export function SealShow() {
   const flipper = useRef<THREE.Mesh>(null);
   const ball = useRef<THREE.Mesh>(null);
   const hoop = useRef<THREE.Mesh>(null);
+  // camera position and target for the show, in room coordinates (meters):
+  // south and a little above the pool, looking at the seal's spot
   const eye = useMemo(() => new THREE.Vector3(2.4, 2.6, 7.4), []);
   const look = useMemo(
     () => new THREE.Vector3(SEAL_SPOT[0], 1, SEAL_SPOT[1]),
@@ -75,10 +82,13 @@ export function SealShow() {
     const g = seal.current;
     if (!g) return;
     const t = sealShow.routineTime(now);
-    // the trick under way, if its cue was stuck: 0..1 through it
+    // the trick under way, if its cue was stuck: 0..1 through it (a trick runs
+    // from 0.2 s before its cue to 1 s after; the latest overlapping one wins;
+    // none under reduced motion)
     let trick: Trick | null = null;
     let f = 0;
-    for (const [i, e] of SHOW.entries()) {
+    for (let i = 0; i < SHOW.length; i++) {
+      const e = SHOW[i];
       if (s.routine.marks[i] !== "stuck" || calm) continue;
       const k = (t - (e.at - 0.2)) / 1.2;
       if (k >= 0 && k <= 1) {

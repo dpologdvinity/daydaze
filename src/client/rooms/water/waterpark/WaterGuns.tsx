@@ -4,7 +4,11 @@
 // shows where the squirt lands; each squirt arcs out as a jet of drops and
 // splashes, and a soaked floatie spins up out of the water. Mouse and touch
 // aim over the water and squirt on a click or tap. The session
-// (waterGunSession.ts) keeps the battle.
+// (waterGunSession.ts) keeps the battle; the panel is `./WaterGunPanel.tsx`
+// and the rules are `src/game/minigames/waterGuns.ts`. Dolls in the pool
+// (`./jetTargets.ts`) are hit by the jet too. Used by `../WaterPark.tsx`.
+// Axes: the player stands on the south deck (`STAND`) and aims north (-z) over
+// the pool; "farther" is smaller z.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -40,14 +44,18 @@ import {
   waterGuns,
 } from "./waterGunSession.ts";
 
-/** Drops in each jet. */
+/** Drops in each jet (the spheres trailing back along its arc). */
 const DROPS = 14;
-/** Let separate doll hits show together with a fixed number of draw calls. */
+/** Splash bursts reserved for doll hits, cycled, so several hits can show
+ * together with a fixed number of draw calls. */
 const DOLL_SPLASH_SLOTS = [0, 1, 2, 3];
 /** How long a soaked floatie spins up before it's gone, s. */
 const SPIN = 1.1;
 
+/** The floatie kinds in the rules: "duck" is the rubber duck, "can" is drawn
+ * as the ring float (the rules call it a can), "star" the star float. */
 const KINDS = ["duck", "can", "star"] as const;
+/** Each kind's color. */
 const COLORS: Record<(typeof KINDS)[number], string> = {
   duck: "#ffd23f",
   can: "#ff7a3d",
@@ -90,6 +98,7 @@ function starGeometry() {
   return g;
 }
 
+// Scratch values shared by the frame loops here so nothing allocates per frame.
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
@@ -97,7 +106,9 @@ const v = new THREE.Vector3();
 const sc = new THREE.Vector3();
 const at: Vec3 = [0, 0, 0];
 
-/** The floaties of one kind, bobbing in their rows; soaked ones spin up. */
+/** The floaties of one kind (one instanced mesh, up to 15), bobbing in their
+ * rows on the wave pool; soaked ones spin up and shrink out. Hidden when no
+ * battle is on. */
 function Floaties({ kind }: { kind: (typeof KINDS)[number] }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const calm = useReducedMotion();
@@ -178,6 +189,7 @@ function place(
   m.compose(v, q, sc);
 }
 
+// The aim ring's color, boosted past 1 so it glows.
 const RING = new THREE.Color("#ffffff").multiplyScalar(2);
 
 /** The aim ring on the water. */
@@ -207,7 +219,14 @@ function AimRing() {
   );
 }
 
-/** All in-flight jets share one draw call, including during rapid firing. */
+/**
+ * All in-flight jets share one draw call, including during rapid firing. Each
+ * shot's drops trail back along its arc (`ballAt` of the shot's flight);
+ * once per shot it also tests the jet against the dolls in the pool and fires
+ * a splash where it hits one, and when the jet lands it fires the water
+ * splash (bigger if it soaked a floatie). `dollSplashes` are the reserved
+ * bursts for doll hits.
+ */
 function Jet({
   splash,
   dollSplashes,
@@ -332,7 +351,8 @@ function Jet({
   );
 }
 
-/** The toy water pistol, held out in front of her, turned to the aim. */
+/** The toy water pistol, held out in front of her, turned to the aim (yaw 0
+ * points south, +z, so the yaw is `atan2(dx, dz)` to the aim). */
 function Pistol() {
   const group = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -373,7 +393,11 @@ function Pistol() {
   );
 }
 
-/** The battle on the pool: floaties, aim ring, jet, pistol, player, camera. */
+/** The battle on the pool: floaties, aim ring, jet, pistol, player, camera.
+ * While playing, the player is seated on the deck at `STAND` and turned to the
+ * aim; an invisible sheet over the water catches the pointer to aim (move) and
+ * squirt (tap). Mirrors the shot count and score on `data-water-*`
+ * attributes for tests. */
 export function WaterGuns({ player }: { player: Player }) {
   const s = waterGuns.use();
   const playing = s.phase === "playing";

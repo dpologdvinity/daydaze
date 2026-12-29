@@ -15,7 +15,10 @@ import {
 import type { CitySession } from "../../../game/speedway/session.ts";
 import { driving } from "../../world/driving.ts";
 
+// What the prompt shows: the station she is at and the price of a full fill-up.
 type Stop = { name: string; cost: number };
+// A fill in progress: its timer, the session being filled, the fuel level at
+// the start and the price quoted when she pressed the button.
 type FillState = {
   timer: number;
   session: CitySession;
@@ -25,8 +28,10 @@ type FillState = {
 
 /** Full tank fills in ~1.8 s so the pump click, motor loop, and shutoff read clearly. */
 const FUEL_RATE_PER_SEC = 0.55;
+/** How often (ms) the tank level is advanced while filling. */
 const TICK_MS = 50;
 
+/** Coins due for the fuel delivered so far: all of `totalCost` once full, else pro rata (at least 1). */
 function costForDelivered(
   startFuel: number,
   currentFuel: number,

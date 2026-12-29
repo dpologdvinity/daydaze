@@ -1,7 +1,9 @@
-// The city's event clocks: the real one, or with `?<flag>=<s>` held still `s`
-// seconds into an event, so screenshots catch it however long the page takes
-// to load. In development the dev panel can also skip a clock forward to an
-// event's next start (devStartEvent, devStartNight).
+// The city's event clocks, used by the event components in this folder and by
+// the club and runway code: the real clock, or with `?<flag>=<s>` held still
+// `s` seconds into an event, so screenshots catch it however long the page
+// takes to load. In development the dev panel can also skip a clock forward
+// to an event's next start (`devStartEvent`, `devStartNight`). Schedules
+// themselves are pure and live in src/game/city/events/.
 
 import { SHOW_EVERY } from "../../../game/city/events/fireworks.ts";
 import { PARADE_EVERY } from "../../../game/city/events/parade.ts";
@@ -67,7 +69,7 @@ export const DEV_EVENTS = [
 ] as const;
 export type DevEvent = (typeof DEV_EVENTS)[number];
 
-/** Dev panel skips, seconds added to each clock (0 outside development). */
+/** Dev panel skips, seconds added to each clock (stay 0 unless `devStartEvent` runs). */
 const skew: Record<DevEvent, number> = {
   fireworks: 0,
   parade: 0,
@@ -80,17 +82,20 @@ const skew: Record<DevEvent, number> = {
   blackout: 0,
 };
 
-/** A schedule's clock: real, or held by its URL flag, plus any dev skip.
- * `lead` is how far into its slot the held event starts (0: on the slot). */
+/**
+ * A schedule's clock in seconds: real wall time, or held by its URL flag,
+ * plus any dev skip. `every` is the schedule's period (s), `lead` how far into
+ * its slot the held event starts (0: on the slot) and `slot` which period
+ * index the held clock sits in.
+ */
 function clockFor(
   flag: DevEvent,
   every: number,
   lead = 0,
   slot = 1000,
 ): () => number {
-  const preview = Number(
-    new URLSearchParams(locationSearch()).get(flag) ?? Number.NaN,
-  );
+  const raw = new URLSearchParams(locationSearch()).get(flag);
+  const preview = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
   if (!Number.isFinite(preview)) return () => wallSeconds() + skew[flag];
   const held = heldClock(every, lead + preview, wallSeconds, slot);
   return () => held.read() + skew[flag];
@@ -108,6 +113,7 @@ export function heistPreviewConfig(search = locationSearch()): {
   return { slot, lead: heistOffset(slot) };
 }
 
+/** Resolved once at load from the URL. */
 const heistConfig = heistPreviewConfig();
 
 /** The fireworks clock (`?fireworks=20` holds it 20 s into a show). */

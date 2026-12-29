@@ -1,3 +1,5 @@
+# Paths Prettier skips (`npm run format`, the pre-commit hook): generated or
+# vendored files, agent config and scratch, and the agent workflow docs.
 art/
 package-lock.json
 server/worker-configuration.d.ts

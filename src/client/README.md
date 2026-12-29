@@ -20,6 +20,7 @@ The Vite + React Three Fiber app. `main.tsx` mounts `App.tsx`, which owns the sa
 | `RoomAudio.tsx`                          | Picks and runs the sound for wherever the player is: jukebox track, ambience bed, click and unlock hooks                  |
 | `musicPick.ts`                           | The record the player picked to hear, shared by the record panels and `RoomAudio`                                         |
 | `albumSnaps.ts` (+ `albumSnaps.test.ts`) | The photo album's thumbnails, newest first, kept in `localStorage` and validated on load                                  |
+| `test-dom.ts`                            | jsdom globals for React component tests (`installDom()`)                                                                  |
 | `streakCheckIn.ts`                       | Opening the game on a new day counts toward the daily streak; loaded on demand                                            |
 | `serviceWorker.ts`                       | Registers `public/sw.js` in production and tracks a waiting update (development never registers it)                       |
 | `styles.css`                             | Global styles: an index importing `ui/tokens.css` and `ui/styles/*.css`                                                   |
@@ -34,6 +35,7 @@ The Vite + React Three Fiber app. `main.tsx` mounts `App.tsx`, which owns the sa
 | [`avatar/`](avatar/README.md)       | The player and NPC dolls (`avatar/human/` is the 3D doll)                  |
 | [`creatures/`](creatures/README.md) | Animated animals and pets                                                  |
 | [`effects/`](effects/README.md)     | Buzz and high state and their screen effects (18+)                         |
+| [`fight/`](fight/README.md)         | Fistfights: shared state, the NPC doll, lazy controls                      |
 | [`food/`](food/README.md)           | The held food and delivery orders                                          |
 | [`inventory/`](inventory/README.md) | Weed counters and the pouch (18+)                                          |
 | [`vending/`](vending/README.md)     | Soda vending machine menu and proximity                                    |
@@ -43,4 +45,4 @@ The Vite + React Three Fiber app. `main.tsx` mounts `App.tsx`, which owns the sa
 ## Notes
 
 - Dev-only code (the dev panel, `net/devNetLog.ts`) stays behind `import.meta.env.DEV` so production never ships it; the doll and game-kit labs are separate HTML entries not linked from the game.
-- Low-tier render budget: under 250 draw calls, under 300k triangles, at most 4 real lights; allocate nothing inside `useFrame`.
+- Low-tier render budget: under 250 draw calls, under 600k triangles, at most 4 real lights; allocate nothing inside `useFrame`.

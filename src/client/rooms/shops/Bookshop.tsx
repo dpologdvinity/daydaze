@@ -3,7 +3,9 @@
 // ladder, front tables of covers and staff cards, a fireplace with two reading
 // chairs, a counter with Ines at the till and Marmalade the cat asleep on it.
 // The static fit-out is one merged group (bookshop/build.ts); the books are one
-// instanced mesh; chairs and plants are downloaded models drawn instanced.
+// instanced mesh; the reading chairs and the till are downloaded models drawn
+// instanced. Part of the shops rooms (see ./README.md); layout numbers come
+// from src/game/venues/dining/bookshop.ts so floor, blockers and scene agree.
 
 import { Html } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -36,9 +38,11 @@ import { spineMesh } from "../real/shop.ts";
 import { useEmbedded } from "../shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (east-west, x) and depth (north-south, z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Marmalade's orange coat and her pale muzzle; shared, never disposed. */
 const FUR = new THREE.MeshStandardMaterial({
   color: "#e8903a",
   roughness: 0.95,
@@ -48,6 +52,7 @@ const FUR_LIGHT = new THREE.MeshStandardMaterial({
   roughness: 0.95,
 });
 
+/** Ines, the cashier: hair, outfit and skin for the shared doll renderer. */
 const CLERK_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "low-pony",
@@ -58,6 +63,7 @@ const CLERK_LOOK: Look = {
   outfitColor: "#3a5a8a",
   shadow: "#8a5a3c",
 };
+/** The browsing customer by the front tables, a recolor of the clerk's look. */
 const READER: Look = {
   ...CLERK_LOOK,
   skin: "#f3d4c4",
@@ -68,7 +74,11 @@ const READER: Look = {
   shadow: "#d23cff",
 };
 
-/** The merged shop, its books and its one-sided ceiling, built on mount. */
+/**
+ * The merged shop, its books and its one-sided ceiling, built once on mount and
+ * disposed on unmount. Returns the root group; everything in it is made
+ * unpickable so only the `Floor` takes clicks.
+ */
 function useRoom() {
   const built = useMemo(() => {
     const { group, spines } = buildBookshop();
@@ -112,11 +122,13 @@ function Cat() {
     return () => window.clearTimeout(id);
   }, [purring]);
   useFrame(({ clock }) => {
-    // her breathing, a slow swell
+    // her breathing, a slow swell (about 3.9 s a breath), skipped when the
+    // player asked for reduced motion
     if (body.current && !calm)
       body.current.scale.y = 1 + Math.sin(clock.elapsedTime * 1.6) * 0.04;
   });
   const pet = (e: ThreeEvent<MouseEvent>) => {
+    // a drag (pointer moved more than 6 px since press) is not a tap
     if (e.delta > 6) return;
     e.stopPropagation();
     playPurr(2.5);
@@ -137,6 +149,7 @@ function Cat() {
       ),
     [],
   );
+  useEffect(() => () => tail.dispose(), [tail]);
   return (
     <group position={[CAT[0], 1.07, CAT[1]]} rotation-y={0.4} onClick={pet}>
       <group ref={body}>
@@ -170,7 +183,11 @@ function Cat() {
   );
 }
 
-/** The downloaded props: reading chairs at the hearth, plants by the door. */
+/**
+ * The downloaded props, each drawn as one instanced set: two reading chairs
+ * facing across the hearth (yaw 0 faces south, +z; PI faces north) and the
+ * till on the counter, turned to face west, across the counter to the shopper.
+ */
 function Props() {
   const chairs = useMemo(
     () =>
@@ -213,13 +230,15 @@ function Props() {
  * and a till on the counter, Ines at the register and Marmalade asleep.
  */
 export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
-  // inside its city building the NPC would greet from down the street
+  // inside its city building the NPC would greet from down the street, so
+  // the greeting is off when embedded
   const embedded = useEmbedded();
   const closed = useServiceStatus("bookshop");
   const calm = useReducedMotion();
   const room = useRoom();
   const fire = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
+    // flicker the hearth light from two incommensurate sines (no allocation)
     if (calm || !fire.current) return;
     const t = clock.elapsedTime;
     fire.current.intensity = 6 + Math.sin(t * 8) * 0.8 + Math.sin(t * 19) * 0.4;

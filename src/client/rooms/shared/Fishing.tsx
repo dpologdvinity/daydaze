@@ -1,6 +1,13 @@
-// Reusable fishing presentation for all spots (marina, boardwalk, farm, forest, open-water).
+// Fishing presentation shared by every fishing spot (marina, boardwalk pier,
+// farm pond, forest creek, open water; see FISHING_SPOTS in
+// `src/game/minigames/fishing.ts`). The rules and the session (power, cast,
+// bite, reel) live in `../water/marina/session.ts`; this file draws the rod,
+// reel, line and bobber, stands the player at the spot, plays her cast clip and
+// holds the camera over her shoulder. Positions are meters in room space; a
+// spot's `dir` is the sign of the z axis toward the water (+1 is south, -1 is
+// north) and its `yaw` turns her to face it.
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   FISHING_SPOTS,
@@ -17,6 +24,10 @@ import { useEndOnUnmount } from "./useNow.ts";
 import { hdr } from "./materials.ts";
 import { HobbyProp } from "./HobbyProp.tsx";
 
+/**
+ * Which creature model swims up for a landed species, by the species name the
+ * session reports. A species missing here falls back to `fish1` below.
+ */
 const CATCH_MODELS: Record<string, FishKind> = {
   Sardine: "fish1",
   Mackerel: "fish2",
@@ -39,8 +50,12 @@ const CATCH_MODELS: Record<string, FishKind> = {
   "Bluefin tuna": "fish3",
 };
 
-/** The fishing rod in its holder at the spot, the line and the
- * bobber, and the camera over your shoulder while you fish. */
+/**
+ * The fishing rod in its holder at the spot, the line and the bobber, and the
+ * camera over your shoulder while you fish. Only reacts while the session is
+ * for this `spot`; otherwise the bobber and line stay hidden. `player` is the
+ * live player whose `seat` this pins for the duration of a cast.
+ */
 export function Fishing({
   player,
   spot,
@@ -49,6 +64,8 @@ export function Fishing({
   spot: FishingSpotId;
 }) {
   const spotDef = FISHING_SPOTS[spot];
+  // [x, z] of the stand-here spot; the rod and reel are offset from it, and the
+  // bobber lands 0.7 m to its +x side
   const FISH_SPOT = spotDef.position;
   const dir = spotDef.dir;
   const WATER_Y = spotDef.waterY;
@@ -65,13 +82,16 @@ export function Fishing({
   const bobber = useRef<THREE.Group>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
+  // the rod tip, 2.4 m up and 1.9 m out toward the water: where the line starts
   const tip = useMemo(
     () => new THREE.Vector3(FISH_SPOT[0] + 0.7, 2.4, FISH_SPOT[1] + dir * 1.9),
     [FISH_SPOT, dir],
   );
+  // Two points: the tip and (rewritten every frame) the bobber. The geometry is
+  // not disposed and its bounding sphere is never refreshed.
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints([tip, tip]);
-    return new THREE.Line(
+    const l = new THREE.Line(
       g,
       new THREE.LineBasicMaterial({
         color: "#e8f4ff",
@@ -79,7 +99,17 @@ export function Fishing({
         opacity: 0.7,
       }),
     );
+    // Vertices are rewritten in place each frame; skip stale sphere culling.
+    l.frustumCulled = false;
+    return l;
   }, [tip]);
+  useEffect(
+    () => () => {
+      line.geometry.dispose();
+      line.material.dispose();
+    },
+    [line],
+  );
   const seat = useRef<Player["seat"]>(null);
   // Ends the trip only when the scene is really gone: dev StrictMode re-runs
   // effects when Suspense reveals the room again after a slow load, and a plain
@@ -115,6 +145,7 @@ export function Fishing({
     player.seat.position.set(FISH_SPOT[0], 0.02, FISH_SPOT[1]);
     player.seat.yaw = spotDef.yaw;
     player.seat.sit = false;
+    // the bobber's resting z: `s.distance` meters from the spot toward the water
     const out = FISH_SPOT[1] + dir * s.distance;
     const landingX = FISH_SPOT[0] + 0.7;
     const t = clock.elapsedTime;
@@ -122,6 +153,7 @@ export function Fishing({
     b.visible = cast;
     line.visible = cast;
     if (s.phase === "flying") {
+      // an arc: straight-line blend tip to landing, plus a 3 m sine hump
       const f = Math.min(1, (now - s.since) / (FLIGHT * 1000));
       b.position.set(
         tip.x + (landingX - tip.x) * f,
@@ -129,6 +161,8 @@ export function Fishing({
         tip.z + (out - tip.z) * f,
       );
     } else {
+      // a bite jitters the bobber under (skipped for reduced motion); else a
+      // slow bob of 3 cm
       const under = s.phase === "bite" && !calm;
       b.position.set(
         landingX,
@@ -140,6 +174,8 @@ export function Fishing({
     const pos = line.geometry.attributes.position;
     pos.setXYZ(1, b.position.x, b.position.y, b.position.z);
     pos.needsUpdate = true;
+    // the camera sits behind her (away from the water), up high, and looks out
+    // over the water; it eases there unless reduced motion is on
     eye.set(FISH_SPOT[0] + 1.6, 3.2, FISH_SPOT[1] - dir * 4.2);
     look.set(
       FISH_SPOT[0],

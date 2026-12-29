@@ -7,6 +7,9 @@
 
 import type { RoleBank } from "./types.ts";
 
+// What bar regulars say on each night, keyed by the `event-*` situation. Where
+// a line mentions alcohol it is tagged `tier: "adult"` and has a `tier: "teen"`
+// mocktail twin, so 13+ servers never see the drinking version.
 export const regularNightLines: RoleBank = {
   "event-disco-night": [
     "Disco night! I ironed my bell-bottoms for this. Ironed them.",
@@ -240,6 +243,7 @@ export const regularNightLines: RoleBank = {
   ],
 };
 
+// What the DJ says on each night; same tier-pairing rule as above.
 export const djNightLines: RoleBank = {
   "event-disco-night": [
     "Disco night! Mirror ball's spinning, so you'd better be too.",

@@ -1,5 +1,7 @@
-// Touch and keyboard driving controls: on-screen pedals and steering, plus
-// the key map. Left steers positive, as the car model expects.
+// Touch and keyboard driving controls, part of `activities/speedway` (mounted
+// by `SpeedwayPanels.tsx`): on-screen pedals and steering, plus the key map.
+// They only set flags in the shared `driving` store (`../../../world/driving.ts`)
+// that the scene reads each frame; shown only while a drive session runs.
 import {
   useEffect,
   useState,
@@ -11,10 +13,12 @@ import { driving, setControl, type Control } from "../../../world/driving.ts";
 import { ignoresKeys } from "../../../world/keyTargets.ts";
 import { useHud } from "./RaceHud.tsx";
 
-// Keys that press a focused on-screen pedal, as a native button would.
+// Keys that press a focused on-screen pedal, as a native button would (the
+// pedals hold the control down from keydown to keyup).
 const PEDAL_KEYS = new Set([" ", "Enter"]);
 
-// Keys by physical position. Left steers positive, as the car model expects.
+// Keys by physical position (`KeyboardEvent.code`), so WASD works on any
+// layout. Each maps to one of the four controls the car reads.
 const KEYS: Partial<Record<string, Control>> = {
   KeyW: "throttle",
   ArrowUp: "throttle",
@@ -26,7 +30,14 @@ const KEYS: Partial<Record<string, Control>> = {
   ArrowRight: "right",
 };
 
-/** Keys and on-screen pedals for the car, with side view and leave. */
+/**
+ * Keys and on-screen pedals for the car, with side view and leave. Pressing
+ * Escape or "Leave the car" files a `leave` request. Keys are ignored while
+ * typing in a field or with a modifier held, and every control is released on
+ * window blur so a car does not keep driving after alt-tab. Renders nothing
+ * on foot; while driving it adds `driving` to `<body>` so the walk-mode bars
+ * step aside.
+ */
 export function DriveControls(): JSX.Element | null {
   const hud = useHud();
   const [sideView, setSideView] = useState(driving.sideView);
@@ -74,6 +85,8 @@ export function DriveControls(): JSX.Element | null {
 
   if (!hud) return null;
 
+  // props for one on-screen pedal button: pointer capture holds it while a
+  // finger is down, and a lost capture or cancel releases it
   const pedal = (control: Control, label: string, className: string) => ({
     "aria-label": label,
     className,

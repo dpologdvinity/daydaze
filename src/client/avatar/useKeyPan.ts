@@ -1,6 +1,7 @@
 // Arrow keys pan an orbit-controlled view (the dressing room and the character
 // lab): Up moves the view up, Left moves it left. Sliders, pickers and text
-// fields keep their own arrow keys (ignoresKeys).
+// fields keep their own arrow keys (ignoresKeys). Used by `DressingStudio.tsx`
+// and `lab/LabStage.tsx`.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
@@ -16,6 +17,8 @@ const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
 };
 /** Pan speed, as a share of the camera's distance from its target per second. */
 const PAN_SPEED = 0.8;
+// Scratch vectors reused every frame (no per-frame allocation): the camera's
+// right and up axes, this frame's pan, and the orbit target before it moved.
 const right = new THREE.Vector3();
 const up = new THREE.Vector3();
 const delta = new THREE.Vector3();
@@ -24,7 +27,9 @@ const from = new THREE.Vector3();
 /**
  * Pans `camera` and the orbit target together while an arrow key is held. The
  * target stays within `limit` meters of `home` (no limit by default). The
- * canvas's `data-key-pan` holds the offset from `home` ("x,y"), for tests.
+ * canvas's `data-key-pan` holds the target's world offset from `home` ("x,y"
+ * in meters), for tests. `controls` is the orbit controls ref; `home` is the
+ * target's resting point (the pan is relative to it). Alt, Ctrl and Meta chords pass through.
  */
 export function useKeyPan(
   controls: RefObject<OrbitControlsImpl | null>,
@@ -35,6 +40,8 @@ export function useKeyPan(
   const gl = useThree((s) => s.gl);
   // a canvas that renders on demand (the lab's still pose) needs a nudge
   const invalidate = useThree((s) => s.invalidate);
+  // codes of the arrow keys now down; emptied on blur so a key released
+  // off-window cannot leave the view drifting
   const held = useRef(new Set<string>());
 
   useEffect(() => {

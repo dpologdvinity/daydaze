@@ -2,6 +2,7 @@
 // FPS/budget status tones, and editable-target detection for the toggle key.
 // Development only.
 
+/** A status color the panel styles: good (green) to bad (red), neutral for no data. */
 export type Tone = "good" | "warn" | "bad" | "neutral";
 
 /** 21.5 as "21:30". */
@@ -10,7 +11,7 @@ export function formatHour(h: number): string {
   return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
-/** Color tone for a frame-rate readout. */
+/** Color tone for a frame-rate readout: 55+ good, 30+ warn, below that bad; 0 (unmeasured) neutral. */
 export function fpsTone(fps: number): Tone {
   if (fps <= 0) return "neutral";
   if (fps >= 55) return "good";
@@ -18,7 +19,7 @@ export function fpsTone(fps: number): Tone {
   return "bad";
 }
 
-/** Color tone for a readout against the low-tier performance budget. */
+/** Color tone against a budget `limit`: over it warns (at it too when not `inclusive`), over 125% of it is bad; 0 is neutral. */
 export function budgetTone(
   value: number,
   limit: number,

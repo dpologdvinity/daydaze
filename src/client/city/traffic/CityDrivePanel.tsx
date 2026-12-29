@@ -11,6 +11,7 @@ import { carExtras } from "./carExtras.ts";
 import { DriveControls } from "../../rooms/activities/speedway/DriveControls.tsx";
 import { useHud } from "../../rooms/activities/speedway/RaceHud.tsx";
 
+/** Converts meters per second to miles per hour. */
 const MPH = 2.23694;
 /** Meters per second the fastest road car tops out at (game/driving/roster.ts). */
 const TOP_SPEED = 52;

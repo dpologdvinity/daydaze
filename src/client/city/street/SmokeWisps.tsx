@@ -1,4 +1,6 @@
-// Instanced smoke wisps and a small flickering lighter glow when smoking.
+// Instanced smoke wisps and a small flickering lighter glow while the player
+// smokes (state from effects/smokeEffect.ts; the 18+ gate is in
+// SmokingPrompt.tsx, which is what starts a smoke). Rendered by CityScene.
 // Kept strictly within the low-tier performance budget:
 // - No new real lights (THREE.Light): lighter glow is a small emissive flame quad with flicker
 // - Instanced wisps of rising smoke: allocated once, zero allocations in useFrame
@@ -11,16 +13,19 @@ import { useReducedMotion } from "../../motion.ts";
 import { smokeStore } from "../../effects/smokeEffect.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 
+/** Smoke puffs drawn at once (one instanced mesh). */
 const WISPS = 6;
 const SMOKE_COLOR = new THREE.Color("#d1d5db");
 const LIGHTER_COLOR = new THREE.Color("#ffaa33");
 
+// reused each frame so nothing is allocated in useFrame
 const scratchMatrix = new THREE.Matrix4();
 const scratchPos = new THREE.Vector3();
 const scratchRot = new THREE.Euler();
 const scratchQuat = new THREE.Quaternion();
 const scratchScale = new THREE.Vector3();
 
+/** Smoke and lighter glow anchored at the player's chest while a smoke is active; null-visible otherwise. */
 export function SmokeWisps({ player }: { player: Player }): JSX.Element | null {
   const calm = useReducedMotion();
   const smokeMesh = useRef<THREE.InstancedMesh>(null);
@@ -53,6 +58,7 @@ export function SmokeWisps({ player }: { player: Player }): JSX.Element | null {
 
   useFrame(({ clock }) => {
     const state = smokeStore.get();
+    // smokeStore times are in seconds since the epoch
     const now = Date.now() / 1000;
     const elapsed = now - state.startedAt;
     const active =
@@ -79,8 +85,12 @@ export function SmokeWisps({ player }: { player: Player }): JSX.Element | null {
     if (lm) {
       if (isLighting) {
         lm.visible = true;
-        // Position slightly in front of player
-        lm.position.set(px, py - 0.1, pz + 0.2);
+        // Position slightly in front of the player along their facing yaw
+        lm.position.set(
+          px + Math.sin(player.yaw) * 0.2,
+          py - 0.1,
+          pz + Math.cos(player.yaw) * 0.2,
+        );
         const t = clock.elapsedTime;
         const flicker = calm ? 1.0 : 0.7 + 0.3 * Math.sin(t * 35.0);
         lm.scale.set(flicker, flicker, flicker);

@@ -8,9 +8,9 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Look } from "../../../../game/avatar/look.ts";
+import { ADULT_OK } from "../../../adult.ts";
 import { useReducedMotion } from "../../../motion.ts";
 import { Batch } from "../../shared/batch.ts";
-import { Cocktail } from "../../shared/Cocktail.tsx";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import {
   canvasTex,
@@ -27,9 +27,12 @@ import {
   NeonText,
   SCRIPT,
 } from "../../shared/Neon.tsx";
+import { BarFront } from "./BarFront.tsx";
 import { HALF_WIDTH, SHOP_HEIGHT, SHOP_Z, SHOPS, type Shop } from "./layout.ts";
 
+/** Facade thickness in meters; the facade stands north of the glass plane. */
 const DEPTH = 0.5;
+/** Door and shutter height in meters. */
 const DOOR_H = 2.6;
 
 // Glazed tile facade: dark lacquered bricks with a faint sheen per course.
@@ -103,7 +106,7 @@ const PIXEL_MATS = [
   neonMat("#3fe0d0", 3),
 ];
 
-// Arcade heart, one lit square per cell.
+// Arcade heart, one lit square per "X"; centered on the arcade facade.
 const HEART = [
   ".XX.XX.",
   "XXXXXXX",
@@ -113,7 +116,8 @@ const HEART = [
   "...X...",
 ];
 
-// Velvet ropes: [shop, x0, x1, z], x relative to the shop center.
+// Velvet ropes: [shop id, x0, x1, z]; x is relative to the shop center, z is
+// meters in front of the shop line (SHOP_Z, +z toward the street).
 const ROPES = [
   ["velvet-room", -1.9, -1.0, 0.55],
   ["velvet-room", 1.0, 1.9, 0.55],
@@ -168,6 +172,8 @@ function awningTex(color: string) {
   });
 }
 
+/** Points every ~0.3 m along a line in the z = 0 plane, from the start up to
+ * but excluding the end. */
 function edge(x0: number, y0: number, x1: number, y1: number) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3);
   return Array.from(
@@ -177,6 +183,7 @@ function edge(x0: number, y0: number, x1: number, y1: number) {
   );
 }
 
+/** Looks a shop up by id; throws if the layout has no such shop. */
 function shopAt(id: string) {
   const found = SHOPS.find((s) => s.id === id);
   if (!found) throw new Error(`No shop called ${id}`);
@@ -280,7 +287,9 @@ function addRope(b: Batch, x: number, x0: number, x1: number, z: number) {
   }
 }
 
-/** Blade signs and plain walls closing the street at both ends. */
+/** The tall brick blocks closing the street at both ends (x +-14), each with
+ * a lacquer blade sign standing out toward the street (labeled by
+ * `SideSigns`). */
 function addSideBlocks(b: Batch) {
   const z0 = SHOP_Z - 0.5;
   const z1 = 3.5;
@@ -326,39 +335,6 @@ function buildStatics() {
   return b.build();
 }
 
-/** A neon martini glass for the bar. */
-function MartiniNeon(props: { position: [number, number, number] }) {
-  const glass = useMemo(
-    () =>
-      [
-        [-0.42, 0.42],
-        [0, -0.05],
-        [0.42, 0.42],
-        [-0.42, 0.42],
-      ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
-    [],
-  );
-  const stem = useMemo(
-    () =>
-      [
-        [0, -0.05],
-        [0, -0.5],
-        [-0.22, -0.56],
-        [0.22, -0.56],
-      ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
-    [],
-  );
-  return (
-    <group {...props}>
-      <Neon points={glass} color="#3dff9a" k={3.4} radius={0.022} />
-      <Neon points={stem} color="#3dff9a" k={3.4} radius={0.02} />
-      <mesh position={[0.18, 0.36, 0]} material={neonMat("#ffb02e", 4)}>
-        <circleGeometry args={[0.1, 20]} />
-      </mesh>
-    </group>
-  );
-}
-
 /** Chasing marquee bulbs around the club sign. */
 function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -386,6 +362,7 @@ function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   }, [spots]);
   const calm = useReducedMotion();
   const on = useMemo(() => hdr("#ffe6a0", 5), []);
+  // the last chase step uploaded, so the colors only change when it moves
   const shown = useRef(-1);
   const off = useMemo(() => hdr("#ffb02e", 0.8), []);
   useFrame(({ clock }) => {
@@ -487,11 +464,7 @@ export function Storefronts() {
           <Marquee w={s.width * 0.92} h={1.3} y={4.15} />
         </group>
       ))}
-      <group position={[bar.x, 0, SHOP_Z]}>
-        <MartiniNeon position={[1.55, 3.0, 0.08]} />
-        <Cocktail position={[-1.6, 0.46, 0.12]} scale={1.3} />
-        <Cocktail position={[-1.2, 0.46, 0.12]} scale={1.1} />
-      </group>
+      <BarFront adult={ADULT_OK} x={bar.x} />
       {/* a dressed mannequin on a plinth in front of the window */}
       <group
         position={[boutique.x - 1.55, 0.24, SHOP_Z + 0.38]}
@@ -538,7 +511,8 @@ export function Storefronts() {
   );
 }
 
-/** Neon labels on the blade signs at each end of the street. */
+/** Neon labels on the blade signs at each end of the street (karaoke in the
+ * west, hotel in the east); the text runs vertically. */
 function SideSigns() {
   const z1 = 3.5;
   return (

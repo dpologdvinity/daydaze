@@ -1,5 +1,8 @@
-// The Sunny Acres Farm HUD panel: plot actions (plant, water, harvest),
-// farm stand sales, and animal feeding.
+// The Sunny Acres Farm HUD panel, in four tabs: plot actions (plant, water,
+// harvest), farm stand sales, animal feeding and crop mastery. All state and
+// actions come from ./farmSession.ts; growth and prices are in
+// src/game/venues/outdoors/farm.ts. Styling is inline, matching the panel's
+// one-off look.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { CropMasteryList } from "../../../ui/panels/CropMasteryList.tsx";
@@ -14,8 +17,10 @@ import {
 import { readFlags } from "../../../flags.ts";
 import { useFarmState } from "./farmSession.ts";
 
+/** `?debug=1`, read once at load: shows the skip-time buttons. */
 const DEBUG = readFlags().debug;
 
+/** The farm panel: tabs for plots, stand, pastures and mastery, with a status message for the last action. */
 export function FarmPanel(): JSX.Element {
   const { farm, coins, plant, water, harvest, sell, feed, skipTime } =
     useFarmState();
@@ -25,6 +30,8 @@ export function FarmPanel(): JSX.Element {
   const [selectedCrop, setSelectedCrop] = useState<CropId>("carrot");
   const [message, setMessage] = useState<string>("");
 
+  // each handler sets the message only when the action worked (the session
+  // returns false or null otherwise)
   const handlePlant = (plotIndex: number) => {
     const cost = CROPS[selectedCrop].seedPrice;
     if (coins < cost) {
@@ -64,6 +71,7 @@ export function FarmPanel(): JSX.Element {
     }
   };
 
+  // feeding always reads as success here; the session's heart result is not shown
   const handleFeed = (animal: string) => {
     feed(animal);
     setMessage(`You fed the ${animal}! ❤️`);
@@ -160,6 +168,7 @@ export function FarmPanel(): JSX.Element {
             }}
           >
             {farm.plots.map((plot, i) => {
+              // re-read each render; the session re-renders every second
               const now = Date.now();
               const growth = plotGrowth(plot, now);
               return (
@@ -183,6 +192,7 @@ export function FarmPanel(): JSX.Element {
                   <p style={{ margin: "0 0 4px 0", fontWeight: "bold" }}>
                     Plot {i + 1}
                   </p>
+                  {/* empty soil, or planted: dry until watered, then growing, then ripe */}
                   {plot.crop === null ? (
                     <div>
                       <p style={{ margin: "0 0 4px 0", color: "#aaa" }}>
@@ -191,7 +201,7 @@ export function FarmPanel(): JSX.Element {
                       <button
                         type="button"
                         onClick={() => handlePlant(i)}
-                        aria-label={`Plant ${CROPS[selectedCrop].name} on plot ${i}`}
+                        aria-label={`Plant ${CROPS[selectedCrop].name} on plot ${i + 1}`}
                       >
                         Plant {CROPS[selectedCrop].name}
                       </button>
@@ -209,7 +219,7 @@ export function FarmPanel(): JSX.Element {
                           <button
                             type="button"
                             onClick={() => handleWater(i)}
-                            aria-label={`Water plot ${i}`}
+                            aria-label={`Water plot ${i + 1}`}
                           >
                             Water plot
                           </button>
@@ -222,7 +232,7 @@ export function FarmPanel(): JSX.Element {
                           <button
                             type="button"
                             onClick={() => handleHarvest(i)}
-                            aria-label={`Harvest plot ${i}`}
+                            aria-label={`Harvest plot ${i + 1}`}
                             style={{
                               background: "#52b788",
                               color: "#fff",

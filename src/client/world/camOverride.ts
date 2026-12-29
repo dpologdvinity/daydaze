@@ -14,10 +14,11 @@ function initialFromLocation(): CamShot | null {
   return raw ? parseCamOverride(raw) : null;
 }
 
+/** The override in force: from `?cam=` at load, then from setCamOverride. */
 let active: CamShot | null = initialFromLocation();
 const listeners = new Set<(shot: CamShot | null) => void>();
 
-/** Converts an eye/look vector pair or array into a CamShot. */
+/** A finite Vector3 (cloned) or `[x, y, z]` of finite numbers as a new Vector3; else null. */
 function toVector3(v: unknown): THREE.Vector3 | null {
   if (!v) return null;
   if (v instanceof THREE.Vector3) {
@@ -35,11 +36,16 @@ function toVector3(v: unknown): THREE.Vector3 | null {
   return null;
 }
 
+/** Narrows to a non-null object so its keys can be probed. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object";
 }
 
-/** Parses a cam override from a string, array, or object into a CamShot. */
+/**
+ * Parses a cam override into a CamShot: a string `ex,ey,ez,lx,ly,lz` (with an
+ * optional `?cam=` or `cam=` prefix), a six-number array, or `{ eye, look }`
+ * (each a Vector3 or `[x, y, z]`). Null for anything else.
+ */
 export function parseCamOverride(input: unknown): CamShot | null {
   if (!input) return null;
 
@@ -78,7 +84,7 @@ export function parseCamOverride(input: unknown): CamShot | null {
   return null;
 }
 
-/** Formats a CamShot as a comma-separated coordinate string. */
+/** Formats a CamShot as `ex,ey,ez,lx,ly,lz` with up to 2 decimals (whole numbers print bare); "" for null. */
 export function formatCamOverride(shot: CamShot | null): string {
   if (!shot) return "";
   const round = (n: number) => {
@@ -95,9 +101,19 @@ export function getCamOverride(): CamShot | null {
   return active;
 }
 
-/** Sets or clears the active camera override and notifies listeners. */
+/**
+ * Replaces the active camera override and notifies listeners. Input that does
+ * not parse (including null) clears it; returns what is now active.
+ */
 export function setCamOverride(input: unknown): CamShot | null {
-  active = parseCamOverride(input);
+  if (input === null || input === undefined) {
+    active = null;
+  } else {
+    const parsed = parseCamOverride(input);
+    // Keep the active override intact if invalid text is submitted (e.g. on blur).
+    if (!parsed) return null;
+    active = parsed;
+  }
   for (const listener of listeners) {
     listener(active);
   }

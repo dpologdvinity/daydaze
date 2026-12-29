@@ -7,7 +7,7 @@ import { seeded } from "../minigames/penalty.ts";
 /** A point in meters: x, y (up), z. */
 export type Vec3 = [number, number, number];
 
-/** One particle: a unit direction, a launch speed and a lifetime. */
+/** One particle: a unit direction, a launch speed (m/s) and a lifetime. */
 export type Particle = {
   dir: Vec3;
   speed: number;
@@ -24,7 +24,8 @@ export type Burst = {
   gravity: number;
 };
 
-/** How a burst flies: top speed, lifetime, and how upward it throws (0-1). */
+/** How a burst flies: top speed (m/s), lifetime (s), how upward it throws
+ * (0-1, default 0.5) and the gravity (m/s², default 9.81). */
 export type BurstSpec = {
   speed: number;
   lifetime: number;
@@ -33,7 +34,9 @@ export type BurstSpec = {
   gravity?: number;
 };
 
-/** A burst of `count` particles; the same seed always gives the same burst. */
+/** A burst of `count` particles; the same seed always gives the same burst.
+ * Every particle has some upward lift; speeds run from 55% to 100% of
+ * `spec.speed` and lives from 60% to 100% of `spec.lifetime`. */
 export function burst(seed: number, count: number, spec: BurstSpec): Burst {
   const rand = seeded(seed);
   const up = Math.min(1, Math.max(0, spec.up ?? 0.5));
@@ -53,8 +56,10 @@ export function burst(seed: number, count: number, spec: BurstSpec): Burst {
 }
 
 /**
- * Where particle `p` is `t` seconds into the burst, written into `out`;
- * returns its opacity, 1 at the start and 0 from the end of its life.
+ * Where particle `p` is `t` seconds into the burst, written into `out` (an
+ * offset from the burst origin, in meters; it stops moving at the end of its
+ * life); returns its opacity, 1 at the start and fading linearly to 0 from the
+ * end of its life.
  */
 export function particleAt(
   b: Burst,

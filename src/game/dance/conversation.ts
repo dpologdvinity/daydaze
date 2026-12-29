@@ -84,6 +84,8 @@ export const CONVERSATION_CLIPS: readonly string[] = [
   ...new Set(Object.values(POOLS).flatMap((p) => [...p.speak, ...p.react])),
 ];
 
+// Tone lottery: a tone's share of this list is its odds, so most groups are
+// friendly (4 of 11) or easy (3), a few excited (2), the odd gossip or heated.
 const TONES: readonly Tone[] = [
   "friendly",
   "friendly",
@@ -103,18 +105,24 @@ export function toneOf(seed: number): Tone {
   return TONES[mix(seed, 71) % TONES.length] ?? "friendly";
 }
 
-/** Turns are laid out afresh in each window, so no beat needs the whole
+/** Window length, seconds. Turns are laid out afresh in each window, so no beat needs the whole
  * history; a turn running into the next window is cut short there. */
 const WINDOW = 60;
+/** A turn lasts MIN_TURN plus up to TURN_SPREAD - 1 whole seconds (5 to 10). */
 const MIN_TURN = 5;
 const TURN_SPREAD = 6;
 /** Share of listeners' turns (out of 100) in which they react. */
 const REACT_PERCENT = 70;
 
+// Deterministic hash of any numbers (a fold of mix), the group's only source of
+// randomness.
 const hash = (...n: number[]): number => n.reduce((h, x) => mix(h, x), 0x1234);
+// Picks an element by hash. `>>> 8` skips the low bits so the pick does not
+// move together with the `% n` rolls other code takes from the same hash.
 const pick = <T>(pool: readonly T[], h: number): T =>
   pool[(h >>> 8) % pool.length];
 
+// One speaker's stretch: [start, end) in seconds, and the member who speaks.
 type Turn = { start: number; end: number; speaker: number };
 
 /** The turn that holds time `t` (the window's turns are rebuilt each call:

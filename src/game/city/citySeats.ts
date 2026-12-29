@@ -47,6 +47,11 @@ const CHAISE_APPROACH = 0.75;
  */
 const SEAT_BACK_FRONT_Z = 0.18;
 
+/** One or more seats per seatable furniture spot: two slots per bench, four
+ * per picnic table (two benches, two seats each), one lying seat per chaise.
+ * A spot's local +z is its facing `(sin yaw, cos yaw)` (+z is south, so yaw 0
+ * faces south) and local +x is `(cos yaw, -sin yaw)`. Seat ids are
+ * `furn-seat-<furniture index>-<slot>`. */
 function buildCityFurnitureSeats(): readonly Seat[] {
   const out: Seat[] = [];
   for (let i = 0; i < FURNITURE.length; i++) {
@@ -124,10 +129,15 @@ function buildCityFurnitureSeats(): readonly Seat[] {
 /** City seats generated deterministically from FURNITURE benches, picnic tables, and chaises. */
 export const CITY_FURNITURE_SEATS: readonly Seat[] = buildCityFurnitureSeats();
 
+// Shared scratch buffers so approach checks allocate nothing per call; the
+// city has no moving solids at planning time.
 const EMPTY_DYNAMICS: readonly SolidVolume[] = [];
 const _cityNearby: SolidVolume[] = [];
 const _cityMtv = { x: 0, z: 0, depth: 0 };
 
+/** Whether a standing body at `p` hits a static city solid between knee and
+ * head height above the ground there; seat solids are ignored, since the seat
+ * itself is where she is headed. */
 function blockedByCitySolids(p: Vec2): boolean {
   const floorY = groundHeightAt(p[0], p[1]);
   const bandMin = floorY + KNEE_HEIGHT;

@@ -33,7 +33,8 @@ export function coupleSpots(
   facing: number,
   gap: number,
 ): [CoupleSpot, CoupleSpot] {
-  // the lead stands on the left of the facing direction, the follow on the right
+  // the pair's axis runs across `facing`: the lead stands on the negative side
+  // (at -x when facing is 0), the follow on the positive side
   const sin = Math.sin(facing);
   const cos = Math.cos(facing);
   const half = gap / 2;
@@ -47,6 +48,8 @@ export function coupleSpots(
   ];
 }
 
+// Joint pairs the follow swaps with the lead's pose so the arms and legs
+// mirror left to right.
 const SWAPS: readonly (readonly [Joint, Joint])[] = [
   ["lArm", "rArm"],
   ["lFore", "rFore"],

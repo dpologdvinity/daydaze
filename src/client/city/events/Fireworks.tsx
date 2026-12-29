@@ -1,6 +1,7 @@
 // Renders the Beachside fireworks show from the pure schedule in
-// game/city/events/fireworks.ts: up to 12 shells at once in one additive points draw,
-// with a boom per burst scaled by distance. Hidden under reduced motion.
+// game/city/events/fireworks.ts: up to 12 shells at once in one additive
+// points draw, with a boom per burst scaled by distance. Hidden under reduced
+// motion. Mounted by CityScene; time comes from `showClock` (eventClocks.ts).
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -17,7 +18,9 @@ import {
 import { useReducedMotion } from "../../motion.ts";
 import { showClock } from "./eventClocks.ts";
 
+/** Shell slots drawn at once; shells past this in the schedule are dropped. */
 const SLOTS = 12;
+/** Stars per burst. */
 const STARS = 72;
 /** Per slot: the rising comet, then its stars. */
 const PER = STARS + 1;
@@ -33,6 +36,7 @@ const RING = Array.from({ length: STARS }, (_, i) => {
   const a = (i / STARS) * Math.PI * 2;
   return [Math.cos(a), Math.sin(a) * 0.9, Math.sin(a) * 0.3] as const;
 });
+/** Shell colors as THREE colors, indexed by `Shell.color`. */
 const PALETTE = SHELL_COLORS.map((c) => new THREE.Color(c));
 
 /** A soft round star: white at the heart, fading to black, which additive
@@ -63,6 +67,7 @@ export function Fireworks() {
   const camera = useThree((s) => s.camera);
   const points = useRef<THREE.Points>(null);
   const shells = useRef<Shell[]>([]);
+  // highest shell id already boomed (ids rise show after show), so each burst sounds once
   const boomed = useRef(-1);
   const at = useMemo(() => new THREE.Vector3(), []);
   const star = useMemo(starTexture, []);
@@ -87,6 +92,7 @@ export function Fireworks() {
     // the last shells burn on a little after the show stops launching
     p.visible = !calm && (showOn(t) || showOn(t - RISE - BURN));
     if (!p.visible) return;
+    // shellsAt refills the same array, so no per-frame list is allocated
     const list = shellsAt(t, shells.current);
     const pos = geo.attributes.position;
     const col = geo.attributes.color;

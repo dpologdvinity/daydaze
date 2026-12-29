@@ -3,11 +3,15 @@
 
 import type { RoomId } from "./roomTypes.ts";
 
+/** The surfaces footsteps have sounds for. */
 export type FootstepSurface =
   "hard" | "soft" | "wood" | "tile" | "metal" | "gravel" | "puddle";
 
+/** Every ground material, footstep ones plus outdoor/wet ones. */
 export type Surface = FootstepSurface | "wet" | "pavement" | "grass" | "sand";
 
+// Room ids are matched by substring, so a new room picks its floor by name;
+// the first matching test in `roomSurface` wins (wood, tile, metal, ...).
 const WOOD = /bowling|arcade|diner|book|wine|tiki|yacht|roof|apart/;
 const METAL = /catwalk|ware|marina|laser|stadium|speedway|roller|orbit/;
 const GRAVEL = /garden|forest|farm|paint|zoo|drive-in/;

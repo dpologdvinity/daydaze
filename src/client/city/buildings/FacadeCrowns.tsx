@@ -1,8 +1,8 @@
-// The Meshy crowns over the walk-in storefronts' doors (game/city/
+// The Meshy crowns over the walk-in storefronts' doors (game/city/buildings/
 // facadeCrowns.ts): a shaped fascia piece on the facade above each shop sign.
 // A crown is drawn only while the player is within reach of it (nearer on the
-// low tier), so the street keeps its draw-call budget until she walks up to
-// the shop, and each one sits in its own AssetSlot: a model that fails to
+// low tier), so the street keeps its draw-call budget until the player walks
+// up to the shop, and each one sits in its own AssetSlot: a model that fails to
 // load leaves the facade as it was.
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState, type JSX } from "react";
@@ -13,7 +13,7 @@ import { PropSet } from "../../rooms/shared/Prop.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useDetail } from "../../world/quality.ts";
 
-/** How far (meters) the player is from a crown's door to draw it, per tier. */
+/** How far (meters) the player may be from a crown's door to draw it: `low` on the low detail tier, `other` otherwise. */
 const REACH = { low: 60, other: 140 } as const;
 /** Frames between checks: a walk covers well under a meter between them. */
 const CHECK_EVERY = 12;
@@ -22,8 +22,10 @@ const METALNESS = 0.1;
 /** One placement for the instanced draw: the group already carries the pose. */
 const AT = [[0, 0, 0, 0]] as const;
 
-// Draws the crown over each walk-in storefront near the player. Only crowns
-// within REACH are instanced; the check runs every CHECK_EVERY frames.
+/**
+ * Draws the crown over each walk-in storefront near the player. Only crowns
+ * within `REACH` are instanced; the check runs every `CHECK_EVERY` frames.
+ */
 export function FacadeCrowns({ player }: { player: Player }): JSX.Element {
   const reach = useDetail() === "low" ? REACH.low : REACH.other;
   // which crowns are drawn: bit i is PLACED_CROWNS[i] (a mask, so the check

@@ -32,6 +32,10 @@ const NEAR = 14;
 const PLATFORM_SEAT = { position: new Vector3(), yaw: Math.PI };
 const TRAIN_SEAT = { position: new Vector3(), yaw: 0, sit: true };
 
+/**
+ * Runs the El trip state machine each frame (idle, waiting, riding), from the
+ * requests ElPanel files in `elRide`. Renders nothing; it moves the player.
+ */
 export function ElRide({ player }: { player: Player }) {
   // leaving the city (or a StrictMode remount) must not leave a trip behind
   useEffect(
@@ -54,13 +58,17 @@ export function ElRide({ player }: { player: Player }) {
       !!driving.passenger ||
       !!player.ride ||
       player.walk.leaving;
-    // the station whose stairs she is near (not while riding)
+    // the nearest station whose stairs she is near (not while riding)
     let near: ElStation | null = null;
     if (status.kind === "idle" && !busy && !player.seat) {
+      let bestDist = NEAR;
       for (const station of EL_STATIONS) {
         const [fx, fz] = STAIRS_FOOT(station);
-        if (Math.hypot(player.pos.x - fx, player.pos.z - fz) < NEAR)
+        const dist = Math.hypot(player.pos.x - fx, player.pos.z - fz);
+        if (dist < bestDist) {
+          bestDist = dist;
           near = station;
+        }
       }
     }
     if (near?.id !== elRide.get().near?.id) elRide.set({ near });

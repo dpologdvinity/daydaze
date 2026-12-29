@@ -372,6 +372,19 @@ test("the Super Slide climbs the lift, then runs down its lane to the bottom", (
   assert.ok(end.y < 0.2);
 });
 
+test("the Super Slide pitch is nose up on the lift and nose down while the lane falls", () => {
+  const seconds = RIDES["super-slide"].seconds.normal;
+  const lift = ridePose(
+    "super-slide",
+    seconds * SUPER_SLIDE.climb * 0.5,
+    false,
+  );
+  assert.ok(lift.pitch > 0);
+  // early in the lane the slide falls steadily; the tilt follows the slope
+  const early = SUPER_SLIDE.climb + (1 - SUPER_SLIDE.climb) * 0.2;
+  assert.ok(ridePose("super-slide", seconds * early, false).pitch < 0);
+});
+
 test("the kiddie train's oval is a closed loop in Kiddie Land that starts at its station", () => {
   const room = ROOMS["amusement-park"];
   const first = KIDDIE_TRACK.samples[0];

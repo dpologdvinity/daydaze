@@ -16,12 +16,14 @@ import {
 import { typing } from "../../shared/useNow.ts";
 import { pick, play, studio } from "./session.ts";
 
+/** The keys that play notes 0 to 7, by position. */
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
 /** Pick an instrument and play its eight notes, or press 1 to 8. */
 export function StudioPanel(): JSX.Element {
   const { station, last } = studio.use();
   useEffect(() => {
+    // a held key repeats and replays the note
     const key = (e: KeyboardEvent) => {
       if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       const note = KEYS.indexOf(e.key);

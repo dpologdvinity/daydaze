@@ -3,6 +3,7 @@
 // nail to paint it, and hand her the set when it's done. Every nail that
 // matches scores; a quick set earns a tip. Five clients a session. Pure.
 
+/** The polish colors on the shelf; each id is its `#rrggbb` color. */
 export const POLISHES = [
   { id: "#ff2f9a", label: "Hot pink" },
   { id: "#e63946", label: "Cherry" },
@@ -13,12 +14,18 @@ export const POLISHES = [
   { id: "#ffd84f", label: "Butter" },
   { id: "#c9a227", label: "Gold" },
 ] as const;
+/** The finishes a nail can take. */
 export const FINISHES = ["cream", "chrome", "glitter", "french"] as const;
+/** One of FINISHES. */
 export type Finish = (typeof FINISHES)[number];
+/** One painted (or wanted) nail: a polish color id and a finish. */
 export type Nail = { polish: string; finish: Finish };
 
+/** Clients per session. */
 export const CLIENTS = 5;
+/** Points for each nail that matches the wanted set. */
 const NAIL_POINTS = 20;
+/** The tip (coins) for a perfect set handed over instantly; it shrinks to 0 over `TIP_TIME`. Only a fully matching set tips. */
 const MAX_TIP = 25;
 /** Seconds a set may take before the tip runs out. */
 const TIP_TIME = 40;
@@ -49,13 +56,17 @@ export function wantedSet(seed: number, n: number): Nail[] {
 }
 
 export type Session = {
+  /** Seeds every client's wanted set. */
   seed: number;
+  /** Clients finished so far; the session ends at `CLIENTS`. */
   served: number;
+  /** Running score: nail points plus tips. */
   points: number;
   /** The set on the client's hand right now, null nails unpainted. */
   hand: readonly (Nail | null)[];
 };
 
+/** A fresh session: nobody served, an unpainted hand. */
 export const newSession = (seed: number): Session => ({
   seed,
   served: 0,
@@ -63,14 +74,20 @@ export const newSession = (seed: number): Session => ({
   hand: [null, null, null, null, null],
 });
 
+/** Whether every client has been served. */
 export const sessionOver = (s: Session) => s.served >= CLIENTS;
 
+/** Paints nail `nail` (0 to 4, thumb to pinky) with `coat`; out-of-range or a finished session changes nothing. */
 export function paint(s: Session, nail: number, coat: Nail): Session {
   if (sessionOver(s) || nail < 0 || nail > 4) return s;
   return { ...s, hand: s.hand.map((n, i) => (i === nail ? coat : n)) };
 }
 
-/** Hands the set over `seconds` after the client sat down. */
+/**
+ * Hands the set over `seconds` after the client sat down: scores each nail
+ * that matches the wanted set, tips only for a perfect set, and moves on to
+ * the next client with a clean hand.
+ */
 export function finish(
   s: Session,
   seconds: number,

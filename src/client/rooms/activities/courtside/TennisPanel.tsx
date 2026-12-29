@@ -1,6 +1,7 @@
 // The tennis panel at the Courtside Club: seven points against the pro, one
-// swing button timed to the incoming ball. Match state lives in ./session.ts;
-// the ball meter assumes a 1.5 s flight.
+// swing button timed to the incoming ball. Match state lives in ./session.ts.
+// The ball meter is scaled to the serve's 1.5 s flight; later shots in a rally
+// are quicker (`ballSeconds`), so on those it starts part-full.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -8,6 +9,7 @@ import { POINTS, pointsWon } from "../../../../game/minigames/tennis.ts";
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { leave, press, start, tennis } from "./session.ts";
 
+/** The call line for a point that was not lost (a lost one says too early or too late). */
 const CALL = {
   winner: "Winner!",
   rally: "Nice return",
@@ -35,8 +37,10 @@ export function TennisPanel(): JSX.Element {
         </button>
       </Panel>
     );
+  // `lost` counts every point played that you did not win
   const won = pointsWon(s.match);
   const lost = s.match.points.length - won;
+  // 0 as the ball is struck, 1 when it reaches you (1.5 s is the serve's flight)
   const coming =
     s.phase === "incoming"
       ? Math.max(0, Math.min(1, 1 - (s.arrives - now) / 1500))

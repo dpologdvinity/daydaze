@@ -1,7 +1,9 @@
 // The walkable floor every room stands on: a plane that turns a click into a
 // walk order, mirrored with MeshReflectorMaterial when reflections are on and a plain
 // glossy material when off. A drag (over 6 px) is taken as a camera orbit and
-// ignored.
+// ignored. Every room's ground; reflections are always off when the room is
+// drawn inside the city (`embedded.ts`), which would otherwise render the whole
+// city a second time.
 
 import { MeshReflectorMaterial } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -12,14 +14,18 @@ import { useEmbedded } from "./embedded.ts";
 import { tiledMaps } from "../../city/worldTexture.ts";
 
 /**
- * Called with the clicked floor point as [x, z] in room space, to walk the
- * player there.
+ * Called with the clicked floor point as [x, z] (the world-space hit point,
+ * which is room space for a room at the origin), to walk the player there.
  */
 export type PickHandler = (point: Vec2) => void;
 
 /**
  * The walkable ground. With reflections on it mirrors the room; off, it
- * keeps the same color as a plain glossy surface.
+ * keeps the same color as a plain glossy surface. `width` is the x extent and
+ * `depth` the z extent, in meters, around `center` ([x, z]); the top face is at
+ * y = 0. `color` is the base or tint. `mirror` (0 to 1) is the reflection
+ * strength and `mixStrength` how strongly it blends into the surface;
+ * `roughness` is the surface's, also used for the plain material when `matte`.
  */
 export function Floor({
   width,
@@ -54,7 +60,8 @@ export function Floor({
   /** Without reflections there is no mirror; a big glossy plane can flood with specular. */
   low?: { metalness: number; roughness: number } | undefined;
   /** A real shop floor: never the mirror, on any tier. Draws the plain
-   * material at `roughness` (0.6 to 0.8 reads as concrete, wood or tile). */
+   * material at `roughness` (0.6 to 0.8 reads as concrete, wood or tile) with
+   * `low.metalness`. */
   matte?: boolean | undefined;
   onPick: PickHandler;
 }) {
@@ -67,6 +74,7 @@ export function Floor({
   const maps = set
     ? { ...set, map: map ?? set.map }
     : { map, normalMap: null, roughnessMap: null };
+  // `e.delta` is how far the pointer moved, in pixels, between press and release
   const click = (e: ThreeEvent<MouseEvent>) => {
     // a drag is an orbit, not a walk order
     if (e.delta > 6) return;

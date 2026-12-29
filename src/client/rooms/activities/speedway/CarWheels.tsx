@@ -1,9 +1,10 @@
-// The four wheels of a downloaded car body (CarMesh): the body GLB's lone wheel
-// (tire and hub meshes, public/models/cars/) instanced at each axle by
-// BODY_WHEELS, two draws for the lot. They turn by the road the car has
-// rolled and the front pair steers, both read from how the car's own
-// transform moved since the last frame, so the same wheels serve your car, a
-// remote player's and a showroom turntable without the parent passing speed.
+// The four wheels of a downloaded car body (CarMesh), part of
+// `activities/speedway`: the body GLB's lone wheel (tire and hub meshes,
+// public/models/cars/) instanced at each axle by BODY_WHEELS, two draws for
+// the lot. They turn by the road the car has rolled and the front pair steers,
+// both read from how the car's own transform moved since the last frame, so the
+// same wheels serve your car, a remote player's and a showroom turntable
+// without the parent passing speed.
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { BufferGeometry, InstancedMesh, Material } from "three";
@@ -17,11 +18,14 @@ import {
 
 /** A car that moved further than this in one frame was placed, not driven. */
 const TELEPORT = 10;
-/** How fast the front wheels follow the steering, per second. */
+/** How fast the front wheels follow the steering: the eased share per second
+ * (it is multiplied by the frame time, so 12 closes the gap in about 80 ms). */
 const STEER_EASE = 12;
 
+/** Scratch matrix reused every frame, so the frame loop allocates nothing. */
 const matrix = new Matrix4();
 
+/** What the last frame saw: the car's world x, z and yaw (NaN x before the first). */
 type Motion = {
   x: number;
   z: number;
@@ -33,7 +37,12 @@ type Motion = {
 
 /**
  * Place inside the body's scaled group: the instanced meshes sit at its origin,
- * so their world matrix is the car's, and the layout is in body units.
+ * so their world matrix is the car's, and the layout is in body units. `tyre`
+ * and `rim` are the single-wheel geometries (either may be missing, and then
+ * that part is not drawn) with their materials. Each frame it derives the
+ * car's roll and steering from the group's world matrix (the matrix of the
+ * previous render, so the wheels trail the car by a frame). A jump over 10 m is
+ * treated as a placement, not driving.
  */
 export function CarWheels({
   body,
@@ -57,6 +66,7 @@ export function CarWheels({
     travel: 0,
     steer: 0,
   });
+  // this body's axle positions and wheel radius, in body units
   const layout = BODY_WHEELS[body];
 
   useFrame((_, dt) => {

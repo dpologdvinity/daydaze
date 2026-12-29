@@ -1,4 +1,6 @@
-// The city collection book groups the permanent catalog by neighborhood.
+// The city collection book: the permanent catalog of city finds, grouped by
+// neighborhood. Rendered as a page of `Collections.tsx`; the catalog and clues
+// are in `src/game/city/events/finds.ts`.
 import { useState } from "react";
 import {
   CITY_FINDS,
@@ -9,8 +11,11 @@ import {
 import { typedKeys } from "../../../game/core/typed.ts";
 import type { Neighborhood } from "../../../game/city/buildings/buildingTypes.ts";
 
-// `found` and `donations` are item ids from the save. Shows set totals, then
-// one district at a time; clues come from findClue() until an item is found.
+/**
+ * `found` lists the ids of finds the player has; `donations` lists
+ * `city:<id>` keys of the finds given to the museum. Shows set totals, then
+ * one district at a time; clues come from findClue() until an item is found.
+ */
 export function CityFindJournal({
   found,
   donations,
@@ -18,6 +23,7 @@ export function CityFindJournal({
   found: readonly string[];
   donations: readonly string[];
 }) {
+  // The district tab shown (the list below is filtered to it).
   const [district, setDistrict] = useState<Neighborhood>("downtown");
   const items = CITY_FINDS.filter((item) => item.district === district);
   return (

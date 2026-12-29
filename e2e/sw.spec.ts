@@ -1,8 +1,18 @@
 // The service worker (public/sw.js) against a production build: a second
-// visit takes the game's code, models and textures from its cache.
+// visit takes the game's code, models and textures from its cache, a page from
+// another build is never served this worker's art, and the production bundle
+// mounts and renders without console or page errors.
+//
+// Runs only through e2e/config/playwright.sw.config.ts (`npm run test:e2e:sw`),
+// against `vite preview` of a fresh build, because the worker registers only
+// in production builds. It is not in CLIENT_SPECS and does not call
+// recordTestMap: the test map records dev-server module requests, which a
+// production build does not make. Waits are on the worker taking control, the
+// loading veil leaving, and the canvas's `data-frames` reaching 10.
 
 import { expect, test } from "@playwright/test";
 
+/** A small interior on the low tier, still: loads fast on the CPU renderer. */
 const ROOM = "/?quality=low&still=1&room=velvet-room";
 
 /** A browser without the service worker API is never controlled. */
@@ -21,7 +31,7 @@ test("a second visit loads the game's files from the service worker", async ({
 }) => {
   await page.goto(ROOM);
   // the first visit installs the worker, which takes over the page
-  await page.waitForFunction(hasController);
+  await page.waitForFunction(hasController, undefined);
   await expect(page.locator(".loading-veil")).toHaveCount(0);
   const files: { url: string; fromWorker: boolean }[] = [];
   page.on("response", (r) => {
@@ -66,7 +76,7 @@ test("a page from another build never gets this worker's cached art", async ({
   page,
 }) => {
   await page.goto(ROOM);
-  await page.waitForFunction(hasController);
+  await page.waitForFunction(hasController, undefined);
   const controller = await page.evaluate(() => {
     const script = navigator.serviceWorker.controller?.scriptURL;
     if (!script) throw new Error("Missing controlling worker");

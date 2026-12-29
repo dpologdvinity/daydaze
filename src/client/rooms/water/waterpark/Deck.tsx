@@ -1,5 +1,10 @@
 // The water park's deck: a sandstone tile atlas drawn on a canvas, and the
-// pool surround built on it.
+// pool surround built on it (loungers, umbrellas, cabanas, the snack shack,
+// lifeguard chair, plaza gate, pool sign and palms). The colored props are
+// merged into one mesh (`./build.ts`'s `Props`); the towels, awnings and signs
+// are separate textured meshes. Used by `../WaterPark.tsx`. Axes: the pool is
+// in the middle, the deck extends south (+z) with the loungers, the plaza gate
+// is on the east edge (+x) and the snack shack on the west.
 import { useMemo } from "react";
 import * as THREE from "three";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
@@ -10,7 +15,9 @@ import { Props } from "./build.ts";
 import { Palms, type PalmSpec } from "./Palms.tsx";
 import { PROPS, stripes, SUNSET_FLAG } from "./materials.ts";
 
-// Sun-bleached sandstone: a 4x4 atlas of tiles with pale grout, bevels and chips.
+// Sun-bleached sandstone: a 4x4 atlas of tiles with pale grout, bevels and
+// chips (a fixed LCG scatters the specks), repeated 8 x 7 over the floor.
+// Module-level textures and materials here are never disposed.
 const TILES = canvasTex(
   256,
   256,
@@ -42,9 +49,13 @@ const TILES = canvasTex(
   [8, 7],
 );
 
+// Blue and white awning cloth, for the cabanas and the snack shack.
 const AWNING = stripes(["#3fc2ff", "#ffffff"], 6);
 
-/** A painted wooden sign; text in the hand-lettered script. */
+/** A painted wooden sign (a rounded plate with a white outline); text in the
+ * hand-lettered script. `width` is meters (the height follows the 512 x 160
+ * canvas); `position` and `rotation` place the plane. The texture is rebuilt if
+ * `text`, `bg` or `fg` change. */
 export function Sign({
   text,
   width,
@@ -86,6 +97,8 @@ export function Sign({
   );
 }
 
+/** The sun loungers: [x, y, z] and yaw (they face the pool), with the two
+ * stripe colors of each towel. */
 const LOUNGERS: readonly {
   at: [number, number, number];
   rot: number;
@@ -108,6 +121,7 @@ const UMBRELLAS: readonly {
   { at: [-9.4, 0, 6.6], model: "umbrella-mint" },
 ];
 
+/** Cabana centers, as [x, y, z] (their open side is +z). */
 const CABANAS: readonly [number, number, number][] = [
   [-6.2, 0, 9.4],
   [8.2, 0, 9.0],
@@ -120,6 +134,7 @@ const SNACK: [number, number, number] = [-11.4, 0, 2.6];
 /** The wave pool sign on the west coping, facing the deck. */
 const POOL_SIGN: [number, number, number] = [POOL.x0 - 0.9, 0, -5.5];
 
+/** Palm trees round the deck's edge, with sizes. */
 const PALMS: readonly PalmSpec[] = [
   { position: [-10.9, 0, -1.0], scale: 1.7 },
   { position: [-10.6, 0, 6.6], scale: 1.5 },
@@ -130,7 +145,9 @@ const PALMS: readonly PalmSpec[] = [
   { position: [1.6, 0, -10.6], scale: 1.3 },
 ];
 
-/** A tall lifeguard chair across the pool, facing the deck. */
+/** A tall lifeguard chair on the pool's north side, its seat `y` meters up,
+ * facing +z (toward the pool and deck). Exported so the lifeguard NPC sits on
+ * it (`./Locals.tsx`). */
 export const LIFEGUARD_SEAT: [number, number, number] = [
   -4,
   1.95,
@@ -140,6 +157,9 @@ export const LIFEGUARD_SEAT: [number, number, number] = [
 /** The sun bed is centered on its frame; the lounger spots keep the old box one's middle. */
 const LOUNGER_SHIFT = 0.15;
 
+/** A cabana's merged parts: floor slab, back and side walls, two front posts
+ * and the yellow roof slab (the striped awning is a separate mesh). Coordinates
+ * are relative to the cabana's spot. */
 function cabanaFrame(p: Props) {
   p.add(new THREE.BoxGeometry(3.2, 0.12, 2.6), "#fff1dc", [0, 0.06, 0]);
   p.add(new THREE.BoxGeometry(3.0, 1.9, 0.08), "#ff9a56", [0, 1.0, -1.2]);
@@ -154,6 +174,8 @@ function cabanaFrame(p: Props) {
   p.add(new THREE.BoxGeometry(3.4, 0.1, 2.9), "#ffd23f", [0, 2.05, 0]);
 }
 
+/** The snack shack: back wall, side walls, pink counter with a white top,
+ * menu board, cups, a yellow roof and a giant ice cream cone on top. */
 function snackFrame(p: Props) {
   p.add(new THREE.BoxGeometry(4.2, 3, 0.3), "#7cf0c8", [0, 1.5, -0.9]);
   for (const x of [-2, 2])
@@ -181,6 +203,8 @@ function snackFrame(p: Props) {
   p.add(new THREE.SphereGeometry(0.1, 10, 8), "#ff2f5a", [1.6, 5.0, 0]);
 }
 
+/** The lifeguard chair: four splayed legs, cross braces, a ladder on the
+ * left (-x), a red seat with a backrest, a ring buoy and a canopy mast. */
 function lifeguardFrame(p: Props) {
   const [, y] = LIFEGUARD_SEAT;
   for (const sx of [-0.4, 0.4]) {
@@ -231,6 +255,7 @@ function lifeguardFrame(p: Props) {
   ]);
 }
 
+/** The plaza gate: two orange posts under a pink half-ring arch. */
 function gateFrame(p: Props) {
   for (const x of [-1.1, 1.1]) {
     p.add(new THREE.CylinderGeometry(0.16, 0.2, 3, 10), "#ff9a56", [x, 1.5, 0]);
@@ -243,6 +268,7 @@ function gateFrame(p: Props) {
   );
 }
 
+/** The two white posts the pool sign hangs between. */
 function poolSignFrame(p: Props) {
   for (const x of [-1.0, 1.0]) {
     p.add(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 8), "#ffffff", [
@@ -253,13 +279,17 @@ function poolSignFrame(p: Props) {
   }
 }
 
+// One striped towel texture per lounger, turned a quarter so the stripes run
+// across the bed.
 const TOWELS = LOUNGERS.map((l) => {
   const tex = stripes(l.towel);
   tex.rotation = Math.PI / 2;
   return tex;
 });
 
-/** The diorama's draped towel, fitted to lie over the bed's cushion line (0.56 by 1.3 m). */
+/** The diorama's draped towel, fitted to lie over the bed's cushion line (0.56
+ * by 1.3 m, 0.5 times its height): cloned, turned to run along z, set on y 0
+ * and centered. */
 function towelFitted(source: THREE.BufferGeometry) {
   const g = source.clone();
   g.computeBoundingBox();
@@ -274,7 +304,8 @@ function towelFitted(source: THREE.BufferGeometry) {
   return g.scale(0.56 / fit.x, 0.5, 1.3 / fit.z);
 }
 
-/** Every colored prop on the deck, merged into one mesh. */
+/** Every colored prop on the deck, merged into one geometry; `prop(name)`
+ * returns the named beach-kit geometry (sunbed, umbrellas). */
 function buildProps(
   prop: (name: (typeof BEACH_PROPS)[number]) => THREE.BufferGeometry,
 ) {

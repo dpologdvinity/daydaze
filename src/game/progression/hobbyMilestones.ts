@@ -1,5 +1,9 @@
-// All currently available hobby milestones. The same allowlist determines
-// guest XP and account XP; neither can select a reward amount from saved data.
+// All currently available hobby milestones (crop harvests, restorations, city
+// finds, museum donations) and the merge rules that keep hobby records safe
+// across tabs, devices and the account: milestones are derived from the records,
+// never from stored amounts. The same allowlist determines guest XP and account
+// XP; neither can select a reward amount from saved data. Pure; payment is in
+// hobbyRewards.ts and the upload in src/net/client/progressSync.ts.
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
   mergeCraftSave,
@@ -54,11 +58,14 @@ import {
 } from "../hobbies/restoration.ts";
 import type { Stash } from "../home/stash.ts";
 
+/** Hustle XP for finishing a restoration project. */
 export const ANTIQUE_RESTORATION_XP = 20;
 const ANTIQUE_RESTORATION_CLAIM = "restoration:antique-table";
 const CABINET_RESTORATION_CLAIM = "restoration:vintage-cabinet";
 
+// The farm and garden records crop milestones read.
 type CropRecords = { farm: FarmSave; garden: GardenSave };
+// Every record the hobby merges and milestones read or write.
 type HobbyRecords = CropRecords &
   RestorationProjects & {
     fishJournal: FishJournal;
@@ -73,6 +80,8 @@ type HobbyRecords = CropRecords &
     stash: Stash;
   };
 
+/** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
+ * (`harvests: 0` there; the rare count decides). */
 export const CROP_MILESTONES = [
   { id: "1", harvests: 1, xp: 20 },
   { id: "5", harvests: 5, xp: 40 },
@@ -80,10 +89,13 @@ export const CROP_MILESTONES = [
   { id: "rare", harvests: 0, xp: 50 },
 ] as const;
 
+/** One payable milestone: its claim id, XP and ladder. */
 type HobbyMilestone = { id: string; xp: number; ladder: "hustle" | "fame" };
 
+// Claim id for the first arranged bouquet (20 Hustle XP).
 const FIRST_BOUQUET = "garden:bouquet:first";
 
+// Every claim id a save may hold; anything else is dropped on load.
 const knownClaims = new Set(
   [
     ...CROP_IDS.map((id) => `farm:${id}`),
@@ -99,6 +111,7 @@ for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
+/** The claim ids read from storage: strings of known milestones, no repeats. */
 export function cleanHobbyClaims(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [
@@ -110,6 +123,8 @@ export function cleanHobbyClaims(value: unknown): string[] {
   ];
 }
 
+// The crop milestones the mastery records have reached, as claims like
+// "farm:<crop>:5".
 function cropMilestones<T extends CropId | GardenCropId>(
   venue: "farm" | "garden",
   ids: readonly T[],
@@ -135,6 +150,8 @@ function cropMilestones<T extends CropId | GardenCropId>(
   return result;
 }
 
+/** Every milestone the records have earned so far, paid or not (Hustle for
+ * crops, bouquet, restorations and finds; Fame for museum donations). */
 export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
   const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
   return [
@@ -256,7 +273,8 @@ export function mergeCropRecords<T extends CropRecords>(
   };
 }
 
-/** Merge the permanent records together while preserving the base inventory. */
+/** Merge the permanent records together while preserving the base inventory.
+ * `known(game, id)` says whether the server already holds a receipt. */
 export function mergeHobbyRecords<T extends HobbyRecords>(
   base: T,
   incoming: HobbyRecords,
@@ -368,7 +386,9 @@ export function rebaseHobbyMaterials<T extends HobbyRecords>(
 }
 
 /** An ordinary stale upload may have missed material consumption. Keep the
- * cloud pantry for conflicting runs and replay only the incoming receipts. */
+ * cloud pantry for conflicting runs and replay only the incoming receipts.
+ * `hobbiesOnly` is an upload that carries only hobby records, so the incoming
+ * pet is merged over the stored one rather than the other way round. */
 export function mergeHobbyUpload<T extends HobbyRecords>(
   stored: T,
   incoming: T,
@@ -469,6 +489,8 @@ export const HOBBY_SCORE_GAMES = [
   "home-cooking",
   "crafting",
 ] as const;
+/** A score-bearing receipt: `practice` marks the one free first-run recipe
+ * (cooking "practice", crafting "paper-star"). */
 export type HobbyScoreReceipt = {
   id: string;
   game: (typeof HOBBY_SCORE_GAMES)[number];
@@ -478,6 +500,7 @@ export type HobbyScoreReceipt = {
   confirmed?: true;
   accountPending?: true;
 };
+/** Every score receipt across pet shows, cooking and crafting. */
 export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
   return [
     ...(save.pet?.training.showHistory ?? []).map(
@@ -496,6 +519,9 @@ export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
   ];
 }
 
+/** Which games' free practice run has already been completed. With
+ * `beforeAccount`, practice receipts still waiting on the account do not
+ * count, so they can still be graded when the account confirms. */
 export function freeHobbyPractices(
   save: HobbyRecords,
   beforeAccount = false,
@@ -553,4 +579,5 @@ export function confirmHobbyScores<T extends HobbyRecords>(save: T): T {
   };
 }
 
+/** Whether the server already holds the receipt `id` for `game`. */
 export type KnownHobbyReceipt = (game: string, id: string) => boolean;

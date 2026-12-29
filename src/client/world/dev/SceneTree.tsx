@@ -15,6 +15,7 @@ import { Section } from "./widgets.tsx";
 /** Rows shown under one node, or as search hits, before "+N more". */
 const ROW_LIMIT = 80;
 
+/** One node: a fold arrow (`open` null means no children) and a button that selects it. */
 function Row({
   object,
   depth,
@@ -76,6 +77,7 @@ function Row({
   );
 }
 
+/** A node and, when open, its first ROW_LIMIT children, recursively. `expanded` holds the open nodes' uuids. */
 function Branch({
   object,
   depth,
@@ -121,6 +123,7 @@ function Branch({
   );
 }
 
+/** The Scene graph section: a folded tree, or a flat list of matches while a search or type filter is active. */
 export function SceneTree() {
   // re-reads the live scene on every stats tick
   useDev();
@@ -196,6 +199,7 @@ export function SceneTree() {
   );
 }
 
+/** Flat matches for the search text and type filter, capped at ROW_LIMIT with a total count. */
 function SearchHits({
   scene,
   query,

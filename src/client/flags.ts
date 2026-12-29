@@ -1,6 +1,7 @@
 // Parses the client's URL flags (?quality, ?still, ?debug, ?room, ?view,
-// ?slide, ?at and ?yaw, ?spot, ?adult) into typed values. Invalid values become null
-// or false; nothing here enforces the age gate.
+// ?slide, ?at and ?yaw, ?spot, ?adult, ?join, ?fov, ?dist, ?pitch, ?height,
+// ?cam, ?heistend) into typed values. Invalid or out-of-range values become
+// null or false; nothing here enforces the age gate (adult.ts does).
 
 import {
   isRoomId,
@@ -13,6 +14,7 @@ import { loadSave } from "../game/save.ts";
 import { VIEW_IDS, type View } from "./world/view.ts";
 import type { QualityTier } from "./world/quality.ts";
 
+/** A parsed `?cam` flag: absolute world points, or an offset from the player. */
 export type CamFlag =
   | {
       kind: "world";
@@ -32,7 +34,7 @@ export type Flags = {
   still: boolean;
   /** `?debug=1` shows the room jump buttons. */
   debug: boolean;
-  /** `?room=plaza` starts somewhere other than the Velvet Room. */
+  /** `?room=plaza` starts somewhere other than the default room (`?spot` implies the city). */
   room: RoomId | null;
   /** `?view=face` starts on another camera shot. */
   view: View | null;
@@ -64,9 +66,16 @@ export type Flags = {
 /** Room copies are numbered 1 to 99 (OnlineSession's MAX_COPY). */
 const MAX_COPY = 99;
 
-/** Safe access to location.search; returns empty string in Node or environments without location. */
+/** `location.search`, or "" where there is no `location` (Node tests). */
 export function locationSearch(): string {
   return typeof location !== "undefined" ? location.search : "";
+}
+
+/** Parses a numeric query param, treating missing or blank values as NaN. */
+function numParam(q: URLSearchParams, name: string): number {
+  const raw = q.get(name);
+  if (raw === null || raw.trim() === "") return Number.NaN;
+  return Number(raw);
 }
 
 /** Reads the flags from a location.search string. */
@@ -74,26 +83,26 @@ export function readFlags(search: string = locationSearch()): Flags {
   const q = new URLSearchParams(search);
   const quality = q.get("quality");
   const room = q.get("room");
-  const slide = Number(q.get("slide") ?? Number.NaN);
+  const slide = numParam(q, "slide");
   const view = VIEW_IDS.find((v) => v === q.get("view")) ?? null;
   const yaw = q.get("yaw");
   const spot = spotFor(q.get("spot") ?? "");
   if (spot && yaw !== null && Number.isFinite(Number(yaw)))
     spot.yaw = Number(yaw);
-  const fovNum = Number(q.get("fov") ?? Number.NaN);
+  const fovNum = numParam(q, "fov");
   const fov =
     Number.isFinite(fovNum) && fovNum >= 15 && fovNum <= 120 ? fovNum : null;
-  const distNum = Number(q.get("dist") ?? Number.NaN);
+  const distNum = numParam(q, "dist");
   const dist =
     Number.isFinite(distNum) && distNum >= 0.5 && distNum <= 100
       ? distNum
       : null;
-  const pitchNum = Number(q.get("pitch") ?? Number.NaN);
+  const pitchNum = numParam(q, "pitch");
   const pitch =
     Number.isFinite(pitchNum) && pitchNum >= -85 && pitchNum <= 85
       ? pitchNum
       : null;
-  const heightNum = Number(q.get("height") ?? Number.NaN);
+  const heightNum = numParam(q, "height");
   const height =
     Number.isFinite(heightNum) && heightNum >= -20 && heightNum <= 60
       ? heightNum
@@ -123,6 +132,7 @@ export function readFlags(search: string = locationSearch()): Flags {
   };
 }
 
+/** Parses `?cam`: 3 numbers are a relative offset, 6 a world eye plus look-at; else null. */
 export function parseCamFlag(value: string | null): CamFlag | null {
   if (!value) return null;
   const parts = value.split(",").map(Number);
@@ -140,6 +150,7 @@ export function parseCamFlag(value: string | null): CamFlag | null {
   return null;
 }
 
+/** Parses `room.copy` (copy 1 to MAX_COPY) for a room others can join; else null. */
 function joinAt(value: string | null): Flags["join"] {
   const match = /^([a-z0-9-]+)\.([0-9]{1,2})$/.exec(value ?? "");
   const room = match?.[1] ?? null;
@@ -154,6 +165,7 @@ export function inviteLink(origin: string, room: RoomId, copy: number): string {
   return `${origin}/?join=${room}.${copy}`;
 }
 
+/** Parses `?at=x,z` into a spawn facing `yaw` (0 when not finite); else null. */
 function spawnAt(value: string | null, yaw: number): Spawn | null {
   const parts = value?.split(",").map(Number);
   if (!parts || parts.length !== 2 || !parts.every(Number.isFinite))

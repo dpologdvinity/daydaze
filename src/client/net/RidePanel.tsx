@@ -7,6 +7,8 @@ import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerRide, endRide, ride } from "./ride.ts";
 
+/** Views in order: an offer to answer, the running ride (as rider or driver),
+ * your unanswered offer, or the last note. */
 export function RidePanel(): JSX.Element | null {
   const s = ride.use();
   if (s.offer)

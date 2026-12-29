@@ -5,7 +5,8 @@
 // pins and runs it), the band and the audience as dolls, seated on the picnic
 // blankets and chairs or swaying at the edge. The music comes from
 // src/audio/parkBand.ts, louder the closer you are. Mounted only near the
-// shell, so the rest of the city pays nothing; the low tier draws fewer dolls.
+// shell, so the rest of the city pays nothing; the low tier draws the band
+// only (no audience dolls).
 // The canvas carries `data-band` (playing, onstage or off), `data-band-tune`
 // and `data-band-dolls` for the browser tests.
 
@@ -50,6 +51,7 @@ import { propParts, type PropSpot } from "../instancedProps.ts";
 import { usePreloadNear } from "../preloadNear.ts";
 import { typedKeys } from "../../../game/core/typed.ts";
 
+/** Model files, by role; instanced through `propParts` (not drawn as dolls). */
 const URLS = {
   shell: "/models/park/band-shell.glb",
   chair: "/models/park/lawn-chair.glb",
@@ -62,17 +64,22 @@ const KEYS = typedKeys(URLS);
 const PATHS = KEYS.map((k) => URLS[k]);
 /** Where the shell stands, and how far off its models start to fetch. */
 const SHELL_AT: readonly [number, number] = [BAND_SHELL.x, BAND_SHELL.z];
+/** Meters from the shell at which its models start downloading. */
 const PRELOAD_RANGE = 260;
 
 /** The earshot at which the overlay's band card shows (m). */
 const CARD_RANGE = 28;
+/** Seconds between re-evaluations of the schedule, card and who is drawn. */
 const REPICK = 0.75;
 
+/** When the page loaded (ms), so a `?time=` pin keeps running from there. */
 const loadedAt = Date.now();
 const pinned = parseTimeFlag(location.search);
+/** `?band=<s>`: hold the clock `s` seconds into the first set (NaN when absent). */
 const held = Number(
   new URLSearchParams(location.search).get("band") ?? Number.NaN,
 );
+/** Dev panel pin, seconds into the first set (dev builds only). */
 let devBandSeconds: number | null = null;
 const devBandListeners = new Set<() => void>();
 
@@ -112,6 +119,10 @@ export function bandClock(): number {
   return citySecondsOf(new Date());
 }
 
+/**
+ * Mounts the shell scene only within earshot (`shellNear`) and starts fetching
+ * its models from `PRELOAD_RANGE` away.
+ */
 export function BandShell({ player }: { player: Player }): JSX.Element | null {
   const [near, setNear] = useState(false);
   useFrame(() => {
@@ -153,6 +164,12 @@ function bandSpots(): Map<"trumpet" | "sax" | "drum" | "stand", PropSpot[]> {
   return by;
 }
 
+/**
+ * The shell, chairs, instruments and stands as instanced meshes, plus the
+ * band and audience dolls chosen by the schedule. Also drives the band sound
+ * and `bandDesk` for the overlay card, and mirrors its state onto the canvas
+ * `data-band*` attributes for tests.
+ */
 function Shell({ player }: { player: Player }): JSX.Element {
   const low = useDetail() === "low";
   const canvas = useThree((s) => s.gl.domElement);
@@ -205,9 +222,10 @@ function Shell({ player }: { player: Player }): JSX.Element {
   );
   const [now, setNow] = useState<BandNow>(() => bandAt(bandClock()));
   const [shown, setShown] = useState<readonly number[]>([]);
+  // clock.elapsedTime of the last schedule/doll re-pick and the last sound update
   const lastPick = useRef(-Infinity);
   const lastSound = useRef(0);
-  // the whole band always, then the audience nearest to you
+  // the whole band always, then the audience nearest to you (indices into `people`)
   const DRAWN = BAND.length + AUDIENCE_DRAWN[low ? "low" : "high"];
   const people = useMemo(
     () => [
@@ -242,6 +260,7 @@ function Shell({ player }: { player: Player }): JSX.Element {
       desk.playing !== current.playing
     )
       bandDesk.set({ near: card, hint, playing: current.playing });
+    // every REPICK seconds, so these small allocations stay off the per-frame path
     const next = onStage
       ? [
           ...BAND.map((_, i) => i),

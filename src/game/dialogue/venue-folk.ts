@@ -1,13 +1,18 @@
 // Handwritten lines for the people who fill the venues dressed in #674: the
 // hospital's nurses and patients, the jail's inmates, the dealership's and the
 // Thrift Temple's browsers, and the Photon Zone's players. Every line is
-// written for its venue and tagged `when: { venue }` where a role serves two
-// rooms. Read through `pickLine`, never directly.
+// written for its venue and tagged `when: { venue }` (by `tagged`/`at` below)
+// so it plays only there. Each export is registered in index.ts under its own
+// role id. Read through `pickLine`, never directly.
 
 import { isOneOf } from "../core/typed.ts";
 import { SITUATION_IDS, type LineEntry, type RoleBank } from "./types.ts";
 
-/** Tags every plain line of `bank` with `venue`, so it is said only there. */
+/**
+ * Tags every plain line of `bank` with `venue`, so it is said only there.
+ * Entries already in object form pass through untouched (they keep their own
+ * `when`), and keys that are not known situation ids are dropped.
+ */
 function tagged(venue: string, bank: RoleBank): RoleBank {
   const out: RoleBank = {};
   for (const [situation, entries] of Object.entries(bank))
@@ -18,11 +23,12 @@ function tagged(venue: string, bank: RoleBank): RoleBank {
   return out;
 }
 
-/** Tags each line of `lines` with a venue. */
+/** Tags each line of `lines` with a venue (the plain-array form of `tagged`). */
 function at(venue: string, lines: readonly string[]): LineEntry[] {
   return lines.map((text) => ({ text, when: { venue } }));
 }
 
+// Hospital nurses (`venue: "hospital"`).
 export const nurseBank: RoleBank = tagged("hospital", {
   "greeting-first": [
     "Hi there. Sign the clipboard, take a seat, and we'll call your name soon.",
@@ -106,6 +112,7 @@ export const nurseBank: RoleBank = tagged("hospital", {
   ],
 });
 
+// Hospital patients and visitors (`venue: "hospital"`).
 export const patientBank: RoleBank = tagged("hospital", {
   "greeting-first": [
     "Oh hi. Don't mind the wristband, it's more of a fashion statement.",
@@ -165,6 +172,7 @@ export const patientBank: RoleBank = tagged("hospital", {
   ],
 });
 
+// Jail inmates (`venue: "jail"`); the jail guard is in guard.ts.
 export const inmateBank: RoleBank = tagged("jail", {
   "greeting-first": [
     "Hey, new face. Take the bunk by the wall, the one by the door snores.",
@@ -224,6 +232,7 @@ export const inmateBank: RoleBank = tagged("jail", {
   ],
 });
 
+// Browsers at Daydaze Motors (`venue: "dealership"`).
 export const carShopperBank: RoleBank = {
   "greeting-first": at("dealership", [
     "Oh hi. I'm just browsing, which means I've been here three hours.",
@@ -283,6 +292,7 @@ export const carShopperBank: RoleBank = {
   ]),
 };
 
+// Browsers at the Thrift Temple (`venue: "thrift-temple"`).
 export const thriftShopperBank: RoleBank = {
   "greeting-first": at("thrift-temple", [
     "Oh hi! Have you checked the back rack? Treasure everywhere.",
@@ -342,6 +352,7 @@ export const thriftShopperBank: RoleBank = {
   ]),
 };
 
+// Laser tag players at the Photon Zone (`venue: "laser-tag"`).
 export const tagPlayerBank: RoleBank = tagged("laser-tag", {
   "greeting-first": [
     "Oh, new recruit! Grab a vest from the rack and pick a color.",
@@ -401,6 +412,7 @@ export const tagPlayerBank: RoleBank = tagged("laser-tag", {
   ],
 });
 
+// The Photon Zone's front-desk attendant (`venue: "laser-tag"`).
 export const tagAttendantBank: RoleBank = tagged("laser-tag", {
   "greeting-first": [
     "Welcome to Photon Zone! Pick a vest from the rack and check in with me.",
@@ -460,6 +472,7 @@ export const tagAttendantBank: RoleBank = tagged("laser-tag", {
   ],
 });
 
+// The dealership's salesperson (`venue: "dealership"`).
 export const salespersonBank: RoleBank = tagged("dealership", {
   "greeting-first": [
     "Welcome to Daydaze Motors! Look around, sit in anything, and ask me anything.",

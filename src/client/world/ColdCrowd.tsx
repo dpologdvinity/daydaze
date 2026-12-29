@@ -11,6 +11,11 @@ import { newNpcColdTimer, stepNpcCold } from "./npcCold.ts";
 /** A crowd figure's live position: written by the owner, read by ColdCrowd. */
 export type CrowdSpot = NpcSpot & { y: number };
 
+/**
+ * Runs the cold sim for `count` figures that share one mesh. Renders nothing.
+ * Each figure gets a stable id `${prefix}-${i}`, its own cooldown timer and a
+ * reusable spot; figures `spotAt` reports absent are unregistered.
+ */
 export function ColdCrowd({
   prefix,
   count,
@@ -20,13 +25,17 @@ export function ColdCrowd({
 }: {
   /** Cold id prefix; figure i is `${prefix}-${i}`. */
   prefix: string;
+  /** How many figures the crowd has (present or not). */
   count: number;
   /** Writes figure i's world position into `out`; false while she is absent. */
   spotAt: (i: number, out: CrowdSpot) => boolean;
   /** Picks the female or male sneeze recording for figure i. */
   female: (i: number) => boolean;
+  /** Indoors, droplets linger longer in the infection model. */
   indoor?: boolean | undefined;
 }): null {
+  // per-figure state, allocated once per (prefix, count): id, live spot, timer and
+  // whether it is currently registered in mountedBystanders
   const figures = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
@@ -38,6 +47,7 @@ export function ColdCrowd({
     [prefix, count],
   );
 
+  // on unmount (or when the figure set changes) drop only entries this crowd owns
   useEffect(
     () => () => {
       for (const f of figures)

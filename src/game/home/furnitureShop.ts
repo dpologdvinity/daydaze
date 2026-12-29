@@ -77,12 +77,18 @@ export const THRIFT_FURNITURE: readonly FurnitureId[] = FURNITURE_IDS.filter(
     ) && THRIFT_GROUPS.some((g) => g === FURNITURE_CATALOG[id].group),
 );
 
-/** A purchase's new coins and stash, or why it failed. */
+/**
+ * A purchase's new coins and stash, or why it failed: `not-sold` (not stocked
+ * here), `broke` (too few coins), `full` (at the owned limit).
+ */
 export type FurnitureBuy =
   | { ok: true; coins: number; stash: Stash }
   | { ok: false; reason: "not-sold" | "broke" | "full" };
 
-/** Buys one `id` from the Thrift Temple. */
+/**
+ * Buys one `id` from the Thrift Temple. You may own at most MAX_OWNED of a
+ * piece, and only one aquarium tank. Returns new values; inputs are untouched.
+ */
 export function buyFurniture(
   coins: number,
   stash: Stash,
