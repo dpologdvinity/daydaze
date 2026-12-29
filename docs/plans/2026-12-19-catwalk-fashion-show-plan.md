@@ -107,9 +107,9 @@ Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: S`.
   `(2 * slay + cute) / (2 * voters)`. Read the store with a ref inside
   `useFrame`; no per-frame allocation.
 - Runway night: when `nightsAt("catwalk", nightClock())` is non-empty at walk
-  start, the `fit-check` award doubles (pure helper `nightBonus` in
-  `fashionShow.ts`, tested) and the card says "Runway night: double prize".
-- Acceptance: unit test for `nightBonus`; existing Catwalk tests green;
+  start, the `fit-check` prize coins double (pure helper `nightMultiplier` in
+  `fashionShow.ts`, tested; the score handed in stays the real fit) and the card says "Runway night: double prize".
+- Acceptance: unit test for `nightMultiplier`; existing Catwalk tests green;
   `room=catwalk&night=fashion-show` screenshot reviewed.
 
 ### 5. Protocol: `walk`, `vote`, `verdict` messages (net)
