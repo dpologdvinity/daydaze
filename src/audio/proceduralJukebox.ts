@@ -455,9 +455,9 @@ function playBrushSnare(ctx: AudioContext, dest: AnyNode, now: number) {
 }
 
 /** Canopy Lofi: a piano chord on every even step, vinyl crackle on every
- * step, and a brush snare when `step % 4 === 2`. The root is picked by
- * `step % 4`, which on even steps is only 0 or 2, so it alternates between
- * the first and third entries (220 and 196 Hz). */
+ * step, and a brush snare when `step % 4 === 2`. The root is picked by chord
+ * number (`step / 2`, since chords land on even steps only), so the progression
+ * walks all four roots. */
 function canopyLofiStep(
   ctx: AudioContext,
   dest: AnyNode,
@@ -470,7 +470,7 @@ function canopyLofiStep(
       ctx,
       dest,
       now,
-      chordRoots[step % chordRoots.length],
+      chordRoots[(step / 2) % chordRoots.length],
     );
   }
   playVinylCrackle(ctx, dest, now);
@@ -540,9 +540,10 @@ function playCricketChirp(ctx: AudioContext, dest: AnyNode, now: number) {
   osc.stop(now + 0.05);
 }
 
-/** Waterhole Twilight: flute every second step, a ripple every third, a
- * cricket when `step % 5 === 1` (offset 100 ms). The different periods make
- * the layers line up only every 30 steps. */
+/** Waterhole Twilight: flute every second step (walking the whole scale, one
+ * note per flute step), a ripple every third, a cricket when `step % 5 === 1`
+ * (offset 100 ms). The different periods make the layers line up only every
+ * 30 steps. */
 function waterholeTwilightStep(
   ctx: AudioContext,
   dest: AnyNode,
@@ -554,7 +555,7 @@ function waterholeTwilightStep(
       ctx,
       dest,
       now,
-      PENTATONIC_FLUTE[step % PENTATONIC_FLUTE.length],
+      PENTATONIC_FLUTE[(step / 2) % PENTATONIC_FLUTE.length],
     );
   }
   if (step % 3 === 0) playWaterRipple(ctx, dest, now);
