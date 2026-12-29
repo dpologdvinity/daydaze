@@ -143,8 +143,25 @@ An open PR without the check needs a new run before it can merge.
 ## Runner budget
 
 The repo is public and shares about 20 concurrent runners, so queue time, not
-run time, delays a merge. Cheap gate jobs therefore avoid taking a runner when
-they have nothing to do:
+run time, is what delays a merge. The browser suites (`playwright.yml`,
+`online-test.yml`, `sw-test.yml`) therefore follow one rule:
+
+- **On a pull request** they run only when a change can reach them:
+  `playwright.yml` asks `scripts/select-tests.ts` (and `docs-only.ts`,
+  `minigames-paths.ts`); `online-test.yml` and `sw-test.yml` use workflow
+  `paths:` filters, so an unrelated PR gets no run of them at all. When
+  `playwright.yml` skips, its `plan` job summary says what was skipped and why,
+  and `main`'s post-merge run covers the change. The required checks still
+  report: `browser-tests` aggregates `plan`, and `minigames` is a skipped job
+  (GitHub counts a skipped job as passing).
+- **On push to `main`** each suite runs on every merge that reaches it
+  (`online-test.yml` and `sw-test.yml` are path-filtered; `playwright.yml`
+  runs the full suite and records the test map). Their concurrency group uses
+  `cancel-in-progress: false` on `main`, so one run executes and at most one
+  waits; GitHub drops older waiting runs, so a burst of merges costs two runs
+  and the last one tests `main`'s head.
+
+Cheap gate jobs also avoid taking a runner when they have nothing to do:
 
 - Required checks (`lint`, `test`, `build`, `minigames`, `browser-tests`,
   `screenshot-review`) must always report. A job skipped by an `if:` on the

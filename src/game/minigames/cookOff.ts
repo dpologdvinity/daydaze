@@ -10,6 +10,8 @@ import {
   type Station,
 } from "../economy/orders.ts";
 
+/** The kitchen's ingredients and nine Filipino dishes. The shared order game
+ * (orders.ts) matches a recipe in any order. */
 export const COOKOFF: Station = {
   ingredients: [
     { id: "rice", label: "Garlic rice" },
@@ -59,19 +61,25 @@ export function ghostScore(seed: number): number {
   );
 }
 
+/** Who won, comparing scores. */
 export function outcome(mine: number, theirs: number): "win" | "lose" | "tie" {
   return mine > theirs ? "win" : mine < theirs ? "lose" : "tie";
 }
 
+/** The `game`-relay messages: an invite and its accept (both carry the shared
+ * seed), a finished cook's score, or a stop. */
 export type CookMessage =
   | { k: "cook-invite"; seed: number }
   | { k: "cook-accept"; seed: number }
   | { k: "cook-score"; score: number }
   | { k: "cook-stop" };
 
+/** Serializes a message for the relay. */
 export const encodeCook = (m: CookMessage) => JSON.stringify(m);
 
+// The best possible score: every ticket right with the biggest tip.
 const MAX_SCORE = TICKETS * (ORDER_POINTS + MAX_TIP);
+// A whole number from 0 to `max` (a relayed value is checked, never trusted).
 const int = (v: unknown, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
 

@@ -1,4 +1,7 @@
-// The karaoke songbook, part: the wider world: Irish, Scottish and Welsh songs, sea shanties, Latin songs (Mexican and Spanish), and folk songs of Korea, Russia, Israel, the Philippines, Italy, France, Australia and more.
+// The karaoke songbook, part: the wider world (Irish, Scottish and Welsh songs,
+// sea shanties, Latin songs from Mexico and Spain, and folk songs of Korea,
+// Russia, Israel, the Philippines, Italy, France, Australia and more). Spread
+// into SONGS by ../karaokeSongs.ts.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
 // and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
@@ -8,6 +11,7 @@
 
 import type { KaraokeSong } from "../karaokeTypes.ts";
 
+/** The songs from around the world, in the order the songbook lists them. */
 export const WORLD: readonly KaraokeSong[] = [
   // source: tunearch.org/wiki/Bonnie_Banks_o%27_Loch_Lomond_(The).no-ext/0001
   {

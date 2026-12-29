@@ -4,12 +4,15 @@
 // too long out of it and you wipe out. Pure and stepped: the client feeds
 // in the lean and the frame time.
 
+/** Ride length, seconds. */
 export const RIDE = 30;
 /** Half the pocket's width, and how far the board can go either way. */
 export const POCKET = 0.9;
 export const REACH = 4;
 /** Seconds out of the pocket before a wipeout. */
 export const WIPEOUT = 2.5;
+// Lean acceleration (units/s^2) and the exponential drag on the board's
+// sideways speed (per second).
 const ACCEL = 9;
 const DRAG = 2.2;
 /** Points a second in the pocket, and for a trick. */
@@ -18,12 +21,18 @@ export const TRICK_POINTS = 50;
 /** Seconds in the pocket to charge a trick. */
 const CHARGE_TIME = 4;
 
+/** A ride in progress, immutable (step returns a new one). */
 export type Surf = {
+  /** Fixes how the pocket wanders. */
   seed: number;
+  /** Seconds into the ride. */
   t: number;
+  /** The board's sideways position and speed. */
   x: number;
   v: number;
+  /** Seconds in a row out of the pocket (resets when she is back in). */
   out: number;
+  /** Trick charge, 0 to 1 (full after CHARGE_TIME seconds in the pocket). */
   charge: number;
   points: number;
   tricks: number;
@@ -50,10 +59,13 @@ export function pocketAt(seed: number, t: number): number {
   return Math.sin(t * 0.55 + a) * 2.2 + Math.sin(t * 1.45 + a * 2) * 0.6;
 }
 
+/** Whether the board is in the pocket now. */
 export const inPocket = (s: Surf) =>
   Math.abs(s.x - pocketAt(s.seed, s.t)) <= POCKET;
 
-/** One step: `lean` is -1 (left), 0 or 1 (right); `dt` in seconds. */
+/** One step: `lean` is -1 (left), 0 or 1 (right); `dt` in seconds (clamped to
+ * 0 to 0.1 so a long frame cannot jump the board). Ends as `wiped` after more
+ * than WIPEOUT seconds out of the pocket, or `done` at RIDE seconds. */
 export function step(s: Surf, lean: -1 | 0 | 1, dt: number): Surf {
   if (s.state !== "riding") return s;
   const d = Math.min(Math.max(dt, 0), 0.1);
@@ -87,4 +99,5 @@ export function trick(s: Surf): { surf: Surf; landed: boolean } {
   };
 }
 
+/** The score, whole points. */
 export const surfScore = (s: Surf) => Math.round(s.points);

@@ -26,12 +26,15 @@ import {
   type Worn,
 } from "../../avatar/wardrobe.ts";
 
-/** A fixed pseudo-random value in 0..1 per (i, k). */
+/** A fixed pseudo-random value in 0..1 per (i, k): a stateless hash of walker
+ * number `i` and die number `k`, so the same walker rolls the same on every
+ * client. */
 export function rand(i: number, k: number): number {
   const x = Math.sin(i * 91.7 + k * 47.3) * 24634.6345;
   return x - Math.floor(x);
 }
 
+/** A pool row: an id and its relative weight (not a percentage). */
 type Entry<T> = readonly [id: T, weight: number];
 
 /** One of `list` by weight, for `r` in 0..1. */
@@ -137,6 +140,10 @@ const DYED_HAIR: readonly string[] = [
 
 // ----------------------------------------------------------------- garments
 
+// Weighted garment pools. `_W` is the feminine street mix, `M_` the masculine,
+// `RUN_` what joggers wear; a weight is a relative chance, and the ids are the
+// wardrobe's garment ids (avatar/wardrobe.ts).
+/** One of `list` for a 0..1 roll `r`, uniformly. */
 const pickOf = <T>(list: readonly T[], r: number): T =>
   list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
@@ -518,6 +525,7 @@ const M_HAIR_W: readonly Entry<HairStyle>[] = [
 ];
 /** The hair each build wears, for tests and the closet's street presets. */
 export const WOMEN_HAIR: readonly HairStyle[] = HAIR_W.map(([id]) => id);
+/** The masculine street hair styles. */
 export const MEN_HAIR: readonly HairStyle[] = M_HAIR_W.map(([id]) => id);
 /** Head coverings tint with a cloth color, not a hair color. */
 const COVERINGS: readonly HairStyle[] = ["hijab", "head-wrap"];
@@ -738,6 +746,7 @@ export const BODY_LO = { tris: 3168, parts: 1 } as const;
 /** The most triangles and draw calls a pedestrian's doll may cost at far
  * range: the body, hair, every garment and the shoes. */
 export const PED_DOLL_TRIS = 9_700;
+/** The most draw calls (primitives) a pedestrian's far doll may cost. */
 export const PED_DOLL_CALLS = 8;
 
 /** What a pedestrian's doll costs at far range, from LO_COST. */
@@ -765,6 +774,7 @@ export function dollCost(
 /** Draws the numbers a look needs, one after another, from walker `i`. */
 type Dice = () => number;
 
+/** Whether a garment is denim (jeans, a denim skirt or shorts), for its color pool. */
 const isDenim = (id: GarmentId) =>
   id.endsWith("jeans") ||
   [

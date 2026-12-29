@@ -1,8 +1,12 @@
 // Handwritten lines for the community garden neighbor gardeners, keyed by situation.
+// The same `gardener` role also staffs the zoo: its `tapped` section holds
+// zookeeper lines tagged `venue: "zoo"` with weight 6, so a zookeeper mostly
+// talks about the animals there and a gardener never says them elsewhere.
 // Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the gardener role (Suburbia community garden, plus zookeepers).
 export const gardenerBank: RoleBank = {
   "greeting-first": [
     "Welcome to the community garden! Grab a watering can and make yourself at home.",

@@ -17,6 +17,7 @@ import { nightsAt, type ClubNight } from "./events/events.ts";
 import { TRIVIA_HOSTS } from "./events/triviaNight.ts";
 import { GAME_SHOW_HOSTS } from "./events/gameShowNight.ts";
 
+/** Every 2D minigame a hotspot can open. */
 export const MINIGAME_IDS = [
   "bassline",
   "last-call",
@@ -27,20 +28,25 @@ export const MINIGAME_IDS = [
   "game-show",
 ] as const;
 
+/** One id from `MINIGAME_IDS`. */
 export type MinigameId = (typeof MINIGAME_IDS)[number];
 
+/** A floor spot in `room` (meters, room space) that opens `game`. */
 export type Hotspot = {
+  /** Unique across `HOTSPOTS`. */
   id: string;
   room: RoomId;
   game: MinigameId;
   /** The keyboard button's label and the spot's tooltip. */
   label: string;
   position: Vec2;
+  /** How close (m) the player must stand to use the spot. */
   radius: number;
   /** The club night that has to be on in the room for the spot to exist. */
   night?: ClubNight["id"] | undefined;
 };
 
+/** Every hotspot; ids are unique, rooms and nights are checked by tests. */
 export const HOTSPOTS: readonly Hotspot[] = [
   {
     // Rewind Video's counter: movie-night trivia with the clerk
@@ -172,7 +178,8 @@ export const HOTSPOTS: readonly Hotspot[] = [
     position: [-10.1, -6],
     radius: 0.9,
   },
-  // Trivia night's hosted round, in front of each quiz host
+  // Trivia night's hosted round, in front of each quiz host (the host tables
+  // are keyed by string, so the isRoomId guard drops any unknown room)
   ...Object.entries(TRIVIA_HOSTS).flatMap(([room, host]) =>
     isRoomId(room)
       ? [
@@ -206,7 +213,11 @@ export const HOTSPOTS: readonly Hotspot[] = [
   ),
 ];
 
-/** The spots in a room; a night's spots only when `ms` finds that night on. */
+/**
+ * The spots in a room. A spot tied to a club night is listed only when `ms`
+ * (epoch milliseconds) falls inside that night in the room; with no `ms`,
+ * night spots are left out.
+ */
 export function hotspotsIn(room: RoomId, ms?: number): readonly Hotspot[] {
   return HOTSPOTS.filter(
     (spot) =>

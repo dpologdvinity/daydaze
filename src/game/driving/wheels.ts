@@ -6,11 +6,15 @@
 
 import type { BodyKey } from "./bodies.ts";
 
-/** One body's wheels in meters, in the body's frame (x right, y up, z toward
- * the nose). The wheels rest on the road, so a wheel's center is `radius` high. */
+/**
+ * One body's wheels in meters, in the body's frame (x sideways, y up, z toward
+ * the nose); wheels come in mirrored pairs across x = 0. The wheels rest on
+ * the road, so a wheel's center is `radius` high.
+ */
 export type WheelLayout = {
+  /** Wheel radius, m. */
   radius: number;
-  /** Half the track at the front and rear axles. */
+  /** Half the track (the wheel's |x|) at the front and rear axles. */
   frontX: number;
   rearX: number;
   /** The axles' distance along the body (front positive, rear negative). */
@@ -19,6 +23,7 @@ export type WheelLayout = {
 };
 
 /** Printed as `CARWHEELS` by art/cars/import.py (scripts/import-cars.sh). */
+/** Wheel layout of each car body. */
 export const BODY_WHEELS: Readonly<Record<BodyKey, WheelLayout>> = {
   sedan: {
     radius: 0.305,
@@ -86,7 +91,7 @@ export const BODY_WHEELS: Readonly<Record<BodyKey, WheelLayout>> = {
 };
 
 /**
- * The procedural jeepney's wheels in the same frame as a body's (x right, z
+ * The procedural jeepney's wheels in the same frame as a body's (x sideways, z
  * toward the nose): it is modeled with its nose on +x and its axles on z, so the
  * traffic turns this frame a quarter turn onto the jeepney (Traffic.tsx). The
  * 4 m wheelbase steers its front pair like any car's.
@@ -106,7 +111,8 @@ export const MAX_STEER = 0.6;
  * The angle the front wheels are turned for a car that moved `ds` meters
  * (negative in reverse) while its heading changed by `dYaw` radians (positive
  * turns toward +x from +z): the bicycle model's atan(wheelbase * yaw rate /
- * speed). Zero when the car is not rolling, so a car turning on a spot or a
+ * speed), clamped to +-MAX_STEER. Zero when the car is not rolling (under 1 mm
+ * moved) or `dYaw` is not finite, so a car turning on a spot or a
  * showroom turntable keeps its wheels straight.
  */
 export function steerAngle(

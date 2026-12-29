@@ -23,20 +23,26 @@ import type { Instance, Kind } from "../instanceTypes.ts";
 
 export type { Rect, YardKind };
 
+/** A yard from the plan: its rectangle (x0/z0 north-west, x1/z1 south-east, m), use and neighborhood. */
 export type Yard = Rect & { kind: YardKind; neighborhood: Neighborhood };
 
 /** A ground slab or stripe, as plan.ts draws it: an instance of a kind. */
 export type YardPiece = { at: Vec2; kind: Kind; instance: Instance };
 
-/** A car parked in a lot (src/game/city/street/dressing.ts turns it into a ParkedSpot). */
+/** A car parked in a lot (src/game/city/street/dressing.ts turns it into a
+ * ParkedSpot). `yaw` is in ParkedSpot's convention: the body's long axis lies
+ * along (cos yaw, -sin yaw), so an east-west lot's cars (yaw pi/2) point along z.
+ * `r` is a 0..1 roll that picks the body and color. */
 export type YardCar = { x: number; z: number; yaw: number; r: number };
 
 /** A tree to plant: plan.ts picks its model by the spot. */
 export type YardTree = Vec2;
 
+/** A rectangle's width (x) and depth (z) in meters. */
 const w = (r: Rect) => r.x1 - r.x0;
 const d = (r: Rect) => r.z1 - r.z0;
 
+/** Type guard for the generated plan's untyped `kind` strings. */
 const isYardKind = (k: string): k is YardKind =>
   [
     "park",
@@ -59,7 +65,8 @@ export const YARDS: readonly Yard[] = INFILL_YARDS.map(
 
 // ---- what fills a yard -----------------------------------------------------
 
-/** Ground is laid low: a yard has no curb, so it needs no kerb's height. */
+/** Ground is laid low: a yard has no curb, so it needs no curb's height. A
+ * slab's center height and thickness (m) over the ground. */
 const SLAB_Y = 0.03;
 const SLAB_H = 0.06;
 /** Slabs are laid in pieces no longer than this, so the plan's per-cell
@@ -67,6 +74,8 @@ const SLAB_H = 0.06;
  * big yard when the center is out of range. */
 const SLAB_MAX = 48;
 
+// Palettes: lot asphalt, alley paving, lawns, the garden lawn, sand, paths,
+// stall stripes and flower-bed colors.
 const LOT_PAINT = ["#8c8c96", "#7f7f8a", "#94949c"];
 const ALLEY_PAINT = ["#7d7a74", "#6f6c68", "#8a867e"];
 const LAWN = ["#8fcf6a", "#7fc25f", "#9ad675"];
@@ -76,6 +85,7 @@ const PATH = "#cfc9bd";
 const STRIPE = "#f2eee6";
 const FLOWERS = ["#e8a0c8", "#f2d36b", "#e56b6b", "#9be07b", "#b99be8"];
 
+/** What the fillers append to while laying out every yard. */
 type Acc = {
   ground: YardPiece[];
   furniture: FurnitureSpot[];
@@ -83,6 +93,7 @@ type Acc = {
   cars: YardCar[];
 };
 
+/** A flat slab of `kind` over rectangle `r`, split into SLAB_MAX pieces. */
 function slab(
   acc: Acc,
   kind: Kind,
@@ -125,6 +136,7 @@ function stripe(
   });
 }
 
+/** Adds a furniture model at (x, z) turned `yaw` (0 faces +z) and scaled. */
 function put(
   acc: Acc,
   kind: FurnitureSpot["kind"],
@@ -182,6 +194,7 @@ function fenceAround(
   }
 }
 
+/** A rectangle `m` meters in from every edge. */
 const inset = (r: Rect, m: number): Rect => ({
   x0: r.x0 + m,
   z0: r.z0 + m,
@@ -189,6 +202,7 @@ const inset = (r: Rect, m: number): Rect => ({
   z1: r.z1 - m,
 });
 
+/** A pocket park: lawn, two crossing paths, scattered trees, benches and a bin. */
 function fillPark(acc: Acc, y: Yard): void {
   slab(acc, "lawn", y, pick(LAWN, hash(y.x0, y.z0, 64)));
   const cx = (y.x0 + y.x1) / 2;
@@ -230,6 +244,7 @@ function fillPark(acc: Acc, y: Yard): void {
   put(acc, "trashcan", cx + 2, cz + 2.1, 0);
 }
 
+/** A parking lot: asphalt with rows of striped stalls either side of an aisle and a share of the stalls filled. */
 function fillLot(acc: Acc, y: Yard): void {
   slab(acc, "road", y, pick(LOT_PAINT, hash(y.x0, y.z0, 68)));
   // rows of stalls run along the long side
@@ -238,6 +253,7 @@ function fillLot(acc: Acc, y: Yard): void {
   const u1 = alongX ? y.x1 : y.z1;
   const v0 = alongX ? y.z0 : y.x0;
   const v1 = alongX ? y.z1 : y.x1;
+  // a stall's width, a row's depth and the aisle between two rows (m)
   const STALL = 2.7;
   const DEPTH = 5.4;
   const AISLE = 6.4;
@@ -283,6 +299,7 @@ function fillLot(acc: Acc, y: Yard): void {
   }
 }
 
+/** A basketball court on a paved apron, with a bench, a bin and chain fence on two sides. */
 function fillCourt(acc: Acc, y: Yard): void {
   // the court model (15 x 29 m, with hoops and lines) in the middle of a paved apron
   slab(acc, "road", y, "#7a7a82");
@@ -295,6 +312,7 @@ function fillCourt(acc: Acc, y: Yard): void {
   fenceAround(acc, inset(y, 0.6), "fence-chain", 2);
 }
 
+/** A garden: lawn with painted flower beds either side of a path gap, two trees, a bench and a wood fence. */
 function fillGarden(acc: Acc, y: Yard): void {
   slab(acc, "lawn", y, GARDEN_LAWN);
   const r = inset(y, 3);
@@ -372,6 +390,7 @@ function fillBackAlley(acc: Acc, y: Yard): void {
   }
 }
 
+/** A service alley (a yard, not the back alley): paved, with a lane down the long side, dumpsters and bags against the walls, a few bins and a chain fence. */
 function fillAlley(acc: Acc, y: Yard): void {
   slab(acc, "sidewalk", y, pick(ALLEY_PAINT, hash(y.x0, y.z0, 75)), 0.05, 0.1);
   const r = inset(y, 2.4);
@@ -397,7 +416,7 @@ function fillAlley(acc: Acc, y: Yard): void {
     const t = hash(y.z0, k, 77);
     const x = edge < 2 ? r.x0 + t * w(r) : edge === 2 ? r.x0 : r.x1;
     const z = edge < 2 ? (edge === 0 ? r.z0 : r.z1) : r.z0 + t * d(r);
-    // dumpsters stand against the wall they are nearest, face out
+    // dumpsters stand against the edge they are nearest, facing into the yard
     const yaw =
       edge === 0
         ? 0
@@ -436,6 +455,7 @@ function fillAlley(acc: Acc, y: Yard): void {
   fenceAround(acc, inset(y, 0.4), "fence-chain", 2);
 }
 
+/** A Suburbia backyard: lawn, one to three trees, a picnic table and a wood fence. */
 function fillBackyard(acc: Acc, y: Yard): void {
   slab(acc, "lawn", y, pick(LAWN, hash(y.x0, y.z0, 83)));
   const cx = (y.x0 + y.x1) / 2;
@@ -450,6 +470,7 @@ function fillBackyard(acc: Acc, y: Yard): void {
   fenceAround(acc, inset(y, 0.4), "fence-wood");
 }
 
+/** Beach or fairground sand with a few palms. */
 function fillSand(acc: Acc, y: Yard): void {
   slab(acc, "ground", y, SAND);
   const n = 2 + Math.floor((w(y) * d(y)) / 700);
@@ -466,6 +487,7 @@ function fillSand(acc: Acc, y: Yard): void {
   }
 }
 
+/** The filler for each yard use. */
 const FILL: Record<YardKind, (acc: Acc, y: Yard) => void> = {
   park: fillPark,
   lot: fillLot,
@@ -477,6 +499,7 @@ const FILL: Record<YardKind, (acc: Acc, y: Yard) => void> = {
   sand: fillSand,
 };
 
+/** Everything the yards and lanes lay out, built once at load. */
 const CONTENT: Acc = { ground: [], furniture: [], trees: [], cars: [] };
 for (const yard of YARDS) FILL[yard.kind](CONTENT, yard);
 // the service lanes between sub-blocks: asphalt with a dashed center line

@@ -1,9 +1,12 @@
 // Handwritten lines for the Midway barkers at the Amusement Park, keyed by
-// situation (greetings, ride and dance-off reactions, shoplifting). Read
-// through `pickLine`, never directly.
+// situation (greetings, ride and dance-off reactions, food orders, tips, a
+// woozy visitor, shoplifting). Registered as the `carnival-barker` role in
+// index.ts. Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the carnival-barker role. Seven `tapped` lines are tagged to the
+// fairground neighborhood; a few others to the `amusement-park` venue.
 export const carnivalBarkerBank: RoleBank = {
   "greeting-first": [
     "Step right up! Step RIGHT up!",

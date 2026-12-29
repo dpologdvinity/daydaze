@@ -14,6 +14,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
+import { cityTimeOfDay } from "../weather/daylight.ts";
 export function FoodVendorPanel({
   coins,
   onSpend,
@@ -40,6 +41,7 @@ export function FoodVendorPanel({
           const result = pickLine({
             role: "street-food-vendor",
             situation: "greeting-first",
+            context: { time: cityTimeOfDay() },
             rng: Math.random,
             recent: recent.current,
             tier: "teen",

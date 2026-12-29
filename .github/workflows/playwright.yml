@@ -1,14 +1,25 @@
 name: Tests
 # The browser suites (Playwright on SwiftShader). ci.yml already runs lint,
 # tests, typecheck and the build on the same triggers, so this file does not
-# repeat them. The repo is public, so Actions minutes are free. A newer run on
-# the same ref cancels the old one.
+# repeat them. The repo is public, so Actions minutes are free.
+#
+# Runner budget (docs/agents/README.md, "Runner budget"). The suites run:
+# - on a pull request only when scripts/select-tests.ts says a change reaches
+#   a browser test; otherwise the plan job's summary says the PR skipped them
+#   and why, `minigames` and `browser-tests` still report (a skipped job
+#   counts as passing), and main's post-merge run covers the change;
+# - on every push to main, in one concurrency group that never cancels: at most
+#   one run executes and one waits, and GitHub drops older waiting runs, so a
+#   burst of merges costs two full runs and the last one tests main's head.
+# online-test.yml and sw-test.yml follow the same rule.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+# pull requests: a newer push cancels the old run. main: never cancel, so one run
+# executes and one waits (GitHub drops older waiting runs).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -56,24 +67,34 @@ jobs:
           run=true
           run_minigames=true
           has_map=false
+          # The run's summary must say plainly when a PR skipped the suites and
+          # why: a green check with no browser run reads as a pass otherwise.
+          skip_note() {
+            echo "$2"
+            {
+              echo "### $1 skipped for this PR"
+              echo "$2"
+              echo "Main runs the full suite after the merge (workflow \`Tests\`, push to main: one run executes, one waits, older waiting runs are dropped)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
           if [ -n "$PR" ]; then
             # its own command, so under bash -e a failed listing fails the step
             bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
             if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
               run=false
               run_minigames=false
-              echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
+              skip_note "Browser tests" "Dependabot PR: the browser tests are skipped on the PR branch."
             elif [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               run_minigames=false
-              echo "Docs-only change: skipping the browser tests."
+              skip_note "Browser tests" "Docs-only change (scripts/ci/docs-only.ts): no browser test can be affected."
             else
               if [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
                 run_minigames=false
-                echo "Dependency-only change: skipping the minigames suite; main's full run covers it."
+                skip_note "Minigames suite" "Dependency-only change: the minigames suite is skipped (the \`minigames\` check reports as skipped)."
               elif [ "$(node --experimental-strip-types scripts/minigames-paths.ts < /tmp/changed.txt)" = false ]; then
                 run_minigames=false
-                echo "No minigames file changed: skipping the minigames suite; main's full run covers it."
+                skip_note "Minigames suite" "No minigames file changed (scripts/minigames-paths.ts): the minigames suite is skipped (the \`minigames\` check reports as skipped)."
               fi
               map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
@@ -88,7 +109,7 @@ jobs:
                 { echo '### Browser test selection'; echo '```'; cat /tmp/why.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
               fi
               case "$pick" in
-                none) run=false; echo "No browser test loads the changed files." ;;
+                none) run=false; skip_note "Browser tests" "No browser test loads the changed files (scripts/select-tests.ts, see the selection above)." ;;
                 all) ;;
                 *) { echo 'pw_grep<<PW_GREP_END'; echo "$pick"; echo 'PW_GREP_END'; } >> "$GITHUB_OUTPUT" ;;
               esac

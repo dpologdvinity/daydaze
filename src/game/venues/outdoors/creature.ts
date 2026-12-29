@@ -4,8 +4,11 @@
 // `stepWanderer` on a long-lived record. The same record drives a pet; only
 // where `a` (the loop angle) goes differs.
 
+/** What an animal is doing: standing, walking its loop, eating, or watching a
+ * nearby visitor. */
 export type Mood = "idle" | "walk" | "eat" | "alert";
 
+/** One animal's mutable behavior state, updated in place by `stepWanderer`. */
 export type Wanderer = {
   mood: Mood;
   /** Seconds left in the current mood. */
@@ -16,13 +19,16 @@ export type Wanderer = {
 
 /** A visitor this close (meters) makes the animal stop and look. */
 export const ALERT_RANGE = 5;
+/** How long (seconds, [min, max]) each mood lasts once picked. */
 const IDLE_SECONDS: readonly [number, number] = [2, 5];
 const WALK_SECONDS: readonly [number, number] = [5, 10];
 const EAT_SECONDS: readonly [number, number] = [3, 6];
 
+/** Maps a 0..1 roll into the [lo, hi] range. */
 const span = ([lo, hi]: readonly [number, number], r: number) =>
   lo + (hi - lo) * r;
 
+/** A fresh wanderer idling at loop angle `a`, with `timer` seconds of idle left. */
 export const newWanderer = (a: number, timer = 0): Wanderer => ({
   mood: "idle",
   timer,

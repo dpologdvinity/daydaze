@@ -19,7 +19,7 @@ import {
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
 import { farmDesk } from "../../rooms/activities/farm/farmSession.ts";
 import { playPetSound } from "../../../audio/petSounds.ts";
-import { cityHour } from "../weather/daylight.ts";
+import { cityHour, cityTimeOfDay } from "../weather/daylight.ts";
 import { parkDesk } from "./parkDesk.ts";
 
 /** Stalls visited this session: the second visit is a regular's. */
@@ -46,7 +46,11 @@ export function ParkPanel(): JSX.Element | null {
         const picked = pickLine({
           role: "produce-vendor",
           situation,
-          context: { neighborhood: "uptown", venue: "farmers-market" },
+          context: {
+            neighborhood: "uptown",
+            venue: "farmers-market",
+            time: cityTimeOfDay(),
+          },
           rng: Math.random,
           recent: recent.current,
         });

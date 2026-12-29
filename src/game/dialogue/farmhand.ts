@@ -4,8 +4,10 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Condition shared by every farmhand line: they play only on the Sunny Acres farm room (id `farm`).
 const FARM = { venue: "farm" } as const;
 
+// Bank for the farmhand role. Gameplay hints in the lines (six plots, crop speeds, the stand) describe the farm minigame; update them if those rules change.
 export const farmhandBank: RoleBank = {
   "greeting-first": [
     {

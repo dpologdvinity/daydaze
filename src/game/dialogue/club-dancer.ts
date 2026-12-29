@@ -1,9 +1,12 @@
 // Handwritten lines for dancers on club floors (mostly Pulse), keyed by
-// situation: dancing nearby, dance-offs, outfits, late night. Read through
-// `pickLine`, never directly.
+// situation: dancing nearby, dance-offs, themed nights, outfits, late night.
+// Registered as the `club-dancer` role in index.ts. Read through `pickLine`,
+// never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the club-dancer role. Pulse- and Velvet-Room-tagged lines sit beside
+// untagged ones; the `event-*-night` lines play on the matching weekly night.
 export const clubDancerBank: RoleBank = {
   "greeting-first": [
     "Hey you, come dance with us, the floor's warm!",

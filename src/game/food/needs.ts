@@ -6,6 +6,7 @@
 // starts fed.
 import { FELT } from "../effects/substances.ts";
 
+/** Both needs run 0 (fed) to 1 (starving). */
 export type Needs = { hunger: number; thirst: number };
 /** Weed's munchies and dry mouth are mentioned from here. */
 export const NEED_NOTICE = 0.25;
@@ -13,16 +14,23 @@ export const NEED_NOTICE = 0.25;
 export const NEED_PECKISH = 0.6;
 /** The walk starts to slow from here, down to `SLOWEST_PACE` at 1. */
 const SLOW_FROM = 0.6;
+/** Walk-speed multiplier at a need of 1 (10 percent slower). */
 const SLOWEST_PACE = 0.9;
-// Seconds for a need to climb from 0 to 1 on its own, and the extra seconds
-// at full weed (the weed share scales with how high she is).
+// Seconds for a need to climb from 0 to 1 on its own. The last two are how
+// long the weed effect alone would take to do it at full high; the effect's
+// rate scales with how high she is.
 const HUNGER_SECONDS = 1800;
 const THIRST_SECONDS = 1200;
 const MUNCHIES_SECONDS = 120;
 const DRY_MOUTH_SECONDS = 90;
 
+/** A fully fed state, used at session start. */
 export const freshNeeds = (): Needs => ({ hunger: 0, thirst: 0 });
 
+/**
+ * Advances both needs by `seconds`. `high` is the weed level (0 to 1); it only
+ * counts when `adultOk` and at or above `FELT`. Bad input leaves needs as is.
+ */
 export function stepNeeds(
   needs: Needs,
   high: number,
@@ -44,6 +52,7 @@ export function stepNeeds(
   };
 }
 
+/** Eating drops hunger by 0.65; a drink drops thirst by 0.8 (floor 0). */
 export function satisfyNeed(needs: Needs, kind: "food" | "drink"): Needs {
   return kind === "food"
     ? { ...needs, hunger: Math.max(0, needs.hunger - 0.65) }

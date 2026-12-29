@@ -52,19 +52,23 @@ export const GARDEN_FIRST = 5;
 /** Share of a lawn's trees that are garden trees. */
 const GARDEN_SHARE = 0.6;
 
-/** Whether (x, z) is on a lawn that gets garden trees: Suburbia (west of
- * x -192, as cells.ts cuts it) or the Uptown park (park.ts PARK, with a margin
+/** Whether (x, z) is on a lawn that gets garden trees: Suburbia (anything west
+ * of x = -192, as cells.ts cuts it; Little Manila has no lawns) or the Uptown park (park.ts PARK, with a margin
  * for the trees flanking its gate). */
 export function isGardenAt(x: number, z: number): boolean {
   return x < -192 || (x > 198 && x < 306 && z > -322 && z < -260);
 }
 
+/** What the renderer draws for a set of cells: instance buckets per kind,
+ * plus trees, furniture and street pieces that the client draws as models. */
 export type CityPlan = {
   /** All active architecture, including its distant sculpted silhouettes. */
   dream: DreamSpot[];
+  /** Instanced geometry per kind, one InstancedMesh each. */
   instances: Record<Kind, Instance[]>;
   /** The neon signs nearest the player, for the real point lights. */
   lights: Light[];
+  /** Street and garden trees, drawn as models. */
   trees: TreeSpot[];
   /** Street furniture models (lamps, hydrants, benches, ...), drawn by CityFurniture. */
   furniture: FurnitureSpot[];
@@ -72,11 +76,12 @@ export type CityPlan = {
   street: StreetPiece[];
 };
 
-/** How far off the infill buildings draw, by tier: they fill the blocks, so the
+/** How far off (m) the infill buildings draw, by tier: they fill the blocks, so the
  * low tier (with the budget) draws them nearer in. */
 export const INFILL_RANGE = { low: 60, high: 160 } as const;
 /** The same pulled out to the overview, where the bays are gone. */
 export const OVERVIEW_INFILL_RANGE = { low: 100, high: 160 } as const;
+/** The yards' ground slabs, pulled out to the overview (meters, per tier). */
 export const OVERVIEW_GROUND_RANGE = { low: 110, high: 160 } as const;
 /** The yards' ground slabs, a touch farther: they are cheap and fill the view. */
 export const GROUND_RANGE = { low: 80, high: 160 } as const;
@@ -123,6 +128,7 @@ export const TRIANGLES: Record<Kind, number> = {
 // street paint as it is by day (faded yellow and white); lane paint is flat-lit,
 // so laneTint (daylight.ts) tints it down to a violet dusk at night
 const DASH_COLOR = "#e6bf4a";
+/** Instance tint per surface kind (see the notes on each). */
 const SURFACE_COLOR = {
   // real asphalt and concrete: the night's color comes from the lights
   road: "#58585b",
@@ -137,8 +143,10 @@ const SURFACE_COLOR = {
   lawn: "#9cc070",
 };
 
+/** An axis-aligned box in meters; (x0, z0) is its north-west corner (min x, z). */
 type Box = { x0: number; z0: number; x1: number; z1: number };
 
+/** The box around a polygon. */
 function boundsOf(poly: readonly Vec2[]): Box {
   const xs = poly.map(([x]) => x);
   const zs = poly.map(([, z]) => z);
@@ -158,6 +166,7 @@ function distanceToBox(p: Vec2, b: Box): number {
   );
 }
 
+/** The intersection of two boxes, or null when they only touch or miss. */
 function overlap(a: Box, b: Box): Box | null {
   const box = {
     x0: Math.max(a.x0, b.x0),
@@ -168,6 +177,7 @@ function overlap(a: Box, b: Box): Box | null {
   return box.x1 - box.x0 > 1e-6 && box.z1 - box.z0 > 1e-6 ? box : null;
 }
 
+/** A fresh, empty bucket per instance kind (new arrays each call). */
 export function emptyInstances(): Record<Kind, Instance[]> {
   return {
     road: [],
@@ -231,6 +241,7 @@ function surfaceStyle(surface: Surface): {
   return { kind, y: 0.07, h: 0.14, color: SURFACE_COLOR[surface.kind] };
 }
 
+/** The bounds of every road rectangle, for lane dashes and crossing tests. */
 const ROAD_SURFACES = CITY_SURFACES.filter((s) => s.kind === "road").map((s) =>
   boundsOf(s.polygon),
 );
@@ -297,7 +308,9 @@ const SIDEWALK_BOXES: readonly Box[] = [
   ).map((s) => boundsOf(s.polygon)),
   ...CUT_SIDEWALKS,
 ];
+/** Curb tint (a pale concrete). */
 const CURB_COLOR = "#c8c3ba";
+/** Tolerance (m) when deciding that two sidewalk edges coincide. */
 const CURB_EPS = 1e-6;
 
 /** The shared edge of two boxes that touch along a line, or null. */
@@ -378,9 +391,9 @@ const CURB_LIPS: readonly Box[] = (() => {
 })();
 
 /**
- * Curbs, the marks that make a street read as a street
- * rather than a flat stripe of color. (Crosswalks, manholes and the rest are
- * the kit's models: streetPieces.ts.)
+ * Curbs: the raised lip that makes a street read as a street rather than a
+ * flat stripe of color. (Crosswalks, manholes and the rest are the kit's
+ * models: streetPieces.ts.)
  */
 function streetMarks(
   cells: readonly Cell[],
@@ -410,6 +423,8 @@ function dreamSign(b: Building, lights: Light[]): void {
   });
 }
 
+/** Turns one lamp or palm prop into its furniture model spot; a lamp also gets
+ * its glowing bulb instance, but only within LAMP_RANGE of `from`. */
 function propInstances(
   x: number,
   z: number,
@@ -472,6 +487,9 @@ function treeAt(x: number, z: number): TreeSpot {
  * The instances for the given cells. A surface or building is drawn only
  * in the cells it overlaps, and a building counts if any of its cells is
  * loaded. Lights are the nearest `lightCount` neon signs to `from`.
+ * `bayRange` (m) is how far from `from` a building keeps its detailed
+ * sculpted facade (0 means the default 50 m); `groundRange` (m) how far the
+ * yards' ground slabs draw; `poleRange` (m) how far utility poles draw.
  */
 export function planCity(
   cells: readonly Cell[],
@@ -480,7 +498,7 @@ export function planCity(
   bayRange = 0,
   /** Legacy infill range; dream buildings use their own skyline distance. */
   _infillRange = Infinity,
-  /** The yards' ground (yards.ts) likewise. */
+  /** Unused since dream buildings replaced infill (kept for callers). */
   groundRange = Infinity,
   /** How far the utility poles are drawn in this view (their lines follow). */
   poleRange = Infinity,
@@ -532,7 +550,7 @@ export function planCity(
   for (const p of STREET_DRESS) {
     if (loaded.has(cellAt(p.at).key)) instances[p.kind].push(p.instance);
   }
-  // the yards' slabs, stripes and lanes, out to the same range as the infill
+  // the yards' slabs, stripes and lanes, out to `groundRange`
   for (const p of YARD_GROUND)
     if (
       Math.hypot(p.at[0] - from[0], p.at[1] - from[1]) <= groundRange &&

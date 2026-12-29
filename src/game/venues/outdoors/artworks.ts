@@ -3,8 +3,12 @@
 // and fits it to a slot with fitInside). Gallery 44 hangs a curated set and the
 // apartment's prints (decor.ts) offer another; credits live in docs/assets.md.
 
+/** Which collection a piece belongs to: sapphic romance scenes, Filipino
+ * life and places, or Daydaze's own promotional posters. */
 export type ArtGroup = "sapphic" | "filipino" | "daydaze";
 
+/** Every artwork by id (the file name under public/art/, no extension), with
+ * its display title and group. Ids are prefixed by group: sap-, ph-, dd-. */
 export const ARTWORKS = {
   // sapphic romance
   "sap-slow-dance": { title: "Slow Dance, Last Song", group: "sapphic" },
@@ -89,6 +93,7 @@ export const ARTWORKS = {
   "dd-mango-season": { title: "Mango Season Poster", group: "daydaze" },
 } as const satisfies Record<string, { title: string; group: ArtGroup }>;
 
+/** An id from `ARTWORKS`. */
 export type ArtworkId = keyof typeof ARTWORKS;
 
 /** Where the browser fetches an artwork's image. */

@@ -10,13 +10,17 @@ import {
 import { isRecord } from "../core/typed.ts";
 import type { Vec2 } from "../core/walk.ts";
 
+/** The most stars (wanted levels) a player can hold. */
 export const MAX_STARS = 5;
 
 /** Heat needed to hold each star; index is the star count. */
 export const STAR_HEAT: readonly number[] = [0, 10, 30, 60, 100, 150];
+/** Heat is capped here, the amount that holds the top star. */
 export const MAX_HEAT = STAR_HEAT[MAX_STARS];
 
-/** Flight from a broken-up fight requires real running away from the officer. */
+/** Whether she fled a broken-up fight: she must be running and have ended up
+ * at least 1.5 m farther from the officer (x, z positions in meters) than she
+ * started. */
 export function fledFightIntervention(
   start: Vec2,
   officer: Vec2,
@@ -30,6 +34,7 @@ export function fledFightIntervention(
   );
 }
 
+/** The crimes that add heat. */
 export type CrimeKind =
   "shoplift" | "streetFight" | "pedestrianHit" | "hitAndRun" | "heist";
 
@@ -48,7 +53,9 @@ export const CRIMES: Readonly<Record<CrimeKind, { heat: number; xp: number }>> =
 /** Street-ladder XP for escaping, by the stars you had. Index 0 is unused. */
 export const ESCAPE_XP: readonly number[] = [0, 10, 25, 50, 90, 150];
 
+/** The whole wanted state. */
 export type WantedState = {
+  /** 0 to MAX_HEAT; STAR_HEAT turns it into stars. */
   heat: number;
   /** Milliseconds out of the police's sight since the last sighting or crime. */
   unseenMs: number;
@@ -58,6 +65,7 @@ export type WantedState = {
   peak: number;
 };
 
+/** Not wanted: no heat and no timers. */
 export const NOT_WANTED: WantedState = {
   heat: 0,
   unseenMs: 0,
@@ -65,6 +73,7 @@ export const NOT_WANTED: WantedState = {
   peak: 0,
 };
 
+/** The star count (0 to MAX_STARS) the state's heat holds. */
 export function starsOf(state: WantedState): number {
   let stars = 0;
   for (let s = 1; s <= MAX_STARS; s++) {
@@ -73,6 +82,7 @@ export function starsOf(state: WantedState): number {
   return stars;
 }
 
+/** The state after a crime, with the Street XP it earns. */
 export function commitCrime(
   state: WantedState,
   kind: CrimeKind,
@@ -93,14 +103,17 @@ export function addHeat(state: WantedState, heat: number): WantedState {
   return next;
 }
 
-/** Out of sight this long before the heat starts to drop. */
+/** Out of sight this long (ms) before the heat starts to drop. */
 export const SEARCH_GRACE_MS = 8000;
-/** Heat lost per second once the search is over, and the hiding multiplier. */
+/** Heat lost per second once the search is over, and the multiplier once
+ * hiding has settled. */
 export const COOL_PER_SECOND = 1;
 export const HIDING_COOL_FACTOR = 4;
-/** Hiding only counts for cooling once it has gone on this long. */
+/** Hiding only counts for cooling once it has gone on this long (ms). */
 export const HIDING_SETTLE_MS = 3000;
 
+/** What the police see this tick: whether she is in sight, and whether she is
+ * hiding. */
 export type Sighting = { inSight: boolean; hiding: boolean };
 
 /** One tick. `escape` is set on the tick the last star drops, clearing the heat. */
@@ -144,6 +157,7 @@ export type PoliceResponse = {
   sightRadius: number;
 };
 
+/** The response by star count (index 0 to MAX_STARS). */
 export const RESPONSES: readonly PoliceResponse[] = [
   { officers: 0, cars: 0, roadblocks: 0, helicopters: 0, sightRadius: 0 },
   { officers: 1, cars: 0, roadblocks: 0, helicopters: 0, sightRadius: 20 },
@@ -153,13 +167,15 @@ export const RESPONSES: readonly PoliceResponse[] = [
   { officers: 6, cars: 4, roadblocks: 3, helicopters: 2, sightRadius: 60 },
 ];
 
+/** The response for a star count; non-finite is none, others clamp to 0..5. */
 export function responseFor(stars: number): PoliceResponse {
   if (!Number.isFinite(stars)) return RESPONSES[0];
   const clamped = Math.min(MAX_STARS, Math.max(0, Math.floor(stars)));
   return RESPONSES[clamped];
 }
 
-/** Minutes in jail by stars at the arrest; the top is jail's own cap. */
+/** Minutes in jail by stars at the arrest (index = stars; the top is jail's
+ * own cap). */
 export const JAIL_MINUTES: readonly number[] = [0, 2, 4, 7, 10, 15];
 
 /** Caught: the stars clear, and any star means a sentence. */
@@ -183,14 +199,17 @@ export function payBail(
   return bailOut(jail, now, coins);
 }
 
+// Saved timers are capped at a day (ms).
 const MAX_TIMER_MS = 24 * 60 * 60 * 1000;
 
+// A finite positive number capped at `max`, else 0.
 const clean = (value: unknown, max: number): number =>
   typeof value === "number" && Number.isFinite(value) && value > 0
     ? Math.min(value, max)
     : 0;
 
-// Saved wanted state is untrusted: finite, non-negative and capped.
+/** Wanted state read from storage: untrusted, so finite, non-negative and
+ * capped. The peak is recomputed from the heat. */
 export function validateWanted(value: unknown): WantedState {
   if (!isRecord(value)) return NOT_WANTED;
   const { heat, unseenMs, hidingMs } = value;
@@ -204,9 +223,13 @@ export function validateWanted(value: unknown): WantedState {
   };
 }
 
+/** How long (ms) a cruiser must box her in to catch her. */
 export const CAPTURE_MS = 3000;
 
-/** Accumulate time boxed in by a cruiser. On foot an officer catches on contact. */
+/** Time boxed in by a cruiser, `elapsedMs` so far plus `dtMs`, capped at
+ * CAPTURE_MS (0 out of sight). Driving, the car must be within 3.5 m and nearly
+ * stopped (speed under 1); on foot (`drivingSpeed` null) an officer within 2.5 m
+ * catches her at once. */
 export function captureTime(
   elapsedMs: number,
   dtMs: number,
@@ -220,7 +243,8 @@ export function captureTime(
   return Math.min(CAPTURE_MS, elapsedMs + dtMs);
 }
 
-/** A sight line is blocked by any solid footprint it enters or starts in. */
+/** Whether `from` sees `to` (x, z, meters): true when clear, false when a solid
+ * footprint blocks the line or the start lies inside one. */
 export function hasPoliceSight(
   from: Vec2,
   to: Vec2,

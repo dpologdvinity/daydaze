@@ -1,10 +1,18 @@
 // Handwritten lines for bartenders, keyed by situation. Venue-tagged entries
-// (`when: { venue }`) cover the Violet Hour, Pulse and the Velvet Room;
-// untagged ones play at any bar. Read through `pickLine`, never directly.
+// (`when: { venue }`) cover the Violet Hour, Pulse, the Velvet Room and Orbit
+// 9 (spread in from orbit.ts); untagged ones play at any bar. Registered as the
+// `bartender` role in index.ts. Read through `pickLine`, never directly.
+//
+// Age gating: lines tagged `tier: "adult"` mention alcohol and show only on
+// 18+ servers; `tier: "teen"` lines are the mocktail versions for 13+. The
+// `state-drunk`, `state-high` and `state-tripping` sections play only while
+// the player is in that state, which exists solely behind ADULT_OK.
 
 import type { RoleBank } from "./types.ts";
 import { orbitBartender } from "./orbit.ts";
 
+// Bank for the bartender role. Every adult line has a teen counterpart in the
+// same situation so neither tier runs out of lines.
 export const bartenderBank: RoleBank = {
   "greeting-first": [
     // The Violet Hour: the sapphic bar on Nightlife Row

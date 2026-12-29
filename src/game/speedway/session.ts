@@ -1,7 +1,10 @@
 // Driving sessions the client runs at a fixed tick: a Speedway race, a bumper
 // car game or your own car on the city streets. Sessions are mutated in place
 // by stepSession, and each keeps the previous tick so the renderer can
-// interpolate. hudOf turns any session into what the HUD shows.
+// interpolate. hudOf turns any session into what the HUD shows. The client
+// (driving scene and HUD) owns the sessions; the rules live in race.ts,
+// bumper.ts and ../city/traffic. Positions are [x, z] meters (+x east, +z
+// south); yaw 0 faces +z.
 
 import { cargoDamage } from "../city/events/courier.ts";
 import type { CarMods } from "../city/traffic/drive.ts";
@@ -27,11 +30,18 @@ import { type BotSkill } from "./bots.ts";
 import { createRace, standings, stepRace, type Race } from "./race.ts";
 import type { Track } from "./track.ts";
 
+/** Milliseconds of session clock per fixed tick. */
 const TICK_MS = 1000 / TICK_HZ;
+/** Laps in every Speedway race. */
 const RACE_LAPS = 3;
+/** Cars in a bumper game, the player included. */
 const BUMPER_CARS = 6;
 
-/** One time-trial race. `prev` is the tick before `race`, for interpolation. */
+/**
+ * One Speedway race (the player plus 0 or more bots). `prev` is the tick before
+ * `race`, for interpolation; `ticks` counts fixed steps so far (the race clock
+ * is `ticks * TICK_MS`); `clock` is the fixed-step accumulator.
+ */
 export type RaceSession = {
   kind: "race";
   track: Track;
@@ -50,55 +60,79 @@ export type BumperSession = {
   clock: StepClock;
 };
 
-/** Your own car out on the city streets. `traffic` is refreshed by the
- * client each frame with route-vehicle and event-car obstacle points. */
+/**
+ * Your own car out on the city streets. `traffic` is refreshed by the client
+ * each frame with route-vehicle and event-car obstacle points. Several fields
+ * are preallocated scratch objects reused every tick, since the step must
+ * allocate nothing.
+ */
 export type CitySession = {
   kind: "city";
+  /** The car as bought; `roadSpec` is this plus damage and weather. */
   spec: CarSpec;
   color: string;
   /** Rims, underglow and tint, as the car was parked with. */
   mods: CarMods;
   car: CarState;
   prev: CarState;
+  /** Obstacle points [x, z] (meters) from route vehicles and event cars. */
   traffic: [number, number][];
+  /** Moving traffic to crash into; null when none is simulated. */
   fleet: Traffic | null;
-  /** Set when the city traffic frame has already advanced this session. */
+  /** Interpolation alpha the city traffic frame already advanced this session with; null if not yet. */
   trafficAlpha: number | null;
+  /** Accumulated body damage, 0..1; heavy damage slows and pulls the car. */
   damage: number;
+  /** Per-tick working copy of `spec` with damage and wetness applied. */
   roadSpec: CarSpec;
   /** Road wetness, 0..1, updated with the city's weather. */
   wetness: number;
+  /** Reused per-tick input after fuel and damage adjustments. */
   pedals: CarInput;
+  /** The car as a rigid body for traffic collisions (reused, mutated). */
   contact: CrashBody;
+  /** Reused scratch result of the last traffic collision. */
   report: CrashReport;
+  /** Scratch result of the last parked-car collision (position/normal and speed), reused each tick. */
   parkedImpact: ParkedImpact;
   /** Strongest parked-car impact in joules since the client played its sound. */
   parkedCrashSound: number;
+  /** Whether that parked-car impact was a sideways scrape. */
   parkedCrashScrape: boolean;
   /** Strongest moving-vehicle impact since the previous rendered frame. */
   trafficCrashSound: number;
+  /** Sideways slide velocity from collisions, world x and z, m/s (decays 6% per tick). */
   slideX: number;
   slideZ: number;
+  /** Wanted-level heat earned from at-fault crashes and fleeing the scene. */
   crashHeat: number;
+  /** Courier cargo damage accumulated while driving. */
   cargoDamage: number;
+  /** Scratch result of the last road-collision step (`deltaV`, m/s), reused each tick. */
   roadImpact: CarImpact;
+  /** Set by an impact hard enough to hurt the driver (4500 J or more). */
   injuryImpact: boolean;
+  /** The at-fault crash scene being waited out, or null. */
   incident: {
     x: number;
     z: number;
     safeTicks: number;
     witnesses: number;
   } | null;
+  /** Storage `incident` points at, so a crash allocates nothing. */
   incidentBuffer: {
     x: number;
     z: number;
     safeTicks: number;
     witnesses: number;
   };
+  /** Two reusable position arrays swapped each tick (no per-tick allocation). */
   positions: [[number, number], [number, number]];
   /** The tank, 0..1; an empty tank won't take the gas pedal. */
   fuel: number;
+  /** Fixed ticks stepped so far. */
   ticks: number;
+  /** Fixed-step accumulator for the client's frame loop. */
   clock: StepClock;
 };
 
@@ -107,7 +141,8 @@ export type Session = RaceSession | BumperSession | CitySession;
 
 /**
  * Puts your car on the street at `at` facing `yaw`, stopped. `fuel` is the
- * tank, 0..1; `mods` are the car's cosmetic upgrades.
+ * tank, 0..1; `mods` are the car's cosmetic upgrades; `damage` (0..1) carries
+ * over wear from earlier drives.
  */
 export function startCity(
   spec: CarSpec,
@@ -166,7 +201,10 @@ export function startCity(
   };
 }
 
-/** Starts a 3-lap race against `bots` bots of one skill, its clock at 0. */
+/**
+ * Starts a 3-lap race against `bots` bots of one skill (capped by the track's
+ * grid), its clock at 0. Bots drive `botSpec`, by default the player's `spec`.
+ */
 export function startRace(
   track: Track,
   spec: CarSpec,
@@ -186,8 +224,10 @@ export function startRace(
 }
 
 /**
- * Starts a bumper car game: six cars in a 5 m ring, each facing along the ring,
- * the player first.
+ * Starts a bumper car game: six cars evenly spaced on a 5 m ring around the
+ * arena center, the player first at angle 0 (x = 5). Each car's yaw is the ring
+ * angle plus a quarter turn, so they point in varied directions rather than
+ * tangent to the ring.
  */
 export function startBumpers(): BumperSession {
   const cars: Bumper[] = Array.from({ length: BUMPER_CARS }, (_, i) => {
@@ -212,6 +252,11 @@ export function startBumpers(): BumperSession {
   };
 }
 
+/**
+ * True when the traffic separation push left the body clear of walls and parked
+ * cars. `fromX`/`fromZ` is where it was before the push; the body holds the
+ * pushed position. Passed to crashWithTraffic as its fit test.
+ */
 function playerSeparationFits(
   fromX: number,
   fromZ: number,
@@ -228,6 +273,11 @@ function playerSeparationFits(
   );
 }
 
+/**
+ * Books a parked-car impact at `speed` (m/s into the obstacle): cargo and body
+ * damage, an injury flag at 4500 J or more, and the crash sound if it is the
+ * strongest so far and over 500 J. `scrape` marks a sideways graze.
+ */
 function recordParkedImpact(
   s: CitySession,
   speed: number,
@@ -243,6 +293,12 @@ function recordParkedImpact(
   }
 }
 
+/**
+ * One city tick: apply damage, wetness and fuel to the pedals, drive, then
+ * resolve parked-car and traffic collisions and any crash scene. Damage from
+ * 0.65 up cuts top speed (up to 42% at 1) and pulls the steering; wet roads
+ * cut brake by up to 35% and grip by 30%. Mutates the session.
+ */
 function stepCityCollision(s: CitySession, input: CarInput): void {
   const heavy = s.damage >= 0.65 ? s.damage : 0;
   s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
@@ -270,8 +326,10 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     const body = s.contact;
     const fx = Math.sin(car.yaw);
     const fz = Math.cos(car.yaw);
+    // Write into the spare one of the two position arrays (never allocate).
     const position =
       s.prev.position === s.positions[0] ? s.positions[1] : s.positions[0];
+    // Collision slide moves the car sideways this tick (m/s over one tick).
     position[0] = car.position[0] + s.slideX / TICK_HZ;
     position[1] = car.position[1] + s.slideZ / TICK_HZ;
     if (s.slideX !== 0 || s.slideZ !== 0) {
@@ -306,6 +364,8 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     position[0] = body.x;
     position[1] = body.z;
     car.position = position;
+    // Traffic collisions change the car's speed along its heading; the rest of
+    // the velocity becomes slide, which bleeds off 6% per tick.
     car.speed = body.vx * fx + body.vz * fz;
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
@@ -328,7 +388,12 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   stepCrashScene(s, car.position[0], car.position[1], Math.abs(car.speed) < 1);
 }
 
-/** The driver can stay or leave on foot as well as behind the wheel. */
+/**
+ * Ticks an at-fault crash scene. Staying within 24 m and stopped for 5 s
+ * clears it; going beyond 24 m (fleeing) adds 35 heat plus 3 per witness and
+ * ends the scene. Works on foot too (`x`, `z` and `stopped` describe the
+ * driver, not the car). Does nothing when there is no incident.
+ */
 export function stepCrashScene(
   s: CitySession,
   x: number,
@@ -346,7 +411,11 @@ export function stepCrashScene(
   }
 }
 
-/** Advances one fixed tick. `input` is the player's controls for this tick. */
+/**
+ * Advances one fixed tick, mutating `session` (and keeping the previous tick in
+ * `prev`). `input` is the player's controls for this tick. City driving also
+ * burns fuel by distance over TANK_RANGE.
+ */
 export function stepSession(session: Session, input: CarInput): void {
   session.ticks++;
   if (session.kind === "race") {
@@ -372,15 +441,21 @@ export function stepSession(session: Session, input: CarInput): void {
  * null in the city and at the bumper cars.
  */
 export type Hud = {
+  /** A race phase, or "city" / "bumpers" outside the Speedway track. */
   phase: string;
   /** Lap being driven, 1-based; 0 before the first start-line crossing. */
   lap: number;
+  /** Laps in the race; 0 outside a race. */
   laps: number;
-  /** Time into the lap being driven, in ms. */
+  /** Time into the lap being driven, in ms; the total race time once finished. */
   lapMs: number;
+  /** Best completed lap, ms, or null. */
   bestMs: number | null;
+  /** The player's 1-based place; always 1 in the city and bumper games. */
   place: number;
+  /** Cars in the session (1 in the city). */
   field: number;
+  /** Bumps taken in the bumper game; 0 elsewhere. */
   hits: number;
   /** The player's car, m/s; negative in reverse. */
   speed: number;
@@ -399,7 +474,7 @@ export function playerSpeed(session: Session): number {
   return session.race.cars[0].state.speed;
 }
 
-/** What the HUD shows. The player is always the first car. */
+/** What the HUD shows for any session. The player is always the first car. */
 export function hudOf(session: Session): Hud {
   if (session.kind === "city") {
     return {

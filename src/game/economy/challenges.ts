@@ -4,15 +4,21 @@
 
 import { beats, PRIZE_GAMES, PRIZE_TABLES, type PrizeGame } from "./prizes.ts";
 
+/** Challenges offered each day. */
 export const CHALLENGES_PER_DAY = 3;
+/** Coins paid the first time each day's challenge is reached. */
 export const CHALLENGE_PAY = 50;
 
+/** Milliseconds in a UTC day. */
 const DAY_MS = 86_400_000;
 
+/** One challenge: a game and the score to reach (its A-grade score). */
 export type Challenge = { game: PrizeGame; target: number };
 
+/** What is stored: the UTC day and the games already completed that day. */
 export type ChallengeSave = { day: number; done: PrizeGame[] };
 
+/** The whole UTC day number (days since 1970-01-01) of a time in ms. */
 export function dayOf(ms: number): number {
   return Math.floor(ms / DAY_MS);
 }
@@ -28,6 +34,7 @@ export function weekStartMs(week: number): number {
   return (week * 7 - 3) * DAY_MS;
 }
 
+/** A fixed pseudo-random 0..1 for `n`, so every player draws the same challenges. */
 function rand(n: number): number {
   const v = Math.sin(n * 91.345 + 12.9898) * 43758.5453;
   return v - Math.floor(v);
@@ -64,6 +71,7 @@ export function completeChallenge(
   return { save: { day, done: [...done, game] }, coins: CHALLENGE_PAY };
 }
 
+/** No challenges done yet. */
 export const NO_CHALLENGES: ChallengeSave = { day: 0, done: [] };
 
 /** The challenge record from storage; anything malformed starts afresh. */

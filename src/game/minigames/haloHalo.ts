@@ -1,6 +1,10 @@
 // The halo-halo counter at Halo-Halo Haus (orders.ts): shaved ice and
-// milk, the layers of sweets underneath, and the toppings that crown it.
+// milk, the layers of sweets underneath, and the toppings that crown it. The
+// shared order game (orders.ts) runs it; a recipe is matched in any order, and
+// an id repeated in a recipe (flan twice) means that much of it.
 import type { Station } from "../economy/orders.ts";
+
+/** The counter's ingredients and the six dishes the tickets ask for. */
 
 export const HALO_HALO: Station = {
   ingredients: [

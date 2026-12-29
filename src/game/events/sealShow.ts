@@ -4,8 +4,11 @@
 import type { Element } from "../minigames/gymnastics.ts";
 import type { Vec2 } from "../core/walk.ts";
 
+/** What the seal does at an element. */
 export type Trick = "wave" | "ball" | "spin" | "hoop" | "clap" | "flip" | "bow";
 
+/** The eight tricks, each landing `at` seconds into the show (Element fields
+ * are in gymnastics.ts). */
 export const SHOW: readonly (Element & { trick: Trick })[] = [
   {
     name: "Flipper wave",
@@ -64,13 +67,16 @@ export const SHOW: readonly (Element & { trick: Trick })[] = [
     trick: "bow",
   },
 ];
+/** Length of the whole show, seconds. */
 export const SHOW_SECONDS = 18;
 
-/** The show pool, its rim a step up from the floor. */
+/** The show pool's bounds on the floor plane (x0..x1 by z0..z1), its rim a
+ * step up from the floor. */
 export const POOL = { x0: 4.4, x1: 7.4, z0: 1.6, z1: 5 } as const;
 /** Where Pepper performs: on the pool's rock. */
 export const SEAL_SPOT: Vec2 = [5.9, 3.2];
 
+/** The pool's corners, as a blocker polygon so nobody walks into the water. */
 export const POOL_BLOCKER: readonly Vec2[] = [
   [POOL.x0, POOL.z0],
   [POOL.x1, POOL.z0],

@@ -17,6 +17,7 @@ export type StreakSave = {
   freezeWeek: number;
 };
 
+/** No streak yet; copy it (and its arrays) before changing anything. */
 export const NO_STREAK: StreakSave = {
   count: 0,
   best: 0,
@@ -26,6 +27,7 @@ export const NO_STREAK: StreakSave = {
   freezeWeek: -1,
 };
 
+/** Positive whole day numbers, deduplicated and sorted oldest first. */
 function cleanDays(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
   const days: number[] = [];
@@ -35,6 +37,7 @@ function cleanDays(value: unknown): number[] {
   return [...new Set(days)].sort((a, b) => a - b);
 }
 
+/** A positive whole number, else 0. */
 function cleanCount(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0
     ? value

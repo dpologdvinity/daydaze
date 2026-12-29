@@ -81,13 +81,19 @@ export function GameOverlay({
   // the night's theme, fixed with it (a Tuesday keeps one through midnight UTC)
   const [theme] = useState(() => themeOfWeek(nightClock()).id);
   const done = (
-    result: { grade: PayGrade; score?: number; booth?: BoothId } | null,
+    result: {
+      grade: PayGrade;
+      score?: number;
+      /** Set by games with difficulty levels: the score on the desk's bars. */
+      desk?: number;
+      booth?: BoothId;
+    } | null,
   ) => {
     const prize = result?.booth
       ? (`midway-${result.booth}` as const)
       : PRIZES[game];
     if (prize && result?.score !== undefined) {
-      award(prize, result.score);
+      award(prize, result.desk ?? result.score);
       onClose(null);
     } else onClose(result?.grade ?? null);
   };

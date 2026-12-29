@@ -1,5 +1,8 @@
-// The fictional car roster (names, bodies, stats) and the banned-brand list a
-// test checks every name and note against.
+// The fictional car roster (names, stats and prices; the 3D body each wears is
+// in bodies.ts) and the banned-brand list a test checks every name and note
+// against. Stats use the units documented on CarSpec (car.ts): m/s, m/s²,
+// rad/s, m and coins. Read by the dealership, the garage, traffic and the
+// Speedway.
 import type { CarSpec } from "./car.ts";
 
 /** Real car brands that must never appear in names or notes. Lower case, matched as whole words. */
@@ -44,9 +47,14 @@ export const BANNED_BRANDS: readonly string[] = [
   "kaiser",
 ];
 
+/** Identity helper: it only makes each roster entry type-check as a full CarSpec. */
 const car = (spec: CarSpec): CarSpec => spec;
 
 // Shapes, classes and feel follow real cars; names are original (GTA approach).
+/**
+ * Every roster car: the road cars, then the free karts. A save stores the id
+ * (`carId`), so an id must never change.
+ */
 export const CARS: readonly CarSpec[] = [
   car({
     id: "quill-lite",
@@ -267,6 +275,7 @@ export const STOCK_CAR: CarSpec = (() => {
   return spec;
 })();
 
+/** The Speedway bumper car: slow, very grippy and tight-turning (not in CARS). */
 export const BUMPER_CAR: CarSpec = {
   id: "bumper",
   name: "Bumper Car",
@@ -305,6 +314,7 @@ export const ROAD_CARS: readonly CarSpec[] = CARS.filter(
   (c) => c.class !== "kart" && c.class !== "bumper",
 );
 
+/** The roster car with this id, or null (karts included; bumper car and jet ski are not in CARS). */
 export function carById(id: string): CarSpec | null {
   return CARS.find((c) => c.id === id) ?? null;
 }

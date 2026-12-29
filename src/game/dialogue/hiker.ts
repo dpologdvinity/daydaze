@@ -1,8 +1,10 @@
-// Handwritten lines for the hikers on the Forest Trail, keyed by situation.
+// Handwritten lines for the hikers on the Forest Trail, keyed by situation;
+// registered as the `hiker` role in index.ts.
 // Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the hiker role. Has the full time-of-day set (morning to late-night) plus weather.
 export const hikerBank: RoleBank = {
   "greeting-first": [
     "Morning! Watch the roots by the bridge, they grab ankles.",

@@ -12,6 +12,8 @@ import { ROAD_EDGES, ROAD_NODES } from "../layout.ts";
 import { EL_DECK_Y, EL_X0, EL_X1, trestleColumns } from "../traffic/el.ts";
 import { roadBoxes } from "../street/streetPieces.ts";
 
+/** The mark kinds: tire tracks, oil stains, asphalt patches, storm drains
+ * and manhole covers. */
 export type WearKind = "track" | "oil" | "patch" | "drain" | "cover";
 
 /** A mark on the road: centered at (x, z), `sx` along the avenue by `sz` across, in meters. */
@@ -45,6 +47,7 @@ const crossings = (): [number, number][] =>
     .filter((r) => r.z0 < 0 && r.z1 > 0 && r.x1 - r.x0 < 30)
     .map((r): [number, number] => [r.x0, r.x1]);
 
+/** Whether `x` is within CLEAR (plus `reach`) of a cross street's span. */
 const blocked = (x: number, spans: readonly [number, number][], reach = 0) =>
   spans.some(([a, b]) => x > a - CLEAR - reach && x < b + CLEAR + reach);
 
@@ -75,6 +78,7 @@ export function roadWear(): Wear[] {
     const ux = dx / len;
     const uz = dz / len;
     const half = e.width / 2;
+    // lane center: the road's half width less a 2.4 m parking strip, halved
     const lane = (half - 2.4) / 2;
     const yaw = Math.atan2(-uz, ux);
     const mark = (
@@ -208,7 +212,9 @@ export function avenueWear(): Wear[] {
   return out.sort((a, b) => a.x - b.x);
 }
 
-/** The deck's shade: a band down the avenue as wide as the deck and girders. */
+/** The deck's shade: a band down the avenue as wide as the deck and girders.
+ * It runs 10 m past the El's ends (x0 to x1, m); `width` is the band's width
+ * across the road and `tie` the spacing of the sun stripes (m). */
 export const SHADE = {
   x0: EL_X0 - 10,
   x1: EL_X1 + 10,

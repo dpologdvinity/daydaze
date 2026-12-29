@@ -5,9 +5,12 @@
 // rank pays a one-time bonus. Nothing is locked, ranks only pay more. Pure.
 import { JOBS, type Job, type ShiftsSave } from "./shifts.ts";
 
+/** The careers; see `CAREER_DEFS`. */
 export const CAREERS = ["chef", "cafe", "zoo", "cop"] as const;
+/** One career id. */
 export type CareerId = (typeof CAREERS)[number];
 
+/** A career's menu label, hint, the jobs that count toward it and its rank names. */
 export type CareerDef = {
   label: string;
   /** Where the shifts are, for the menu hint. */
@@ -18,6 +21,7 @@ export type CareerDef = {
   ranks: readonly string[];
 };
 
+/** Every career's definition. */
 export const CAREER_DEFS: Record<CareerId, CareerDef> = {
   chef: {
     label: "Kitchen",
@@ -52,6 +56,7 @@ export const RAISE_PER_RANK = 0.1;
 /** Coins for reaching a rank, times the rank number. */
 export const PROMOTION_BONUS = 50;
 
+/** Lifetime shifts per job (`ShiftsSave.worked`). */
 type Worked = ShiftsSave["worked"];
 
 /** The career a job's shifts count toward. */
@@ -77,6 +82,7 @@ export function raised(coins: number, rank: number): number {
   return coins + Math.floor(coins * rank * RAISE_PER_RANK);
 }
 
+/** A rank reached by one shift: the career, the new rank index and name, and the one-time bonus. */
 export type Promotion = {
   career: CareerId;
   rank: number;

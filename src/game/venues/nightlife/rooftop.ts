@@ -12,6 +12,7 @@ export const BAR = { x0: -4.8, x1: 1.6, front: -4.4, back: -5.2 } as const;
 
 /** Stools along the bar's front, at these x positions. */
 export const STOOL_XS: readonly number[] = [-4.1, -3.1, -2.1, -1.1, -0.1, 0.9];
+/** Stools sit at z = STOOL_Z. */
 export const STOOL_Z = -3.85;
 
 /** The lounge: a long sofa against the west rail, facing across the deck
@@ -25,6 +26,7 @@ export const SOFA: { at: Vec2; cushions: readonly Vec2[] } = {
     [-6.85, 2.5],
   ],
 };
+/** The fire pit's center (a 1 m square blocker). */
 export const FIRE: Vec2 = [-6.6, -1.2];
 
 /** Two cream loveseats round the fire pit, turned (yaw about y, front +z) to face
@@ -57,9 +59,9 @@ export const SKYLARK_DOOR = {
   landing: [172, -9] as const,
 };
 
-/** Meshy decor and where it stands. Each model is fitted by `Prop` to its
- * `width` (meters) and the footprints below are the model's own outline scaled
- * by the same factor, so the blockers cannot drift from the model. */
+// Meshy decor and where it stands. Each model is fitted by `Prop` to its
+// `width` (meters) and the footprints below are the model's own outline scaled
+// by the same factor, so the blockers cannot drift from the model.
 
 /** The feather bar: a D-shaped counter faced in copper feathers, flat side to
  * the north rail and its curve bulging out onto the deck, east of the wooden
@@ -75,6 +77,7 @@ export const FEATHER_BAR: {
   depth: 1.775,
   height: 1,
 };
+/** Scale from model meters to the fitted size (the model is 4.5 m wide). */
 const FEATHER_SCALE = FEATHER_BAR.width / 4.5;
 /** The model's footprint hull in model meters (x right, z toward the deck). */
 const FEATHER_HULL: readonly Vec2[] = [
@@ -94,6 +97,8 @@ const FEATHER_HULL: readonly Vec2[] = [
   [-2.24, -0.49],
   [-2.13, -1.15],
 ];
+/** The feather bar's footprint in room-local meters: the hull scaled and
+ * moved to `FEATHER_BAR.at`; it is a blocker. */
 export const FEATHER_FOOTPRINT: readonly Vec2[] = FEATHER_HULL.map(([x, z]) => [
   FEATHER_BAR.at[0] + x * FEATHER_SCALE,
   FEATHER_BAR.at[1] + z * FEATHER_SCALE,
@@ -111,12 +116,14 @@ const PERGOLA_COLUMNS: readonly Vec2[] = [
   [1.2, 0.5],
   [0, -0.93],
 ];
+/** The columns in room-local meters; each blocks a 0.3 m square. */
 export const PERGOLA_COLUMN_AT: readonly Vec2[] = PERGOLA_COLUMNS.map(
   ([x, z]) => [PERGOLA.at[0] + x, PERGOLA.at[1] + z],
 );
 /** The picnic table under the canopy, between the columns. */
 export const PICNIC_AT: Vec2 = [PERGOLA.at[0], PERGOLA.at[1] + 0.15];
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -126,8 +133,10 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(DECK.x0, DECK.z0, DECK.x1, DECK.z1);
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the sofa (its seat front left clear by a body's width, so the cushions
   // can be walked up to) and its fire pit
@@ -138,6 +147,7 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   ...HIGH_TABLES.map(([x, z]) => box(x - 0.35, z - 0.35, x + 0.35, z + 0.35)),
   box(DJ_BOOTH.x0, DJ_BOOTH.z0, DJ_BOOTH.x1, DJ_BOOTH.z1),
+  // the elevator kiosk, reaching 0.3 m past the south rail
   box(KIOSK.x0, KIOSK.front, KIOSK.x1, DECK.z1 + 0.3),
   FEATHER_FOOTPRINT,
   ...PERGOLA_COLUMN_AT.map(([x, z]) =>

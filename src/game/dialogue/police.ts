@@ -1,8 +1,14 @@
 // Handwritten lines for police officers: greetings, skipped bills, shoplifting
-// arrests, jail release and the Precinct desk sergeant (`when: { venue: "precinct" }`). Read through `pickLine`, never directly.
+// arrests, jail release and the Precinct desk sergeant (`when: { venue: "precinct" }`).
+// Registered as the `police` role in index.ts. Read through `pickLine`, never
+// directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the police role. Untagged lines are street patrol talk; lines tagged
+// `precinct` belong to the cop-career desk (patrol calls, thank-yous, ranks).
+// The `action-leaving-without-paying`, `state-caught-shoplifting` and
+// `state-released-from-jail` lines are playful and never harsh.
 export const policeBank: RoleBank = {
   "greeting-first": [
     "Afternoon! Officer on duty. Nothing to worry about, unless you're doing something fun.",

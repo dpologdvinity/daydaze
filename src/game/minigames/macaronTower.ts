@@ -11,21 +11,29 @@ export const PERFECT = 0.03;
 export const SWEEP = 1.2;
 /** Sweeps per second at the start; each layer is a little quicker. */
 const BASE_SPEED = 0.35;
+/** Extra sweeps per second for each layer already on the tower. */
 const SPEED_STEP = 0.025;
 
+/** One macaron: its center x and width, in tower units (WIDTH is a full one). */
 export type Layer = { x: number; width: number };
+/** A tower in progress, immutable (drop returns a new one). */
 export type Tower = {
+  /** From the base up; the base is a full-width layer at x 0. */
   layers: readonly Layer[];
+  /** Perfect drops so far. */
   perfects: number;
+  /** A drop missed the tower entirely. */
   over: boolean;
 };
 
+/** A fresh tower: just the base. */
 export const newTower = (): Tower => ({
   layers: [{ x: 0, width: WIDTH }],
   perfects: 0,
   over: false,
 });
 
+/** The topmost layer. */
 export const top = (t: Tower): Layer =>
   t.layers[t.layers.length - 1] ?? { x: 0, width: WIDTH };
 
@@ -41,7 +49,10 @@ export function sliderAt(t: Tower, seconds: number): number {
   return -SWEEP + (phase < 0.5 ? phase * 2 : 2 - phase * 2) * 2 * SWEEP;
 }
 
-/** Drops the next macaron at `x`: it keeps only its overlap with the top. */
+/** Drops the next macaron at `x`: it keeps only its overlap with the top.
+ * Within PERFECT of the top's center it is a perfect drop and keeps the top's
+ * width and position. With 0.02 or less of overlap she misses and the tower
+ * is over. A finished tower is unchanged. */
 export function drop(t: Tower, x: number): { tower: Tower; perfect: boolean } {
   if (t.over) return { tower: t, perfect: false };
   const below = top(t);

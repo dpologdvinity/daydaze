@@ -1,8 +1,12 @@
 // Handwritten lines for swimmers lounging at the Water Park, keyed by
-// situation. Read through `pickLine`, never directly.
+// situation. The same `swimmer` role also stands in for the surfers at the
+// Surf Shack: ten `tapped` lines tagged `venue: "surf-shack"` carry weight 6
+// so they dominate there. Registered in index.ts. Read through `pickLine`,
+// never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the swimmer role (Water Park; surf talk at the Surf Shack).
 export const swimmerBank: RoleBank = {
   "greeting-first": [
     "Hey! The water's perfect, get in.",

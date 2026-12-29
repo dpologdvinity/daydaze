@@ -13,6 +13,7 @@ Car physics, the car roster and racing data. The city's drive mode (`src/client/
 | `bodies.ts` (+ `bodies.test.ts`)         | The downloaded car bodies in `public/models/cars/` and which roster car wears which.                                                             |
 | `wheels.ts` (+ `wheels.test.ts`)         | Where each body's wheels sit and how they turn.                                                                                                  |
 | `lamps.ts` (+ `lamps.test.ts`)           | Where each body's head and tail lamps are, for the night glow.                                                                                   |
+| `crash.ts`                               | Car crashes: oriented-box overlap, sweep tests, an impulse that returns impact energy, and the damage stages.                                    |
 | `carBody.ts` (+ `carBody.test.ts`)       | Car bodies lofted from a side profile.                                                                                                           |
 | `raceLeague.ts` (+ `raceLeague.test.ts`) | Race league: seasons of races, points per finish and standings with tiebreaks.                                                                   |
 | `timeTrial.ts` (+ `timeTrial.test.ts`)   | Time trials: a best time per runner per route, the route record and the ghost of each best run.                                                  |
