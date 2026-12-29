@@ -7,7 +7,7 @@ test("the teen board names no alcohol and shares no line with the adult one", ()
   const teen = specialsBoard("teen");
   assert.doesNotMatch(
     teen.lines.join("\n"),
-    /negroni|house red|wine|mule|sour|gin\b|rum\b/i,
+    /negroni|house red|wine|mule|sour|velvet hour|cherry smoke|gin\b|rum\b/i,
   );
   assert.equal(teen.lines.length, 6);
   assert.deepEqual(

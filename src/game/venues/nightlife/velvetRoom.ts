@@ -99,11 +99,11 @@ export function specialsBoard(tier: ContentTier): {
     {
       title: "tonight",
       lines: [
-        "Velvet Hour .... 8",
-        "Cherry Smoke ... 9",
-        "Pink Spritz ..... 8",
+        "Berry Hibiscus .. 8",
+        "Cherry Cola ..... 9",
+        "Pink Lemonade ... 7",
         "Orchard Fizz .... 8",
-        "Midnight Cooler  8",
+        "Ginger Cooler .. 8",
         "House lemonade . 5",
       ],
     },
