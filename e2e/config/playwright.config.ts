@@ -2,14 +2,15 @@
 // in CLIENT_SPECS, scripts/client-specs.ts). The other configs in this folder
 // extend or mirror it. Environment: PORT (dev server, default 5195), PW_GREP
 // (title regex), SHARD and TOTAL_SHARDS (CI sharding), TEST_MAP_DIR (recorded
-// durations used to balance shards).
+// durations that fill in tests missing from the committed
+// e2e/config/test-durations.json, which balances the shards).
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 import {
   CLIENT_SPECS,
   computeShardGrep,
   extractAllClientTestTitles,
-  readTestDurations,
+  shardDurations,
 } from "../../scripts/shard.ts";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
@@ -32,14 +33,12 @@ function resolveGrep(): RegExp | undefined {
     total >= 1
   ) {
     const titles = extractAllClientTestTitles();
-    const mapDir = process.env.TEST_MAP_DIR;
-    const durations = mapDir ? readTestDurations(mapDir) : undefined;
     return computeShardGrep(
       titles,
       shard,
       total,
       process.env.PW_GREP,
-      durations,
+      shardDurations(process.env.TEST_MAP_DIR),
     );
   }
   return process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined;
