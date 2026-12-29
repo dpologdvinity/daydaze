@@ -19,6 +19,7 @@ import {
   SHOWER_MODEL,
   SHOWERS,
 } from "../buildings/beachsideDecor.ts";
+import { cuteProps } from "./cuteProps.ts";
 import { meshyDir } from "./meshyModels.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
@@ -805,6 +806,7 @@ function props(): Prop[] {
       range: 60,
     },
     ...extraFoodProps,
+    ...cuteProps(),
     { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
     // the side streets' utility poles (poles.ts; Wires.tsx hangs the lines)
     {

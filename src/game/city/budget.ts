@@ -151,6 +151,8 @@ export const MODEL_COST: Readonly<
   "street/lamp": { tris: 350, parts: 3 },
   "street/hydrant": { tris: 1492, parts: 1 },
   // the Meshy street props the low tier draws: the -lo twin where there is one
+  // the cute tiny props (cuteProps.ts)
+  "city-cute/rubber-duck": { tris: 710, parts: 1 },
   "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },
   "meshy/street/ny-hotdog-cart-lo": { tris: 1384, parts: 2 },
   "meshy/street/avika-grill-lo": { tris: 1785, parts: 2 },

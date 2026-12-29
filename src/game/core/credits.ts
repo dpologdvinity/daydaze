@@ -1022,6 +1022,14 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Rubber Duck",
+        author: "CreativeTrio (Poly Pizza)",
+        license: "CC0 1.0",
+        url: "https://poly.pizza/m/oH3dEdlDpB",
+        usedFor:
+          "Tiny hidden street prop (`public/models/city-cute/rubber-duck.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
         title: "toast bread",
         author: "timmy",
         license: "CC-BY 4.0",
