@@ -2,7 +2,8 @@
 // brick over paneled wainscot, a low ceiling with beams and a copper pipe, a
 // walnut bar under a foxed antique mirror, oxblood leather booths, an upright
 // piano, a bookcase that is the door, bare Edison bulbs, candles, a
-// reservation chalkboard and a framed menu. The south side stays open for the
+// reservation chalkboard and a framed menu (cocktails at 18+, mocktails at
+// 13+, game/venues/nightlife/backRoom.ts). The south side stays open for the
 // camera. Models (stools, chairs, barrels, rotary phone, bust) are placed in
 // ../BackRoom.tsx.
 
@@ -11,6 +12,7 @@ import {
   BAR,
   BOOTHS,
   BOUNDS,
+  menuBoard,
   PIANO,
 } from "../../../../game/venues/nightlife/backRoom.ts";
 import { surface } from "../../../city/worldTexture.ts";
@@ -39,6 +41,7 @@ import {
   wallFrame,
 } from "../../real/bar.ts";
 import { canvasTex } from "../../shared/materials.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 export const HEIGHT = 2.8;
@@ -280,19 +283,14 @@ export function buildBackRoom(kit: Kit) {
       sized("N", w, h, 0.04),
     );
   // a framed cocktail list on the west wall, and a brass plaque by the piano
+  const menu = menuBoard(activeTier());
   kit.mat(
-    boardSign(
-      "br-menu",
-      "the list",
-      [
-        "Old Cartographer 15",
-        "Smoke & Honey 16",
-        "Rye Sour 14",
-        "Bitter Orange 15",
-        "House Martini 16",
-      ],
-      { bg: "#e8e0c8", ink: "#2a1c10", w: 320, h: 400 },
-    ),
+    boardSign(`br-menu-${activeTier()}`, menu.title, menu.lines, {
+      bg: "#e8e0c8",
+      ink: "#2a1c10",
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("W", 3.6, 1.8, 0.03),
     [0.6, 0.75, 1],
