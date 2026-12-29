@@ -19,6 +19,7 @@ import {
   LEVELS,
   SIZE,
   TARGET,
+  deskScore,
   grade,
   newGame,
   over,
@@ -30,8 +31,14 @@ import {
 } from "./engine.ts";
 import "./GemGlam.css";
 
-/** What a visit reports: the best round's grade, score and level. */
-type Result = { grade: PayGrade; score: number; level: Level };
+/** What a visit reports: the best round's grade, score, desk score and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
   /** Accepted for parity with the other games; this view has no motion option. */
@@ -210,6 +217,7 @@ export function GemGlam({ onClose }: Props) {
     if (over(game)) {
       const r: Result = {
         score: game.score,
+        desk: deskScore(level, game.score),
         level,
         grade: grade(level, game.score),
       };

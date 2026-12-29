@@ -13,6 +13,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../../game/dialogue/pick.ts";
+import { cityTimeOfDay } from "../../../city/weather/daylight.ts";
 import type { DialogueRole } from "../../../../game/dialogue/types.ts";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
@@ -175,6 +176,7 @@ function Person({ local, seed }: { local: Local; seed: number }) {
       const picked = pickLine({
         role: local.role,
         situation: "tapped",
+        context: { time: cityTimeOfDay() },
         rng: Math.random,
         recent: recent.current,
       });
