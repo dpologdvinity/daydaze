@@ -30,6 +30,7 @@ export const LOGIN_ACCOUNT_LIMIT: RateLimit = {
   capacity: 5,
   refillPerSecond: 1 / 12,
 };
+/** Login attempts per IP address: looser than per account, since NATs share one. */
 export const LOGIN_ADDRESS_LIMIT: RateLimit = {
   capacity: 20,
   refillPerSecond: 1 / 6,

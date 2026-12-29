@@ -1,3 +1,7 @@
+// Request-level security for the Worker: the Origin allow-list (CSRF and
+// cross-site WebSocket defense) and the headers set on every response. See
+// docs/guides/security.md for the threat model.
+
 /** Normalized origins from a comma-separated ALLOWED_ORIGINS value. */
 export function parseAllowedOrigins(
   value: string | undefined,
@@ -28,6 +32,7 @@ export function isAllowedOrigin(
   return origin === requestOrigin || allowed.has(origin);
 }
 
+/** Adds the headers every response carries, whatever the route. */
 export function applySecurityHeaders(headers: Headers): void {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");

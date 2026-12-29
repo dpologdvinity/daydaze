@@ -18,6 +18,7 @@ import {
 /** Idle buckets older than this are full again and can be deleted. */
 export const BUCKET_PRUNE_AFTER_MS = 60 * 60 * 1000;
 
+/** The sensitive actions that get their own bucket per address or player. */
 export type AuthAction =
   "login" | "signup" | "guest" | "report" | "block" | "friend" | "progress";
 /** Which Durable Object is asking: one per IP address, or one per player. */

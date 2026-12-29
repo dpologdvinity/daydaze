@@ -63,6 +63,7 @@ export type Statement = {
   all(): Promise<{ results: Record<string, unknown>[] }>;
   run(): Promise<unknown>;
 };
+/** The slice of D1 this module uses; Node tests satisfy it with SQLite. */
 export type Db = {
   prepare(sql: string): Statement;
   batch(

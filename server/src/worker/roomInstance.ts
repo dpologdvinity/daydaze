@@ -34,6 +34,7 @@ import {
 
 /** Set by the gateway Worker only; clients never reach this object directly. */
 export const IDENTITY_HEADER = "X-Daydaze-Identity";
+/** Name of the single Directory Durable Object that tracks every room copy. */
 export const DIRECTORY_NAME = "world";
 // Cloudflare Durable Object WebSocket attachments are capped at 2,048 bytes.
 const MAX_ATTACHMENT_BYTES = 2048;

@@ -8,8 +8,11 @@ import {
   type ObservedCourierMilestones,
 } from "./progressCore.ts";
 
+/** The two checkpoints of a courier contract the server observes. */
 export type CourierMilestone = "pickup" | "drop";
 
+/** An observed milestone whose D1 write failed; kept with its original
+ * `observedAt` time until a later flush succeeds. */
 export type PendingCourierMilestone = {
   id: string;
   userId: string;

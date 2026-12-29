@@ -13,6 +13,7 @@ import {
   weekStartMs,
   type ChallengeSave,
 } from "../../src/game/economy/challenges.ts";
+// Re-exported so the store and Worker share one definition of a leaderboard week.
 export { weekOf, weekStartMs };
 import { schedule, type ClubNight } from "../../src/game/events/events.ts";
 import {
@@ -153,6 +154,7 @@ export type ProgressState = {
   dayXp: number;
 };
 
+/** A new account's progress: zero XP everywhere, no day counted yet. */
 export function freshState(): ProgressState {
   return {
     xp: { street: 0, fame: 0, hustle: 0 },

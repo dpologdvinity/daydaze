@@ -94,6 +94,7 @@ import {
   updateProgress,
 } from "../progressStore.ts";
 
+// Durable Object classes must be exported from the entry module for wrangler.
 export { Directory } from "./directory.ts";
 export { RateLimiter } from "./rateLimiter.ts";
 export { RoomInstance } from "./roomInstance.ts";
@@ -934,6 +935,7 @@ async function handle(
   }
 }
 
+/** Worker entry point: every /api and /ws request lands in `fetch`. */
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
