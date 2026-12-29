@@ -27,13 +27,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 DEST = HERE / ".cache" / "mhassets" / "clothes"
 GARMENTS_JSON = HERE / "src" / "garments.json"
-# NOTE (stale): wardrobe.ts, closet.ts and credits.ts now live under
-# src/game/avatar/ and src/game/core/; these three paths predate that move, so
-# --register fails on them until they are updated.
-WARDROBE_TS = REPO / "src" / "game" / "wardrobe.ts"
-CLOSET_TS = REPO / "src" / "game" / "closet.ts"
+WARDROBE_TS = REPO / "src" / "game" / "avatar" / "wardrobe.ts"
+CLOSET_TS = REPO / "src" / "game" / "avatar" / "closet.ts"
 ASSETS_MD = REPO / "docs" / "assets.md"
-CREDITS_TS = REPO / "src" / "game" / "credits.ts"
+CREDITS_TS = REPO / "src" / "game" / "core" / "credits.ts"
 
 
 def header(text: str, key: str) -> str | None:
@@ -188,7 +185,7 @@ def register_items(items: list[dict[str, object]], pack_name: str) -> int:
         for it in new_items
     )
     CREDITS_TS.write_text(credits.replace(cr_marker, cr_lines + cr_marker, 1))
-    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/credits.ts")
+    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/core/credits.ts")
     return len(new_items)
 
 
