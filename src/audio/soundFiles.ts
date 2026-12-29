@@ -129,7 +129,11 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
 
 /** Looped world sound files, started and shaped by setLoop. */
 export type LoopId =
-  "car-engine" | "tire-hum" | "skate-roll" | (typeof STREET_LOOP_IDS)[number];
+  | "car-engine"
+  | "tire-hum"
+  | "coaster-track"
+  | "skate-roll"
+  | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }
