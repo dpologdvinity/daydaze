@@ -5,6 +5,11 @@ import type { JSX } from "react";
 import { DockAction } from "../../ui/hud/ActionDock.tsx";
 import { taxiRide } from "./taxiStore.ts";
 
+/**
+ * The taxi's dock UI: the hail button when she may hail, else a status line
+ * with the driver's latest words and either "Skip the ride" (riding) or
+ * "Never mind" (arriving or choosing). Actions are requests in `taxiRide`.
+ */
 export function TaxiPanel(): JSX.Element | null {
   const { phase, canHail, line, fare } = taxiRide.use();
   if (phase === "idle") {

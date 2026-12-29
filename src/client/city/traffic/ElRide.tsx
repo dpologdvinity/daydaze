@@ -32,6 +32,10 @@ const NEAR = 14;
 const PLATFORM_SEAT = { position: new Vector3(), yaw: Math.PI };
 const TRAIN_SEAT = { position: new Vector3(), yaw: 0, sit: true };
 
+/**
+ * Runs the El trip state machine each frame (idle, waiting, riding), from the
+ * requests ElPanel files in `elRide`. Renders nothing; it moves the player.
+ */
 export function ElRide({ player }: { player: Player }) {
   // leaving the city (or a StrictMode remount) must not leave a trip behind
   useEffect(

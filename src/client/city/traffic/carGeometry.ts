@@ -2,10 +2,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-/**
- * The jeepney's procedural geometry for the instanced traffic (Traffic.tsx).
- * Cars are the downloaded bodies now (src/game/driving/bodies.ts).
- */
+// The jeepney's procedural geometry for the instanced traffic (Traffic.tsx).
+// Cars are the downloaded bodies now (src/game/driving/bodies.ts).
 
 // ---------------------------------------------------------------- jeepneys
 
@@ -43,6 +41,7 @@ function extrudeSide(points: [number, number][], width: number) {
   }).translate(0, 0, -width / 2);
 }
 
+// Merges the parts into one geometry and frees the sources.
 function merge(parts: THREE.BufferGeometry[]) {
   const g = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
@@ -77,12 +76,13 @@ function horse() {
   }).translate(0, 0, -0.02);
 }
 
-/**
- * Jeepney parts, full-size in meters with the nose at +x and the road at y 0:
- * 5.6 m long, the open passenger bay under a long flat roof behind a bonnet.
- * Each is merged into one geometry, so every jeepney part is one draw.
- */
+// Jeepney parts, full-size in meters with the nose at +x and the road at y 0:
+// 5.6 m long, the open passenger bay under a long flat roof behind a bonnet.
+// Each part below is merged into one geometry, so every jeepney part is one
+// draw (one per material: shell, trim, chrome, dark, plus the wheel).
+/** Top of the body's side panels, above which the bay is open (meters). */
 const BODY_TOP = 1.2;
+/** Underside height of the roof slab (meters). */
 const ROOF = 2.3;
 
 /** Painted shell: the body with its bonnet, the roof and its posts. */
@@ -152,7 +152,7 @@ export const JEEPNEY_DARK = merge([
 
 /**
  * A jeepney's wheel at the origin, its axle along x (wheelPlacement.ts turns it
- * onto the car): a dark 12-sided tyre, a chrome rim a little wider than it, and
+ * onto the car): a dark 12-sided tire, a chrome rim a little wider than it, and
  * five dark spokes and a hub cap on each face, so a rolling wheel is seen to
  * roll. 132 triangles; vertex colors keep it one draw with the single wheel
  * material.

@@ -36,6 +36,7 @@ function floatColors(g: THREE.BufferGeometry): void {
   g.setAttribute("color", new THREE.BufferAttribute(out, 3));
 }
 
+// Cache of baked geometry per loaded body scene (see bodyGeometry).
 const made = new WeakMap<THREE.Object3D, BodyGeometry>();
 
 /**
