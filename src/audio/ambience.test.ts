@@ -94,6 +94,12 @@ test("rooms preload only the one-shots they use", () => {
   ]);
 });
 
+test("bowling preloads the roll and pin contact sounds", () => {
+  const sounds = soundsFor("bowling");
+  assert.ok(sounds.includes("bowling-roll"));
+  assert.ok(sounds.includes("bowling-pins"));
+});
+
 test("the forest trail hears birdsong over the creek, day and night", () => {
   for (const hour of [12, 23]) {
     const levels = ambienceFor("forest", "downtown", hour);

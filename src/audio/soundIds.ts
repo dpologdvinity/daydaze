@@ -72,6 +72,8 @@ export type OneShotId =
   | "camera"
   | "booth-countdown"
   | "booth-shutter"
+  | "bowling-roll"
+  | "bowling-pins"
   | "elephant"
   | "lion"
   | "flamingos"
