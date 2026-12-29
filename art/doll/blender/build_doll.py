@@ -1,4 +1,7 @@
-"""Builds public/models/doll.raw.glb: the Daydaze doll, from MakeHuman's CC0 base.
+"""Builds the Daydaze doll's raw GLBs (body, eyes, hair, outfits, extras), from
+MakeHuman's CC0 base. Each part is its own GLB in .cache/out/ (or DOLL_OUT);
+scripts/optimize-doll.sh compresses them into public/models/doll/. First and
+largest step of the doll pipeline (see art/doll/README.md).
 
     art/doll/blender/fetch_makehuman.sh
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py
@@ -9,6 +12,16 @@ plus eye and pony bones on the head. mocap.py bakes Mixamo clips onto it from
 the .cache/rig*.blend this script leaves behind. The front of the face gets a planar UV
 projection that the client paints makeup onto; the rest of the skin samples a
 plain corner of the same texture.
+
+Environment switches (all optional): DOLL_SEX=male builds the man (files get
+-m); DOLL_OUT moves the output; DOLL_DETAIL=high builds full-detail parts;
+Partial builds for fast iteration: JEWELRY_ONLY, LASHES_ONLY, BODY_ONLY,
+SKIN_ONLY, HAIR_ONLY (+HAIR_SKIP_SKIN), OUTFIT_ONLY and OUTFIT_PARTS.
+
+The module is script-style: the shaped mesh, shape keys and re-posed rig are
+computed at import time as numpy arrays in MakeHuman space (y up, z forward,
+decimeters), then converted to Blender space (z up, meters, front at -Y) by
+to_blender. main() runs last and builds the Blender objects.
 """
 
 import json
@@ -61,6 +74,10 @@ JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY")) or LASHES_ONLY
 
 
 def load_obj():
+    """Parses MakeHuman's base.obj into (vertex array, {group name: faces}).
+
+    Face indices are 0-based vertex indices; texture/normal refs are ignored.
+    """
     verts, uvs, faces = [], [], {}
     group = None
     with open(os.path.join(MH, "3dobjs", "base.obj")) as f:
@@ -82,6 +99,8 @@ def load_obj():
 
 
 def target(path):
+    """Reads a MakeHuman .target file into a (vertices, 3) array of offsets
+    (zero where the target does not touch a vertex), in MakeHuman space."""
     d = np.zeros_like(BASE)
     with open(os.path.join(MH, "targets", path)) as f:
         for line in f:
@@ -205,6 +224,7 @@ P = BASE + sum(t * w for t, w in SHAPE)
 
 
 def _centre(group):
+    """Mean position of a base-mesh face group's vertices on the shaped mesh."""
     return P[sorted({i for f in FACES[group] for i in f})].mean(axis=0)
 
 
@@ -498,6 +518,8 @@ KEYS["waist"] = target("hip/hip-scale-horiz-incr.target") * 1.4 * _waist_mask
 
 
 def rot_between(a, b):
+    """3x3 rotation taking direction a onto direction b (Rodrigues' formula);
+    identity when they are already parallel."""
     a = a / np.linalg.norm(a)
     b = b / np.linalg.norm(b)
     v = np.cross(a, b)
@@ -522,6 +544,7 @@ def repose():
     ends and the landmarks; returns each bone's rotation (MakeHuman space),
     which turns its rest frame too."""
     global P
+    # T: per-bone 4x4 transform from A-pose to the lowered rest pose
     T = {b: np.eye(4) for b in BONES}
     for s, S in (("l", "Left"), ("r", "Right")):
         sign = 1 if s == "l" else -1
@@ -548,6 +571,7 @@ def repose():
         J[s + "Fore"] = ((arm @ fore) @ np.append(J[s + "Fore"], 1))[:3]
         for j in ("Leg", "Shin", "Foot"):
             J[s + j] = (leg @ np.append(J[s + j], 1))[:3]
+    # linear blend skinning of the mesh and keys by the Mixamo weights
     M = np.stack([T[b] for b in BONES])  # B x 4 x 4
     blend = np.einsum("nb,bij->nij", W, M)
     P = np.einsum("nij,nj->ni", blend[:, :3, :3], P) + blend[:, :3, 3]
@@ -572,11 +596,17 @@ def foot_pose(path):
 _body_y = P[sorted({i for f in FACES["body"] for i in f})][:, 1]
 GROUND = _body_y.min()
 # metres, barefoot; heels add about 7 cm
+# (the doll is shaped barefoot at this height before shoes add theirs)
 HEIGHT = 1.78 if SEX == "male" else 1.66
 SCALE = HEIGHT / (_body_y.max() - GROUND)
 
 
 def to_blender(a, offset=True):
+    """MakeHuman points (or deltas, with offset=False) to Blender space.
+
+    Swaps axes (x, -z, y), lowers the soles to z=0 when `offset`, and scales
+    to HEIGHT meters. Deltas must skip the offset: they are not positions.
+    """
     a = np.atleast_2d(a)
     out = np.stack([a[:, 0], -a[:, 2], a[:, 1] - (GROUND if offset else 0)], 1)
     return out * SCALE
@@ -590,6 +620,7 @@ JB["pony"] = JB["head"] + np.array([0, 0.09, 0.2])
 
 
 def eye_sphere(group):
+    """(center, mean radius) in Blender space of an eye helper group."""
     pts = to_blender(P[sorted({i for f in FACES[group] for i in f})])
     c = pts.mean(0)
     return c, float(np.linalg.norm(pts - c, axis=1).mean())
@@ -602,10 +633,13 @@ JB["lEye"], JB["rEye"] = EYE["lEye"][0], EYE["rEye"][0]
 
 
 def reset():
+    """Empties the Blender scene (no default cube, camera or light)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def new_object(name, verts, faces, mat_slots=()):
+    """Links a new mesh object built from raw vertices and faces, with the
+    named materials in order as its slots."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
     me.update()
@@ -627,6 +661,8 @@ COLOURS = {
 
 
 def material(name):
+    """The material called `name`, created on first use (COLOURS gives some a
+    base color)."""
     m = bpy.data.materials.get(name)
     if m is None:
         m = bpy.data.materials.new(name)
@@ -689,9 +725,9 @@ def lid_line(group, upper, bins=12):
     return np.array(line)
 
 
-LASH_LEN = 0.0105
-LIDS = {}
-LASH_BASE = 10**9
+LASH_LEN = 0.0105  # meters: full length of the longest lash card
+LIDS = {}  # eye name -> (upper, lower) lid polylines, filled by add_lashes
+LASH_BASE = 10**9  # index of the first lash vertex on the body, set by add_lashes
 # each lash card is a strip of ROWS quads from root to tip, bending from
 # LASH_CURL[0] above the horizon at the root to LASH_CURL[1] at the tip
 LASH_ROWS = 3
@@ -816,7 +852,7 @@ def face_uvs(ob, src, head=None):
     ob["faceRect"] = [x0, z0, size]
 
 
-MASK_RES = 512
+MASK_RES = 512  # pixels per side of the baked face mask (doll-face.png)
 MASK_OUT = os.path.join(ROOT, "public", "models", f"doll-face{SUFFIX}.png")
 
 
@@ -863,6 +899,8 @@ def raster(ob, values):
 
 
 def blur(img, r=2):
+    """`r` passes of a cross-shaped box blur (wraps at the edges, which are
+    empty)."""
     out = img.copy()
     for _ in range(r):
         out = (
@@ -876,6 +914,8 @@ def blur(img, r=2):
 
 
 def magnitude(delta, src, lo=0.0, hi=1.0):
+    """Per body vertex, how far a target moves it, normalized to its maximum
+    then remapped so `lo` maps to 0 and `hi` to 1 (clipped)."""
     m = np.linalg.norm(delta[src], axis=1)
     m = m / max(m.max(), 1e-9)
     return np.clip((m - lo) / (hi - lo), 0, 1)
@@ -940,6 +980,8 @@ def face_maps(ob, src):
 
 
 def weights(ob, src):
+    """Adds one vertex group per bone and fills it from W (weights under
+    0.002 are dropped); `src` maps mesh vertices to base-mesh vertices."""
     for b in BONES:
         ob.vertex_groups.new(name=b)
     for vi, mi in enumerate(src):
@@ -949,6 +991,7 @@ def weights(ob, src):
 
 
 def shape_keys(ob, src):
+    """Adds a Basis plus one relative key per KB entry (slider -1..1, value 0)."""
     ob.shape_key_add(name="Basis")
     base = np.array([v.co[:] for v in ob.data.vertices])
     for name, d in KB.items():
@@ -1020,6 +1063,8 @@ def build_eyes(body):
 
 
 def build_armature():
+    """Creates the "Rig" armature: the 52 Mixamo bones on the re-posed body,
+    keeping each bone's roll, plus the eye and pony extras under the head."""
     arm = bpy.data.armatures.new("Rig")
     ob = bpy.data.objects.new("Rig", arm)
     bpy.context.scene.collection.objects.link(ob)
@@ -1052,12 +1097,14 @@ def build_armature():
 
 
 def bind(mesh, rig):
+    """Parents a mesh to the rig with an Armature modifier."""
     mesh.parent = rig
     mod = mesh.modifiers.new("Armature", "ARMATURE")
     mod.object = rig
 
 
 def smooth(ob):
+    """Smooth-shades every face."""
     for p in ob.data.polygons:
         p.use_smooth = True
 
@@ -1124,6 +1171,7 @@ def piercing_anchors(body):
 
 
 def main():
+    """Builds and exports everything, honoring the *_ONLY switches in the header."""
     if not JEWELRY_ONLY and not any(os.environ.get(flag) for flag in ("SKIN_ONLY", "BODY_ONLY", "OUTFIT_ONLY")):
         doll_hair.refit_hair.prepare_sources()
     reset()

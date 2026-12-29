@@ -14,10 +14,12 @@ import sys
 import bpy
 from mathutils import Vector
 
+# Unlike the build scripts this runs at module level: it is a one-shot dev tool.
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("DOLL_DIR") or os.path.join(HERE, ".cache", "out")  # DOLL_DIR=public/models/doll: the shipped parts
 args = sys.argv[sys.argv.index("--") + 1 :]
 clip, prefix = args[0], args[1]
+# key=value options after the two positionals (see the usage above)
 opts = dict(a.split("=") for a in args[2:])
 count = int(opts.get("frames", 4))
 view = opts.get("view", "side")
@@ -53,9 +55,11 @@ if not os.path.exists(clips):  # mocap.py not run here: use the shipped (meshopt
 bpy.ops.import_scene.gltf(filepath=clips)
 for o in set(bpy.data.objects) - before:
     bpy.data.objects.remove(o)
+# the clip name is a prefix: bake names carry a suffix (pack, sex)
 act = next(a for a in bpy.data.actions if a.name.startswith(clip))
 body_rig.animation_data_create()
 body_rig.animation_data.action = act
+# Blender 4.4+ slotted actions: the action needs a slot to drive the rig
 if act.slots:
     body_rig.animation_data.action_slot = act.slots[0]
 f0, f1 = act.frame_range
@@ -81,6 +85,7 @@ d = {"side": Vector((1, 0, 0)), "front": Vector((0, -1, 0)), "back": Vector((0, 
 cam.location = Vector((0, 0, float(opts.get("focus", 1.25 if chest else 0.95)))) + d * 6
 cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
 for i in range(count):
+    # evenly spaced phases, excluding the end frame (it equals the start of a loop)
     f = f0 + (f1 - f0) * i / max(1, count)
     sc.frame_set(int(f), subframe=f - int(f))
     sc.render.filepath = f"{prefix}_{i}.png"

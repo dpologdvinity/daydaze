@@ -40,10 +40,12 @@ from jewelry_shapes import (  # noqa: E402
     ROLES, Frame, Mesh, band, ellipse_outline, open_tube, rounded_rect, slab, sphere, torus, tube, unit,
 )
 
-# what a belt sits over: jeans and skirts at the hips, a shirt under a scarf
+# Meters a belt or scarf floats off the skin so it sits over clothes: jeans and
+# skirts at the hips, a shirt under a scarf.
 OVER_HIPS = 0.009
 OVER_CHEST = 0.012
 
+# Piece ids, in build order; each id is a branch of belt() / scarf() below.
 BELTS = ("classic", "skinny", "western", "studded", "o-ring", "braided", "chain", "sash")
 SCARVES = ("knit-scarf", "infinity-scarf", "neckerchief", "skinny-scarf", "wrap-scarf")
 
@@ -61,6 +63,7 @@ def cloth(name, texture, contrast):
 
 
 def hardware(metal):
+    """The shared metal material for "gold" or "silver" hardware (reused by name)."""
     name = f"hardware-{metal}"
     m = bpy.data.materials.get(name)
     if m is None:
@@ -73,6 +76,7 @@ def hardware(metal):
     return m
 
 
+# feel -> (texture under wardrobe-props/, contrast of the grey detail map).
 FEELS = {
     "leather": ("leather.jpg", 0.12),
     "silk": ("silk.jpg", 0.05),
@@ -133,6 +137,7 @@ def ribbon(path, ups, facing, height, thickness, closed):
 
 
 def outline_loop(outline, z=0.0):
+    """Lifts a 2D outline to 3D at height `z`, ready for Frame.place."""
     pts = np.asarray(outline, dtype=float)
     return np.c_[pts, np.full(len(pts), z)]
 
@@ -239,6 +244,7 @@ def plate_buckle(fr, w, h, pin):
 
 
 def star(r, points=5):
+    """Outline of a star: `points` tips at radius r, inner vertices at 0.45 r."""
     out = []
     for k in range(points * 2):
         a = math.pi / 2 + k * math.pi / points
@@ -328,6 +334,7 @@ def jewelry_turn(v, ax, ay, az):
 
 
 def belt(body, ctx, piece):
+    """Builds the Belt_<piece> object; raises KeyError for an unknown id."""
     if piece == "classic":
         m, frame, path, i = belt_band(body, 0.55, 0.032, 0.004)
         fr = buckle_frame(frame, path, i, 0.004)
@@ -413,6 +420,7 @@ def neck_loop(body, lift, extra, count=96, drop=0.0):
     frame, radii = jewelry.neck_section(body, lift)
     t = np.linspace(0, 2 * math.pi, count, endpoint=False)
     r = np.interp(t, np.linspace(0, 2 * math.pi, len(radii), endpoint=False), radii, period=2 * math.pi) + extra
+    # the front half (cos t > 0) sags by drop * cos^2 t; the back stays level
     ring = frame.place(np.stack([r * np.cos(t), r * np.sin(t), -drop * np.maximum(0, np.cos(t)) ** 2], 1))
     ring = np.array([body.outside(p, extra * 0.7) for p in jewelry.smooth_loop(ring, 2)])
     return frame, jewelry.smooth_loop(ring, 2)
@@ -444,6 +452,7 @@ def tail(m, body, start, length, width, thickness, lean=(0.0, 0.0), fringe=False
 
 
 def scarf(body, ctx, piece):
+    """Builds the Scarf_<piece> object; raises KeyError for an unknown id."""
     m = Mesh()
     if piece == "knit-scarf":
         # wrapped once: a snug loop and a looser one over it, the two ends

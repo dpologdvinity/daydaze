@@ -69,6 +69,7 @@ STRIPS = {
 
 
 def node_groups(*names):
+    """Appends the named procedural-hair node groups from Blender's bundled assets file."""
     with bpy.data.libraries.load(ASSETS) as (src, dst):
         dst.node_groups = list(names)
     return {n: bpy.data.node_groups[n] for n in names}
@@ -149,6 +150,7 @@ def render(group, inputs, radius, fuzz):
     sun.data.angle = math.radians(30)
     sun.rotation_euler = (math.radians(35), 0, 0)
     scene.collection.objects.link(sun)
+    # Cycles can only write to disk; read the frame back through a loaded image
     tmp = os.path.join(bpy.app.tempdir, "strip-render.png")
     scene.render.filepath = tmp
     bpy.ops.render.render(write_still=True)
@@ -162,6 +164,7 @@ def render(group, inputs, radius, fuzz):
 def period(px):
     """Rows per period: the spacing of the lobes down the lock's left side
     (the leftmost solid column of each row, smoothed, dips once a lobe)."""
+    # Blender stores image rows bottom-up; only relative spacing matters here
     h, w = px.shape[:2]
     solid = px[:, :, 3] > 0.5
     left = np.where(solid.any(1), solid.argmax(1), w).astype(float)
@@ -174,6 +177,7 @@ def period(px):
 
 
 def main():
+    """Renders every STRIPS column, packs them into one atlas and writes the PNG and JSON."""
     atlas = np.zeros((HEIGHT, WIDTH * len(STRIPS), 4), np.float32)
     meta = {}
     for k, (name, (group, inputs, radius, fuzz)) in enumerate(STRIPS.items()):
