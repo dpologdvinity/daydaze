@@ -16,6 +16,7 @@ import os
 import bpy
 from mathutils import Vector
 
+# Root of the unpacked Quaternius and Kenney downloads (untrusted data, only imported).
 SRC = os.environ.get("HOME_SRC", "/tmp/interior")
 # the three Quaternius packs; the first that has the file wins
 PACKS = [
@@ -33,6 +34,7 @@ def find(stem):
             return f
     raise FileNotFoundError(stem)
 
+# Raw GLBs land here (git-ignored); scripts/import-home.sh compresses them.
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 
 # catalog id -> file ("uh:" Quaternius FBX, "k:" Kenney GLB)

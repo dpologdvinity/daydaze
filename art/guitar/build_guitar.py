@@ -41,19 +41,28 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector, geometry
 
+# A point or size in meters.
 V3 = tuple[float, float, float]
+# Millimeters to meters.
 MM = 0.001
 
 # ---------------------------------------------------------------- dimensions
+# Scale length (nut to saddle) in meters.
 SCALE = 0.648  # nut to saddle
+# Body thickness; the body spans z = -BODY_T/2 .. +BODY_T/2.
 BODY_T = 0.045
 BODY_TOP = BODY_T / 2
+# Top of the 3 mm pickguard stack.
 GUARD_TOP = BODY_TOP + 0.003
+# Fretboard surface height at the center line, and the underside of the board (m).
 BOARD_TOP = 0.0325  # fretboard surface at the center line
 BOARD_BOT = 0.0265
+# Fret wire height above the board.
 FRET_H = 0.0013
+# Nut position on x (fret 17 sits at the neck/body join, x = 0); X_SADDLE is the saddle line.
 X_NUT = SCALE * (1 - 2 ** (-17 / 12))  # fret 17 sits at the neck/body join (x = 0)
 X_SADDLE = X_NUT - SCALE
+# Fingerboard radius (9.5 inch).
 RADIUS = 0.241  # 9.5 inch fingerboard radius
 
 
@@ -435,7 +444,7 @@ def catmull(pts: list[tuple[float, float]], n: int, tension_corners: set[int] | 
 
 
 def sdf_image(outline: list[tuple[float, float]]) -> tuple[bpy.types.Image, tuple[float, float, float, float]]:
-    """Distance to the body outline (0 at the edge, 1 at 9 cm in) baked to a float image."""
+    """Distance to the body outline (0 at the edge, 1 at 11 cm in) baked to a float image."""
     o = np.array(outline)
     x0, y0 = o.min(axis=0) - 0.01
     x1, y1 = o.max(axis=0) + 0.01
@@ -791,6 +800,7 @@ def render_view(name: str, loc: V3, target: V3, lens: float, out: Path, ortho: f
     bpy.ops.render.render(write_still=True)
 
 
+# Review cameras: name -> (location, target, lens mm, ortho scale or 0).
 VIEWS = {
     "front": ((0.03, 0, 1.55), (0.03, 0, 0), 50, 0.0),
     "three": ((-0.35, -1.15, 0.70), (0.02, 0.0, 0.02), 62, 0.0),
@@ -801,6 +811,7 @@ VIEWS = {
 
 
 # ---------------------------------------------------------------- game export
+# Game-export material groups: name -> (texture px, metallic value baked into the ORM map, source material names).
 GROUPS: dict[str, tuple[int, float, set[str]]] = {
     # group: (texture px, metallic, source material names)
     "wood": (2048, 0.0, {"body_sunburst", "maple_neck", "rosewood_board"}),
