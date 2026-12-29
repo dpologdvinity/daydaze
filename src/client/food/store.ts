@@ -133,11 +133,12 @@ export function showToast(text: string): void {
   set({ ...state, toast: text }, true);
 }
 
-/** Places an order for a menu item; unknown items are ignored. */
-export function orderItem(itemId: string, now: number): void {
+/** Places an order for a menu item; returns true when queued, false if unknown. */
+export function orderItem(itemId: string, now: number): boolean {
   const order = placeOrder(itemId, now);
-  if (!order) return;
+  if (!order) return false;
   set({ ...state, orders: [...state.orders, order] });
+  return true;
 }
 
 /** Lands every due courier: the item goes in the doll's hands, with a toast. */

@@ -31,6 +31,14 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** Subtle UI cues for the in-game phone, delivery notifications, and chat. */
+export const PHONE_SOUND_IDS = [
+  "phone-message-pop",
+  "phone-message-received",
+  "phone-message-sent",
+  "phone-notification",
+] as const;
+
 /** Fuel pump one-shots for gas stations in the city. */
 export const FUEL_SOUND_IDS = ["fuel-pump-start", "fuel-pump-stop"] as const;
 
@@ -98,6 +106,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof PHONE_SOUND_IDS)[number]
   | (typeof SKATE_SOUND_IDS)[number]
   | (typeof STORM_SOUND_IDS)[number]
   | (typeof VENDING_SOUND_IDS)[number]

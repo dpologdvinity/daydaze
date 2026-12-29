@@ -15,6 +15,10 @@ import {
   type FoodVenue,
 } from "../../../game/food/venues.ts";
 import { getFoodState, onFoodChange, orderItem } from "../../food/store.ts";
+import {
+  playPhoneCue,
+  preloadPhoneSounds,
+} from "../../../audio/phoneSounds.ts";
 import "./phone.css";
 
 const CLOCK_MS = 1000;
@@ -30,6 +34,7 @@ export function DeliveryApp({ onClose }: { onClose: () => void }) {
   // Courier progress repaints once a second while the app is open.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    preloadPhoneSounds();
     const id = window.setInterval(() => setNow(Date.now()), CLOCK_MS);
     return () => window.clearInterval(id);
   }, []);
@@ -58,7 +63,9 @@ export function DeliveryApp({ onClose }: { onClose: () => void }) {
                 <span className="phone-price">{item.price} coins</span>
                 <button
                   type="button"
-                  onClick={() => orderItem(item.id, Date.now())}
+                  onClick={() => {
+                    if (orderItem(item.id, Date.now())) playPhoneCue("order");
+                  }}
                   aria-label={`Order ${item.name} from ${venue.name}`}
                 >
                   Order
