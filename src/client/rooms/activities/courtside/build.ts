@@ -31,19 +31,21 @@ const GREEN = "#1f4a34";
 const LIME = "#c6ff4f";
 
 /** A wire-mesh diamond, alpha-cut: chain link at any length. */
+const WIRE_MAP = canvasTex(32, 32, (ctx) => {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.strokeStyle = "#7f8a86";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 16);
+  ctx.lineTo(16, 0);
+  ctx.lineTo(32, 16);
+  ctx.lineTo(16, 32);
+  ctx.closePath();
+  ctx.stroke();
+});
+WIRE_MAP.wrapS = WIRE_MAP.wrapT = THREE.RepeatWrapping;
 const WIRE = new THREE.MeshStandardMaterial({
-  map: canvasTex(32, 32, (ctx) => {
-    ctx.clearRect(0, 0, 32, 32);
-    ctx.strokeStyle = "#7f8a86";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 16);
-    ctx.lineTo(16, 0);
-    ctx.lineTo(32, 16);
-    ctx.lineTo(16, 32);
-    ctx.closePath();
-    ctx.stroke();
-  }),
+  map: WIRE_MAP,
   alphaTest: 0.35,
   side: THREE.DoubleSide,
   roughness: 0.6,

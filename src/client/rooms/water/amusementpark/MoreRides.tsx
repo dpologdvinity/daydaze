@@ -277,7 +277,7 @@ export function SuperSlide() {
     const rail = Math.hypot(len, S.top);
     b.add(new THREE.BoxGeometry(0.25, 0.12, rail), STEEL, {
       position: [S.liftX, S.top / 2, (S.topZ + S.bottomZ) / 2],
-      rotation: [-Math.atan2(S.top, len), 0, 0],
+      rotation: [Math.atan2(S.top, len), 0, 0],
     });
     for (let s = 0.2; s < 1; s += 0.3)
       b.add(new THREE.CylinderGeometry(0.06, 0.06, S.top * s, 6), STEEL, {
