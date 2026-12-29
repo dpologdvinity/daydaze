@@ -18,7 +18,6 @@ unpacks only the proxy, mesh and texture files into .cache/mhassets/eyelashes.
 """
 
 import math
-import os
 import zipfile
 from pathlib import Path
 
@@ -62,25 +61,27 @@ SOFT_TILT = math.radians(4)  # +-, per strand
 CORNER_CULL = 0.001  # m past the outer corner a root may sit
 CORNER_FADE = 0.004  # m from the corner over which length falls to 60%
 CORNER_REACH = 0.0015  # m a tip may reach past the corner (tanh-limited)
-# Each strand's root is snapped onto the upper lid edge (the lash line the
-# painted card uses) and sunk a little into the lid, so no skin shows under it
+# Each strand's root is snapped onto the lid margin (where the lid skin meets
+# the eyeball, found by ray casts in lid_margin) and sunk a little into the
+# lid, so no skin shows under it
 ROOT_IN = 0.0004  # m toward the eye's center
-ROOT_DOWN = 0.0  # m down (0: the root sits exactly on the margin; ROOT_IN sinks it into the lid)
-# the pack's strands lie nearly flat; rooted on the lid edge they would cross
-# the eyeball, so each is swung up about its root, toward the brow
-# (kept only for a style whose TUNE still names it; the strand base now leaves
-# the lid along the eyeball's normal, tilted up by TILT)
-LIFT = math.radians(24)
+ROOT_DOWN = 0.0  # m down: the root sits on the margin, ROOT_IN sinks it into the lid
 # Real lashes leave the lid margin along the eyeball's outward normal, tilted
-# up by about 40 degrees, and fan outward toward the outer corner.
-TILT = math.radians(40)
-TILT_JITTER = math.radians(4)  # +-, per strand
+# up by about 35 degrees, and fan outward toward the outer corner.
+TILT = math.radians(36)
+TILT_JITTER = math.radians(2.5)  # +-, per strand
 SPIN_JITTER = math.radians(7)  # +-, about the normal, per strand
+# strands this far inward of the eye's center are dropped: the lid margin
+# there turns down into the tear duct and the pack's short corner strands
+# only read as specks across the eye
+INNER_CULL = 0.0100  # m
+INNER_LOW = 0.0022  # m: or where the margin there sits this far below the eye's center
+MIN_RISE = 0.42  # least upward share of a strand's axis (about 25 degrees)
 FAN = 0.55  # outward share of the axis at 12 mm from the eye's center
 FAN_SPAN = 0.012  # m along x over which the fan reaches FAN
 # per-style overrides: natural is shorter, swings up less and curls its tips
 # out along the lid, so its top edge is feathered rather than a comb
-TUNE = {"mh-natural": {"stretch": 1.15, "tilt": math.radians(36), "curl_out": 0.9, "curl_up": 0.45}}
+TUNE = {"mh-natural": {"stretch": 1.15, "tilt": math.radians(35), "curl_out": 0.9, "curl_up": 0.45}}
 SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
 
 
@@ -180,66 +181,6 @@ def lid_margin(bvh, center, radius, x):
     return None
 
 
-def debug_margin(ctx, skin, centers, lids):
-    """LASH_DEBUG=1: per eye and x, the helper lid z, the lid_margin z and the real hole top (mm above eye center)."""
-    for i, eye in enumerate(centers):
-        rad = ctx.EYE["lEye" if i == 0 else "rEye"][1]
-        out = 1.0 if eye[0] > 0 else -1.0
-        print(f"EYE {i} center {np.round(eye * 1000, 2)} mm radius {rad * 1000:.2f}", flush=True)
-        lid = lids[i]
-        print(f" lid x range {1000 * (lid[:, 0].min() - eye[0]):.1f}..{1000 * (lid[:, 0].max() - eye[0]):.1f}", flush=True)
-        for dxm in (-0.012, -0.009, -0.006, -0.003, 0.0, 0.003, 0.006, 0.009, 0.012, 0.015):
-            x = eye[0] + out * dxm
-            e = lid[np.abs(lid[:, 0] - x).argmin()]
-            hole = None
-            for z in np.arange(eye[2] + 0.014, eye[2] - 0.01, -0.0001):
-                h = skin.ray_cast((x, -0.5, z), (0.0, 1.0, 0.0))
-                if h[0] is None or h[0].y > eye[1]:
-                    hole = z - eye[2]
-                    break
-            m = lid_margin(skin, eye, rad, x)
-            mz = None if m is None else round(1000 * (m[1] - eye[2]), 2)
-            hz = None if hole is None else round(1000 * hole, 2)
-            print(f" dx{dxm * 1000:+.0f}: helper dz {1000 * (e[2] - eye[2]):.2f}  margin dz {mz}  hole top dz {hz}", flush=True)
-
-
-def debug_render(ctx, ob):
-    """LASH_DEBUG=1: front orthographic close-up of the left eye (body, lashes) to /tmp/lash-debug-<n>.png."""
-    for o in bpy.data.objects:
-        o.hide_render = o.name not in ("Body", "Eyes", ob.name)
-    ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
-    left = [w for w in ws if w.x > 0]
-    eye = np.mean([w[:] for w in left], axis=0)
-    print("lash mean world", eye, "scale", ob.matrix_world.to_scale(), flush=True)
-    ob.hide_render = False
-    cam = bpy.data.objects.new("dbgcam", bpy.data.cameras.new("dbgcam"))
-    bpy.context.scene.collection.objects.link(cam)
-    cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 0.034
-    cam.location = (eye[0] + 0.001, eye[1] - 0.5, eye[2] - 0.003)
-    cam.data.clip_end = 5
-    cam.rotation_euler = (math.pi / 2, 0, 0)
-    sc = bpy.context.scene
-    sc.camera = cam
-    # the painted lash card shares the skin color, so only the mesh strands show
-    for m in bpy.data.objects["Body"].data.materials:
-        m.diffuse_color = (0.85, 0.6, 0.5, 1)
-    for o, col in ((bpy.data.objects["Eyes"], (1, 1, 1, 1)), (ob, (0, 0, 0, 1))):
-        o.color = col
-    sc.display.shading.color_type = "MATERIAL"
-    for m in bpy.data.objects["Eyes"].data.materials:
-        m.diffuse_color = (1, 1, 1, 1)
-    for m in ob.data.materials:
-        m.diffuse_color = (0, 0, 0, 1)
-    sc.render.engine = "BLENDER_WORKBENCH"
-    sc.display.shading.light = "STUDIO"
-    sc.render.resolution_x = sc.render.resolution_y = 800
-    sc.render.filepath = os.environ.get("LASH_DEBUG_OUT", "/tmp/lash-debug") + ".png"
-    bpy.context.view_layer.update()
-    print("scenes", [(s.name, len(s.objects)) for s in bpy.data.scenes], bpy.context.scene.name, [o.name for o in bpy.context.view_layer.objects], flush=True)
-    bpy.ops.render.render(write_still=True)
-
-
 def strand_pieces(faces, count):
     """Vertex index arrays of each connected strand (union-find over faces)."""
     parent = list(range(count))
@@ -283,6 +224,9 @@ def lash_axis(root, eye, outward, tilt, rng):
     axis = normal * math.cos(up) + np.cross(side, normal) * math.sin(up)
     along = np.clip(outward * (root[0] - eye[0]) / FAN_SPAN, -1.0, 1.0)
     axis = axis + np.array([outward, 0.0, 0.0]) * FAN * along
+    # near the inner corner the lid margin faces down, so the tilted normal
+    # still points below the horizon; never let a strand hang across the eye
+    axis[2] = max(axis[2], MIN_RISE * np.linalg.norm(axis))
     axis /= np.linalg.norm(axis)
     spin = SPIN_JITTER * rng.uniform(-1, 1)
     return axis * math.cos(spin) + np.cross(normal, axis) * math.sin(spin)
@@ -337,8 +281,7 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
     )
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
-    if os.environ.get("LASH_DEBUG"):
-        debug_margin(ctx, skin, centers, lids)
+    dropped = 0
     for piece in strand_pieces(faces, len(base)):
         pts = base[piece]
         eye = centers[np.argmin(np.abs(centers[:, 0] - pts[:, 0].mean()))]
@@ -349,14 +292,29 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
         outward = 1.0 if eye[0] > 0 else -1.0
         # where this strand's root belongs: on its eye's upper lid edge
         lid = lids[0 if eye[0] > 0 else 1]
-        edge = lid[np.linalg.norm(lid - root, axis=1).argmin()]
-        radial = (edge - eye) / np.linalg.norm(edge - eye)
-        snap = edge - radial * ROOT_IN - np.array([0.0, 0.0, ROOT_DOWN]) - root
+        # (matched by x, not by 3D distance: nearest-point matching left a
+        # bare gap over the apex where the pack's roots sit off the helper line)
+        edge = lid[np.abs(lid[:, 0] - root[0]).argmin()]
         eye_index = 0 if eye[0] > 0 else 1
-        margin = lid_margin(skin, eye, ctx.EYE["lEye" if eye_index == 0 else "rEye"][1], edge[0])
-        if margin is not None:
-            # the true lid margin, sunk a hair into the lid
-            snap = np.array([edge[0], margin[0] + ROOT_IN, margin[1] - ROOT_DOWN]) - root
+        sphere_r = ctx.EYE["lEye" if eye_index == 0 else "rEye"][1]
+        x_root = edge[0]
+        margin = lid_margin(skin, eye, sphere_r, x_root)
+        # past the outer corner no eyeball shows: the root slides back along
+        # the lid to the last x that has a margin, so the outer strands tuft
+        # at the corner instead of hanging in front of the skin
+        for _ in range(16):
+            if margin is not None or outward * (x_root - eye[0]) < 0:
+                break
+            x_root -= outward * 0.0003
+            margin = lid_margin(skin, eye, sphere_r, x_root)
+        inner = outward * (edge[0] - eye[0]) < 0
+        if margin is None or (inner and (outward * (edge[0] - eye[0]) < -INNER_CULL or margin[1] - eye[2] < -INNER_LOW)):
+            # the inner corner: the lid margin turns down into the tear duct
+            # and a strand there would hang across the eye, so it is dropped
+            dropped += 1
+            continue
+        # the true lid margin, sunk a hair into the lid
+        snap = np.array([x_root, margin[0] + ROOT_IN, margin[1] - ROOT_DOWN]) - root
         stretch, widen, tilt = tune.get("stretch", LENGTHEN), WIDEN, None
         if soft:
             corner = corners[0 if eye[0] > 0 else 1]
@@ -413,6 +371,7 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
             for k in keys:
                 out_k[k].extend(place(keys[k][piece]))
             out_f.extend(tuple(index[v] for v in f) for v in piece for f in by_first.get(v, []))
+    print(f"strands past the lid corners dropped: {dropped}", flush=True)
     mesh = bpy.data.meshes.new(me.name)
     mesh.from_pydata([tuple(v) for v in out_v], [], out_f)
     for p in mesh.polygons:
@@ -444,6 +403,4 @@ def build(ctx):
         head = ob.vertex_groups.new(name=ctx.HEAD)
         head.add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
         print(f"lashes {style}: {len(ob.data.polygons)} faces", flush=True)
-        if os.environ.get("LASH_DEBUG") and style == "mh-natural":
-            debug_render(ctx, ob)
         yield ob
