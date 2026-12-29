@@ -322,6 +322,31 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Sea Waves Against Rocks",
+        author: "emainta",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/emainta/sounds/648860/",
+        usedFor:
+          "Beachside surf loop (`surf.ogg`). Trimmed, high-pass filtered, crossfaded, and encoded to mono Opus.",
+      },
+      {
+        title: "Harbor Ambience 1",
+        author: "clif_creates",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/clif_creates/sounds/254125/",
+        usedFor:
+          "Starboard Marina harbor loop (`marina-harbor.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title:
+          "Calm wind at a marina, rattling at masts and rigging of the yachts.",
+        author: "Pfannkuchn",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Pfannkuchn/sounds/360632/",
+        usedFor:
+          "Starboard Marina rigging loop (`marina-rigging.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
         title: "Water Splash",
         author: "Sara Lana / felix.blume",
         license: "CC0 1.0",
