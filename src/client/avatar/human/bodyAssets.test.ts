@@ -10,6 +10,12 @@ import { FACE_SLIDERS, SHOES } from "../../../game/avatar/look.ts";
 import { garmentAsset, GARMENTS } from "../../../game/avatar/wardrobe.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
+// Face sliders the eye shader applies; the body models carry no morph for them.
+const SHADER_ONLY_SLIDERS: ReadonlySet<string> = new Set([
+  "irisSize",
+  "limbalRing",
+]);
+
 test("both human bodies and their distance models carry every facial slider", () => {
   for (const file of ["body", "body-lo", "body-m", "body-m-lo"]) {
     const { json } = readGlb(
@@ -28,6 +34,8 @@ test("both human bodies and their distance models carry every facial slider", ()
     assert.ok(shaped.length, file);
     for (const mesh of shaped) {
       for (const { id } of FACE_SLIDERS) {
+        // iris size and limbal ring live in the eye shader, not a shape key
+        if (SHADER_ONLY_SLIDERS.has(id)) continue;
         assert.ok(mesh.extras?.targetNames?.includes(id), `${file}: ${id}`);
       }
       assert.ok(
