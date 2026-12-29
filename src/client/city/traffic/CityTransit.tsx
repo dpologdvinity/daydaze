@@ -47,12 +47,10 @@ const STOP_URL = "/models/street/busstop.glb";
 function Rider({
   stop,
   leaving,
-  origin,
   hour,
 }: {
   stop: number;
   leaving: boolean;
-  origin: React.RefObject<number | null>;
   hour: number;
 }) {
   const group = useRef<THREE.Group>(null);
@@ -60,8 +58,8 @@ function Rider({
   const walk = useMemo(() => ({ current: { speed: 1.2 } }), []);
   const scheduled = useRef({ cycle: -Infinity, visible: false });
   useFrame(() => {
-    if (!group.current || origin.current === null) return;
-    const seconds = performance.now() / 1000 - origin.current;
+    if (!group.current) return;
+    const seconds = wallSeconds();
     const moving = busRiderAt(seconds, stop, leaving, pose);
     if (moving) {
       const phase = busStopPhase(seconds, stop);
@@ -303,16 +301,10 @@ export function CityTransit({ player }: { player: Player }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={i} stop={i} leaving={false} origin={origin} hour={hour} />
+        <Rider key={i} stop={i} leaving={false} hour={hour} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider
-          key={`leave-${i}`}
-          stop={i}
-          leaving
-          origin={origin}
-          hour={hour}
-        />
+        <Rider key={`leave-${i}`} stop={i} leaving hour={hour} />
       ))}
       <group visible={!HIDE_FOR_SHOT}>
         {all.map((mesh) => (
