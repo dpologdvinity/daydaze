@@ -10,8 +10,8 @@ The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by 
 | `anims.ts`                                     | The doll's motion: Mixamo clips baked onto her 52-bone skeleton (`public/models/doll/anims.glb`, `anims-m.glb`)                                                                                                                |
 | `afloat.ts`                                    | Whether the player's own doll is out of her depth; `HumanDoll` then plays swim strokes in place of a walk                                                                                                                      |
 | `faceCanvas.ts`                                | The face texture: makeup, brows and beard strokes drawn on a canvas along landmarks baked into the model                                                                                                                       |
-| `Glasses.tsx`                                  | Procedural round, cat-eye or square glasses at the nose anchor, parented to the head bone                                                                                                                                      |
-| `HearingAids.tsx`                              | Behind-the-ear hearing aids, built like the glasses                                                                                                                                                                            |
+| `Glasses.tsx`                                  | The fitted glasses frames (`glasses-<style>[-m].glb`, built in Blender), re-bound to the head bone and tinted for frame color and lens                                                                                         |
+| `HearingAids.tsx`                              | Behind-the-ear hearing aids, built procedurally at the nose anchor and parented to the head bone                                                                                                                               |
 | `Jewelry.tsx`                                  | Piercing studs and rings at the piercing anchors baked into the model                                                                                                                                                          |
 | `Prosthetics.tsx`                              | Leg prostheses: swaps a shin's skin for a pylon and ankle adapter                                                                                                                                                              |
 | `ScubaGear.tsx`                                | Rented scuba tank and mask parented to the bones                                                                                                                                                                               |
@@ -23,5 +23,5 @@ The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by 
 
 ## Notes
 
-- Shared glasses and hearing-aid materials are module-wide and never disposed; geometry is disposed on unmount.
+- The hearing aids' materials are module-wide and never disposed (their geometry is disposed on unmount); the glasses make their own frame and lens materials and dispose them on unmount.
 - Doll count on screen drives the draw-call budget: far dolls use the merged-garment path.

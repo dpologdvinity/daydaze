@@ -1,6 +1,6 @@
 // Hair pieces (the crown, hairBack and hairSide jewelry slots): where they sit
-// on a hairstyle and their geometry there. Each hairstyle's anchors (scripts/
-// scripts/appearance/hairAnchors.ts, public/models/doll/hair-anchors.json) give the hair's outer
+// on a hairstyle and their geometry there. Each hairstyle's anchors (computed by
+// scripts/appearance/hairAnchors.ts into public/models/doll/hair-anchors.json) give the hair's outer
 // surface along an arc over the head, at the back, above each ear and where a
 // ponytail leaves the head. Rigid pieces come from hair-pieces.glb (art/doll/
 // blender/hair_pieces.py), each set in a frame at its anchor (+Z out of the
@@ -14,9 +14,13 @@ import { partTint } from "./jewelryParts.ts";
 
 /** One hairstyle's anchors, in model space (meters, Y up, facing +Z). */
 export type HairAnchors = {
+  /** 11 points over the head from ear to ear (the headband's path). */
   arc: number[][];
+  /** The hair's surface at the back of the head. */
   back: number[];
+  /** The two points above the ears, her right then left. */
   side: number[][];
+  /** Where a ponytail leaves the head: the tie's point, the direction it hangs, and its radius (meters). */
   pony?: { at: number[]; axis: number[]; radius: number } | undefined;
 };
 
@@ -27,6 +31,7 @@ export type HairAnchorFile = {
   sets: Record<string, HairAnchors>;
 };
 
+/** A 3-number array of finite numbers. */
 const isPoint = (v: unknown): v is number[] =>
   Array.isArray(v) &&
   v.length === 3 &&
@@ -35,6 +40,8 @@ const isPoint = (v: unknown): v is number[] =>
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** Validates one hairstyle's anchors: 11 arc points, a back point, two side
+ * points, and an optional pony with a real axis and a radius under 0.2 m. */
 function isAnchors(v: unknown): v is HairAnchors {
   if (!isRecord(v)) return false;
   const { arc, back, side, pony } = v;
@@ -65,12 +72,14 @@ export function isHairAnchorFile(v: unknown): v is HairAnchorFile {
   );
 }
 
-/** The head coverings: nothing goes on them. */
+/** The head coverings: nothing goes on them (the hair pieces hide). */
 const COVERINGS = new Set(["hijab", "head-wrap", "turban"]);
 
 /**
  * Which anchors a doll's hair pieces use: her hair model's (from its URL),
  * her scalp's when she's bald, or none under a hat or a head covering.
+ * `hairUrl` is her hair file's URL (null when none), `suffix` the body suffix
+ * ("" or "-m") for the bald scalp, `hat` whether a hat is worn.
  */
 export function hairAnchorKey(
   hairStyle: string,
@@ -86,13 +95,15 @@ export function hairAnchorKey(
   return hairStyle === "bald" ? `bald${suffix}` : null;
 }
 
-/** A piece's geometry and which bone carries it. */
+/** A piece's geometry (model space), its material bucket `role` ("metal",
+ * "fabric", "pearl"... see `jewelryParts.ts` `partTint`), and which bone carries it. */
 export type HairPart = {
   geometry: THREE.BufferGeometry;
   role: string;
   bone: "head" | "pony";
 };
 
+/** A vector from a number array. */
 const v3 = (p: readonly number[]) =>
   new THREE.Vector3(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0);
 
@@ -134,7 +145,7 @@ function placed(
   return g;
 }
 
-/** The library's meshes by piece and role, each with its node transform. */
+/** The library's meshes by piece name, each with its material role and its node transform. */
 export type HairLibrary = Map<
   string,
   { geometry: THREE.BufferGeometry; role: string; matrix: THREE.Matrix4 }[]
@@ -157,7 +168,7 @@ export function readLibrary(scene: THREE.Object3D): HairLibrary {
   return out;
 }
 
-/** A library shape set at a frame, scaled. */
+/** A library shape (by node name) set at a frame `at` and scaled; nothing for an unknown name. */
 function shape(
   lib: HairLibrary,
   name: string,
@@ -308,6 +319,7 @@ function ropeAlong(
   });
 }
 
+// World axes: up the head, and out of the face (+Z).
 const UP = new THREE.Vector3(0, 1, 0);
 const FORWARD = new THREE.Vector3(0, 0, 1);
 
@@ -320,8 +332,10 @@ function arcFrame(a: HairAnchors, center: THREE.Vector3, i: number, lift = 0) {
 }
 
 /**
- * A piece's parts on one hairstyle. Side pieces worn as a pair go on both
- * sides; the rest sit on her left. Returns nothing for an unknown piece.
+ * A piece's parts on one hairstyle (`a` its anchors, `centerAt` the head's
+ * middle, `lib` the shape library). Pairs (barrettes, bobby pins) go on both
+ * sides; other side pieces sit on her left (side anchor 1). Returns nothing
+ * for an unknown piece.
  */
 export function hairPieceParts(
   piece: JewelryPiece,
@@ -440,11 +454,13 @@ export type HairBuild = {
   restInverse: Map<string, THREE.Matrix4>;
 };
 
+// The bones the pieces ride: the head, or the ponytail bone when the doll has one.
 const HEAD = "mixamorigHead";
 const PONY = "pony";
 
 /** Each worn hair piece's parts as meshes skinned wholly to the head (or
- * pony) bone, tinted for their bucket. */
+ * pony) bone, tinted for their bucket. Empty when the anchors or head middle
+ * for `key` and `suffix` are unknown. Each mesh owns its geometry (`userData.ownGeometry`). */
 export function hairMeshes(
   { worn, key, suffix, kit, restInverse }: HairBuild,
   bones: Map<string, THREE.Bone>,

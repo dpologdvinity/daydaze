@@ -1,4 +1,5 @@
 // Translates the player's hair swatch to the color used by hair materials.
+// Used by `HumanDoll.tsx` and `sourceHairDye.ts`.
 import { Color, SRGBColorSpace } from "three";
 
 /**

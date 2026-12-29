@@ -2,19 +2,26 @@
 // File fabrics load their grey color map and normal map from
 // public/textures/fabrics/; the rest are painted here on a canvas, in greys
 // so the garment's dye sets the hue. Each fabric is built once and shared by
-// every doll; materials never dispose them.
+// every doll; materials never dispose them. Used by `HumanDoll.tsx` for the
+// garments' cloth materials.
 import * as THREE from "three";
 import { fabric } from "../../../game/avatar/fabrics.ts";
 
 /** What a cloth material needs from a fabric. */
 export interface FabricMaps {
+  /** Grey color map (sRGB) the garment's dye multiplies. */
   readonly map: THREE.Texture;
+  /** The weave's normal map; null for the painted fabrics. */
   readonly normalMap: THREE.Texture | null;
+  /** Roughness and metalness the fabric asks of the material, or null to keep the garment's. */
   readonly feel: { roughness: number; metalness?: number } | null;
 }
 
+/** Side (px) of a painted fabric tile. */
 const SIZE = 256;
+// base fabric maps by fabric id, built once
 const cache = new Map<string, FabricMaps>();
+// loads the file fabrics' webp maps
 const loader = new THREE.TextureLoader();
 
 /** A tiling texture; flipY off to match glTF's UVs, like the garments' own. */
@@ -41,7 +48,9 @@ function rng(seed: number) {
 
 const grey = (v: number) => `rgb(${v},${v},${v})`;
 
-/** Paints one drawn fabric: pale cloth with its pattern in darker grey. */
+/** Paints one drawn fabric (`id` is a painted fabric's id from `fabrics.ts`)
+ * into a SIZE square: pale cloth with its pattern in darker grey (or, for lace,
+ * pale lines on a dark net). Random patterns are seeded from the id. */
 function paint(id: string, ctx: CanvasRenderingContext2D) {
   const n = SIZE;
   ctx.fillStyle = grey(235);
@@ -49,7 +58,7 @@ function paint(id: string, ctx: CanvasRenderingContext2D) {
   const rand = rng(id.length * 7919 + id.charCodeAt(0));
   switch (id) {
     case "satin":
-      // a fine diagonal twill and a soft sheen band
+      // a fine diagonal twill
       ctx.strokeStyle = grey(222);
       ctx.lineWidth = 1;
       for (let i = -n; i < n * 2; i += 3) {
@@ -249,6 +258,7 @@ export function metersPerUv(geometry: THREE.BufferGeometry): number {
 /** The tee's meters per UV unit: the fabric repeats were tuned on it. */
 const REFERENCE_SCALE = 1.7;
 
+// garment-fitted clones by "<fabric id>:<geometry uuid>"; never evicted
 const fitted = new Map<string, FabricMaps>();
 
 /**
@@ -282,7 +292,8 @@ export function fabricMapsFor(
   return made;
 }
 
-/** The textures for a fabric id, or null for an unknown id. */
+/** The textures for a fabric id, or null for an unknown id. File fabrics load
+ * asynchronously (the texture fills in when its image arrives). Shared: do not dispose. */
 export function fabricMaps(id: string | undefined): FabricMaps | null {
   const entry = fabric(id);
   if (!entry) return null;
