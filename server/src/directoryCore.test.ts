@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  apartmentHostIds,
   listCopies,
   shouldFlushRestoredRoom,
   shouldReportRoom,
@@ -245,4 +246,13 @@ test("shouldFlushRestoredRoom flushes listed rooms with restored sockets", () =>
     shouldFlushRestoredRoom({ isListed: false, restoredCount: 2 }),
     false,
   );
+});
+
+test("a ban reaches the target's own apartment and each mutual friend's, once", () => {
+  assert.deepEqual(apartmentHostIds("t", [], []), ["t"]);
+  // "x" only sent a request and "y" only received one: neither can host them
+  assert.deepEqual(apartmentHostIds("t", ["f", "x", "f"], ["f", "y", "g"]), [
+    "t",
+    "f",
+  ]);
 });

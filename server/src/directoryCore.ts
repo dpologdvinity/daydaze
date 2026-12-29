@@ -120,3 +120,18 @@ export function shouldReportRoom({
   // Otherwise report only if the last confirmed revision is stale.
   return venueAfter !== targetRevision;
 }
+
+/**
+ * The players whose apartments a ban must reach. Apartments are never in the
+ * Directory, and only the owner or a mutual friend (each asked the other) can
+ * be inside one, so a banned player can only be in their own or a mutual
+ * friend's. `sentTo` and `receivedFrom` are the ids of their friend requests.
+ */
+export function apartmentHostIds(
+  targetId: string,
+  sentTo: readonly string[],
+  receivedFrom: readonly string[],
+): string[] {
+  const received = new Set(receivedFrom);
+  return [targetId, ...new Set(sentTo.filter((id) => received.has(id)))];
+}
