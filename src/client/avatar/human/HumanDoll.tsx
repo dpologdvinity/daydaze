@@ -147,6 +147,7 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  irisReady,
   acquireLashes,
   IRIS_R,
   PUPIL_R,
@@ -485,6 +486,7 @@ function useBody(
   look: Look,
   eyeColor: Face["eyeColor"],
   eyeColorRight: Face["eyeColorRight"],
+  irisPattern: Face["irisPattern"],
 ) {
   // women and men are separate dolls, each with its own skeleton
   const m = modelSuffix(look);
@@ -870,20 +872,27 @@ function useBody(
     invalidate,
   ]);
   useEffect(() => {
-    body.eye.map = acquireIris(eyeColor);
+    const map = acquireIris(eyeColor, irisPattern);
+    body.eye.map = map;
     body.eye.needsUpdate = true;
     invalidate();
-    return () => releaseIris(eyeColor);
-  }, [body, eyeColor, invalidate]);
+    // a textured iris redraws once its image has loaded
+    void irisReady(map).then(() => invalidate());
+    return () => releaseIris(eyeColor, irisPattern);
+  }, [body, eyeColor, irisPattern, invalidate]);
   useEffect(() => {
     // the right eye's own iris, when it differs
     body.twoIrises.value = eyeColorRight !== undefined;
-    body.irisRight.value = eyeColorRight ? acquireIris(eyeColorRight) : null;
+    const right = eyeColorRight
+      ? acquireIris(eyeColorRight, irisPattern)
+      : null;
+    body.irisRight.value = right;
     invalidate();
+    if (right) void irisReady(right).then(() => invalidate());
     return () => {
-      if (eyeColorRight) releaseIris(eyeColorRight);
+      if (eyeColorRight) releaseIris(eyeColorRight, irisPattern);
     };
-  }, [body, eyeColorRight, invalidate]);
+  }, [body, eyeColorRight, irisPattern, invalidate]);
   const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
   useEffect(() => {
     // a mesh look (LashMesh) replaces the painted card: hide it, keep the
@@ -1836,7 +1845,12 @@ export function HumanDoll({
         : { ...look, makeup: encodeMakeup(seededMakeup(seed)) },
     [look, seed],
   );
-  const body = useBody(painted, face.eyeColor, face.eyeColorRight);
+  const body = useBody(
+    painted,
+    face.eyeColor,
+    face.eyeColorRight,
+    face.irisPattern,
+  );
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
   useEffect(() => {
