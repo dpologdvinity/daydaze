@@ -11,7 +11,7 @@ export type FightKind = "street" | "sparring";
 
 // Per-move tuning, all in milliseconds except cost and stagger. `cost` is
 // stamina spent (of 100); `windup` is the delay from commit to impact;
-// `recovery` is how long the fighter is busy afterward; `stagger` is added to
+// `recovery` is how long the fighter is busy from commitment; `stagger` is added to
 // the target on a landed hit; `defense` is how long the move blocks or evades
 // an incoming hit after it starts.
 const MOVES = {
