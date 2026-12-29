@@ -1,4 +1,11 @@
-"""Fit downloaded non-proxy hats to the Daydaze doll's head bone."""
+"""Fits downloaded non-proxy hats (FBX/glTF, not MakeHuman .mhclo) to the doll.
+
+Imported by build_doll.py, not run on its own (needs Blender's bpy). Each hat
+is re-centered on the scalp crown, scaled to the head, bound fully to the head
+bone, and its texture is shrunk to 512 px. Sources live under the MakeHuman
+assets folder's wardrobe-props/. Part of the doll build, next to footwear.py,
+which fits the hats that do come as proxies.
+"""
 
 from pathlib import Path
 
@@ -9,6 +16,10 @@ from mathutils import Matrix
 import proxies
 
 ROOT = Path(proxies.ASSETS) / "wardrobe-props"
+# id -> (source file, texture files in material-slot order (empty: reuse the
+# model's own base-color image), size, clearance). size is the hat's crown width
+# as a multiple of the head's width; clearance is metres the hat sits above the
+# scalp's top so it does not clip the skin.
 HATS = {
     "beret": ("beret.fbx", ["beret.png"], 0.90, 0.020),
     "sun-hat": ("sun-hat.fbx", ["straw.png", "ribbon.jpg"], 0.92, 0.032),
@@ -23,6 +34,7 @@ def build(ctx):
     top = skin[:, 2].max()
     crown = skin[skin[:, 2] > top - 0.07]
     center = (crown.max(axis=0) + crown.min(axis=0)) / 2
+    # 0.153 m: crown width of the reference head the sizes were tuned on
     head_scale = np.ptp(crown[:, 0]) / 0.153
 
     for name, (filename, textures, size, clearance) in HATS.items():
@@ -34,6 +46,7 @@ def build(ctx):
             bpy.ops.import_scene.gltf(filepath=path)
         imported = set(bpy.data.objects) - existing
         obj, = [obj for obj in imported if obj.type == "MESH"]
+        # bake the importer's transforms into the mesh so it can be unparented
         obj.data.transform(obj.matrix_world)
         obj.parent = None
         obj.matrix_world = Matrix.Identity(4)
@@ -43,6 +56,7 @@ def build(ctx):
 
         points = np.array([v.co[:] for v in obj.data.vertices])
         lower, upper = points[:, 2].min(), points[:, 2].max()
+        # the upper 28% is the crown; its footprint centers the hat on the head
         cap = points[points[:, 2] > lower + 0.72 * (upper - lower)]
         origin = np.r_[(cap.min(axis=0) + cap.max(axis=0))[:2] / 2, upper]
         fitted = (points - origin) * size * head_scale + np.r_[center[:2], top + clearance]

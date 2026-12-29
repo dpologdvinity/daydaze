@@ -1,4 +1,12 @@
-"""Fit downloaded footwear, legwear and hats to both Daydaze rigs."""
+"""Fits the downloaded MakeHuman footwear, legwear, hats and bags to the doll.
+
+Imported by build_doll.py (needs Blender's bpy), not run on its own. Reads the
+pinned styles from src/footwear.json (fetched by fetch_footwear.py), fits each
+through proxies.build for the female and male rigs, keeps the source colors,
+and records how far each sole sits below the floor ("lift") so the client can
+stand the doll on it. Also holds tuck_foot and garment_pose, which carry the
+heeled-foot pose to the shoe and to socks/hems.
+"""
 
 import json
 import os
@@ -10,11 +18,13 @@ from mathutils.kdtree import KDTree
 import proxies
 
 SOURCES = Path(__file__).parent / "src" / "footwear.json"
+# Styles that leave the foot visible: the foot is not tucked toward the axis.
 OPEN = {"flip-flops", "gladiator-sandals", "slingback-heels"}
 LOW_TOE = 0.01  # metres a toe box must sit under the toe joint to lower the foot's axis (tuck_foot)
 
 
 def closed(name):
+    """True for shoes that enclose the foot."""
     return name not in OPEN
 
 
@@ -57,7 +67,12 @@ def tuck_foot(ctx, coords, shoe=None):
 
 
 def build(ctx, male, skin):
-    """Keep source colors and record the depth of each sole below the floor."""
+    """Yield (object, foot-pose delta or None) for every style in footwear.json.
+
+    Spec entries per style: strings are source folders (female, then male
+    last), a float is the decimate ratio, True marks a hi-detail/cover style.
+    Keeps source colors and records the depth of each sole below the floor.
+    """
     packs = json.loads(SOURCES.read_text())
     for pack, styles in packs.items():
         kind = (
@@ -123,7 +138,12 @@ def build(ctx, male, skin):
 
 
 def garment_pose(ctx, delta):
-    """Carry the skin pose to socks and hems near the foot."""
+    """Return move(coords) carrying the skin's foot pose to socks and hems.
+
+    Each point within `reach` (4.5 cm) above the posed skin takes the
+    inverse-distance-weighted delta of its 3 nearest body vertices, fading
+    to zero with distance.
+    """
     src = sorted({i for face in ctx.FACES["body"] for i in face})
     tree = KDTree(len(src))
     for i in src:
