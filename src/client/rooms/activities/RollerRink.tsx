@@ -189,9 +189,9 @@ function Skater({
     const g = ref.current;
     if (!g) return;
     // counter-clockwise, as rinks skate
-    const a = phase - (calm ? 0 : clock.elapsedTime * pace);
+    const a = phase + (calm ? 0 : clock.elapsedTime * pace);
     g.position.set(RINK.x + Math.sin(a) * rx, 0.06, RINK.z + Math.cos(a) * rz);
-    g.rotation.y = Math.atan2(-Math.cos(a) * rx, Math.sin(a) * rz);
+    g.rotation.y = Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
     // leaning into the turn
     g.rotation.z = calm ? 0 : 0.08;
   });
