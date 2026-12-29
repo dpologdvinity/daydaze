@@ -32,7 +32,9 @@ export function isAllowedOrigin(
   return origin === requestOrigin || allowed.has(origin);
 }
 
-/** Adds the headers every response carries, whatever the route. */
+/** Adds the headers every non-WebSocket response carries, whatever the route.
+ * Upgrade responses (`response.webSocket`) skip it: the Worker returns them
+ * before calling this. */
 export function applySecurityHeaders(headers: Headers): void {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
