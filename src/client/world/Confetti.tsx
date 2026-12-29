@@ -1,6 +1,7 @@
 // A confetti burst in front of the camera whenever the prize desk posts a new
-// prize. One instanced mesh with preallocated buffers, so frames allocate
-// nothing; hidden between bursts and off under reduced motion.
+// prize. One instanced mesh with preallocated buffers, so the animation frames
+// allocate nothing (only a burst's launch builds a few small arrays); hidden
+// between bursts and off under reduced motion.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -8,8 +9,11 @@ import * as THREE from "three";
 import { useReducedMotion } from "../motion.ts";
 import { prizeDesk } from "../ui/state/prizeDesk.ts";
 
+/** Pieces in the instanced mesh (an S grade throws all, other grades half). */
 const COUNT = 160;
+/** How long a burst stays visible, in seconds. */
 const SECONDS = 3.6;
+/** Piece colors, cycled by index (the site's palette). */
 const COLORS = [
   "#ff2f9a",
   "#ffb02e",
@@ -28,8 +32,11 @@ export function Confetti() {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);
   const mesh = useRef<THREE.InstancedMesh>(null);
+  // `seen`: the `at` stamp of the last prize burst (a new stamp starts a burst);
+  // `live`: how many pieces the current burst has.
   const seen = useRef(0);
   const live = useRef(0);
+  // per-piece position, velocity and spin (x, y, z triples) plus the burst start time
   const state = useMemo(
     () => ({
       pos: new Float32Array(COUNT * 3),
@@ -39,6 +46,7 @@ export function Confetti() {
     }),
     [],
   );
+  // scratch math objects, so frames allocate nothing
   const tmp = useMemo(
     () => ({
       m: new THREE.Matrix4(),
@@ -95,6 +103,7 @@ export function Confetti() {
     const age = (performance.now() - state.started) / 1000;
     m.visible = live.current > 0 && age < SECONDS;
     if (!m.visible) return;
+    // clamp long frames so pieces never jump
     const step = Math.min(dt, 0.05);
     for (let i = 0; i < live.current; i++) {
       const k = i * 3;

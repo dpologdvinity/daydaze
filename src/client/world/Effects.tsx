@@ -1,5 +1,6 @@
-// The post stack (bloom, ambient occlusion, tone mapping). Its own chunk, so low-tier players never
-// download postprocessing.
+// The post stack (bloom, ambient occlusion, tone mapping). Its own chunk, so
+// low-tier players never download postprocessing. Mounted by World.tsx, which
+// picks the switches from the Graphics settings.
 import {
   Bloom,
   EffectComposer,
@@ -44,7 +45,9 @@ export default function Effects({
   player,
 }: {
   room: RoomId;
+  /** Bloom, vignette and the optional film passes. */
   post: boolean;
+  /** Ambient occlusion. */
   ao: boolean;
   /** Sets how fine the occlusion is (aoLook). */
   tier: QualityTier;
@@ -52,10 +55,15 @@ export default function Effects({
   bloom: number;
   /** Neutral tone mapping and no vignette, instead of the stylized look. */
   natural: boolean;
+  /** Sun shafts, drawn only in the city while the sun is on screen. */
   shafts: boolean;
+  /** Depth of field that focuses on the player. */
   dof: boolean;
+  /** Motion blur while driving. */
   motionBlur: boolean;
+  /** Film grain and lens effects. */
   film: boolean;
+  /** The player, for depth-of-field focus. */
   player: Player;
 }) {
   // 2x MSAA: at 1.5x resolution 4x samples cost more than they showed. The
