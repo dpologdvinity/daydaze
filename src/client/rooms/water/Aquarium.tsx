@@ -7,12 +7,13 @@ import type { CreaturePose } from "../../creatures/Creature.tsx";
 import type { FishKind } from "../../../game/venues/outdoors/creatures.ts";
 import { useDetail } from "../../world/quality.ts";
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { DEFAULT_LOOK } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import { useReducedMotion } from "../../motion.ts";
+import { disposeGroup } from "../shops/food/real/kit.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, plant } from "../shared/details.ts";
@@ -189,13 +190,16 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
   const embedded = useEmbedded();
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  useEffect(() => () => disposeGroup(dressing), [dressing]);
   const jellies = useRef<THREE.InstancedMesh>(null);
   const coral = useRef<THREE.InstancedMesh>(null);
   const bell = useMemo(
     () => new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
     [],
   );
+  useEffect(() => () => bell.dispose(), [bell]);
   const coralShape = useMemo(() => new THREE.IcosahedronGeometry(0.35, 1), []);
+  useEffect(() => () => coralShape.dispose(), [coralShape]);
 
   // the reef never moves: place it once, a color per piece
   useLayoutEffect(() => {

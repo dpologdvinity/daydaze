@@ -319,8 +319,11 @@ const DECKS = [LANDING, DOCK, CROSS].map((r) => ({
   d: r.z1 - r.z0,
 }));
 
+const pilingScratch = new THREE.Matrix4();
+
 /** Pilings along the docks' edges, one instanced draw. */
 function Pilings() {
+  const mesh = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
     const out: [number, number][] = [];
     for (let z = DOCK.z0; z <= LANDING.z0; z += 3)
@@ -330,19 +333,18 @@ function Pilings() {
     for (let x = LANDING.x0; x <= LANDING.x1; x += 3) out.push([x, LANDING.z0]);
     return out;
   }, []);
+  useEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    for (let i = 0; i < spots.length; i++) {
+      const [x, z] = spots[i];
+      m.setMatrixAt(i, pilingScratch.makeTranslation(x, -0.55, z));
+    }
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [spots]);
   return (
-    <instancedMesh
-      ref={(m) => {
-        if (!m) return;
-        const mat = new THREE.Matrix4();
-        spots.forEach(([x, z], i) =>
-          m.setMatrixAt(i, mat.makeTranslation(x, -0.55, z)),
-        );
-        m.instanceMatrix.needsUpdate = true;
-        m.computeBoundingSphere();
-      }}
-      args={[undefined, undefined, spots.length]}
-    >
+    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]}>
       <cylinderGeometry args={[0.14, 0.16, 1.4, 8]} />
       <primitive object={PILING} attach="material" />
     </instancedMesh>

@@ -1,12 +1,13 @@
 // The park's midway: game booths with neon signs, poles and the bulb strings
 // hung between them.
 import { useGLTF } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import {
   stringPoints,
   type Vec3,
 } from "../../../../game/venues/water/amusementPark.ts";
+import { disposeGroup } from "../../shops/food/real/kit.ts";
 import { BOOTHS, type Booth as BoothSpec } from "./layout.ts";
 import { Bulbs } from "./Bulbs.tsx";
 import { Copies, type Copy } from "./Instanced.tsx";
@@ -105,6 +106,7 @@ function Wire({ a, b, sag }: { a: Vec3; b: Vec3; sag: number }) {
     );
     return new THREE.TubeGeometry(curve, 32, 0.012, 4);
   }, [a, b, sag]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry}>
       <meshBasicMaterial color="#1a0d1d" />
@@ -122,6 +124,7 @@ const STALL_SCALE = 2.3;
 function Stall({ kind }: { kind: (typeof STALLS)[number] }) {
   const gltf = useGLTF(`/models/fair/${kind}.glb`);
   const root = useMemo(() => gltf.scene.clone(true), [gltf]);
+  useEffect(() => () => disposeGroup(root), [root]);
   return <primitive object={root} scale={STALL_SCALE} />;
 }
 

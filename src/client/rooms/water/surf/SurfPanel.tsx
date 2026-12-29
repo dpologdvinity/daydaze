@@ -63,6 +63,7 @@ export function SurfPanel(): JSX.Element {
     onPointerDown: () => setLean(lean),
     onPointerUp: () => setLean(0),
     onPointerLeave: () => setLean(0),
+    onPointerCancel: () => setLean(0),
   });
   const ended = s.surf.state !== "riding";
   return (
