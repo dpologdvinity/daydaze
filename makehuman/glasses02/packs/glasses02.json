@@ -1,0 +1,67 @@
+{
+    "elvs_covid_goggles1": {
+        "author": "Elvaerwyn",
+        "category": "Accessory",
+        "changed": "2020-05-17",
+        "created": "2020-05-17",
+        "description": "A pair of simple safety goggles for makehuman models. Unisex. Made to fit over the mask. Quad model. One simple texture included.",
+        "license": "CC-BY",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2533",
+        "thumbnail": "elvs_covid_goggles1.png",
+        "type": "clothes"
+    },
+    "elvs_ladies_sunglass1": {
+        "author": "Elvaerwyn",
+        "category": "Accessory",
+        "changed": "2018-03-08",
+        "created": "2018-03-08",
+        "description": "A sunglasses accessory for Makehuman female models.",
+        "license": "CC-BY",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1414",
+        "thumbnail": "elvs_ladies_sunglass1.png",
+        "type": "clothes"
+    },
+    "punkduck_glasses_modern_form": {
+        "author": "punkduck",
+        "category": "Accessory",
+        "changed": "2016-11-12",
+        "created": "2016-11-12",
+        "description": "A forum member wants me to make glasses. I choose a current model which is available from a vendor mainly creating sport-glasses. It was not simple to do it because of only quads and the fitting of the vertex-groups to the character. I hope I've done it correctly. For all of those you who like to have the blend file with more functionality I will also upload the file including a small tutorial. For the materials I added a diffuse-texture and a setup with backface-culling off and transparency on so that MH will display something and will not delete the hair when you look through the glasses .",
+        "license": "CC-BY",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/427",
+        "thumbnail": "punkduck_glasses_modern_form.png",
+        "type": "clothes"
+    },
+    "punkduck_goggles": {
+        "author": "punkduck",
+        "category": "Accessory",
+        "changed": "2017-03-05",
+        "created": "2017-03-05",
+        "description": "Goggles are used in swimming competitions. Part of the goggles are based on rigid groups so that geometry will not be destroyed. Best to be used with the swim cap. It may be used with strand hair which is not simple ... . You may change the transparent parts of the goggles in Blender to something more 'glass-like'.",
+        "license": "CC-BY",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/664",
+        "thumbnail": "punkduck_goggles.png",
+        "type": "clothes"
+    },
+    "punkduck_sport-sunglasses": {
+        "author": "punkduck",
+        "category": "Accessory",
+        "changed": "2017-03-19",
+        "created": "2017-03-19",
+        "description": "This kind of sport sunglasses are used for running and biking. The glasses are completely made by using rigid groups so there may be modifications of the head which will not work with these glasses . In Blender you should change the transparent part of glasses to a transparent/glossy shader combination I did it for the example picture .",
+        "license": "CC-BY",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/695",
+        "thumbnail": "punkduck_sport-sunglasses.png",
+        "type": "clothes"
+    }
+}
