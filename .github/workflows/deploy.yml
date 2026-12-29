@@ -3,6 +3,16 @@
 # owner approves each deploy. Needs the CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID secrets (see docs/guides/deploy.md); until they exist the
 # job stops before deploying.
+#
+# Required check: no. It never runs on a PR; docs/agents/README.md and AGENTS.md
+#   forbid agents from running it, since only the owner approves a deploy.
+# Concurrency: one deploy at a time, never cancelled mid-way (a half-applied D1
+#   migration is worse than a queued run).
+# Permissions: contents read only; Cloudflare access comes from the two secrets
+#   above, scoped to the steps that need them. `vars.ALLOWED_ORIGINS` (a repository
+#   variable) sets the Worker's allowed origins.
+# Order: verify, apply D1 migrations, then deploy the Worker, so a failing check
+#   stops before anything remote changes.
 name: deploy
 
 on:
@@ -20,8 +30,10 @@ jobs:
     name: deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # required reviewers on this environment are the owner's approval gate
     environment: production
     steps:
+      # fail early and clearly instead of a confusing wrangler auth error
       - name: Check the deploy secrets
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -37,6 +49,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # the full merge gate (lint, tests, typecheck, build, perf budget) on the exact ref
       - run: npm run verify
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply DB --remote --config server/wrangler.jsonc
