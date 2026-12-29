@@ -4,6 +4,7 @@
 // (winePour.ts). One layout, shared by the room's floor and blockers
 // (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
@@ -45,3 +46,39 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, -6, BAR.x1, -5.6),
   ...BARRELS.map(([x, z]) => box(x - 0.45, z - 0.45, x + 0.45, z + 0.45)),
 ];
+
+/**
+ * The by-the-glass chalkboard: wines and sherry at the adult tier, juices and
+ * sparkling drinks at 13+ (alcohol menus exist only at the adult tier,
+ * core/age.ts; the juice flight in cellar/PourPanel.tsx is the same swap).
+ */
+export function glassBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "by the glass",
+      lines: [
+        "Pinot Gris ...... 14",
+        "Grenache ........ 15",
+        "Cab. Franc ..... 16",
+        "Orange wine .... 15",
+        "Sparkling ....... 13",
+        "Sherry (2oz) .... 9",
+      ],
+    },
+    {
+      title: "by the glass",
+      lines: [
+        "White Grape ..... 7",
+        "Red Grape ....... 7",
+        "Black Currant ... 8",
+        "Blood Orange .... 7",
+        "Sparkling Juice . 8",
+        "Cold Brew (2oz) . 4",
+      ],
+    },
+    tier,
+  );
+}
