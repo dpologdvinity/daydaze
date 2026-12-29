@@ -1323,6 +1323,17 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### Phone and message recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/phone).
+
+| Title                  | Author  | License | URL                             | Used for                                                                         |
+| ---------------------- | ------- | ------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| Message Pop            | Qvantor | CC0 1.0 | https://freesound.org/s/879790/ | Plate Rush phone order confirmation. Trimmed and level-adjusted to mono Opus.    |
+| Message Received Chime | Qvantor | CC0 1.0 | https://freesound.org/s/879791/ | Incoming foreground chat message. Trimmed and level-adjusted to mono Opus.       |
+| Message Sent Swoosh    | Qvantor | CC0 1.0 | https://freesound.org/s/879792/ | Sending a chat message. Trimmed and level-adjusted to mono Opus.                 |
+| Notification Ding      | Qvantor | CC0 1.0 | https://freesound.org/s/879783/ | New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus. |
+
 ### City weather recordings
 
 `399685__tarasyoung__summer-rain-on-quiet-city-street.wav` is archived in `original-assets/audio/city/`.

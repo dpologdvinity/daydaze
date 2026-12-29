@@ -31,6 +31,7 @@ import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { look as lookAt, tour } from "./museum/tour.ts";
+import { playMuseumCue, preloadMuseumSounds } from "./museum/museumAudio.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { Batch } from "../shared/batch.ts";
@@ -438,6 +439,7 @@ export function Museum({
   const dressing = useMemo(buildDressing, []);
   const fitout = useMemo(buildMuseumShop, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
+  useEffect(() => preloadMuseumSounds(), []);
   const items = useMemo(caseItems, []);
   return (
     <>
@@ -517,6 +519,7 @@ export function Museum({
             rotation-x={-0.3}
             onClick={(ev) => {
               ev.stopPropagation();
+              if (tour.get().focus !== i) playMuseumCue("plaque");
               lookAt(i);
             }}
           >

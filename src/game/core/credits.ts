@@ -555,6 +555,38 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Message Pop",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879790/",
+        usedFor:
+          "Plate Rush phone order confirmation. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Received Chime",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879791/",
+        usedFor:
+          "Incoming foreground chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Sent Swoosh",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879792/",
+        usedFor:
+          "Sending a chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Notification Ding",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879783/",
+        usedFor:
+          "New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
         title: "Summer Rain on Quiet City Street",
         author: "tarasyoung",
         license: "CC0 1.0",
