@@ -262,6 +262,17 @@ test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
 });
 
+test("gym and boxing-gym use gym ambience and gym preloads its routine cues", () => {
+  assert.deepEqual(ambienceFor("gym", "downtown", 12), { gym: 0.22 });
+  assert.deepEqual(ambienceFor("boxing-gym", "downtown", 12), { gym: 0.22 });
+  assert.ok(existsSync("public/audio/gym.ogg"), "gym.ogg");
+  const sounds = soundsFor("gym");
+  for (const id of ["gym-mat-land", "gym-stumble", "fight-cheer"] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(existsSync(`public/audio/${id}.ogg`), id);
+  }
+});
+
 test("open-water preloads shoreline entry, swim bubbles, and sand/puddle footsteps", () => {
   const sounds = soundsFor("open-water");
   for (const id of [

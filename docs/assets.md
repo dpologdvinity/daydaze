@@ -1380,6 +1380,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | WaterSplash                  | Ryanz-Official          | CC0 1.0 | https://freesound.org/people/Ryanz-Official/sounds/646568/ | Slide and water game splashes. Trimmed and level-adjusted to mono Opus. |
 | 180916 Water gun squirts.wav | TRP                     | CC0 1.0 | https://freesound.org/people/TRP/sounds/571210/            | Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.     |
 
+### Gym recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/city).
+
+| Title                      | Author  | License | URL                                                | Used for                                                                                      |
+| -------------------------- | ------- | ------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| gym ambience.wav           | waweee  | CC0 1.0 | https://freesound.org/people/waweee/sounds/370967/ | Gym and boxing-gym ambience loop. Trimmed, crossfaded, and encoded to stereo Opus.            |
+| Punching bag sound effects | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/53985/ | Gym routine mat landing and stumble thuds. Trimmed, level-adjusted, and encoded to mono Opus. |
+
 ### Wardrobe recordings
 
 [Wardrobe save original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/wardrobe) and [city cloth original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/city).

@@ -138,6 +138,8 @@ export type OneShotId =
   | "booth-shutter"
   | "bowling-roll"
   | "bowling-pins"
+  | "gym-mat-land"
+  | "gym-stumble"
   | "wardrobe-equip"
   | "wardrobe-save"
   | "elephant"
