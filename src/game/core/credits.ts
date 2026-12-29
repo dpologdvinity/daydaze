@@ -171,6 +171,22 @@ export const CREDITS: readonly {
           "Half-pipe landing impact. Trimmed and level-adjusted to mono Opus.",
       },
       {
+        title: "cloth ribbon rustle",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/734619/",
+        usedFor:
+          "Quiet fabric rustle when equipping garments, outfits, shoes, swimwear, or jewelry.",
+      },
+      {
+        title: "UI toast notification",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878254/",
+        usedFor:
+          "Short confirmation cue when saving a look or outfit in the dressing room.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -344,6 +360,31 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/paulprit/sounds/507094/",
         usedFor: "Splash when a hooked fish is landed.",
+      },
+      {
+        title: "Sea Waves Against Rocks",
+        author: "emainta",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/emainta/sounds/648860/",
+        usedFor:
+          "Beachside surf loop (`surf.ogg`). Trimmed, high-pass filtered, crossfaded, and encoded to mono Opus.",
+      },
+      {
+        title: "Harbor Ambience 1",
+        author: "clif_creates",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/clif_creates/sounds/254125/",
+        usedFor:
+          "Starboard Marina harbor loop (`marina-harbor.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title:
+          "Calm wind at a marina, rattling at masts and rigging of the yachts.",
+        author: "Pfannkuchn",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Pfannkuchn/sounds/360632/",
+        usedFor:
+          "Starboard Marina rigging loop (`marina-rigging.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.",
       },
       {
         title: "Water Splash",
@@ -737,6 +778,22 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
+      },
+      {
+        title: "Birds in the Slovenian Forest (Looped)",
+        author: "GammaGool",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/GammaGool/sounds/850505/",
+        usedFor:
+          "Forest Trail birdsong ambience loop. Trimmed, high-passed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "park_atmosphere",
+        author: "sonica33",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/sonica33/sounds/667136/",
+        usedFor:
+          "City park atmosphere ambience loop. High-passed, crossfaded, and level-adjusted to mono Opus.",
       },
       {
         title: "Door closing and opening",
