@@ -7,16 +7,19 @@ import type { OneShotId } from "./soundIds.ts";
 
 /** Low gain so the pump motor sits gently under ambience and idling traffic. */
 export const FUEL_PUMP_LOOP_GAIN = 0.28;
+/** One-shot gains (0..1) for the nozzle click, shutoff click and receipt. */
 export const FUEL_PUMP_START_GAIN = 0.7;
 export const FUEL_PUMP_STOP_GAIN = 0.75;
 export const FUEL_PUMP_RECEIPT_GAIN = 0.45;
 export const FUEL_PUMP_LOOP_ID: LoopId = "fuel-pump-loop";
 
+/** Playback seams so tests can run the controller without Web Audio. */
 export type FuelPumpDeps = {
   playOneShot: (id: OneShotId, gain: number) => void;
   setLoop: (id: LoopId, level: number, rate?: number) => void;
 };
 
+/** Production wiring: the lazy file player in soundFiles.ts. */
 const defaultDeps: FuelPumpDeps = {
   playOneShot(id, gain) {
     void playSoundFile(id, gain);
