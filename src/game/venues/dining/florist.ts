@@ -146,3 +146,18 @@ export function arrange(count: number): StemPose[] {
   }
   return poses;
 }
+
+/** Copy only the display fields into the room snapshot. */
+export function copySharedBouquet({
+  stems,
+  wrap,
+  ribbon,
+  vaseStyle,
+}: Bouquet): Bouquet {
+  return {
+    stems: [...stems],
+    wrap,
+    ribbon,
+    ...(vaseStyle ? { vaseStyle } : {}),
+  };
+}
