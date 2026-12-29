@@ -1,21 +1,21 @@
-// Small set dressing for every room (posters, plants, condiments), added to a
-// room's Batch so each material costs one draw call however many pieces.
+// Small set dressing for every room, added to a room's Batch so a wall of
+// posters, a row of plants or a whole diner's condiments costs one draw call
+// per material. Every material here is shared (and `surface()` caches by its
+// arguments), so pieces from different helpers in one Batch merge too. Pieces
+// are authored in a `Frame` (`place.ts`) in meters, with y up.
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
 import type { Batch } from "./batch.ts";
 import { canvasTex, GOLD, hdr } from "./materials.ts";
 import { inFrame, type Frame } from "./place.ts";
 
-// Small set dressing for every room, added to a room's Batch so a wall of
-// posters, a row of plants or a whole diner's condiments costs one draw call
-// per material. Every material here is shared, so pieces from different
-// helpers in one Batch merge too.
-
+/** The poster atlas is a 4 by 2 grid of 128 px cells. */
 const POSTER_COLS = 4;
 const POSTER_ROWS = 2;
 
-// Eight poster designs in one atlas: gig bills, a sunset, a cocktail, a
-// palm, stripes, a star, a heart and a moon.
+// Eight poster designs in one atlas, row by row: a gig bill, a sunset, a
+// cocktail glass, a palm, stripes, a star, a heart and a moon. (The cocktail
+// is a plain line drawing, and it is on the wall at every age tier.)
 function drawPosters(ctx: CanvasRenderingContext2D) {
   const W = 128;
   const H = 128;
@@ -141,6 +141,7 @@ function drawPosters(ctx: CanvasRenderingContext2D) {
 
 /** Poster art; it glows a little, so it reads in a dark club too. */
 const POSTER_ART = canvasTex(128 * POSTER_COLS, 128 * POSTER_ROWS, drawPosters);
+/** The poster material (lit, and self-lit at 0.35 so it reads in a dark club). */
 export const POSTER = new THREE.MeshStandardMaterial({
   map: POSTER_ART,
   emissiveMap: POSTER_ART,
@@ -148,11 +149,13 @@ export const POSTER = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.35,
   roughness: 0.45,
 });
+/** The default poster frame: dark, slightly metallic. */
 export const FRAME_BLACK = new THREE.MeshStandardMaterial({
   color: "#141016",
   roughness: 0.4,
   metalness: 0.3,
 });
+/** How many designs the atlas holds (eight). */
 export const POSTER_COUNT = POSTER_COLS * POSTER_ROWS;
 
 const FOLIAGE = new THREE.MeshStandardMaterial({
@@ -183,6 +186,7 @@ const MUSTARD = new THREE.MeshStandardMaterial({
 });
 const WIRE = new THREE.MeshBasicMaterial({ color: "#1a1418" });
 
+/** Bulb materials by hex, so the same color is always one material. */
 const bulbs = new Map<string, THREE.MeshBasicMaterial>();
 /** A bright, unlit bulb color, shared per hex so every bulb merges. */
 export function bulb(hex: string) {
@@ -197,6 +201,9 @@ export function bulb(hex: string) {
   return m;
 }
 
+// Unit geometries scaled per piece: BOX is 1 m on a side, CYL and POT are 1 m
+// tall with radius 1 (POT narrows to 0.75 at the bottom), BALL and LEAF are
+// unit spheres. Never edited (the Batch copies them).
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 10);
 const POT = new THREE.CylinderGeometry(1, 0.75, 1, 12);
@@ -205,7 +212,8 @@ const LEAF = new THREE.SphereGeometry(1, 6, 4);
 
 /**
  * A framed poster on a wall, art `design` (0 to 7) from the shared atlas.
- * It faces +z in `frame` (x along the wall, y up); `w` by `h` meters.
+ * It faces +z in `frame` (x along the wall, y up); `w` by `h` meters, in a
+ * `border` slab 3 cm deep and 6 cm larger. A `design` outside 0 to 7 wraps.
  */
 export function poster(
   b: Batch,
@@ -231,7 +239,11 @@ export function poster(
   at.add(art, POSTER, { position: [0, 0, 0.017] });
 }
 
-/** A potted plant standing at `frame`, about `s` meters tall. */
+/**
+ * A potted plant standing at `frame`, about `s` (times 1 m) tall: a clay pot
+ * (or `pot`), soil and nine leaves fanned around by a seed from the frame's
+ * place, so neighbors do not match.
+ */
 export function plant(b: Batch, frame: Frame, s = 1, pot?: THREE.Material) {
   const at = inFrame(b, frame);
   const potMat =
@@ -263,7 +275,9 @@ export function plant(b: Batch, frame: Frame, s = 1, pot?: THREE.Material) {
 
 /**
  * A string of bulbs sagging from `a` to `b` (meters, room space), `count`
- * bulbs in `color` on a dark wire.
+ * bulbs in `color` on a dark wire. The wire dips by up to `sag` meters at the
+ * middle and each bulb hangs 5 cm below it. Unlike `poster` it takes room
+ * coordinates, not a frame.
  */
 export function stringLights(
   batch: Batch,
@@ -300,8 +314,9 @@ export function stringLights(
 }
 
 /**
- * A diner table's clutter, centered at `frame` on the tabletop: a chrome
- * napkin holder, salt and pepper, ketchup and mustard, and a menu card.
+ * A diner table's clutter, at `frame` on the tabletop (y = the tabletop): a
+ * chrome napkin holder, salt and pepper, ketchup and mustard, and a menu card.
+ * The condiments sit off to either side of the holder along local x.
  */
 export function tableSetting(b: Batch, frame: Frame) {
   const at = inFrame(b, frame);
@@ -345,7 +360,7 @@ export function tableSetting(b: Batch, frame: Frame) {
 }
 
 // paper flags in their own colors (vertex colors), so a whole room of
-// bunting is one draw call
+// bunting is one draw call; faintly self-lit so they read in a dim room
 const FLAG = new THREE.MeshStandardMaterial({
   vertexColors: true,
   side: THREE.DoubleSide,
@@ -356,7 +371,9 @@ const FLAG = new THREE.MeshStandardMaterial({
 
 /**
  * Bunting or papel picado: `count` paper flags hanging from a line sagging
- * from `a` to `b`, cycling through `colors`.
+ * from `a` to `b` (room space, meters), cycling through `colors`. Each flag is
+ * `size` wide and 1.2 `size` tall, hangs from the line, and turns to run along
+ * it. The line itself is not drawn.
  */
 export function bunting(
   batch: Batch,
@@ -408,7 +425,8 @@ export function painted(geometry: THREE.BufferGeometry, hex: string) {
   return g;
 }
 
-/** A rug of `w` by `d` meters at `frame`, a woven pattern tinted `color`. */
+/** A rug of `w` by `d` meters at `frame`, a woven pattern tinted `color`, with
+ * a gold edge 3 cm wider on every side. */
 export function rug(
   b: Batch,
   frame: Frame,
@@ -427,7 +445,8 @@ export function rug(
   });
 }
 
-/** A shelf board of `w` meters at `frame`, its top at the frame's y. */
+/** A shelf board `w` meters long and `depth` deep at `frame`, 3 cm thick, its
+ * top at the frame's y. */
 export function shelf(
   b: Batch,
   frame: Frame,

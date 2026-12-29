@@ -1,14 +1,21 @@
 // The little sprite pictures and the cheap per-index random draws the night
-// decor (NightDecor.tsx) and the night signatures (NightSignature.tsx) share.
+// decor (`../nightlife/NightDecor.tsx`) and the night signatures
+// (`../nightlife/NightSignature.tsx`) share.
 
 import * as THREE from "three";
 
+/** The sprite pictures a night effect can draw. */
 export type Shape =
   "dot" | "square" | "heart" | "star" | "petal" | "bar" | "ring";
 
+/** One texture per shape, built on first use and kept for the page's life. */
 const shapeTextures = new Map<Shape, THREE.CanvasTexture>();
 
-/** A sprite's white-on-clear picture, drawn once per shape. */
+/**
+ * A sprite's white-on-clear picture (64 px square, drawn once per shape), to
+ * be tinted by the sprite's color. If the canvas has no 2D context the texture
+ * is blank (the effect then draws nothing).
+ */
 export function shapeTexture(shape: Shape): THREE.CanvasTexture {
   const cached = shapeTextures.get(shape);
   if (cached) return cached;
@@ -62,7 +69,8 @@ export function shapeTexture(shape: Shape): THREE.CanvasTexture {
   return tex;
 }
 
-/** A fixed pseudo-random 0..1 per index and slot. */
+/** A fixed pseudo-random number in [0, 1) per index `i` and slot `k` (a
+ * sine hash: the same inputs always give the same value, with no state). */
 export function rand(i: number, k: number): number {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return x - Math.floor(x);

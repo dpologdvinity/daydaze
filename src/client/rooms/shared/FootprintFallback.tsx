@@ -5,7 +5,12 @@
 import type { JSX } from "react";
 import type { Vec2 } from "../../../game/core/walk.ts";
 
-/** One box of `height` meters per footprint (its bounding box), in `color`. */
+/**
+ * One box of `height` meters per footprint (its axis-aligned bounding box in
+ * room x, z meters, standing on y = 0), in `color`. A concave or rotated
+ * footprint is drawn larger than its outline; an empty polygon would give a
+ * non-finite box, so callers pass only real polygons.
+ */
 export function FootprintFallback({
   footprints,
   height,

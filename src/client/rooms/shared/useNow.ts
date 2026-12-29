@@ -1,10 +1,14 @@
-// A hook for panels with live meters: performance.now() re-read each frame
-// while running, and still when not.
+// Hooks shared by the in-world game panels: `useNow` (performance.now()
+// re-read each frame while running, and still when not), `usePressKeys` (the
+// one-button keys) and `useEndOnUnmount` (end a game once its panel is truly
+// gone). They are used by the order stations, routines and minigame panels.
 import { useEffect, useRef, useState } from "react";
 import { claimSpace } from "../../world/jump.ts";
 
 /** performance.now(), re-read every animation frame while `running`, so a
- * panel's meters and clocks move. */
+ * panel's meters and clocks move. While running it is the frame's own
+ * timestamp (the same clock as `performance.now()`); not running, it stays at
+ * the last value. */
 export function useNow(running: boolean): number {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
@@ -18,7 +22,8 @@ export function useNow(running: boolean): number {
   return now;
 }
 
-/** Keys that shouldn't drive a game while typing in chat. */
+/** True when the event target is a text field, so game keys must not fire
+ * (only inputs and textareas; a select or contenteditable is not counted). */
 export function typing(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
@@ -51,6 +56,9 @@ export function usePressKeys(
   }, [active, press, leave]);
 }
 
+/** Bookkeeping for one session key: how many mounted components share it, and
+ * a counter that tells a pending end-microtask whether anything mounted or
+ * unmounted since it was queued. */
 interface EndEntry {
   active: number;
   token: number;

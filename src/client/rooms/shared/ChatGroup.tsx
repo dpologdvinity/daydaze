@@ -2,7 +2,9 @@
 // other, one talking at a time with her hands, the others listening and now
 // and then nodding, laughing or shaking their heads, each at a moment of her
 // own (game/dance/conversation.ts). Pure scenery: no taps, no lines. A venue
-// or a sidewalk drops one in with a spot, a seed and the people's looks.
+// or a sidewalk drops one in with a spot, a seed and the people's looks. Used
+// by the shops and nightlife rooms through `VenueChats.tsx` and by the city's
+// sidewalk crowd (`src/client/city/crowd/ChatGroups.tsx`).
 
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
@@ -16,11 +18,16 @@ import { useReducedMotion } from "../../motion.ts";
 /** Meters from the middle to each person: closer for a pair, wider for more. */
 const RING = [0, 0, 0.55, 0.65, 0.75] as const;
 
-/** A stable 0..1 number per group and member, for her facing and lean. */
+/** A stable number in [0, 1) per group and member, for her facing and lean. */
 const jitter = (seed: number, m: number): number =>
   mix(seed, m + 31) / 0x100000000;
 
-/** One member: re-reads her beat only when the last one has run out. */
+/**
+ * One member: re-reads her beat only when the last one has run out
+ * (`beat.until`, in the same shifted clock), and re-renders only when the move
+ * changes. `still` (reduced motion) freezes her in her idle pose. `seed`
+ * varies her doll's idle.
+ */
 function Member({
   look,
   group,
@@ -53,8 +60,10 @@ function Member({
 
 /**
  * A conversation of `looks.length` people (two to four) around the floor
- * point `at`, facing in, starting at ring angle `turn` (radians). `seed` fixes
- * the group's tone and turns.
+ * point `at` (x, z in meters, at floor height `y`), facing in, starting at ring
+ * angle `turn` (radians; angle 0 puts the first person on +z of the center).
+ * `seed` fixes the group's tone and turns. `looks` is clamped to four people;
+ * one look is laid out as a pair (the second place stays empty).
  */
 export function ChatGroup({
   at,
