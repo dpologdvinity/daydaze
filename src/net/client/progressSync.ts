@@ -83,7 +83,9 @@ export function createProgressRevisionGate() {
   // Highest revision accepted so far; null before any.
   let newestRev: number | null = null;
   return {
-    /** Forgets all revisions (sign-in/out), optionally pinning an account. */
+    /** Forgets all revisions (sign-in/out) and sets the tracked account (none by
+     * default). A later `accept` for a different account replaces it and starts
+     * fresh, so the account is not pinned. */
     reset(accountId: string | null = null): void {
       activeAccount = accountId;
       newestRev = null;

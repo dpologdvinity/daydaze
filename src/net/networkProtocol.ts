@@ -615,7 +615,9 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
   }
 }
 
-/** Encodes a client message; throws a TypeError if it would not decode. */
+/** Encodes a client message; throws a TypeError if the message fails the same
+ * field validation `decodeClientMessage` applies. The serialized frame's size
+ * (MAX_PACKET_BYTES) is only checked when decoding, not here. */
 export function encodeClientMessage(message: ClientMessage): string {
   const valid = decodeClientMessage(message);
   if (!valid) throw new TypeError("Invalid client message");
@@ -625,7 +627,9 @@ export function encodeClientMessage(message: ClientMessage): string {
       : valid,
   );
 }
-/** Encodes a server message; throws a TypeError if it would not decode. */
+/** Encodes a server message; throws a TypeError if the message fails the same
+ * field validation `decodeServerMessage` applies. The serialized frame's size
+ * (MAX_PACKET_BYTES) is only checked when decoding, not here. */
 export function encodeServerMessage(message: ServerMessage): string {
   const valid = decodeServerMessage(message);
   if (!valid) throw new TypeError("Invalid server message");
