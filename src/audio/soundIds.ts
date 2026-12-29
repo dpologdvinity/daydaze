@@ -39,6 +39,14 @@ export const PHONE_SOUND_IDS = [
   "phone-notification",
 ] as const;
 
+/** Vending machine interaction recordings (public/audio/<id>.ogg). */
+export const VENDING_SOUND_IDS = [
+  "vending-button",
+  "vending-payment",
+  "vending-dispense",
+  "vending-error",
+] as const;
+
 /** Apartment furnishing and appliance one-shots, preloaded inside the flat. */
 export const APARTMENT_SOUND_IDS = [
   "apartment-place",
@@ -84,6 +92,7 @@ export type OneShotId =
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
   | (typeof PHONE_SOUND_IDS)[number]
+  | (typeof VENDING_SOUND_IDS)[number]
   | "horn"
   | "coin"
   | "shop-checkout"
