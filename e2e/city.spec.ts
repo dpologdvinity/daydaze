@@ -20,7 +20,6 @@ import {
   CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   STREET_LOOP_IDS,
-  PET_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
   VENDING_SOUND_IDS,
 } from "../src/audio/soundIds.ts";
