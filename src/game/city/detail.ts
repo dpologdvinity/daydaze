@@ -108,7 +108,7 @@ export function detailBuilding(
       sx: Math.min(f.w * 0.5, 6),
       sy: 0.8,
       sz: 0.2,
-      color: pick(NEON, sign * 9),
+      color: pick(NEON, sign / 0.35),
     });
   }
 

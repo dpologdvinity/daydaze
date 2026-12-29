@@ -6,7 +6,7 @@
 // score to the prize desk; the frame is `../Dialog.tsx`.
 
 import { useEffect, useRef, useState } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { grade, H, newGame, SHIP_Y, step, W, type Game } from "./engine.ts";
@@ -84,7 +84,7 @@ export function StarSiege({ onClose }: Props) {
   const game = useRef<Game | null>(null);
   /** Held controls, written by key and pad handlers and read by the loop. */
   const keys = useRef({ left: false, right: false, fire: false });
-  /** The best-paying round of the visit (ties keep the earlier one), reported on close. */
+  /** The highest-scoring round of the visit (ties keep the earlier one), reported on close. */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -121,8 +121,7 @@ export function StarSiege({ onClose }: Props) {
       );
       if (next.over) {
         const r = { score: next.score, grade: grade(next.score) };
-        if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-          best.current = r;
+        best.current = keepBest(best.current, r, (x) => [x.score]);
         setPhase("done");
         return;
       }

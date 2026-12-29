@@ -141,7 +141,7 @@ function drawFilm(ctx: CanvasRenderingContext2D, t: number) {
       ctx.fillStyle = i % 4 ? "#ffffff" : "#ffd84f";
       ctx.fillRect(x, y, i % 3 ? 1 : 2, 1);
     }
-    const near = loop > 14 ? (loop - 14) / 10 : (loop - 3) / 9;
+    const near = loop >= 14 ? (loop - 14) / 10 : (loop - 3) / 9;
     const r = 14 + near * 40;
     ctx.fillStyle = "#f4ecd8";
     ctx.beginPath();

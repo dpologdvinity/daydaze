@@ -4,6 +4,7 @@
 // layout, shared by the room's floor and blockers (rooms.ts), its seats and
 // the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
@@ -80,3 +81,36 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   ...BOOTHS.map(({ table: [x, z] }) => box(x - 0.6, z - 0.5, x + 1.6, z + 0.5)),
 ];
+
+/**
+ * The framed list on the west wall: cocktails at the adult tier, mocktails
+ * at 13+ (alcohol menus exist only at the adult tier, core/age.ts).
+ */
+export function menuBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "the list",
+      lines: [
+        "Old Cartographer 15",
+        "Smoke & Honey 16",
+        "Rye Sour 14",
+        "Bitter Orange 15",
+        "House Martini 16",
+      ],
+    },
+    {
+      title: "the list",
+      lines: [
+        "Cartographer Fizz 9",
+        "Smoke & Honey Tea 9",
+        "Lemon Sour 8",
+        "Bitter Orange Soda 8",
+        "House Spritz 9",
+      ],
+    },
+    tier,
+  );
+}
