@@ -67,7 +67,7 @@ export function serviceOpen(id: ServiceId, day: number, hour: number): boolean {
   return false;
 }
 /** The next weekday and hour the service opens, looking up to a week ahead
- * (an opening later today counts; `until` is hours from now). */
+ * (an opening later today counts); returns its weekday and hour. */
 export function nextOpening(
   id: ServiceId,
   day: number,
