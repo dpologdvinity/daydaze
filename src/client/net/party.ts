@@ -74,7 +74,14 @@ async function onInvite(from: string) {
   }
   // parties are for friends: check against a fresh list
   await refreshFriends();
-  if (friendship(friends.get().list, from) !== "friend") {
+  // re-read after the await: another party or mute may have started in flight
+  const after = party.get();
+  if (
+    peerCard.get().mutes.includes(from) ||
+    after.leader !== null ||
+    (after.invite !== null && after.invite.id !== from) ||
+    friendship(friends.get().list, from) !== "friend"
+  ) {
     send(from, { k: "party-leave" });
     return;
   }
