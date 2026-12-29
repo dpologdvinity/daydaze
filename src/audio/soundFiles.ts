@@ -3,6 +3,7 @@ import { getSharedAudioBus } from "./audioBus.ts";
 import { AMBIENCE_IDS, isMusicBed, type AmbienceId } from "./ambience.ts";
 import {
   soundFileFormats,
+  type STORM_LOOP_ID,
   type STREET_LOOP_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -132,6 +133,7 @@ export type LoopId =
   | "car-engine"
   | "tire-hum"
   | "coaster-track"
+  | typeof STORM_LOOP_ID
   | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
   LoopId,
