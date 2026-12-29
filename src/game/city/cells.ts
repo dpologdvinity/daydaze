@@ -1,5 +1,6 @@
 // The city is cut into 64 m cells; the renderer streams the ones near the
-// player. Cells are indexed from the south-west corner of the city bounds.
+// player. Cells are indexed from the north-west (minimum x and z) corner of
+// the city bounds.
 import type { Vec2 } from "../core/walk.ts";
 import { CITY_BOUNDS, type Neighborhood } from "./layout.ts";
 
@@ -15,7 +16,7 @@ const ORIGIN = CITY_BOUNDS[0][0];
 const ORIGIN_Z = CITY_BOUNDS[0][1];
 
 /** One streaming cell: grid index (`cx`, `cz`), its square in meters (x0/z0
- * inclusive south-west corner to x1/z1) and the neighborhood at its center. */
+ * inclusive north-west corner to x1/z1) and the neighborhood at its center. */
 export type Cell = {
   key: string;
   cx: number;
@@ -40,7 +41,8 @@ export function neighborhoodAt(p: Vec2): Neighborhood {
   return p[0] >= 64 ? "nightlife-row" : "downtown";
 }
 
-/** Builds the cell at grid index (cx, cz) from the city's south-west origin. */
+/** Builds the cell at grid index (cx, cz), counted from the city's north-west
+ * (minimum x, z) origin. */
 function cellOf(cx: number, cz: number): Cell {
   const x0 = ORIGIN + cx * CELL_SIZE;
   const z0 = ORIGIN_Z + cz * CELL_SIZE;
