@@ -3,7 +3,8 @@
 // (`games`); a game left running in one tab keeps going in its own store.
 
 import { Button } from "../kit/index.ts";
-import { lazy, Suspense, useState, type ComponentType } from "react";
+import { lazy, useState, type ComponentType } from "react";
+import { LazyPanel } from "../hud/ReloadBoundary.tsx";
 import type { RoomId } from "../../../game/rooms.ts";
 
 const panel = <K extends string>(
@@ -391,8 +392,8 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
 export function RoomPanel({ room }: { room: RoomId }) {
   const Panel = PANELS[room];
   return Panel ? (
-    <Suspense fallback={null}>
+    <LazyPanel>
       <Panel />
-    </Suspense>
+    </LazyPanel>
   ) : null;
 }
