@@ -49,8 +49,13 @@ const OFF: State = {
 
 export const siren = createStore(OFF);
 
-function listen(now: number, song: Song) {
-  siren.set({ phase: "listen", song, since: now + LEAD_MS, lit: -1 });
+function listen(now: number, song: Song, keepLit = false) {
+  siren.set({
+    phase: "listen",
+    song,
+    since: now + LEAD_MS,
+    ...(keepLit ? {} : { lit: -1 }),
+  });
 }
 
 export function start(now: number) {
@@ -74,7 +79,7 @@ export function singShell(now: number, shell: number) {
   }
   playShellNote(shell);
   siren.set({ song, lit: shell, litUntil: now + 300 });
-  if (result === "round") listen(now, song);
+  if (result === "round") listen(now, song, true);
 }
 
 /** The scene calls this each frame: the mermaids' phrase, note by note. */
@@ -84,7 +89,11 @@ export function tick(now: number) {
     if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
     return;
   }
-  if (s.phase !== "listen" || now < s.since) return;
+  if (s.phase !== "listen") return;
+  if (now < s.since) {
+    if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
+    return;
+  }
   const notes = current(s.song);
   const into = HOLD ? Math.min(now - s.since, NOTE_MS / 3) : now - s.since;
   const k = Math.floor(into / NOTE_MS);
