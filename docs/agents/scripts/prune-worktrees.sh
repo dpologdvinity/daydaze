@@ -1,6 +1,14 @@
 #!/bin/bash
-# Prune inactive clean worktrees, preserving ignored data and unrepresented commits.
-# Dry-run by default. --apply removes eligible worktrees and their local branches.
+# prune-worktrees.sh [--apply]: remove finished agent worktrees under
+# $DAYDAZE_MAIN/.worktrees (default: the main checkout this script lives in).
+# A worktree is pruned only when it is clean (the sole ignored entries allowed are
+# the shared node_modules and .cache symlinks), unlocked, not on main, has no open
+# PR, and its tip is on origin/main or exactly the head of a closed PR. Worktrees
+# held by a running land.sh (same flock file) are skipped. Dry-run by default:
+# prints WOULD PRUNE / KEEP lines; --apply removes the worktree and deletes the
+# local branch only if it still points at the checked tip. Needs git, gh, jq,
+# flock. Env: DAYDAZE_MAIN, GH_REPO (owner/name, default from origin).
+# Exit: 0 on success, 1 if any lookup or removal failed, 2 on bad usage.
 set -euo pipefail
 apply=0
 case "${1:-}" in

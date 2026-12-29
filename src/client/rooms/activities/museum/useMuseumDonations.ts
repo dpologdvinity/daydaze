@@ -19,7 +19,13 @@ export function useMuseumDonations(
       pending.current = id;
       setSave((current) => {
         const donated = donateItem(current, id);
-        return donated === current ? current : payHobbyMilestones(donated);
+        if (donated === current) {
+          queueMicrotask(() => {
+            if (pending.current === id) pending.current = null;
+          });
+          return current;
+        }
+        return payHobbyMilestones(donated);
       });
     },
     [latest, setSave],

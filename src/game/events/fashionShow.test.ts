@@ -5,7 +5,7 @@ import { STYLES } from "../avatar/closet.ts";
 import { GARMENTS } from "../avatar/wardrobe.ts";
 import {
   fitScore,
-  nightBonus,
+  nightMultiplier,
   npcVerdict,
   outfitRead,
   THEMES,
@@ -144,10 +144,9 @@ test("outfitRead names a match: on theme from 0.75, half there from 0.4", () => 
   assert.equal(outfitRead(0), "Off theme");
 });
 
-test("nightBonus doubles the fit-check award on Runway night only", () => {
-  assert.equal(nightBonus(40, false), 40);
-  assert.equal(nightBonus(40, true), 80);
-  assert.equal(nightBonus(0, true), 0);
+test("Runway night doubles a fit-check prize's coins only", () => {
+  assert.equal(nightMultiplier(false), 1);
+  assert.equal(nightMultiplier(true), 2);
 });
 
 test("verdictLevel maps slay and cute votes to 0..1", () => {

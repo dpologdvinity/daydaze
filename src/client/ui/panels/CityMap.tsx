@@ -252,8 +252,12 @@ export function CityMap({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState<string | null>(null);
 
+  // Move focus into the dialog once on open so Overlay re-renders do not steal focus.
   useEffect(() => {
     panel.current?.querySelector("button")?.focus();
+  }, []);
+
+  useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };

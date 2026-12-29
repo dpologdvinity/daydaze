@@ -143,9 +143,10 @@ function seededUnit(seed: number, index: number): number {
   return v - Math.floor(v);
 }
 
-/** Doubles a fit-check award during Runway night. */
-export function nightBonus(score: number, isRunwayNight: boolean): number {
-  return isRunwayNight ? score * 2 : score;
+/** What Runway night multiplies a fit-check prize's coins by. The score
+ * handed to the prize desk stays the real 0-100 fit: only the pay doubles. */
+export function nightMultiplier(isRunwayNight: boolean): number {
+  return isRunwayNight ? 2 : 1;
 }
 
 /** Crowd reaction level from 0 to 1 for cheer volume and flash intensity. */

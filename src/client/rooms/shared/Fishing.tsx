@@ -1,6 +1,6 @@
 // Reusable fishing presentation for all spots (marina, boardwalk, farm, forest, open-water).
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   FISHING_SPOTS,
@@ -71,7 +71,7 @@ export function Fishing({
   );
   const line = useMemo(() => {
     const g = new THREE.BufferGeometry().setFromPoints([tip, tip]);
-    return new THREE.Line(
+    const l = new THREE.Line(
       g,
       new THREE.LineBasicMaterial({
         color: "#e8f4ff",
@@ -79,7 +79,17 @@ export function Fishing({
         opacity: 0.7,
       }),
     );
+    // Vertices are rewritten in place each frame; skip stale sphere culling.
+    l.frustumCulled = false;
+    return l;
   }, [tip]);
+  useEffect(
+    () => () => {
+      line.geometry.dispose();
+      line.material.dispose();
+    },
+    [line],
+  );
   const seat = useRef<Player["seat"]>(null);
   // Ends the trip only when the scene is really gone: dev StrictMode re-runs
   // effects when Suspense reveals the room again after a slow load, and a plain

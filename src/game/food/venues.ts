@@ -717,7 +717,12 @@ function buildVenues(tier: ContentTier): readonly FoodVenue[] {
         ["Asado ribs", 18],
         ["Chimichurri steak", 17],
         ["Provoleta cheese", 7],
-        ["Malbec, glass", 7, "drink"],
+        [
+          pick("Malbec, glass", "Grape juice, glass"),
+          7,
+          "drink",
+          pick("beer", undefined),
+        ],
       ],
     ),
     venue(
@@ -878,7 +883,12 @@ function buildVenues(tier: ContentTier): readonly FoodVenue[] {
         ["Tagliatelle al ragu", 13],
         ["Burrata and tomato", 9],
         ["Focaccia basket", 4],
-        ["House red, glass", 6, "drink"],
+        [
+          pick("House red, glass", "Sparkling grape juice, glass"),
+          6,
+          "drink",
+          pick("beer", undefined),
+        ],
       ],
     ),
     venue(
