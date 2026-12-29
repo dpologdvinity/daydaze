@@ -1,7 +1,12 @@
 // The curling sheet in the 3D rink: the house rings, the hack and the stones as
 // one instanced mesh. While an end is on it takes over the player (seated at
 // the hack, then sweeping behind the stone) and the camera through cameraHold,
-// and hands both back when the end stops or the sheet unmounts.
+// and hands both back when she leaves the session or the sheet unmounts. Part of
+// `activities/icerink`, composed by `../IceRink.tsx`; the state is
+// `./curling.ts` and the panel `./CurlingPanel.tsx`.
+//
+// Room space: meters, +z south. The sheet runs along +x (east): the hack at
+// `HACK_X`, the house centered on `BUTTON_X`, both on z = 0.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
@@ -16,6 +21,7 @@ import { cameraHold } from "../../../world/cameraHold.ts";
 import { placePlayer, type Player } from "../../../world/PlayerController.tsx";
 import { curling, stoneNow, tick } from "./curling.ts";
 
+/** The height of the ice surface the sheet is laid on, meters. */
 const ICE_Y = 0.07;
 /** The house, outside in: blue 12-foot, white 8-foot, red 4-foot, button. */
 const HOUSE = [
@@ -24,15 +30,20 @@ const HOUSE = [
   { r: 0.6, color: "#e0283a" },
   { r: 0.15, color: "#f4f8ff" },
 ] as const;
+/** The yaw that faces +x (down the sheet, toward the house). */
 const FACE_X = Math.PI / 2;
+/** Scales an unused stone instance to nothing. */
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+/** Scratch matrix reused every frame (no per-frame allocation). */
 const m = new THREE.Matrix4();
 
 /**
- * The curling sheet laid along the rink: the house painted under the ice at
- * the far end, the hack at the near one, and the stones. While an end is on,
- * the player stands at the hack, then sweeps along behind the stone, and the
- * camera looks down the sheet.
+ * The curling sheet laid along the rink: the house (four colored rings and a
+ * tee line) on the ice at the far end, the hack at the near one, and the
+ * stones as one instanced mesh with room for the six at rest plus the one
+ * sliding. While an end is on, the player stands at the hack, then sweeps
+ * along behind the stone, and the camera looks down the sheet from the west.
+ * Every frame it also advances the session (`tick`).
  */
 export function CurlingSheet({ player }: { player: Player }): JSX.Element {
   const calm = useReducedMotion();
@@ -40,11 +51,13 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
   const stones = useRef<THREE.InstancedMesh>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
+  // true while this sheet owns the player's seat and the camera hold
   const holding = useRef(false);
   const granite = useMemo(
     () => new THREE.MeshStandardMaterial({ color: "#5a5a66", roughness: 0.5 }),
     [],
   );
+  // on unmount: end the session and hand the player and camera back
   useEffect(
     () => () => {
       curling.set({ phase: "off" });
@@ -77,6 +90,10 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
       for (; i <= STONES; i++) inst.setMatrixAt(i, hidden);
       inst.instanceMatrix.needsUpdate = true;
     }
+    // the session is off (she left, or the sheet is going away): give the
+    // player back (placed 1.5 m beside the hack) and the camera, once. While
+    // the end is merely `over` she stays seated and the camera stays held
+    // until she leaves.
     if (s.phase === "off") {
       if (holding.current) {
         holding.current = false;
@@ -89,7 +106,8 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
     holding.current = true;
     cameraHold.by = "curling";
     const live = stoneNow(now);
-    // at the hack to throw; then sweeping along just behind the stone
+    // at the hack to throw; then sweeping along just behind (0.9 m west of)
+    // the stone and 0.35 m to its side
     const px = live && !live.stopped ? live.x - 0.9 : HACK_X - 0.3;
     const pz = live ? live.z + 0.35 : 0;
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
@@ -98,6 +116,8 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
     player.seat.yaw = FACE_X;
     player.seat.sit = false;
     player.seat.stride = s.phase === "sliding";
+    // the camera trails the player down the sheet but stops 2 m short of the
+    // button, so the house stays in view
     const cx = Math.max(HACK_X, Math.min(BUTTON_X - 2, px));
     eye.set(cx - 4.5, 3, 0);
     look.set(cx + 4, 0, 0);
@@ -121,7 +141,7 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
           />
         </mesh>
       ))}
-      {/* the hack, and the tee line through the house */}
+      {/* the hack (the throwing foothold) and the tee line across the house */}
       <mesh position={[HACK_X, ICE_Y + 0.01, 0]}>
         <boxGeometry args={[0.12, 0.03, 0.4]} />
         <meshStandardMaterial color="#141018" />

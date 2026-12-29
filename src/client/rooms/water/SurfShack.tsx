@@ -1,7 +1,11 @@
-// Swell Surf Co. scene: the beach shack (surf/build.ts), board rack and chairs, and the break
-// where you ride a wave. While a ride is on, Break seats the player on the
-// board and holds the camera through cameraHold; when it ends it frees the seat
-// and puts her back on the sand.
+// The Swell Surf Co. room (`surf-shack` in `src/game/rooms.ts`): the beach
+// shack (`./surf/build.ts`), board rack and chairs, and the break where you
+// ride a wave. While a ride is on, Break seats the player on the board and
+// holds the camera through cameraHold; when it ends it frees the seat and puts
+// her back on the sand. Ride rules are `src/game/minigames/surf.ts`, the shack
+// layout `src/game/venues/water/surfShack.ts`, ride state `./surf/session.ts`
+// and the paddle/lean overlay `./surf/SurfPanel.tsx`. Axes: the shack and sand
+// are at the south (+z); the wave breaks far north at BREAK_Z = -16.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -38,18 +42,21 @@ import { VenueFolk } from "../shared/VenueFolk.tsx";
 import { createSurfAudioController } from "../../../audio/surfAudio.ts";
 import { surfing, tick } from "./surf/session.ts";
 
+// The sand's rectangle (meters) and its width (x) and depth (z).
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-/** The wave: its width along the shore, and its face's height. */
+/** The wave: its width along the shore, and its face's height (meters). */
 const WAVE_W = 40;
 const WAVE_H = 2.2;
+// Sky dome texture (horizon to zenith), module-level and never disposed.
 const SKY = gradientTex([
   [0, "#ffe0b0"],
   [0.4, "#bfe8ff"],
   [1, "#3a9ae8"],
 ]);
 
+// Kai the board renter's look.
 const RENTER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "waves",
@@ -61,6 +68,7 @@ const RENTER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
+// Dune, the surfer posing on the sand.
 const SURFER_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "waves",
@@ -73,7 +81,9 @@ const SURFER_LOOK: Look = {
 };
 
 /** The wave's face: a strip bent up into a curl, deep blue at the trough
- * to turquoise near the lip and foam on the crest. Faces the shore (+z). */
+ * to turquoise near the lip and foam on the crest. The plane's Y (-0.5..0.5)
+ * becomes the profile parameter `w` 0..1 (trough to lip); X stays the width.
+ * The caller disposes it. */
 function waveGeometry() {
   const g = new THREE.PlaneGeometry(WAVE_W, 1, 80, 24);
   const pos = g.attributes.position;
@@ -98,7 +108,8 @@ function waveGeometry() {
   return g;
 }
 
-/** The merged shack and beach furnishings, built once on mount. */
+/** The merged shack and beach furnishings, built once on mount and disposed
+ * on unmount. Their raycast is disabled, so only the sand takes clicks. */
 function useBeach() {
   const group = useMemo(() => {
     const g = buildSurf();
@@ -113,7 +124,8 @@ function useBeach() {
 }
 
 /** The downloaded props: buoys hung under the roof, a life ring on the wall,
- * shells and a till on the counter, crates of wax and flip-flops. */
+ * shells and a till on the counter, crates of wax and flip-flops. Each `at`
+ * row is [x, y, z, yaw]. */
 function Models() {
   const buoys = useMemo(
     () =>
@@ -190,7 +202,11 @@ function Models() {
 }
 
 /** The ocean, the wave, the board, and the ride: while riding, the board
- * carries her along the face and the camera rides alongside. */
+ * carries her along the face and the camera rides alongside. The ride's x
+ * (`surf.x`, kept within +-REACH by the
+ * rules) is scaled by `FACE_SCALE` to meters along the wave;
+ * its sign of `v` sets which way she faces (+x east or -x west). The
+ * `pocket` ring marks the sweet spot to steer into. */
 function Break({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);
@@ -219,7 +235,8 @@ function Break({ player }: { player: Player }) {
     const riding = s.on;
     const pocketed = riding && inPocket(s.surf);
     audio.update(riding, s.surf.state, s.surf.v, pocketed);
-    cameraHold.by = riding ? "surf-shack" : null;
+    if (riding) cameraHold.by = "surf-shack";
+    else if (cameraHold.by === "surf-shack") cameraHold.by = null;
     if (board.current) board.current.visible = riding;
     if (pocket.current)
       pocket.current.visible = riding && s.surf.state === "riding";
@@ -235,6 +252,7 @@ function Break({ player }: { player: Player }) {
     const up = inPocket(s.surf) ? 1.1 : 0.6;
     const y = -0.3 + up + (calm ? 0 : Math.sin(t * 2.2) * 0.06);
     const z = BREAK_Z + 1.4;
+    // roll the board into the turn (radians per unit of sideways speed)
     const lean = s.surf.v * 0.08;
     const wiped = s.surf.state === "wiped";
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
@@ -307,7 +325,8 @@ function Break({ player }: { player: Player }) {
  * Swell Surf Co. on Shore Boulevard: a teal plank shack with a pink tin
  * roof and boards stacked inside, a rack of rentals, beach chairs under an
  * umbrella, and the break beyond, where you paddle out and ride a wave.
- * Kai rents the boards. Swimsuits on.
+ * Kai rents the boards. Swimsuits on. `onPick` is the floor click handler;
+ * `player` is seated on the board during a ride.
  */
 export function SurfShack({
   onPick,

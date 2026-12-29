@@ -5,9 +5,12 @@
 // to the patient rooms, a window with blinds, wayfinding signs, an AED, a
 // hand sanitizer and a wet-floor sign. The south side stays open for the
 // camera. Positions that matter to play (the bed, the counter, the waiting
-// sofa) match the blockers in src/game/rooms.ts; models (sofa, chair,
-// plant, wheelchair, crutches, medical box, fire alarm, clipboard) are
-// placed in ../Hospital.tsx.
+// sofa) match the blockers in src/game/rooms.ts; models (bed, sofa, chair,
+// plants, wheelchair, crutches, medical box, fire alarm, clipboard, supply
+// cart, bin) are placed in ../Hospital.tsx. Coordinates are room meters: the
+// floor spans x -6 to 6 and z -4 (the back, north wall) to 4 (open to the
+// camera); y is up. Wall helpers come from `../../real/civic.ts` and
+// `../../real/bar.ts` (`wallFrame`).
 
 import * as THREE from "three";
 import {
@@ -35,14 +38,18 @@ import {
 } from "../../real/civic.ts";
 import { COLD } from "../../real/shop.ts";
 
+/** The ceiling height in meters. */
 export const HEIGHT = 3.0;
+/** The room's floor and height (see `Dims` in `real/civic.ts`). */
 export const DIMS: Dims = { halfX: 6, backZ: -4, frontZ: 4, height: HEIGHT };
+/** Wall placement for this room: side walls at x = +-6, back wall at z = -4. */
 const frame = wallFrame(6, -4);
 const { onWall } = frame;
 
 /** The ward bed's footprint matches the blocker box(-3.65, -3.1, -2.35, -0.9). */
 export const BED = { x: -3, z0: -3.05, z1: -0.95 } as const;
 
+// The palette: pale green walls, a teal wainscot and steel hardware.
 const WALL = "#d3e9d9";
 const TEAL = "#5f9a98";
 const STEEL = "#aab2b4";
@@ -165,7 +172,8 @@ function ivPole(kit: Kit, x: number, z: number) {
   );
 }
 
-/** A wall bed-head: a medical gas rail, outlets, an exam light and the vitals monitor. */
+/** A wall bed-head on the north wall over the bed (`BED.x`): a medical gas
+ * rail with outlets, an exam light bar and the vitals monitor on an arm. */
 function bedHead(kit: Kit) {
   const x = BED.x;
   kit.box("metal", "#d4d8d8", onWall("N", x, 1.35, 0.06), [1.7, 0.2, 0.12]);
@@ -234,18 +242,20 @@ function counter(kit: Kit) {
   kit.box("matte", "#dfe8f4", [x + 0.55, 1.22, -2.5], [0.18, 0.1, 0.1]);
 }
 
-/** A privacy curtain on a ceiling track, bunched at both ends of its run. */
+/** A privacy curtain on an L-shaped ceiling track (along the north wall over
+ * the bed's head, then down its east side), bunched at the corner end and at
+ * the track's west end. */
 function privacyCurtain(kit: Kit) {
   const y: readonly [number, number] = [0.32, 2.3];
   // the track: a flat strip, so it is only seen from below
   kit.piece("metal", DOWN, "#c9cccc", [-3.9, 2.32, -3.55], [3.2, 1, 0.04]);
   kit.piece("metal", DOWN, "#c9cccc", [-2.2, 2.32, -2.3], [0.04, 1, 2.6]);
-  // bunched curtain at the north-east and south-west ends of the track
+  // bunched curtain at the track's corner (x = -2.2) and at its west end
   pleatedCurtain(kit, [-2.2, -3.8], [-2.2, -3.2], y, "#79b1bd", "#e8eeee");
   pleatedCurtain(kit, [-5.4, -3.55], [-4.7, -3.55], y, "#79b1bd", "#e8eeee");
 }
 
-/** A window on the west wall with half-drawn venetian blinds. */
+/** A window on the west wall with venetian blinds drawn over its top part. */
 function westWindow(kit: Kit) {
   const z = 1.5;
   const y = 1.55;
@@ -263,7 +273,7 @@ function westWindow(kit: Kit) {
     [1.7, 1.3, 1],
     [0, WALL_YAW.W, 0],
   );
-  // slats: the top half drawn, a cord down one side
+  // slats: drawn down from the top (12 slats, 4.5 cm apart), under a head rail
   for (let i = 0; i < 12; i++)
     kit.box(
       "matte",
@@ -285,7 +295,8 @@ function westWindow(kit: Kit) {
   );
 }
 
-/** The double doors on the back wall, with a plate, push bars and an exit sign. */
+/** The double doors on the back (north) wall, with a plate, vertical handles
+ * and an exit sign. */
 function doubleDoors(kit: Kit) {
   const a = -0.4;
   kit.box("metal", "#7a8584", onWall("N", a, 1.06, 0.04), [2.0, 2.12, 0.08]);
@@ -380,7 +391,9 @@ function wetFloorSign(kit: Kit, x: number, z: number) {
   );
 }
 
-/** Adds the hospital's shell, fittings and furniture to `kit`. */
+/** Adds the hospital's shell, fittings and furniture to `kit` (the models are
+ * added by `Hospital.tsx`). Nine fluorescent troffers are lit-looking glow
+ * pieces only; the room's real lights are in `Hospital.tsx`. */
 export function buildHospital(kit: Kit) {
   wallShell(kit, frame, DIMS, {
     wall: WALL,

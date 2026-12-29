@@ -7,6 +7,16 @@ name: prune branches
 #   recently but has not opened a PR for yet is never touched.
 # main, dependabot/* and gh-pages are never deleted. Run it by hand with
 # dry_run (the default for manual runs) to see the list first.
+#
+# Required check: no. Schedule: Sundays 07:41 UTC (off the hour on purpose).
+# Permissions: `contents: write` deletes remote branches with GITHUB_TOKEN
+#   (`git push --delete`); `pull-requests: read` lists PRs per branch. No other
+#   secrets. A deletion is recoverable from the PR page ("Restore branch").
+# Safety net: only branches with a merged or closed PR, or whose tip is already in
+#   main, qualify, so data branches that never had a PR (`original-assets`,
+#   `screenshots`, `archive/*`) are skipped by accident of history, not by name.
+# Concurrency: a single group (a second run waits for the first).
+# Related: docs/agents/README.md (worktree and branch cleanup).
 on:
   schedule:
     - cron: "41 7 * * 0"
@@ -26,6 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # full history so `git merge-base --is-ancestor` can compare every branch with main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -36,12 +47,15 @@ jobs:
           # a scheduled run has no inputs, so it deletes; a manual run lists by default
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
+          # newest-commit age gate (7 days), in seconds since the epoch
           cutoff=$(date -d '7 days ago' +%s)
           deleted=0
+          # one branch per NUL-separated record, so odd names cannot split the loop
           while IFS= read -r -d '' b; do
             case "$b" in main | HEAD | gh-pages | dependabot/*) continue ;; esac
             [ "$(git log -1 --format=%ct "origin/$b")" -lt "$cutoff" ] || continue
             [ -z "$(gh pr list -R "$REPO" --head "$b" --state open --json number -q '.[0].number')" ] || continue
+            # reason to delete: merged into main, else the branch's latest PR is done
             if git merge-base --is-ancestor "origin/$b" origin/main; then why=merged-into-main
             else
               why=$(gh pr list -R "$REPO" --head "$b" --state all -L 1 --json state -q '.[0].state // empty')

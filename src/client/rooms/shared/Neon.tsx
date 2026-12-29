@@ -1,7 +1,8 @@
 // Neon signage shared by the rooms: glowing tubes along a point list, neon
 // lettering drawn on a canvas and blended additively, and a round ring sign.
 // The three font stacks are canvas `font` strings sized for the 1024x320 text
-// canvas.
+// canvas. Colors are boosted past 1 (`hdr`) so the post-process bloom picks
+// them up; none of it casts or receives real light.
 
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -19,7 +20,11 @@ export const DECO =
 export const MARQUEE =
   "800 150px 'Futura', 'Century Gothic', 'URW Gothic', 'TeX Gyre Adventor', sans-serif";
 
-/** A glowing tube through `points`. */
+/**
+ * A glowing tube of `radius` meters through `points` (a smooth centripetal
+ * curve; `closed` joins the ends). `k` is the HDR brightness of `color`.
+ * `points` and the other props should be stable: they key the geometry.
+ */
 export function Neon({
   points,
   color,
@@ -48,7 +53,12 @@ export function Neon({
   return <mesh geometry={geo} material={mat} />;
 }
 
-/** Neon lettering: a stroked canvas texture drawn additively. */
+/**
+ * Neon lettering: a stroked canvas texture drawn additively on a plane
+ * `width` meters wide (three times wider than tall, the canvas ratio), facing
+ * +z. `font` is one of `SCRIPT`, `DECO`, `MARQUEE` (text longer than the canvas
+ * is squeezed to fit). Position and rotation come through the mesh props.
+ */
 export function NeonText({
   text,
   color,
@@ -112,7 +122,10 @@ export function NeonText({
   );
 }
 
-/** A round neon sign with an optional script caption below it. */
+/**
+ * A round neon sign (0.6 m radius, in the local XY plane) with an optional
+ * script caption 0.95 m below its center. Other props go to the outer group.
+ */
 export function RingNeon({
   caption,
   ...props

@@ -5,7 +5,9 @@
 // under a small stained-glass rose. Positions come from
 // src/game/venues/dining/thriftTemple.ts; the daily find comes from thriftFind in shop.ts.
 // The static fit-out is one merged group (thrift/build.ts); garments and
-// shoes are instanced meshes; sofas and cabinets are downloaded models.
+// shoes are instanced meshes; sofas and cabinets are downloaded models. Part of
+// the shops rooms (see ./README.md). Axes: +x east (the furniture row), +z
+// south (the door), -z north (the pedestal and, in the west apse, the counter).
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
@@ -53,9 +55,11 @@ import {
 } from "./thrift/build.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters; the room is not centered on z = 0. */
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Juno, the cashier; also dresses the mannequin on the pedestal. */
 const CLERK_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "shag",
@@ -66,6 +70,7 @@ const CLERK_LOOK: Look = {
   outfitColor: "#6a1a2a",
   shadow: "#ffb02e",
 };
+/** The shopper who drifts along the west rails, a recolor of the clerk's look. */
 const SHOPPER: Look = {
   ...CLERK_LOOK,
   skin: "#633c29",
@@ -76,7 +81,11 @@ const SHOPPER: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The merged store, its instanced garments and its one-sided ceiling. */
+/**
+ * The merged store, its instanced garments, hangers, shoes and books, and its
+ * one-sided ceiling, built once on mount and disposed on unmount (the shared
+ * fabric texture and each instanced material included).
+ */
 function useRoom() {
   const built = useMemo(() => {
     const { group, garments, pants, hangers, shoes, books } = buildThrift();
@@ -125,7 +134,12 @@ function useRoom() {
   return built.group;
 }
 
-/** The furniture row down the east wall, from the downloaded models. */
+/**
+ * The furniture row down the east wall, from the downloaded models: sofas,
+ * cabinets and a rocking chair turned to face west into the shop, stacked
+ * suitcases, an antique table and the till on the counter. Positions are
+ * `FURNITURE` from the game layout.
+ */
 function Furniture() {
   const pick = (kind: string) => FURNITURE.filter((f) => f.kind === kind);
   const sofas = useMemo(
@@ -211,19 +225,24 @@ function Furniture() {
 /**
  * Thrift Temple on Gallery Row: a vintage store with rails of secondhand
  * clothes in hue order, a rose window over today's find on its marble
- * pedestal, a dye bar at Juno's counter and velvet-curtained fitting rooms.
+ * pedestal, velvet-curtained fitting rooms and Juno at the counter (tap her
+ * to open the thrift shop).
  */
 export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
   const calm = useReducedMotion();
   const closed = useServiceStatus("thrift-temple");
   const room = useRoom();
+  // today's find: the outfit id from `thriftFind` for the current day, chosen
+  // once at mount (a visit that crosses midnight keeps the old find), falling
+  // back to "flares" if the id is not in OUTFITS
   const find = useMemo(() => {
     const id = thriftFind(dayOf(Date.now())).id;
     return OUTFITS.find((o) => o.id === id)?.id ?? "flares";
   }, []);
   const shopper = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    // a shopper drifts along the west rails, flicking through
+    // a shopper drifts along the west rails, flicking through (x only; no
+    // allocation), standing still under reduced motion
     if (!shopper.current || calm) return;
     shopper.current.position.x = -5 + Math.sin(clock.elapsedTime * 0.25) * 0.9;
   });

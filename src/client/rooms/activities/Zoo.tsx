@@ -1,9 +1,14 @@
-// The Daydaze Zoo: six fenced habitats of animated animals (src/client/
-// creatures/): the zebra, alpacas, donkey and cow have skeletons and clips; the
-// giraffes, elephants, lions, penguins and flamingos are downloaded static
-// models the Creature component sways and bobs (docs/assets.md). Every animal
-// registers where it stands with the safari photo hunt (zoo/session.ts);
-// SafariTracker feeds the player's view to it each frame.
+// The Daydaze Zoo room: seven fenced habitats (savanna, elephants, big cats,
+// penguin pool, flamingo pond, petting farm and the woods) of animated animals
+// (`src/client/creatures/`): the zebra, alpacas, donkey and cow have skeletons
+// and clips; the giraffes, elephants, lions, penguins and flamingos are
+// downloaded static models the Creature component sways and bobs
+// (docs/assets.md). Every animal registers where it stands with the safari
+// photo hunt (`./zoo/session.ts`); SafariTracker feeds the player's view to it
+// each frame. Layout and animal data live in
+// `src/game/venues/outdoors/zoo.ts`; the panels are in `./zoo/`.
+// Frame: +x east, +z south; the entrance and paths are on the south side
+// (z around 10 to 13), the habitats ring them to the north.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -67,6 +72,7 @@ import { Creature } from "../../creatures/Creature.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { WanderingCreature } from "../../creatures/Wanderer.tsx";
 
+/** Zoo ground bounds (meters), and the floor width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
@@ -103,7 +109,9 @@ function Farm({ player }: { player: Player }) {
   );
 }
 
-/** Registers an animal with the photo hunt and keeps its spot current. */
+/** Registers an animal with the photo hunt and returns its entry; the
+ * animal (via `track`) keeps `entry.at` current each frame. Unregisters on
+ * unmount. */
 function useTracked(kind: Species, at: Vec2 = [0, 0]) {
   const entry = useMemo(() => ({ kind, at }), [kind, at]);
   useEffect(() => {
@@ -140,7 +148,9 @@ function Walker({
   );
 }
 
-/** A flamingo standing in its spot in the pond, now and then dipping to feed. */
+/** Flamingo number `i` standing at its fixed pond spot, facing `i * 1.1` rad
+ * (yaw 0 faces +z), now and then dipping to feed (clip "graze" when the slow
+ * sine of its own clock is high). */
 function Flamingo({ i }: { i: number }) {
   const spot = useMemo(() => flamingoAt(i), [i]);
   useTracked("flamingo", spot);
@@ -184,6 +194,7 @@ function Animals({ player }: { player: Player }) {
   );
 }
 
+// Ground materials shared by every habitat rectangle.
 const SAND = surface("park_sand", { scale: 0.4, color: "#e8c890" });
 const ROCK = surface("rock_face", { scale: 0.5, color: "#a09080" });
 const WATER = new THREE.MeshStandardMaterial({
@@ -198,6 +209,8 @@ const GRASS = new THREE.MeshStandardMaterial({
   roughness: 0.95,
 });
 
+/** Habitat id to its signboard text. Key order is the row order in `signTex`,
+ * which `useGrounds` relies on to pick each habitat's UV band. */
 const SIGN_NAMES: Record<Habitat, string> = {
   savanna: "SAVANNA",
   elephants: "ELEPHANTS",
@@ -208,7 +221,8 @@ const SIGN_NAMES: Record<Habitat, string> = {
   woods: "THE WOODS",
 };
 
-/** A painted board for each habitat. */
+/** A painted board texture: one 512 x 64 green row per habitat, stacked in
+ * `SIGN_NAMES` key order. */
 function signTex() {
   const names = Object.values(SIGN_NAMES);
   return canvasTex(512, 64 * names.length, (ctx) => {
@@ -223,7 +237,8 @@ function signTex() {
   });
 }
 
-/** Habitat grounds, water, rocks, fences, trees and signs. */
+/** Habitat grounds (flat 4 cm slabs), the penguin pool and the signboards,
+ * merged into one group. Fences, rocks and trees are separate `Scatter`s. */
 function useGrounds(signs: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
@@ -249,7 +264,8 @@ function useGrounds(signs: THREE.Texture) {
     );
     // each habitat's sign (the fences are downloaded panels, see Props)
     for (const [id, h] of Object.entries(HABITATS)) {
-      // the habitat's sign, on the path side
+      // the habitat's sign, on the path side: north habitats (z1 < 0) face
+      // south, the others face north; the UV rewrite crops this habitat's row
       const i = names.indexOf(id);
       const g = new THREE.PlaneGeometry(2.4, 0.3);
       const uv = g.attributes.uv;
@@ -265,13 +281,9 @@ function useGrounds(signs: THREE.Texture) {
   }, [signs]);
 }
 
-/**
- * The Daydaze Zoo on Park Avenue: paved paths past six fenced habitats:
- * giraffes and zebras on the savanna, elephants, lions on their rocks,
- * penguins round a pool, flamingos in a pond (all procedurally built) and a
- * petting farm of animated alpacas, a donkey and a cow.
- */
-/** Now and then one of the animals calls, as loud as it is near. */
+/** Now and then one of the animals calls, as loud as it is near: a random
+ * wait, then a call chosen by `pickCall`, with gain falling off with
+ * distance from the player. */
 function AnimalCalls({ player }: { player: Player }) {
   const wait = useRef(nextDelay(0.3));
   useFrame((_, dt) => {
@@ -288,7 +300,8 @@ function AnimalCalls({ player }: { player: Player }) {
   return null;
 }
 
-/** Tells the photo hunt the animals' clock and where the player faces. */
+/** Tells the photo hunt the animals' clock and where the player faces, and
+ * ticks its countdown. Writes into `zooView` in place (no allocation). */
 function SafariTracker({ player }: { player: Player }) {
   const calm = useReducedMotion();
   useFrame(({ clock }) => {
@@ -301,6 +314,7 @@ function SafariTracker({ player }: { player: Player }) {
   return null;
 }
 
+/** The gardener Rosa's outfit. */
 const KEEPER_LOOK: Look = {
   skin: "#a97154",
   hairStyle: "low-pony",
@@ -312,13 +326,15 @@ const KEEPER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
+/** Trophy model per detail tier (files in `public/models/zoo/`). */
 const TROPHY_MODELS: Record<StaticAssetDetail, string> = {
   low: "pet-trophy",
   medium: "pet-trophy-medium",
   high: "pet-trophy-high",
 };
 
-/** The review captures wait until the selected trophy variant has mounted. */
+/** One trophy variant. It marks the canvas with `data-pet-trophy-detail` so
+ * screenshot review waits until the selected variant has mounted. */
 function PetTrophyVariant({ detail }: { detail: StaticAssetDetail }) {
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
@@ -340,7 +356,9 @@ function PetTrophyVariant({ detail }: { detail: StaticAssetDetail }) {
   );
 }
 
-/** The prize display uses the full sculpt and texture maps when viewed close. */
+/** The pet show prize plinth and trophy. It swaps to a richer trophy model
+ * as the camera nears (`staticAssetDetail`), showing the low one while the
+ * heavier file loads, and re-renders (`invalidate`) when the tier changes. */
 function PetShowDisplay() {
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);
@@ -390,8 +408,12 @@ function PetShowDisplay() {
 }
 
 /**
- * The Zoo scene. `player` is read every frame so the safari photo hunt knows
- * where the player stands and faces.
+ * The Daydaze Zoo on Park Avenue: paved paths past seven fenced habitats:
+ * giraffes and zebras on the savanna, elephants, lions on their rocks,
+ * penguins round a pool, flamingos in a pond, the woods, and a petting farm of
+ * animated alpacas, a donkey and a cow. `onPick` is the floor-click handler;
+ * `player` is read every frame so the safari photo hunt knows where the
+ * player stands and faces.
  */
 export function Zoo({
   onPick,

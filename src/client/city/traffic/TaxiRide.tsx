@@ -4,7 +4,8 @@
 // destination (the Overlay charges the fare), and the cab drives the real
 // streets there with the camera behind it. She can skip the ride. The doll
 // rides on `player.seat`, like the bus; the city streams around wherever the
-// cab is. Nothing is allocated per frame: the pose and the seat are made once.
+// cab is. The frame loop allocates nothing: the pose and the seat are made
+// once (only the hail and boarding events make a small point array).
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -33,6 +34,12 @@ const CAB_ID = 401;
  * `inside`, so the doll and her name tag are hidden until she gets out. */
 const BACK_SEAT = 0.9;
 
+/**
+ * Runs the taxi state machine each frame (idle, arriving, choosing, riding)
+ * from the requests in `taxiRide`; renders nothing. While she is in the cab it
+ * carries her with it and holds the camera behind it. Sets `data-taxi` on the
+ * canvas to the phase.
+ */
 export function TaxiRide({ player }: { player: Player }) {
   const seat = useMemo(
     () => ({ position: new THREE.Vector3(), yaw: 0, sit: true, inside: true }),

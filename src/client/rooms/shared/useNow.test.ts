@@ -235,3 +235,123 @@ describe("useEndOnUnmount", () => {
     assert.equal(secondCalls, 1);
   });
 });
+
+/** DOM classes `typing` tests with instanceof; installDom only sets window. */
+const DOM_CLASSES = [
+  "HTMLInputElement",
+  "HTMLTextAreaElement",
+  "HTMLSelectElement",
+  "HTMLButtonElement",
+  "HTMLElement",
+] as const;
+
+describe("useNow, typing and usePressKeys", () => {
+  let restoreDom: () => void;
+  let react: ReactMod;
+  let rtl: Rtl;
+  let mod: UseNowMod;
+  let jump: typeof import("../../world/jump.ts");
+  const frames = new Map<number, (t: number) => void>();
+  let nextId = 1;
+
+  before(async () => {
+    restoreDom = installDom();
+    react = await import("react");
+    rtl = await import("@testing-library/react");
+    mod = await import("./useNow.ts");
+    jump = await import("../../world/jump.ts");
+    // jsdom has no animation frames here: a manual queue the test steps by hand.
+    for (const name of DOM_CLASSES)
+      Reflect.set(globalThis, name, Reflect.get(window, name));
+    for (const name of DOM_CLASSES)
+      Reflect.set(globalThis, name, Reflect.get(window, name));
+    Reflect.set(
+      globalThis,
+      "requestAnimationFrame",
+      (cb: (t: number) => void) => {
+        frames.set(nextId, cb);
+        return nextId++;
+      },
+    );
+    Reflect.set(globalThis, "cancelAnimationFrame", (id: number) => {
+      frames.delete(id);
+    });
+  });
+  after(() => {
+    for (const name of DOM_CLASSES) Reflect.deleteProperty(globalThis, name);
+    Reflect.deleteProperty(globalThis, "requestAnimationFrame");
+    Reflect.deleteProperty(globalThis, "cancelAnimationFrame");
+    restoreDom();
+  });
+  afterEach(() => {
+    rtl.cleanup();
+    frames.clear();
+  });
+
+  test("useNow follows animation frames while running and stops when not", () => {
+    function Clock({ running }: { running: boolean }) {
+      return react.createElement("p", null, String(mod.useNow(running)));
+    }
+    const view = rtl.render(react.createElement(Clock, { running: true }));
+    const [[id, tick]] = [...frames];
+    frames.delete(id);
+    rtl.act(() => tick(4242));
+    assert.equal(view.container.textContent, "4242");
+    assert.equal(frames.size, 1, "the next frame is queued");
+    view.rerender(react.createElement(Clock, { running: false }));
+    assert.equal(frames.size, 0, "stopping cancels the frame");
+  });
+
+  test("typing is true only for text-entry controls", () => {
+    const doc = window.document;
+    assert.equal(mod.typing(doc.createElement("input")), true);
+    assert.equal(mod.typing(doc.createElement("textarea")), true);
+    assert.equal(mod.typing(doc.createElement("select")), true);
+    const editable = doc.createElement("div");
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    assert.equal(mod.typing(editable), true);
+    // jsdom has no isContentEditable, so a plain div is falsy rather than false.
+    assert.ok(!mod.typing(doc.createElement("div")));
+    assert.equal(mod.typing(null), false);
+  });
+
+  test("usePressKeys presses on Space or Enter, leaves on Escape, claims Space", () => {
+    const presses: number[] = [];
+    let leaves = 0;
+    function Game({ active }: { active: boolean }) {
+      mod.usePressKeys(
+        active,
+        (now) => presses.push(now),
+        () => leaves++,
+      );
+      return react.createElement("button", null, "go");
+    }
+    const view = rtl.render(react.createElement(Game, { active: true }));
+    assert.equal(jump.spaceClaimed(), true);
+    const press = (
+      init: KeyboardEventInit,
+      target: Element = window.document.body,
+    ) =>
+      target.dispatchEvent(
+        new window.KeyboardEvent("keydown", { bubbles: true, ...init }),
+      );
+    press({ code: "Space" });
+    press({ code: "Enter" });
+    assert.equal(presses.length, 2);
+    // A focused button presses itself; modifiers and typing are ignored.
+    press({ code: "Space" }, view.getByRole("button"));
+    press({ code: "Space", ctrlKey: true });
+    const input = window.document.body.appendChild(
+      window.document.createElement("input"),
+    );
+    press({ code: "Space" }, input);
+    press({ code: "KeyA" });
+    assert.equal(presses.length, 2);
+    press({ code: "Escape" });
+    assert.equal(leaves, 1);
+    view.rerender(react.createElement(Game, { active: false }));
+    assert.equal(jump.spaceClaimed(), false);
+    press({ code: "Space" });
+    assert.equal(presses.length, 2);
+  });
+});

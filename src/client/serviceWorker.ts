@@ -13,6 +13,11 @@ export const update = createStore<{ waiting: ServiceWorker | null }>({
   waiting: null,
 });
 
+/**
+ * Registers the worker in production builds only (a no-op in development or
+ * where service workers are unsupported). Registration failure is logged, not
+ * thrown, so the game still runs without the offline cache.
+ */
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   const sw = navigator.serviceWorker;

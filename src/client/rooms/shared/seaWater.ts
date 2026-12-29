@@ -10,7 +10,9 @@ import * as THREE from "three";
 export const seaClock = { value: 0 };
 
 /**
- * A swelling sea surface.
+ * A swelling sea surface: a physical material patched with a wave shader.
+ * Every sea shares one compiled program (the cache key is fixed); `swell` is a
+ * per-material uniform, and the time is the shared `seaClock`.
  * @param color   the water's body color
  * @param opacity how much of the seabed shows through (1 is opaque)
  * @param swell   how far the swells tilt the normal (0.05 calm, 0.2 choppy)

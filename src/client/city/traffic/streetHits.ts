@@ -18,6 +18,7 @@ import { wallSeconds } from "../../../game/core/clock.ts";
 import { mountedWalkers } from "../../world/cold.ts";
 import { TIME_SCALE } from "../../timeScale.ts";
 
+/** The shared street state (see the header); reset between rooms by its owners. */
 export const streetHits: {
   /** Walkers a car has come near, by their PEDESTRIANS index. */
   walkers: Map<number, StreetState>;
@@ -38,7 +39,11 @@ const livePose: StreetPose = {
   reaction: null,
 };
 
-/** A changed walker position, consumed immediately by a nearest-person scan. */
+/**
+ * A changed walker's pose, or undefined if no car has come near her. The
+ * returned object is one shared scratch pose, overwritten by the next call, so
+ * read it at once and never keep it.
+ */
 export function liveStreetPose(
   index: number,
   time: number,
@@ -47,7 +52,7 @@ export function liveStreetPose(
   return state && streetPose(PEDESTRIANS[index], state, time, livePose);
 }
 
-/** Use the displayed position, including cold-related avoidance and pauses. */
+/** Allocates a small object. Use the displayed position, including cold-related avoidance and pauses. */
 export function encounterPose(index: number, time: number) {
   const live = liveStreetPose(index, time);
   const displayed = mountedWalkers.get(index);

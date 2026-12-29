@@ -1,7 +1,9 @@
 // A downloaded GLB drawn `count` times as instanced meshes (one per part of
 // the model) that a ride moves every frame: `update` is handed a setter that
 // places copy k with a matrix. Used for the coaster cars, flume logs and
-// Ferris wheel gondolas. Nothing is allocated per frame.
+// Ferris wheel gondolas. Nothing is allocated per frame. The geometry and
+// materials are cloned per use and disposed on unmount (textures stay with
+// the cached GLB). Used by `./Rides.tsx` and `./MoreRides.tsx`.
 
 import { bakedGeometry } from "../../../world/bakedGeometry.ts";
 import { useGLTF } from "@react-three/drei";
@@ -10,8 +12,14 @@ import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { isMesh } from "../../../world/guards.ts";
 
+/** Places copy `k` with `matrix` (copied into every part's instance buffer). */
 export type PlaceCopy = (k: number, matrix: THREE.Matrix4) => void;
 
+/**
+ * `url` is the GLB, `count` the copies; `tints` and `emissive` should be
+ * stable references (they are memo dependencies: a new array each render would
+ * rebuild the meshes). Glass (transmission) is faked with alpha blending.
+ */
 export function InstancedModel({
   url,
   count,
@@ -25,7 +33,7 @@ export function InstancedModel({
   update: (place: PlaceCopy, elapsed: number) => void;
   /** Colors that tint the copies in turn (the model's own colors times these). */
   tints?: readonly string[] | undefined;
-  /** Optional self-illumination factor (multiplies final diffuse color, including vertex colors) so dark assets stay readable at night. */
+  /** Optional self-illumination: adds the final diffuse color (vertex colors and tints included) times this factor as emission, so dark assets stay readable at night. */
   emissive?: number | undefined;
 }): JSX.Element {
   const gltf = useGLTF(url);

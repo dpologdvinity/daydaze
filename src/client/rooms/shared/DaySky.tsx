@@ -11,6 +11,11 @@ import { RoomSky } from "./RoomSky.tsx";
 /** The partly cloudy panorama's file name (public/hdri/<file>.hdr). */
 const DAY_SKY = "kloofendal_48d_partly_cloudy_puresky";
 
+/**
+ * The sky for an outdoor daytime room: the HDRI panorama on the high and
+ * ultra tiers, the gradient dome on the low tier or when the room is drawn
+ * inside the city (see `embedded.ts`).
+ */
 export function DaySky({
   horizon,
   intensity = 0.7,

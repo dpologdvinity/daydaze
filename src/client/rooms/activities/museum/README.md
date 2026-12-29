@@ -1,6 +1,6 @@
 # src/client/rooms/activities/museum
 
-Museo ng Little Manila. Exhibits, a field-notebook trail and visitor donations. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../Museum.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
+Museo ng Little Manila, a 16 x 12 m hall (x -8..8, z -6..6, +z south toward the door). Exhibits, a field-notebook trail and visitor donations. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../Museum.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
 
 ## Files
 
@@ -15,3 +15,4 @@ Museo ng Little Manila. Exhibits, a field-notebook trail and visitor donations. 
 | `useMuseumDonations.ts` | Commits a donation and its one-time reward in one save |
 | `tour.ts`               | Shared state: which exhibit the camera is on           |
 | `museumAudio.ts`        | Physical sound cues for the controls                   |
+| `trailPanel.css`        | Styles for the field notebook and its launcher button  |

@@ -1,7 +1,9 @@
-// Car lineup for the Speedway:
+// Car lineup for the Speedway, part of `activities/speedway` (mounted by
+// `../Speedway.tsx`):
 // 1. With `?lineup=cars`, displays all roster cars for documentation screenshots.
 // 2. In normal play, displays stock cars in the paddock that the player can click
 //    to join the stock-car oval race.
+// Positions are room meters (+z south; yaw 0 faces south).
 
 import type { Group } from "three";
 import type { CarMods } from "../../../../game/city/traffic/drive.ts";
@@ -11,6 +13,7 @@ import { CarMesh } from "./CarMesh.tsx";
 import { StockCarMesh } from "./StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./stockCarArt.ts";
 
+/** Paint colors the documentation lineup cycles through, one per car. */
 const LINEUP_COLORS = [
   "#ffffff",
   "#ff4fb3",
@@ -35,6 +38,13 @@ function lineupMods(params: URLSearchParams): CarMods {
   return mods;
 }
 
+/**
+ * The lineup. With `?lineup=cars` the documentation row (every roster car,
+ * 3.4 m apart, centered on the fourth, the whole row turned 0.5 rad, with any
+ * `wrap`, `rims`, `tint` and `glow` mods from the URL); otherwise four stock
+ * cars in the paddock at z = -15, 4.5 m apart. Clicking any car (not
+ * dragging) requests the stock-car oval race.
+ */
 export function CarLineup() {
   const params =
     typeof window !== "undefined"

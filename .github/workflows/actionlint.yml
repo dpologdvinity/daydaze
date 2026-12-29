@@ -1,6 +1,18 @@
 # Lint the workflow files themselves (syntax, expressions, shellcheck on every
 # run: block) whenever one changes, so a broken workflow edit fails the pull
 # request instead of silently not running on main.
+#
+# Triggers: push or PR to main that touches .github/workflows/**; manual.
+# Required check: no (the `actionlint` job is advisory; the paths filter means it
+#   does not report at all on PRs that leave the workflows alone, so it could not
+#   be required without blocking every other PR).
+# Concurrency: one run per ref; a newer push cancels the older run, since only the
+#   newest head matters.
+# Permissions: contents read only; no secrets are used.
+# Config: .github/actionlint.yaml holds the one ignore (the `queue` concurrency
+#   key in appearance-gallery.yml, which actionlint 1.7.12 does not know yet).
+#   Bump the pinned rhysd/actionlint image tag below when that key is supported.
+# See docs/agents/README.md for how workflow changes are reviewed and merged.
 name: actionlint
 on:
   push:
@@ -22,4 +34,5 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the official image bundles shellcheck and pyflakes
+      # -v mounts the checkout so actionlint finds .github/actionlint.yaml
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color

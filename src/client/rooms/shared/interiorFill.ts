@@ -8,7 +8,8 @@
 // front reads lit from the sidewalk. The city keeps its four-light cap.
 import * as THREE from "three";
 
-/** The fill by day and after dark, as a share of each surface's albedo. */
+/** The fill by day and after dark, as a share of each surface's albedo (it
+ * can exceed 1 at night: the glow outshines a plain lit surface). */
 export const DAY_FILL = 0.08;
 export const NIGHT_FILL = 1.05;
 /** The fill's color: warm, like shop ceiling lights. */
@@ -24,7 +25,8 @@ export const PLAYER_FILL: THREE.IUniform<THREE.Color> = {
   value: new THREE.Color(0, 0, 0),
 };
 
-/** The fill level for the city's `neon` (0 by day, 1 at night). */
+/** The fill level for the city's `neon` (0 by day, 1 at night; clamped), a
+ * straight blend from `DAY_FILL` to `NIGHT_FILL`. */
 export function interiorFillAt(neon: number): number {
   const t = Math.min(1, Math.max(0, neon));
   return DAY_FILL + (NIGHT_FILL - DAY_FILL) * t;
@@ -35,7 +37,12 @@ export function setInteriorFill(neon: number): void {
   INTERIOR_FILL.value.copy(WARM).multiplyScalar(interiorFillAt(neon));
 }
 
-/** Adds the fill to a lit material's fragment shader. */
+/**
+ * Adds the fill to a lit material's fragment shader: declares the uniform,
+ * binds it to `fill`, and adds `fill * albedo` to the emitted light right after
+ * the emissive map. A shader without that include is left unchanged except for
+ * the (then unused) uniform.
+ */
 export function addFill(
   shader: {
     uniforms: Record<string, THREE.IUniform>;
@@ -52,6 +59,7 @@ export function addFill(
     );
 }
 
+/** The material kinds the fill can patch (they have the emissive chunk). */
 type Lit =
   | THREE.MeshStandardMaterial
   | THREE.MeshLambertMaterial
@@ -90,8 +98,8 @@ export function filled<M extends THREE.Material>(
   return copy;
 }
 
-/** How strongly a lit shop's light falls out onto the sidewalk: none by
- * day, rising through dusk to full at night. */
+/** How strongly a lit shop's light falls out onto the sidewalk: none by day,
+ * rising through dusk to 0.7 at full night (`neon` clamped to 0..1). */
 export function spillAt(neon: number): number {
   return 0.7 * Math.min(1, Math.max(0, neon));
 }

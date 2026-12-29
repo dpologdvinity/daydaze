@@ -14,6 +14,12 @@ export const PLINTH_HEIGHT = 0.9;
 /** Top of the cap slab: where a trophy's feet go. */
 export const PLINTH_TOP = PLINTH_HEIGHT + 0.05;
 
+/**
+ * The plinth at `at` ([x, z] in room meters), a square 2 x `half` meters on a
+ * side. `body` colors the box and cap, `band` the glowing strip under the cap,
+ * `trim` the glowing base trim and (with `pool`) the floor ring. `children` (the
+ * trophy) stand on `PLINTH_TOP` at the plinth's center.
+ */
 export function TrophyPlinth({
   at,
   half,

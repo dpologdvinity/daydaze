@@ -1,5 +1,9 @@
-// The night market: food stalls with sign atlas, hanging lanterns and steam,
-// plus full dolls for the few vendors and shoppers nearest the player.
+// The Chinatown and Koreatown night market (game/city/events/nightMarket.ts):
+// food stalls with a shared sign atlas, hanging lanterns and steam, plus full
+// dolls for the few vendors and shoppers nearest the player. Stalls are built
+// once as two merged draws, lanterns and steam are instanced; it also runs the
+// market's crowd and sizzle loops and the stall prep sounds. Mounted by
+// CityScene; hidden past `VIEW_RADIUS`, and closed outside service hours.
 import { Html } from "@react-three/drei";
 import { serviceIsOpen, useServiceStatus } from "../weather/daylight.ts";
 import { setLoop } from "../../../audio/soundFiles.ts";
@@ -29,17 +33,24 @@ import { isMesh } from "../../world/guards.ts";
 
 /** Full dolls drawn at once: the vendors and shoppers nearest the player. */
 const DRAWN = 3;
+/** Meters within which the market people and the closed sign are shown. */
 const PEOPLE_RADIUS = 35;
+/** Seconds between re-picking which dolls are drawn. */
 const REPICK = 0.75;
+/** Steam puffs per cooking stall. */
 const PUFFS = 4;
+/** Meters from a string to the lantern body hanging below it. */
 const HANG = 0.4;
 
 // one atlas: row 0 solid white (for the bulbs), then one sign per food
+/** One atlas cell, in pixels. */
 const CELL_W = 512;
 const CELL_H = 96;
 const ROWS = MARKET_FOODS.length + 1;
+/** Sign text colors, cycled over the foods (5 inks, 8 foods). */
 const SIGN_INK = ["#ffd166", "#ffffff", "#ffe066", "#7dff6b", "#4fe3ff"];
 
+/** Draws the white row and one framed sign per food into a single texture. */
 function signAtlas(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = CELL_W;
@@ -83,7 +94,7 @@ function tinted(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
   return g;
 }
 
-/** A unit plane whose UVs cover one atlas row. */
+/** A `w` by `h` (m) plane whose UVs cover atlas row `row` (row 0 is the top). */
 function atlasPlane(w: number, h: number, row: number): THREE.PlaneGeometry {
   const g = new THREE.PlaneGeometry(w, h);
   const uv = g.getAttribute("uv");
@@ -95,7 +106,8 @@ function atlasPlane(w: number, h: number, row: number): THREE.PlaneGeometry {
 }
 
 /** Every stall, pole and sign, merged: one draw for the solid parts and one
- * for the glowing ones. */
+ * for the glowing ones. A stall faces +z (south) when `facing` is 1, else -z
+ * (north); its local +z is the customer side. */
 function buildStalls(atlas: THREE.Texture): THREE.Group {
   const solid = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -279,9 +291,12 @@ function lanternGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** Stalls that cook (and steam). */
 const STEAMERS = STALLS.filter((s) => s.steam);
+/** Reused for every instance matrix so frames allocate no objects. */
 const scratch = new THREE.Object3D();
 
+/** One vendor or shopper, a standing doll at its fixed spot. */
 function MarketPerson({ index }: { index: number }) {
   const p = MARKET_PEOPLE[index];
   return (
@@ -294,9 +309,10 @@ function MarketPerson({ index }: { index: number }) {
 /**
  * The Chinatown and Koreatown night market: striped stalls with lit signs,
  * steam over the cooking, red lanterns swaying over the lane and across the
- * street, and the nearest few vendors and shoppers as dolls. About six draws
+ * street, and the nearest few vendors and shoppers as dolls. About five draws
  * plus the dolls, and none at all once the player is out of the city's view
- * radius.
+ * radius (`VIEW_RADIUS`). While closed it shows no steam or people, and a
+ * label when you are near.
  */
 export function NightMarket({ player }: { player: Player }) {
   const calm = useReducedMotion();
@@ -312,6 +328,8 @@ export function NightMarket({ player }: { player: Player }) {
   const cords = useMemo(() => buildCords(), []);
   const lanternGeom = useMemo(() => lanternGeometry(), []);
   const puffGeom = useMemo(() => new THREE.SphereGeometry(0.3, 8, 6), []);
+  // audio: every 250 ms set the crowd/sizzle loop levels from the distance to
+  // the market and the nearest cooking stall, and tick the stall prep sounds
   useEffect(() => {
     const prep = createMarketPrepPlayer();
     const timer = window.setInterval(() => {

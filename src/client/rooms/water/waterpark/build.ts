@@ -1,10 +1,13 @@
 // Geometry helpers for the Water Park: `Props` merges tinted parts into one
 // vertex-colored mesh (one draw call), and `instanced` builds an instanced mesh
-// that is never frustum culled.
+// that is never frustum culled. Used by the deck, palms, pool, sky and tower in
+// this folder; the tinted parts are drawn with the `PROPS` material
+// (`./materials.ts`). All geometry made here is owned by the caller.
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+/** An [x, y, z] triple (meters, or radians for rotations). */
 type V3 = readonly [number, number, number];
 
 /**

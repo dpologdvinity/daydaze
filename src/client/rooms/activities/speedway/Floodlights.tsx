@@ -1,6 +1,8 @@
-// Four floodlight towers at the corners of the Neon Oval, set a margin outside
-// the track's bounds. Lamp heads are emissive boxes, not real lights, to stay
-// inside the low tier's light budget.
+// Four floodlight towers at the corners of the Neon Oval, part of
+// `activities/speedway` (rendered by `Grandstand.tsx`): lattice legs, cross
+// bars and glowing lamp heads, in world (room) coordinates. They stand a
+// margin past the oval's centerline bounds. Lamp heads are emissive boxes, not
+// real lights, to stay inside the low tier's light budget.
 
 import { useMemo } from "react";
 import { TRACKS } from "../../../../game/speedway/track.ts";
@@ -9,15 +11,22 @@ import { Boxes } from "./Boxes.tsx";
 import { NEON } from "./neon.ts";
 import type { Box } from "./strips.ts";
 
+/** Tower height, meters. */
 const TOWER_HEIGHT = 15;
+/** Leg thickness (square), meters. */
 const LEG = 0.22;
+/** Half the tower's width: legs stand this far from its center each way. */
 const SPAN = 0.9;
-// how far past the oval's outer edge the towers stand, in meters
+// how far past the centerline's bounding box the towers stand, in meters (the
+// road and 3 m barrier reach 10 m from the centerline, so 4 m stay clear)
 const MARGIN = 14;
 
 /**
- * Four floodlight towers at the corners of the oval. The lamp heads are unlit
- * emissive boxes, so they glow without adding a real light.
+ * Four floodlight towers at the corners of the oval's bounding box (read from
+ * the Neon Oval's centerline and its room origin). The lamp heads are unlit
+ * emissive boxes, so they glow without adding a real light. Each tower has
+ * four legs, three rows of cross bars on its two faces along x, and one flat
+ * white head on top (not aimed).
  */
 export function Floodlights() {
   const parts = useMemo(() => {
@@ -48,7 +57,7 @@ export function Floodlights() {
           }
         }
         for (const y of [4, 8.5, 13]) {
-          // cross bars on the two faces that look into the track
+          // cross bars on the two faces along x (the north and south faces)
           bars.push(
             {
               x,

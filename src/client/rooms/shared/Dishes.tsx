@@ -1,7 +1,8 @@
 // Filipino dishes from the Meshy food and mango sets (public/models/meshy/, sizes in
 // game/food/dishes.ts): trays, plates and bowls on a counter or table. One
-// instanced draw per dish kind, however many of it stand in a room. Wrap in
-// Suspense (or pass `fallback`) while the models load.
+// instanced draw per dish kind, however many of it stand in a room. Loading is
+// guarded by an `AssetSlot`; pass `fallback` to show something meanwhile (and
+// when a model fails to load).
 
 import { useMemo, type JSX, type ReactNode } from "react";
 import { DISHES, type Dish, type DishId } from "../../../game/food/dishes.ts";
@@ -17,7 +18,8 @@ export type DishAt = {
   yaw?: number;
 };
 
-/** Every dish in `items`, grouped by kind into instanced sets. */
+/** Every dish in `items`, grouped by kind into instanced sets. `yaw` is
+ * radians about +y. */
 export function Dishes({
   items,
   scale = 1,
@@ -25,7 +27,8 @@ export function Dishes({
 }: {
   items: readonly DishAt[];
   /** Multiplies every dish's fit box (counter dishes read small from the
-   * camera, table settings don't). */
+   * camera, table settings don't). Each dish's footprint box is square (its
+   * `width` on both x and z). */
   scale?: number;
   fallback?: ReactNode;
 }): JSX.Element {

@@ -1,8 +1,11 @@
-// Stock car canvas liveries for NASCAR oval racing: numbers on roof and doors,
-// racing stripes, and made-up sponsor logos.
+// Stock car canvas liveries for the oval's stock-car races, part of
+// `activities/speedway` (painted onto the model in `StockCarMesh.tsx`):
+// numbers on roof and doors, racing stripes, and made-up sponsor logos that
+// match `sponsorArt.ts`.
 
 import type { Paint } from "./canvasTextures.ts";
 
+/** One car's paint scheme: its number and colors, and the sponsor name on it. */
 export type StockLivery = {
   number: string;
   primary: string;
@@ -11,6 +14,7 @@ export type StockLivery = {
   sponsor: string;
 };
 
+/** The six liveries, one per sponsor (the sponsor names match `SPONSORS`). */
 export const STOCK_LIVERIES: readonly StockLivery[] = [
   {
     number: "24",
@@ -56,7 +60,13 @@ export const STOCK_LIVERIES: readonly StockLivery[] = [
   },
 ];
 
-/** Paints a 512x512 NASCAR stock car livery with roof & door numbers and sponsor decals. */
+/**
+ * Paints a stock car livery with roof and door numbers and sponsor decals
+ * onto a square atlas (512 x 512 is the intended size; everything is laid
+ * out in fractions of `w` and `h`). The top half is the hood and roof (two
+ * stripes, a sponsor line and the big roof number) and the bottom half the
+ * two door panels, left then right, with the sponsor under each.
+ */
 export function stockCarPaint(livery: StockLivery): Paint {
   return (ctx, w, h) => {
     // 1. Base body coat

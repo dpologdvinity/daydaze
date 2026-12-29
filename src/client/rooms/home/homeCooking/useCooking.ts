@@ -1,5 +1,7 @@
 // Commit the pantry and the local prize together. Only the tab that started
 // the completed recipe hands out the meal and reports its score to the account.
+// Used once by `App.tsx`; `CookingPanel.tsx` calls the returned function when a
+// run's last step is answered.
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import {
   finishRecipe,
@@ -18,12 +20,23 @@ import { historyFull } from "../../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../../food/store.ts";
 import { postPrize } from "../../../ui/state/prizeDesk.ts";
 
+/** A completed run waiting for the save to show it: the prize to post (null
+ * when none is due) and whether it has been posted yet. */
 type Pending = {
   run: CookingRun;
   prize: ScoredPrize | null;
   posted: boolean;
 };
 
+/**
+ * Returns `complete(run)`, which commits a finished run to the save (spending
+ * the pantry) and applies the local prize in the same change. Once the save
+ * shows the run's receipt it posts the prize (keyed to the receipt when the
+ * hobby history is account-bound, so the server can settle it) and, when the
+ * meal is ready, puts the dish in the player's hands. The practice dish pays
+ * only the first time. A full history (offline) blocks the commit. `latest`
+ * is a ref to the freshest save and `setSave` applies a change to it.
+ */
 export function useCooking(
   save: SaveV1,
   latest: RefObject<SaveV1>,

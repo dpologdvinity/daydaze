@@ -13,6 +13,11 @@ import { Chip } from "../kit/index.ts";
 import { ProgressionHud } from "../panels/Progression.tsx";
 import { toggleExpiry } from "./venueCard.ts";
 
+/**
+ * `room` keys the hint line so it re-mounts on a room change;
+ * `name` and `hint` come from the room's data, `coins` and `progression` from
+ * the save. Mounted by `Overlay.tsx`.
+ */
 export function VenueCard({
   room,
   name,
@@ -26,7 +31,8 @@ export function VenueCard({
   coins: number;
   progression: Progression;
 }) {
-  // when a phone tap's expansion ends; null while the card is collapsed
+  // Epoch ms when a phone tap's expansion ends; null while the card is collapsed.
+  // (On desktop the CSS ignores `data-expanded`: the card is always full.)
   const [expiry, setExpiry] = useState<number | null>(null);
   useEffect(() => {
     if (expiry === null) return;

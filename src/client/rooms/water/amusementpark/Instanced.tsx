@@ -1,5 +1,7 @@
-// Instanced struts and boxes for the park's rides and scaffolding: many pieces
-// in one draw call each.
+// Instanced struts, boxes and copies for the park's rides and scaffolding: many
+// pieces in one draw call each. Used by `./Rides.tsx`, `./MoreRides.tsx`,
+// `./Midway.tsx` and others in this folder; the geometry and materials made
+// here are not disposed on unmount.
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import type { Vec3 } from "../../../../game/venues/water/amusementPark.ts";
@@ -7,8 +9,10 @@ import type { Vec3 } from "../../../../game/venues/water/amusementPark.ts";
 // Instanced helpers: many struts or boxes drawn in one call. Item lists must be
 // stable (module-level or memoised) because the matrices are written on change.
 
+// World up: cylinders are built along y and turned to run between two points.
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** A strut from `from` to `to` (meters) with the given `radius`. */
 export type Segment = { from: Vec3; to: Vec3; radius: number };
 
 /** Straight struts between two points each, one instanced cylinder. */
@@ -48,6 +52,8 @@ export function Segments({
   );
 }
 
+/** A colored box: center `position`, `size` along each axis, turned `yaw`
+ * radians about y. */
 export type Box = {
   position: Vec3;
   size: Vec3;
@@ -81,6 +87,8 @@ export function Boxes({ items }: { items: readonly Box[] }) {
   );
 }
 
+/** One copy of a shared geometry: position, optional yaw and a color
+ * multiplied into the material's. */
 export type Copy = { position: Vec3; yaw?: number; color?: string };
 
 /**

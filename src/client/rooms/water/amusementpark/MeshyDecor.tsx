@@ -1,8 +1,11 @@
 // The Amusement Park's Meshy decor (src/game/venues/water/amusementParkDecor.ts holds where
 // each piece stands and its footprint): the Starlight's station roof with its
-// crest, and the queue portal. Every model sits in its own AssetBoundary, with
-// a plain stand-in the size of its footprint, so a failed load never hides the
-// rest of the park or leaves an invisible blocker.
+// crest and the queue portal, the Mango Ube Comet cart on the midway, the
+// Sherbet Signal at the toy train's lane and the Starship's sculpture on its
+// plinth. Every model sits in its own AssetBoundary, with a plain stand-in the
+// size of its footprint, so a failed load never hides the rest of the park or
+// leaves an invisible blocker. Used by `../AmusementPark.tsx`. Meters, room
+// space.
 
 import { Suspense, type ReactNode } from "react";
 import * as THREE from "three";
@@ -54,6 +57,7 @@ function DecorProp({
   );
 }
 
+// Dark steel for the station roof and posts, and the pink glow of its trim.
 const STEEL = "#2a1d3a";
 const GLOW_PINK = new THREE.MeshBasicMaterial({
   color: hdr("#ff2f9a", 2),
@@ -84,7 +88,8 @@ const ROOF_PARTS: readonly Box[] = [
 const ROOF_TRIM: readonly number[] = [roof.z1 + 0.03, roof.z0 - 0.03];
 
 /** The Starlight's station roof over the boarding straight, the crest on its
- * front edge, and the queue portal the line walks under to the boarding ring. */
+ * front edge, and the queue portal the line walks under to the boarding ring.
+ * (Roof is a deck on four posts, one instanced draw.) */
 function StarlightDecor() {
   const { at, y, yaw, size, model } = STARLIGHT_CREST;
   const portal = STARLIGHT_PORTAL;
@@ -200,6 +205,7 @@ function KiddieDecor() {
   );
 }
 
+// The apricot glow of the Starship plinth's top edge.
 const GLOW_APRICOT = new THREE.MeshBasicMaterial({
   color: hdr("#ff9a4d", 2),
   toneMapped: false,

@@ -1,4 +1,8 @@
-// Accessible street-food menus use the existing saved wallet purchase callback.
+// The street-food walk-up menu panel (HUD): shown while the player is at a food
+// cart or the ice-cream truck (`foodVendors.near`, set by StreetFood.tsx),
+// with a handwritten greeting from game/dialogue and one button per menu item.
+// Purchases go through the app's saved-wallet `onSpend` callback and re-check
+// at click time that the counter is still reachable (`foodCounterOpen`).
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -26,6 +30,7 @@ export function FoodVendorPanel({
   const [receipt, setReceipt] = useState("");
   const [line, setLine] = useState("");
   const recent = useRef<RecentLines>([]);
+  // a purchase is in flight: cleared when the balance changes or the spend fails
   const pending = useRef(false);
   useEffect(() => {
     pending.current = false;

@@ -1,6 +1,8 @@
-// The Suburbia Community Garden HUD panel: raised bed plot management
-// (claim, plant seeds, water, harvest), produce storage inventory,
-// and neighbor gardener interactions.
+// The Suburbia Community Garden HUD panel, in three tabs: the raised beds
+// (claim, plant seeds, water, harvest), the produce shed (counts of harvested
+// produce) and crop mastery. All state and actions come from
+// ./gardenSession.ts; growth rules are in src/game/venues/outdoors/garden.ts.
+// Styling is inline, matching the panel's one-off look.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { CropMasteryList } from "../../../ui/panels/CropMasteryList.tsx";
@@ -14,8 +16,10 @@ import {
 import { readFlags } from "../../../flags.ts";
 import { useGardenState } from "./gardenSession.ts";
 
+/** `?debug=1`, read once at load: shows the fast-forward buttons. */
 const DEBUG = readFlags().debug;
 
+/** The garden panel: tabs for beds, shed and mastery, with a status message for the last action. */
 export function GardenPanel(): JSX.Element {
   const { garden, coins, claim, plant, water, harvest, skipTime } =
     useGardenState();
@@ -32,6 +36,7 @@ export function GardenPanel(): JSX.Element {
     }
   };
 
+  // (a failed claim, plant or water leaves the message as it was)
   const handlePlant = (plotIndex: number) => {
     const cost = GARDEN_CROPS[selectedCrop].seedPrice;
     if (coins < cost) {
@@ -160,6 +165,7 @@ export function GardenPanel(): JSX.Element {
             }}
           >
             {garden.plots.map((plot, i) => {
+              // the session re-renders this each second, so growth stays current
               const now = Date.now();
               const growth = plotGrowth(plot, now);
               return (

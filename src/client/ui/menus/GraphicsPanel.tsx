@@ -1,7 +1,9 @@
 // The Graphics sheet: a preset (Auto, Performance, Balanced, Realistic) and the
 // advanced switches behind it, with the measured frame rate beside them. It
 // stays open over the live world, so a change shows at once; changing any
-// advanced switch moves the preset to Custom.
+// advanced switch moves the preset to Custom. The settings model, presets and
+// limits live in `src/game/graphics.ts`; this file is the form over them.
+// Lazy-loaded by `GameMenu.tsx`; styles are in `../styles/menu.css`.
 
 import { useEffect, useRef, type JSX } from "react";
 import {
@@ -22,6 +24,7 @@ import {
 import { renderStats } from "../../world/fps.ts";
 import { Segmented, Slider } from "../controls.tsx";
 
+/** Menu names for the presets (Custom appears only once a switch is changed). */
 const PRESET_LABELS: Record<GraphicsPreset, string> = {
   auto: "Auto",
   performance: "Performance",
@@ -30,6 +33,7 @@ const PRESET_LABELS: Record<GraphicsPreset, string> = {
   custom: "Custom",
 };
 
+/** One sentence under the preset row about the selected preset. */
 const PRESET_HINTS: Record<GraphicsPreset, string> = {
   auto: "Starts at Balanced and steps down if your frame rate drops.",
   performance: "The lightest look: the best frame rate on any device.",
@@ -47,18 +51,21 @@ const TIER_NAME: Record<QualityTier, string> = {
   ultra: "Realistic",
 };
 
+/** Render-distance choices (the ids are the game's `DrawDistance` values). */
 const DISTANCE_OPTIONS = [
   { id: "near", label: "Near" },
   { id: "medium", label: "Medium" },
   { id: "far", label: "Far" },
 ] as const satisfies readonly { id: DrawDistance; label: string }[];
 
+/** Distance-detail choices; the "balanced" id is labeled "Both". */
 const LOD_OPTIONS = [
   { id: "performance", label: "Performance" },
   { id: "balanced", label: "Both" },
   { id: "visuals", label: "Visuals" },
 ] as const satisfies readonly { id: LodMode; label: string }[];
 
+/** The sentence shown under the distance-detail row. */
 const LOD_HINTS: Record<LodMode, string> = {
   performance:
     "Simplifies distant cars, people, and props sooner for higher frame rates.",
@@ -68,18 +75,23 @@ const LOD_HINTS: Record<LodMode, string> = {
     "Keeps full cars, dolls, and props sharp much farther away (heavier on FPS).",
 };
 
+// Resolution-scale and frame-cap options use string ids because Segmented
+// ids must be strings; the handlers below convert back to numbers.
 const SCALE_OPTIONS = SCALES.map((s) => ({
   id: String(s),
   label: `${Math.round(s * 100)}%`,
 }));
 
+/** Frame-rate cap choices; a cap of 0 means uncapped ("None"). */
 const CAP_OPTIONS = FRAME_CAPS.map((c) => ({
   id: String(c),
   label: c === 0 ? "None" : String(c),
 }));
 
+/** Ids of the plain on/off settings in `Advanced`. */
 type Switch =
   "highDetail" | "shadows" | "ao" | "reflections" | "post" | "natural";
+/** Ids of the on/off settings that only act when Post effects is on. */
 type PostSwitch = "shafts" | "dof" | "motionBlur" | "film";
 
 /** The on/off switches, with the sentence that says what each does. */
@@ -108,7 +120,7 @@ const POST_SWITCHES: readonly [PostSwitch, string, string][] = [
   ["film", "Film grain and lens", "Subtle film grain and soft lens texture."],
 ];
 
-/** The patch that sets one switch. */
+/** The patch that sets one switch (a switch per case keeps the key typed). */
 function flip(key: Switch | PostSwitch, on: boolean): Partial<Advanced> {
   switch (key) {
     case "highDetail":
@@ -150,6 +162,10 @@ function Field({
   );
 }
 
+/**
+ * The dialog. `graphics` is the saved setting and `onChange` stores a new one;
+ * `onClose` runs on the Close button and Escape. Focus starts on Close.
+ */
 export function GraphicsPanel({
   graphics,
   onChange,
@@ -159,10 +175,13 @@ export function GraphicsPanel({
   onChange: (graphics: Graphics) => void;
   onClose: () => void;
 }): JSX.Element {
+  // Live render info: measured fps (0 until known), the tier in force, the
+  // settings actually rendering, and whether a ?quality= URL flag overrides the menu.
   const { fps, tier, active, forced } = renderStats.use();
   // what is really rendering (Auto may have stepped down) is what the switches
   // show and what a change builds on, so touching one never jumps the look back up
   const shown = active ?? graphics;
+  // The Close button, focused on open so keyboard users land inside the dialog.
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -180,6 +199,7 @@ export function GraphicsPanel({
   // Custom is a result, not a choice: it shows only once something is changed
   if (graphics.preset === "custom")
     presets.push({ id: "custom", label: PRESET_LABELS.custom });
+  // Applies a change on top of what is rendering now (see `shown`); this also flips the preset to Custom.
   const set = (patch: Partial<Advanced>) =>
     onChange(changeAdvanced(shown, patch));
   return (
@@ -234,6 +254,7 @@ export function GraphicsPanel({
           </label>
         ))}
       </div>
+      {/* Bloom and the camera effects are part of the post stack: disabled while Post effects is off. */}
       <fieldset className="graphics-bloom" disabled={!shown.post}>
         <Slider
           label={`Bloom strength: ${shown.bloom.toFixed(2)}`}

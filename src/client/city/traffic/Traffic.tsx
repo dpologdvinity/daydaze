@@ -92,17 +92,18 @@ const TRAFFIC_SOLID_RANGE = 25;
 /** Skip support carry when a car jumps farther than this in one frame (reconcile/wrap). */
 const MAX_CARRY_STEP = 5;
 
-/**
- * Moving traffic and the junction lights. The cars come from the pure
- * simulation in src/game/city/traffic/traffic.ts at the fixed 50 Hz step; here they
- * are instanced meshes (the downloaded car, cop, taxi, ambulance and school
- * bus bodies, one draw per body and level of detail: trafficBodies.ts; the
- * procedural jeepneys' shells, trim, chrome, interiors, wheels and lamps)
- * and the signal bulbs, which change color only when the phase does. The
- * heist's squad cars and getaway car (game/city/events/heist.ts) drive on the shared
- * heist clock and are drawn with the same bodies; Heist.tsx adds their light
- * bars.
- */
+// Moving traffic and the junction lights. The cars come from the pure
+// simulation in src/game/city/traffic/traffic.ts at the fixed 50 Hz step; here
+// they are instanced meshes (the downloaded car, cop, taxi, ambulance and
+// school bus bodies, one draw per body and level of detail: trafficBodies.ts;
+// the procedural jeepneys' shells, trim, chrome, interiors, wheels and lamps)
+// plus the signal bulbs, whose colors change only when the phase does (the
+// bulbs are currently hidden: MeshyStreet.tsx draws the mast-arm signals).
+// The heist's squad cars and getaway car (game/city/events/heist.ts) drive on
+// the shared heist clock and the chase's cars (chase.ts) on the chase clock;
+// both are drawn with the same bodies, and Heist.tsx / Chase.tsx add their
+// light bars. Also publishes the cars' solids and the bus and truck collision
+// points for the player's own car.
 
 /** The getaway car: a black sedan. */
 const GETAWAY_PAINT = "#141018";
@@ -111,6 +112,7 @@ const COP_PAINT = FIXED_PAINT.cop ?? "#d9dce8";
 /** The jeepney's frame is a body's turned a quarter, nose on +x instead of +z. */
 const JEEPNEY_TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2);
 const wheelPose = new THREE.Matrix4();
+// A jeepney lamp box, and a traffic-signal bulb disc.
 const LAMP = new THREE.BoxGeometry(0.12, 0.16, 0.34);
 const BULB = new THREE.CircleGeometry(SIGNAL.radius, 12);
 
@@ -121,11 +123,14 @@ const JEEPNEY_LAMPS: [number, number, number][] = [
   [-2.84, 0.8, 0.72],
   [-2.84, 0.8, -0.72],
 ];
+// Head lamps (warm white) first, then tail lamps (red), matching JEEPNEY_LAMPS.
 const LAMP_COLORS = ["#fff3dc", "#fff3dc", "#ff2040", "#ff2040"];
+// Wheels and lamps per jeepney.
 const PER_VEHICLE = 4;
 /** Jeepney stripes: one of these per jeepney, never its own paint. */
 const TRIM_COLORS = ["#ffd84f", "#ff2f4f", "#2f8aff", "#9b5cff", "#7dff6b"];
 
+// Bulb colors when lit, and the unlit color, in red-yellow-green order top down.
 const LIT: Record<Signal, string> = {
   red: "#ff3b4f",
   yellow: "#ffd84f",
@@ -134,6 +139,7 @@ const LIT: Record<Signal, string> = {
 const DARK = "#24161e";
 const ORDER: Signal[] = ["red", "yellow", "green"];
 
+// One signal bulb: its world matrix, which street axis reads it and which lens it is.
 type Bulb = { matrix: THREE.Matrix4; axis: "ew" | "ns"; light: Signal };
 
 /** Three bulbs on each face of every corner signal head. */
@@ -171,6 +177,7 @@ function signalBulbs(): Bulb[] {
   return out;
 }
 
+// Scratch objects for the frame loop, reused so it allocates nothing.
 const pose = { x: 0, z: 0, yaw: 0 };
 const pos = new THREE.Vector3();
 const quat = new THREE.Quaternion();
@@ -214,6 +221,11 @@ function placePart(
 const FLAGS = readFlags();
 export const HIDE_FOR_SHOT = FLAGS.still && FLAGS.at !== null;
 
+/**
+ * Mounts every traffic mesh and runs the simulation each frame (priority -1,
+ * before other frame callbacks). `quiet` (0..1, from the hour) thins the
+ * ambient cars; the count and draw range come from the detail tier and LOD.
+ */
 export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const tier = useDetail();
   const { lod } = useGraphics();

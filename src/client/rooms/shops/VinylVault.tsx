@@ -3,7 +3,9 @@
 // racks of covers under track spots, a counter with two decks (the left one
 // spins), a glass listening booth and Nico behind the counter. Layout comes
 // from src/game/venues/dining/vinylVault.ts; the static fit-out is one merged group
-// (vinyl/build.ts) and the sleeves are one instanced mesh.
+// (vinyl/build.ts) and the sleeves are one instanced mesh. Part of the shops
+// rooms (see ./README.md). Axes: +x east (the counter and booth), +z south
+// (the door), -z north (the back wall); the room is centered on the origin.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -42,9 +44,11 @@ import {
 } from "./vinyl/build.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Nico, the clerk behind the counter. */
 const CLERK_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "shag",
@@ -55,6 +59,7 @@ const CLERK_LOOK: Look = {
   outfitColor: "#141018",
   shadow: "#ff2f9a",
 };
+/** The shopper digging through the bins, a recolor of the clerk's look. */
 const DIGGER: Look = {
   ...CLERK_LOOK,
   skin: "#f3d4c4",
@@ -65,7 +70,11 @@ const DIGGER: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The merged shop, its sleeves and its one-sided ceiling, built on mount. */
+/**
+ * The merged shop, its instanced record sleeves (with a shared detail
+ * texture) and its one-sided ceiling, built once on mount and disposed on
+ * unmount.
+ */
 function useShop() {
   const built = useMemo(() => {
     const { group, sleeves } = buildVinyl();
@@ -97,8 +106,12 @@ function useShop() {
   return built.group;
 }
 
-/** The downloaded props: the till, a boombox and a radio on the back shelf,
- * a stool and a cassette deck in the booth, crates in the corners. */
+/**
+ * The downloaded props, each an instanced set with rows [x, y, z, yaw]: the
+ * till on the counter (turned to face the clerk, north), a boombox and a
+ * radio on the east wall shelves, a cassette deck and stool in the listening
+ * booth, and crates in the south corners.
+ */
 function Props() {
   const bcx = (BOOTH.x0 + BOOTH.x1) / 2;
   const till = useMemo(() => [[7.05, 1.005, -0.75, Math.PI]] as const, []);
@@ -205,12 +218,15 @@ function SoundCrown(): JSX.Element {
 /**
  * Vinyl Vault on Gallery Row: charcoal walls under gig flyers, bins of
  * records to dig through, covers racked on the walls, a counter with two
- * decks spinning, a listening booth and Nico behind the counter.
+ * decks (the left one has a spinning record), a listening booth and Nico
+ * behind the counter under the Meshy sound crown.
  */
 export function VinylVault({ onPick }: { onPick: PickHandler }): JSX.Element {
   const calm = useReducedMotion();
   const shop = useShop();
   const platter = useRef<THREE.Mesh>(null);
+  // spin the left deck's record (rotation only, frame-rate independent),
+  // still under reduced motion
   useFrame((_, dt) => {
     if (platter.current && !calm) platter.current.rotation.y += dt * 3.5;
   });

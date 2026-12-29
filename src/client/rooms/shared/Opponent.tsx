@@ -11,6 +11,9 @@
 // allocation inside useFrame.
 //
 //   <Opponent look={...} drive={(dt, pose) => { pose.x = ...; }} />
+//
+// Used by the Paintball and Laser Tag rooms in `../activities/`. Models and
+// clips are in `public/models/opponents/` (credits in `docs/assets.md`).
 
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -32,11 +35,17 @@ import {
 import { useDetail } from "../../world/quality.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
+/** URL folder of the opponent models, skins and clips (public/models/opponents). */
 const DIR = "/models/opponents";
+/** The shared animation clips: the same skeleton as the bodies, so no retargeting. */
 const CLIPS_URL = `${DIR}/opponent-clips.glb`;
 
+/** A rival's appearance. Keep the object stable between renders: the rig (a
+ * cloned skeleton and its materials) is rebuilt whenever its identity changes. */
 export type OpponentLook = {
+  /** Which body and skin texture: feminine ("f") or masculine ("m"). */
   sex: "f" | "m";
+  /** Which of the two skin textures. */
   tone: "light" | "dark";
   /** The team color: jersey and helmet, and the vest's glow. */
   team: string;
@@ -48,14 +57,18 @@ export type OpponentLook = {
 
 /** Where she stands and what is happening to her, set by the caller. */
 export type OpponentPose = {
+  /** Room position in meters (she always stands on y = 0). */
   x: number;
   z: number;
+  /** Radians about +y. */
   yaw: number;
+  /** The rival AI's view of her (playing, down, moving, ...); picks the clip. */
   sense: OpponentSense;
   /** Vest brightness (0 off, 1 lit). */
   glow: number;
 };
 
+/** A fresh pose: idle, not playing, at the origin, vest fully lit. */
 export const newOpponentPose = (): OpponentPose => ({
   x: 0,
   z: 0,
@@ -79,8 +92,9 @@ const FLASH = 0.09;
 /** The pack's shoes are black and its pants dark: only the jersey, helmet and
  * vest take the team color. */
 const VEST_DARK = 0.18;
-/** The laser tag readability boost: jersey brightness, its self-light (a share
- * of the team color) and the skin's self-light. */
+/** The laser tag readability boost, for the black-lit arena: a 1.5x jersey
+ * color, its self-light (22 percent of the team color) and the skin's
+ * self-light color (a dark tan, multiplied by the skin map). */
 const READABLE_BOOST = 1.5;
 const READABLE_GLOW = 0.22;
 const READABLE_SKIN = "#5a4036";
@@ -89,8 +103,13 @@ function skinUrl(look: OpponentLook) {
   return `${DIR}/skin-${look.sex}-${look.tone}.jpg`;
 }
 
-/** Each material of the clone replaced by this figure's own copy, so the
- * team color doesn't spill onto the others, and the meshes by node name. */
+/**
+ * Each skinned mesh of the clone gets this figure's own material (chosen by
+ * the mesh's node name: Body, Cloth, Vest, Gun, Eyes), so the team color does
+ * not spill onto other figures that share the cached GLB. Returns the cloth,
+ * vest and gun materials that are animated, plus every `owned` material for
+ * disposal. Culling is off for every node (skinned bounds are unreliable).
+ */
 function dress(root: THREE.Object3D, look: OpponentLook, skin: THREE.Texture) {
   const parts: {
     cloth?: THREE.MeshStandardMaterial;
@@ -185,6 +204,12 @@ function playPlan(rig: Playing, plan: ClipPlan) {
   rig.played.clip = plan.clip;
 }
 
+/**
+ * One rival in a team kit. She is placed and animated every frame from the
+ * `drive` callback, so the parent never re-renders for her motion. The mesh
+ * is the low-poly `-lo` variant when `useDetail()` is "low". Suspends while
+ * the models and skin load.
+ */
 export function Opponent({
   look,
   drive,

@@ -1,8 +1,10 @@
 // Green Haze, the 18+ weed and shroom lounge: a warm white shell with a wood
 // slat back wall and white ceiling (./greenhaze/build.ts), jar counter, grow
 // wall, couch nooks with regulars, a canvas mushroom mural and the budtender.
-// 18+ only: game/age.ts keeps the door shut, so never route real players here
-// before the age check ships.
+// 18+ only: this component does not check the age itself; the door is shut by
+// `roomAllowed` / ADULT_ROOMS in src/game/core/age.ts (client flag ADULT_OK in
+// src/client/adult.ts), so never route real players here before the age check
+// ships. Layout comes from src/game/venues/nightlife/greenHaze.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
@@ -33,7 +35,8 @@ import { Sparkles } from "../shared/Sparkles.tsx";
 import { takeGift } from "../../inventory/pouchDesk.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
-/** The couch seat Sage lounges on (the one the player isn't offered). */
+/** The couch seat Sage lounges on (the one the player isn't offered): the
+ * west nook's back-b seat; falls back to the origin if none is marked. */
 const SAGE_SEAT = COUCH_SEATS.find((s) => s.taken)?.at ?? [0, 0];
 
 /** Neon accent colors for the grow-light and mural glow (sRGB hex). */
@@ -188,7 +191,7 @@ const REGULARS: readonly {
   },
 ];
 
-/** A psychedelic mushroom mural, painted once. */
+/** A psychedelic mushroom mural (swirls over a night sky and five spotted toadstools), painted once per mount onto a 512x256 canvas. */
 function muralTex() {
   return canvasTex(512, 256, (ctx) => {
     const sky = ctx.createLinearGradient(0, 0, 0, 256);
@@ -237,7 +240,12 @@ function muralTex() {
   });
 }
 
-/** The room's shell and furniture, merged per material. */
+/**
+ * The room's shell and furniture, merged per material: three painted walls,
+ * the mural, the glass counter and shelves, the grow wall's glass and light
+ * bars, and the two couch nooks (rug, L of couches, low table with brass
+ * legs, ashtray and a glass bong). The mural texture is owned by the caller.
+ */
 function useShell(mural: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
@@ -250,7 +258,7 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.3, H, D), WALL, {
         position: [x, H / 2, 0],
       });
-    // the mural over the east nook
+    // the mural on the east wall over the east nook (faces west into the room)
     b.add(new THREE.PlaneGeometry(5.6, 2.8), MURAL, {
       position: [x1 - 0.01, 2.3, 0.6],
       rotation: [0, -Math.PI / 2, 0],
@@ -295,7 +303,8 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(2.8, 0.02, 2.8), RUG, {
         position: [tx, 0.01, tz],
       });
-      // back couch along the wall, and one along the nook's front
+      // the long couch against the side wall (x = tx + side * 1.4, with its
+      // tall back), and a shorter one along the table's north side
       b.add(new THREE.BoxGeometry(0.9, 0.45, 2.6), fabric, {
         position: [tx + side * 1.4, 0.23, tz],
       });
@@ -344,8 +353,9 @@ function useShell(mural: THREE.Texture) {
 }
 
 /**
- * Jars on the counter, spaced evenly along its length. JAR_AT rows are [x, y,
- * z, yaw] in meters/radians.
+ * Jars on the counter, spaced evenly along its length (0.4 m in from each
+ * end). JAR_AT rows are [x, y, z, yaw] in meters/radians; y is the counter's
+ * glass-case top.
  */
 const JAR_COUNT = 10;
 const JAR_AT = Array.from(
@@ -360,7 +370,7 @@ const JAR_AT = Array.from(
       i * 0.6,
     ] as const,
 );
-/** Every other jar gets a rolled joint beside it, offset right and forward. */
+/** Every other jar gets a rolled joint beside it, offset 0.27 m east and 0.18 m south. */
 const JOINT_AT = JAR_AT.filter((_, i) => i % 2 === 0).map(
   ([x, y, z], i) => [x + 0.27, y, z + 0.18, i * 0.4] as const,
 );
@@ -384,7 +394,7 @@ const POT_AT = [0, 1.25].flatMap((y) =>
 /** Each plant sits 0.16 m above its pot. */
 const PLANT_AT = POT_AT.map(([x, y, z, yaw]) => [x, y + 0.16, z, yaw] as const);
 
-/** Downloaded product samples and plants, with instanced glass jars and pots. */
+/** Product models (buds, joints, plants) with instanced glass jars, lids and pots: three instanced draw calls plus the model sets. */
 function Stock() {
   const jars = useRef<THREE.InstancedMesh>(null);
   const lids = useRef<THREE.InstancedMesh>(null);
@@ -453,7 +463,8 @@ function Stock() {
   );
 }
 
-/** A green neon leaf: seven blades, outlined. */
+/** A green neon leaf: seven blades (fan angles in radians), each an outlined
+ * diamond from the leaf's base, as polylines for <Neon>. */
 function leafPoints(): THREE.Vector3[][] {
   return [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((a) => {
     const len = 1 - Math.abs(a) * 0.35;
@@ -473,10 +484,11 @@ function leafPoints(): THREE.Vector3[][] {
 }
 
 /**
- * Green Haze on Gallery Row, 18+ only: exposed brick, a glass counter of
- * jars, a grow wall under purple lights, two velvet couch nooks, a mushroom
- * mural and a neon leaf. Light up, eat an edible or sip shroom tea from the
- * dock; age.ts keeps the door shut until the age check ships.
+ * Green Haze on Gallery Row, 18+ only: warm white walls with a wood slat back
+ * wall, a glass counter of jars, a grow wall under purple lights, two velvet
+ * couch nooks, a mushroom mural and a neon leaf. The substances are offered
+ * by the dispensary panel (client/inventory/WeedShopPanel.tsx); the door
+ * stays shut below the 18+ tier (src/game/core/age.ts) until the age check ships.
  */
 export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const calm = useReducedMotion();
@@ -582,7 +594,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
         greet
         context={{ venue: "green-haze", neighborhood: "arts-district" }}
       />
-      {/* a regular stretched out on the west couch: she gives a free item a day */}
+      {/* a regular stretched out on the west couch: tapping her takes the day's free gift (takeGift, once per day) */}
       <TalkingNpc
         name="Sage"
         role="regular"

@@ -1,6 +1,7 @@
 // The Siren Song panel at Mermaid Cove: a memory game on four shells, one note
-// longer each round. Keys 1 to 4 play the shells while it's the player's turn;
-// state lives in ./session.ts.
+// longer each round. Keys 1 to 4 play the shells while it's the player's turn
+// (Escape leaves); state lives in ./session.ts and the shells glow in
+// ./Shells.tsx. Rules are `src/game/minigames/sirenSong.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -8,6 +9,8 @@ import { SHELLS } from "../../../../game/minigames/sirenSong.ts";
 import { typing } from "../../shared/useNow.ts";
 import { leave, SHELL_COLORS, singShell, siren, start } from "./session.ts";
 
+// Accessible names of the four shell pads, in note order (matching
+// `SHELL_COLORS`).
 const NAMES = ["Pink", "Blue", "Gold", "Violet"];
 
 /** Siren Song: listen to the mermaids, then sing it back on the shells
@@ -18,7 +21,7 @@ export function SirenPanel(): JSX.Element {
   useEffect(() => {
     if (s.phase !== "sing") return;
     const key = (e: KeyboardEvent) => {
-      if (typing(e.target)) return;
+      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const n = Number(e.key) - 1;
       if (n >= 0 && n < SHELLS) singShell(performance.now(), n);
       else if (e.code === "Escape") leave();

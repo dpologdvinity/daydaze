@@ -22,8 +22,10 @@ jobs:
   # The issues a PR event touches: those its body links now, plus, on an edit,
   # those the old body linked (a removed link may free an issue).
   linked:
+    # A title or base edit never changes the links: only a body edit runs.
     if: >-
       github.event_name == 'pull_request_target' &&
+      (github.event.action != 'edited' || github.event.changes.body != null) &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5

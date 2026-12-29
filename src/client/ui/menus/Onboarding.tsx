@@ -3,8 +3,10 @@
 // doll step is a scrollable grid of starter looks (src/game/avatar/starterLooks.ts)
 // with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
-// stays playable, and Skip ends it at any step. App shows it until the save's
-// `onboarded` flag is set, which finishing or skipping does.
+// stays playable, and Skip ends it at any step. `App.tsx` shows it until the
+// save's `onboarded` flag is set, which finishing or skipping does. The name is
+// saved when the player leaves the name step with Next or Enter; Skip keeps the
+// old name. Styles: `.onboarding*` in `../styles/menu.css`.
 
 import { Panel, Button } from "../kit/index.ts";
 import { useId, useState } from "react";
@@ -22,8 +24,10 @@ import { isValidDisplayName } from "../../../game/save.ts";
 import { LookChip } from "../wardrobe/LookChip.tsx";
 import { requestCityMap } from "../state/cityMapRequest.ts";
 
+/** The cards in order; `step` indexes into this. */
 const STEPS = ["name", "look", "walk", "map", "game"] as const;
 
+/** The walkthrough card; it owns only the step, name draft and filters. */
 export function Onboarding({
   name,
   look,
@@ -45,15 +49,20 @@ export function Onboarding({
   /** Finished or skipped: never show it again. */
   onDone: () => void;
 }) {
+  // Unique prefix for the ids and radio-group name that tie labels together.
   const id = useId();
   const [step, setStep] = useState(0);
+  // The name as typed; `onName` gets it only on leaving the name step.
   const [draft, setDraft] = useState(name);
+  // The current card; any index past the end reads as the last card.
   const at = STEPS[step] ?? "game";
   const nameOk = isValidDisplayName(draft);
+  // Next: commit the name on the first card, then advance.
   const next = () => {
     if (at === "name") onName(draft);
     setStep((s) => s + 1);
   };
+  // Filters for the starter-look grid ("all" shows every build or hair texture).
   const [build, setBuild] = useState<BuildFilter>("all");
   const [texture, setTexture] = useState<HairTexture | "all">("all");
   const shown = starterGroup(STARTER_LOOKS, build, texture);
@@ -63,6 +72,7 @@ export function Onboarding({
       title="Welcome to Daydaze"
       className="onboarding"
       role="dialog"
+      // Non-modal on purpose: the world stays playable behind the card.
       aria-modal="false"
     >
       {at === "name" && (
@@ -96,6 +106,7 @@ export function Onboarding({
               <select
                 value={build}
                 onChange={(e) =>
+                  // Accept only known values so no cast is needed.
                   setBuild(
                     e.target.value === "feminine" ||
                       e.target.value === "masculine"
@@ -139,6 +150,7 @@ export function Onboarding({
                 <input
                   type="radio"
                   name={`${id}-look`}
+                  // Checked while the current look already wears this starter's pieces.
                   checked={wearsStarter(look, preset.look)}
                   onChange={() => onLook(wearStarter(look, preset.look))}
                 />

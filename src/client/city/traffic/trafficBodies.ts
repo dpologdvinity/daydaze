@@ -1,9 +1,9 @@
 // Instanced traffic made of the downloaded car bodies: one InstancedMesh per
-// body and level of detail (near, and a -lo twin for distance; carDetail.ts
-// picks), every body's buckets merged into a single draw. The paint takes each
+// body and level of detail (near, and a -lo twin for distance; `carFarAt` in
+// game/city/lod.ts picks), every body's buckets merged into a single draw. The paint takes each
 // car's own color from the instance color; lamps glow at night. The wheels are
 // not in the bodies: one shared wheel (the sedan's) is instanced four times a
-// car, near and distance twin each, sized to the car's tyre and turned by the
+// car, near and distance twin each, sized to the car's tire and turned by the
 // distance it has rolled and, at the front, its steering.
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -23,6 +23,7 @@ import { PAD_LIFT, contactPads } from "../contactPads.ts";
 import { useGraphics } from "../../world/quality.ts";
 import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 
+// Every body's near and `-lo` model URL, in BODY_KEYS order (near first).
 const URLS = BODY_KEYS.flatMap((key) =>
   [false, true].map((lo) => bodyUrl(key, lo)),
 );
@@ -89,18 +90,20 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** The road's surface height (plan.ts: center 0.02, 0.04 thick). */
+/** The road's surface height in meters (plan.ts: center 0.02, 0.04 thick). */
 const ROAD_TOP = 0.04;
 /** A pad reaches this far (meters) past a body's wheels, front and back. */
 const PAD_LENGTH = 2.4;
-/** And this far past the tyres, either side. */
+/** And this far past the tires, either side. */
 const PAD_WIDTH = 1;
+// Scratch objects for the contact pad (one flat shadow blob per car).
 const pad = new THREE.Matrix4();
 const padSize = new THREE.Vector3();
 
 /** The body whose wheel every car borrows. */
 const WHEEL_BODY: BodyKey = "sedan";
 
+// Scratch objects for `put`, reused so the frame loop allocates nothing.
 const matrix = new THREE.Matrix4();
 const wheel = new THREE.Matrix4();
 const place = new THREE.Vector3();
@@ -111,6 +114,7 @@ const up = new THREE.Vector3(0, 1, 0);
 const NOSE = Math.PI / 2;
 const white = new THREE.Color(1, 1, 1);
 
+/** The instanced traffic layer: mount `all`, then each frame reset, put every car, flush. */
 export type TrafficBodies = {
   /** Every mesh, to mount in the scene. */
   all: THREE.InstancedMesh[];
@@ -137,7 +141,11 @@ export type TrafficBodies = {
   flush: () => void;
 };
 
-/** The traffic bodies, `capacity` vehicles of each at most. */
+/**
+ * Builds the instanced bodies, shared wheels, contact pads and lamp glow for
+ * `capacity` vehicles of each body at most, and keeps their night look in step
+ * with the hour. Suspends while the car models download.
+ */
 export function useTrafficBodies(capacity: number): TrafficBodies {
   const gltfs = useGLTF(URLS);
   const day = useDaylight();
@@ -277,7 +285,7 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
               ),
             ),
           );
-        // the wheels, sized from the shared wheel to this body's tyre
+        // the wheels, sized from the shared wheel to this body's tire
         const size = layout.radius / BODY_WHEELS[WHEEL_BODY].radius;
         for (let i = 0; i < WHEELS_PER_CAR; i++) {
           wheelMatrix(wheel, layout, i, travel, steer, size);

@@ -7,9 +7,10 @@
 // kind is drawn out to its own range (FURNITURE_RANGE), shorter on the low
 // tier, so the pieces cost almost nothing there. CityScene hands over the
 // spots on every plan reload (`cityFurniture`). A kind's model is fetched when
-// the plan first has a spot of that kind (the beach's umbrellas and the park's
-// fountain stay unfetched until she is near), each in its own Suspense, so a
-// late model never hides the ones already drawn.
+// the plan first has a spot of that kind in range (the beach's umbrellas and
+// the park's fountain stay unfetched until the player is near), each in its
+// own Suspense, so a late model never hides the ones already drawn. Also
+// exports helpers other layers reuse: `partsOf`, `dimMeshes`, `glowVending`.
 
 import { InstancedMesh2 } from "@three.ez/instanced-mesh";
 import { useGLTF } from "@react-three/drei";
@@ -49,12 +50,14 @@ import { bakedGeometry } from "../../world/bakedGeometry.ts";
 import { disposeInstanced } from "../dispose.ts";
 import { isMesh } from "../../world/guards.ts";
 
+/** Folder of the furniture GLBs unless `MODEL_DIR` names another for the kind. */
 const MODELS = "/models/street";
 /** The most pieces of one kind in view at once. */
 const CAPACITY = 256;
 /** `?debug=1` also reports how many of each kind are drawn (data-furniture-kinds). */
 const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
 
+/** The GLB for a kind: the `-lo` twin at far detail. */
 const url = (kind: FurnitureKind, detail: FurnitureDetail) => {
   const dir = MODEL_DIR[kind];
   return `${dir ? `/models/${dir}` : MODELS}/${kind}${detail === "far" ? "-lo" : ""}.glb`;
@@ -64,10 +67,17 @@ const url = (kind: FurnitureKind, detail: FurnitureDetail) => {
 export const cityFurniture = createStore<{
   spots: readonly FurnitureSpot[];
   at: readonly [number, number];
-  /** The camera is pulled out to the overview: small props near her are not drawn. */
+  /** The camera is pulled out to the overview: small props near the player are not drawn. */
   overview: boolean;
 }>({ spots: [], at: [0, 0], overview: false });
 
+/**
+ * Walks a model and builds one `make(geometry, material)` part per mesh, with
+ * its node transform baked into the geometry and an own material copy (so the
+ * night dimming never touches shared ones). `retexture` may supply a tiling
+ * replacement by material name; `tint` multiplies the base color. Glass
+ * (transmission without a mask) becomes plain alpha blending.
+ */
 function collectParts<T>(
   scene: THREE.Object3D,
   tint: THREE.Color | null,
@@ -109,7 +119,7 @@ function collectParts<T>(
   return parts;
 }
 
-/** A model's meshes, each with its node transform baked into the geometry. */
+/** A model's meshes as `capacity`-instance meshes (start empty), each with its node transform baked into the geometry. */
 export function partsOf(
   scene: THREE.Object3D,
   tint: THREE.Color | null,
@@ -125,10 +135,13 @@ export function partsOf(
   });
 }
 
+// scratch objects for `place` (plan reload, not per frame)
 const padMatrix = new THREE.Matrix4();
 const padAt = new THREE.Vector3();
 /** The sidewalk's surface height (plan.ts), where furniture without its own ground stands. */
 const SIDEWALK_TOP = 0.14;
+// (the pad uses it when a spot has no ground height, but the instance itself is
+// placed at y = f.y ?? 0 in `place`)
 const q = new THREE.Quaternion();
 const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
@@ -152,6 +165,7 @@ const BENCH_SURFACES: Partial<
   },
 };
 
+/** Per-kind color multiplier over the model's own. */
 const TINT: Partial<Record<FurnitureKind, THREE.Color>> = {
   // the fountain's grey stone, warmed to sandstone
   fountain: new THREE.Color(1.1, 0.95, 0.76),
@@ -191,9 +205,11 @@ function paintOf(spot: FurnitureSpot): THREE.Color {
   return color;
 }
 
+/** "kind:detail", the key of one drawn model variant. */
 type MeshKey = `${FurnitureKind}:${FurnitureDetail}`;
 const meshKey = (kind: FurnitureKind, detail: FurnitureDetail): MeshKey =>
   `${kind}:${detail}`;
+/** A loaded variant: its instanced parts, reported up by `FurnitureModel`. */
 type MeshEntry = {
   kind: FurnitureKind;
   detail: FurnitureDetail;
@@ -207,6 +223,12 @@ const inSeason = (kind: FurnitureKind, summer: boolean): boolean =>
   summer ||
   !(kind === "umbrella-red" || kind === "umbrella-blue" || kind === "towel");
 
+/**
+ * Rewrites every instanced part (and the contact pads) for the spots in view:
+ * seasonal gear, indoor sightline and detail range decide which spots draw and
+ * with which variant; at most `CAPACITY` per variant. Returns the number drawn
+ * per kind (reported on the canvas with `?debug=1`).
+ */
 function place(
   meshes: Meshes,
   pads: THREE.InstancedMesh,
@@ -350,6 +372,7 @@ function FurnitureModel({
   );
 }
 
+/** Kinds MeshyStreet.tsx draws instead (richer models), so they are filtered out here. */
 const MESHY_KINDS = new Set([
   "trafficlight",
   "lifeguard",
@@ -358,6 +381,7 @@ const MESHY_KINDS = new Set([
   "chaise",
 ]);
 
+/** Street furniture for the current plan; `summer` brings out the beach gear. */
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useDetail() === "low";
   const indoor = useIndoorWalkIn(low);

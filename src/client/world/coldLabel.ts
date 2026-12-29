@@ -2,8 +2,13 @@
 // drawn once on a canvas and reused by every NPC that joins the cold sim.
 import * as THREE from "three";
 
-/** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
+/** Cached material, built on first use. */
 let coldLabelMaterial: THREE.SpriteMaterial | null = null;
+/**
+ * The shared sprite material for the floating "COLD" tag above sick NPCs
+ * (drawn once; depth test is off so it shows through walls). Null where there
+ * is no DOM (Node tests) or no 2D context.
+ */
 export function getColdLabelMaterial(): THREE.SpriteMaterial | null {
   if (coldLabelMaterial) return coldLabelMaterial;
   if (typeof document === "undefined") return null;

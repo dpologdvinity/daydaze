@@ -1,5 +1,11 @@
 // The Roller Rink room: an LED floor with a mirror ball, DJ, skate rental and
-// skaters; wearing skates is handled in `world/skates.ts`.
+// skaters; wearing skates is handled in `src/client/world/skates.ts`. Layout
+// (floor bounds, the oval `RINK`, counter, DJ, snack bar, arcade) is
+// `src/game/venues/outdoors/rollerRink.ts`; the static fit-out is
+// `./rollerrink/build.ts`. Frame: x east, z south; the DJ and the sign are at
+// the north, the benches and the oval's two entry gaps at the south, the
+// rental counter and cubbies on the west wall, the snack bar and arcade on
+// the east.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -30,7 +36,8 @@ import { Batch } from "../shared/batch.ts";
 import { plant, poster, stringLights } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
-// midnight-painted block, carpeted booth, vinyl benches
+// midnight-painted block, carpeted booth, vinyl benches (shared, never
+// disposed)
 const BLOCK = surface("concrete_wall_008", {
   scale: 0.4,
   color: "#4a3878",
@@ -48,7 +55,9 @@ const COUNTER_TOP = surface("terrazzo_tiles", {
   roughness: 0.3,
 });
 
-/** Retro posters, bulbs looping over the rink, plants by the door. */
+/** Retro posters (back and east walls), two strings of bulbs looping from the
+ * wall tops to the middle over the rink, and plants by the door, batched into
+ * one group. */
 function buildDressing() {
   const b = new Batch();
   [-6, -3, 3, 6].forEach((x, i) =>
@@ -84,12 +93,15 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
+/** Neon pink and cyan: signs, bulbs, rail cap, booth edge, portal pads. */
 const PINK = "#ff4fb3";
 const CYAN = "#4fe3ff";
+/** Floor width (x), depth (z), its center z and the wall height, meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
 const HEIGHT = 6;
+/** The dialogue context for Roxy. */
 const CONTEXT: DialogueContext = {
   venue: "roller-rink",
   neighborhood: "beachside",
@@ -102,6 +114,7 @@ const DANCERS: readonly (readonly [number, number, number])[] = [
   [RINK.x, RINK.z - 0.9, 0],
 ];
 
+/** Four sweeping spotlights from the walls, aimed at the oval's center. */
 const BEAMS: readonly Beam[] = [
   { position: [-7, 5.5, -6], color: PINK, phase: 0 },
   { position: [7, 5.5, -6], color: CYAN, phase: 2 },
@@ -109,7 +122,8 @@ const BEAMS: readonly Beam[] = [
   { position: [7, 5.5, 4.6], color: "#b06bff", phase: 3 },
 ];
 
-// the rink's maple, lane-striped with a pink border
+// the rink's maple: pale boards with a faint stripe every 4 px (the oval's
+// surface; repeats 5 x 3)
 const MAPLE = canvasTex(
   256,
   256,
@@ -124,6 +138,7 @@ const MAPLE = canvasTex(
   [5, 3],
 );
 
+/** Looks for the four lapping skaters (also reused for the dancers). */
 const SKATER_LOOKS: readonly Look[] = [
   {
     skin: "#f3d4c4",
@@ -167,9 +182,12 @@ const SKATER_LOOKS: readonly Look[] = [
   },
 ];
 
+/** A fake walk-speed ref the Doll reads, so skaters glide at a fixed pace. */
 const GLIDING = { current: { speed: 0.6 } };
 
-/** A skater doing laps, a lane of her own out from the rail. */
+/** A skater doing laps, a lane of her own out from the rail: `lane` (0 or 1)
+ * steps her in from the rail, `phase` is her starting angle and `pace`
+ * radians a second (held still under reduced motion). */
 function Skater({
   look,
   lane,
@@ -189,9 +207,9 @@ function Skater({
     const g = ref.current;
     if (!g) return;
     // counter-clockwise, as rinks skate
-    const a = phase - (calm ? 0 : clock.elapsedTime * pace);
+    const a = phase + (calm ? 0 : clock.elapsedTime * pace);
     g.position.set(RINK.x + Math.sin(a) * rx, 0.06, RINK.z + Math.cos(a) * rz);
-    g.rotation.y = Math.atan2(-Math.cos(a) * rx, Math.sin(a) * rz);
+    g.rotation.y = Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
     // leaning into the turn
     g.rotation.z = calm ? 0 : 0.08;
   });
@@ -207,10 +225,10 @@ function Skater({
   );
 }
 
-/** The padded rink wall: a carpeted 1 m wall round the oval with a glowing
- * pink top edge and two gaps on the south side, by the benches, to skate on
- * and off. The ellipse runs on the angle `a` (x = sin a, z = cos a), as the
- * skaters' laps do. */
+/** The padded rink wall's arcs as [start angle, length] in radians. The
+ * ellipse runs on the angle `a` (x = sin a, z = cos a; 0 is due south), as the
+ * skaters' laps do: a short piece on the south side and one long piece round
+ * the rest leave two gaps, by the benches, to skate on and off. */
 const WALL_ARCS: readonly (readonly [number, number])[] = [
   [-0.2, 0.4],
   [0.6, Math.PI * 2 - 1.2],
@@ -226,6 +244,8 @@ const CAP = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
 });
 
+/** The padded rink wall: a carpeted 1 m wall round the oval (the `WALL_ARCS`
+ * pieces, scaled to the ellipse) with a glowing pink top edge. */
 function Rail() {
   return (
     <>
@@ -249,6 +269,8 @@ function Rail() {
   );
 }
 
+/** The skate rental: the counter, crates of skates, cubbies on the wall, the
+ * sign and Roxy, who puts skates on you when tapped. */
 function Rental(): JSX.Element {
   const look: Look = {
     skin: "#c48d68",
@@ -336,6 +358,7 @@ function Rental(): JSX.Element {
  * rail, an LED square at its heart under the mirror ball, beams sweeping,
  * skaters doing laps to disco, a DJ at the north end, and the rental
  * counter where Roxy hands out skates (or put on your own from the dock).
+ * `onPick` is the floor-click handler.
  */
 export function RollerRink({ onPick }: { onPick: PickHandler }) {
   const dressing = useMemo(buildDressing, []);

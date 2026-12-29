@@ -1,4 +1,10 @@
-// Walk-up start and in-world course markers for the Uptown Park field games.
+// The in-world half of Uptown Park's field games: the walk-up start beacon, and
+// per game the checkpoint beacons, petals, memory lanterns or the chasing
+// firefly. Each frame it tracks whether the player is at the start (`near`) or
+// in view, and feeds the live position to `tickRound`; the HUD is
+// FieldGamesPanel.tsx and the shared state fieldGamesSession.ts. Markers are
+// unlit so they read at night. It also sets canvas `data-field-game` to the game
+// being drawn (or "idle") for the browser tests.
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
@@ -19,10 +25,14 @@ import { driving } from "../../world/driving.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { fieldGames, leaveField, tickRound } from "./fieldGamesSession.ts";
 
+/** Meters from `FIELD_GATE` within which a game can be started. */
 const START_REACH = 4;
+/** Meters within which the start beacon is drawn. */
 const VIEW_REACH = 36;
+/** Dash checkpoint color. */
 const GOLD = "#ffd077";
 
+/** A flat ring on the ground `FIELD_REACH` (the checkpoint radius) wide. */
 function Ring({ color }: { color: string }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -32,6 +42,7 @@ function Ring({ color }: { color: string }) {
   );
 }
 
+/** A ring with a pole and a gem: the start (`start`, offset to the side) or a checkpoint. */
 function Beacon({
   point,
   color,
@@ -59,6 +70,7 @@ function Beacon({
   );
 }
 
+/** Memory-game lantern colors by marker id. */
 const LANTERN_COLORS = {
   diamond: "#ff8ad9",
   cube: "#72ddff",
@@ -66,6 +78,7 @@ const LANTERN_COLORS = {
   orb: "#bcf878",
 } as const;
 
+/** A wireframe memory lantern at one of the four lantern points; other points draw nothing. */
 function Lantern({ point }: { point: FieldPoint }) {
   const id = point.id;
   if (id !== "diamond" && id !== "cube" && id !== "prism" && id !== "orb")
@@ -88,6 +101,7 @@ function Lantern({ point }: { point: FieldPoint }) {
   );
 }
 
+/** The chase game's firefly, circling its point at `CHASE_RADIUS` (angle from the run clock). */
 function Firefly({ run, point }: { run: FieldRun; point: FieldPoint }) {
   const marker = useRef<Group>(null);
   useFrame(() => {
@@ -118,6 +132,7 @@ function Firefly({ run, point }: { run: FieldRun; point: FieldPoint }) {
   );
 }
 
+/** The field-games markers for the current run (or the start beacon when idle). */
 export function FieldGamesCourse({ player }: { player: Player }) {
   const { run, light, visible } = fieldGames.use();
   const canvas = useThree((state) => state.gl.domElement);
@@ -127,6 +142,8 @@ export function FieldGamesCourse({ player }: { player: Player }) {
     },
     [canvas],
   );
+  // previous frame's player object and teleport counter: a change means the
+  // player was moved (portal/respawn), so this frame does not count as walking
   const lastPlayer = useRef(player);
   const placeSeq = useRef(player.placeSeq);
   useEndOnUnmount(leaveField);

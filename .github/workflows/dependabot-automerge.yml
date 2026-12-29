@@ -11,6 +11,9 @@ on:
   pull_request_target:
     branches: [main]
 permissions: {}
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   automerge:
     if: >-

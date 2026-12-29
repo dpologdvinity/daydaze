@@ -1,6 +1,12 @@
 // Draws every other player in the room copy (doll or car, name, buzz tag, chat
 // bubble, tap for their card) and sends your own position and action to the
-// session. Renders nothing offline.
+// session. Renders nothing offline. Remote positions and actions are
+// interpolated by `OnlineSession.sample`, and an action string is decoded by
+// `decodeAction` in `src/game/social/peerAction.ts`, which owns the format and
+// the checks on what a peer may claim; this file only draws what it returns
+// (and hides buzz and under-the-influence tags below the viewer's age tier).
+// Also hosts two per-frame jobs that tie you to others: seating a ride
+// passenger (`keepSeat`) and keeping a paired emote in place.
 
 import { activeTier } from "../../game/core/age.ts";
 import { Html } from "@react-three/drei";
@@ -59,19 +65,27 @@ import { coldDesk } from "../world/cold.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
 
-/** Everyone else sees your race kart in the Speedway's own pink. */
+/** Everyone else sees your race kart in the Speedway's own pink (the color
+ * your action string carries, since a kart has no per-player paint). */
 const KART_PAINT = "#ff4fb3";
 import { shownChat } from "./chatPrefs.ts";
 import { playPhoneCue } from "../../audio/phoneSounds.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** How long (ms) a chat bubble stays over a head. */
 const BUBBLE_MS = 6000;
+/** The still-pose clip a peer lying down holds. */
 const LAY_HOLD = stillClipsOf("lay")[0]?.id ?? "built";
 
+/** The label for each shown buzz tier (the tag is that many cocktail
+ * glasses). Only drawn when `shownBuzz` allows it for this player's tier. */
 const BUZZ = { 1: "Tipsy", 2: "Drunk", 3: "Very drunk" } as const;
 
+/** What the render list needs of a remote player: id, name (null until it
+ * arrives) and their look (players without a look yet are not drawn). */
 type Peer = { id: string; name: string | null; look: Look };
+/** This player's look and body, for a peer paired with them. */
 type Me = { look: Look; body: BodyShape };
 
 /**
@@ -329,7 +343,10 @@ function PeerDoll({
 
 /**
  * Everyone else in this room copy, and our own moves out to them. Renders
- * nothing when playing offline.
+ * nothing when playing offline. `room` is the current room (a change forces
+ * a fresh position send); `player`, `mood`, `dance` and `sitHold` describe
+ * this player for the action string; `look` and `body` are the viewer's own,
+ * used when a peer pairs with them.
  */
 export function OnlinePeers({
   room,
@@ -347,14 +364,17 @@ export function OnlinePeers({
   body: BodyShape;
   mood: Mood;
   dance: DanceMoveId;
-  /** The sit pose she picked ("built" for none). */
+  /** The sit pose this player picked ("built" for none). */
   sitHold: string;
 }): JSX.Element | null {
   const session = onlineSession();
   const me = useMemo(() => ({ look, body }), [look, body]);
   const [peers, setPeers] = useState<Peer[]>([]);
   // Publish the actual position after a join, even for a stationary player.
+  // What was last sent (x, z, yaw, action, room), to skip an unchanged frame;
+  // NaN x forces a resend after a join or a new snapshot.
   const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "", room });
+  // chat bubbles by player id, each with the time it appeared
   const [said, setSaid] = useState<
     Record<string, { text: string; at: number }>
   >({});
