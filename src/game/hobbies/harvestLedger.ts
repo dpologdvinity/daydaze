@@ -1,9 +1,15 @@
 // Harvest receipts for the farm and community garden. Every planting has a
 // stable identity (its plot and planted time), so a harvest seen by two tabs or
 // devices, or retried after a failed save, is paid into the stock exactly once
-// and consumes its plot exactly once.
+// and consumes its plot exactly once. Generic over the venue's crop ids and plot
+// type, so the farm and the garden share it. Pure; receipts come from saves and
+// are cleaned by cleanReceipts.
 import { isRecord } from "../core/typed.ts";
 
+/**
+ * Proof of one harvest. `plot` and `plantedAt` (epoch ms) together identify the
+ * planting; `yield` is how much stock it paid.
+ */
 export type HarvestReceipt<T extends string> = {
   plot: number;
   plantedAt: number;
@@ -15,6 +21,7 @@ export type HarvestReceipt<T extends string> = {
  * anything planted at or before it is settled, so an old device cannot replay
  * a harvest after older receipts are dropped. */
 export const MAX_RECEIPTS = 32;
+/** Largest yield a receipt may claim (bounds a tampered save). */
 const MAX_YIELD = 1000;
 
 /** The plot fields the ledger reads; the venue supplies its own plot type. */
@@ -31,6 +38,10 @@ export type LedgerSide<T extends string, P extends LedgerPlot<T>> = {
   receipts: readonly HarvestReceipt<T>[];
 };
 
+/**
+ * Trims receipts to MAX_RECEIPTS: each plot's latest is always kept (even past
+ * the cap), then the newest others fill the rest. Returned oldest first.
+ */
 function newest<T extends string>(
   receipts: readonly HarvestReceipt<T>[],
 ): HarvestReceipt<T>[] {
@@ -52,7 +63,11 @@ function newest<T extends string>(
   return [...kept].sort((a, b) => a.plantedAt - b.plantedAt || a.plot - b.plot);
 }
 
-/** Keep valid receipts for known crops, one per planting, newest 32. */
+/**
+ * Keep valid receipts for known crops (`ids`) and plots below `plotCount`, one
+ * per planting (the larger yield wins a duplicate; yields capped at MAX_YIELD),
+ * newest 32.
+ */
 export function cleanReceipts<T extends string>(
   value: unknown,
   ids: readonly T[],
@@ -104,8 +119,11 @@ export function addReceipt<T extends string>(
   ]);
 }
 
-/** The latest harvested planting on a plot; plantings on one plot are
- * sequential, so everything planted at or before it is settled. */
+/**
+ * The `plantedAt` of the latest harvested planting on a plot (0 if none);
+ * plantings on one plot are sequential, so everything planted at or before it
+ * is settled.
+ */
 function lastDone<T extends string>(
   receipts: readonly HarvestReceipt<T>[],
   plot: number,
@@ -120,7 +138,10 @@ function lastDone<T extends string>(
  * Fold `incoming` into `base`. Receipts base has not seen add their yield to
  * its stock and clear their plot; a receipt both have seen converges on the
  * larger yield; a planting base never saw fills an empty plot. Returns `base`
- * itself when nothing changed.
+ * itself when nothing changed. Stock added is capped by what `incoming` still
+ * holds. `clear` empties a plot (supplied by the venue). A plot both sides
+ * have planted keeps base's but takes the incoming watering time if base's
+ * is unwatered.
  */
 export function mergeLedger<T extends string, P extends LedgerPlot<T>>(
   base: LedgerSide<T, P>,
