@@ -16,6 +16,7 @@ import {
   canGetOff,
   nextBusIn,
 } from "../../../game/city/traffic/transit.ts";
+import { wallSeconds } from "../../../game/core/clock.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { driving } from "../../world/driving.ts";
@@ -131,7 +132,6 @@ export function CityTransit({ player }: { player: Player }) {
       }
     };
   }, [stopMeshes]);
-  const origin = useRef<number | null>(null);
   const riding = useRef(false);
   const lastStop = useRef(0);
   const seat = useMemo(
@@ -186,9 +186,8 @@ export function CityTransit({ player }: { player: Player }) {
   );
   useFrame(({ camera, gl }) => {
     if (!isSceneReady()) return;
-    const now = performance.now() / 1000;
-    if (origin.current === null) origin.current = now;
-    const t = now - origin.current;
+    // Shared wall-clock seconds so every player sees the bus in the same place.
+    const t = wallSeconds();
     busMotion.active = true;
     busMotion.seconds = t;
     const pose = busMotion.pose;
