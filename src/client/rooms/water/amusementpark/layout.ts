@@ -13,6 +13,13 @@ export {
 // The entrance arch stands just outside the exit portal at z 6.9.
 export const ENTRANCE_Z = 7.4;
 
+/** Walkable midway floor bounds, wide enough to sit under both booth rows at x ±11.5. */
+export const MIDWAY_FLOOR = {
+  width: 27,
+  depth: 15.5,
+  center: [0, -0.25] as const,
+};
+
 export type Booth = {
   sign: string;
   color: string;

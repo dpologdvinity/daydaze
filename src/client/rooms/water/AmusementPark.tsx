@@ -41,7 +41,7 @@ import { Midway } from "./amusementpark/Midway.tsx";
 import { PhotoBooth } from "./amusementpark/PhotoBooth.tsx";
 import { MeshyDecor } from "./amusementpark/MeshyDecor.tsx";
 import { PARK_NPCS, ParkNpc } from "./amusementpark/Npcs.tsx";
-import { ENTRANCE_Z } from "./amusementpark/layout.ts";
+import { ENTRANCE_Z, MIDWAY_FLOOR } from "./amusementpark/layout.ts";
 import {
   Carousel,
   Coaster,
@@ -350,9 +350,9 @@ export function AmusementPark({
       <hemisphereLight args={["#4a3aa0", "#ff2f9a", 0.6]} />
       <Bulbs points={STARS} colors={STAR_COLORS} radius={0.1} detail={[5, 4]} />
       <Floor
-        width={18}
-        depth={15.5}
-        center={[0, -0.25]}
+        width={MIDWAY_FLOOR.width}
+        depth={MIDWAY_FLOOR.depth}
+        center={MIDWAY_FLOOR.center}
         color="#3d1656"
         map={tiles}
         texture={{ id: "patterned_paving", scale: 0.35 }}
