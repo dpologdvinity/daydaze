@@ -73,7 +73,9 @@ test("waterfront layers are distinct and fall away inland", () => {
 test("rooms select only their own ambience", () => {
   assert.deepEqual(ambienceFor("stadium", "downtown", 12), { stadium: 0.3 });
   assert.deepEqual(ambienceFor("plaza", "downtown", 12), { fountain: 0.3 });
-  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {});
+  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {
+    "music-apartment": 0.2,
+  });
 });
 test("music beds play only in their rooms", () => {
   assert.equal(ambienceFor("tiki-bar", "downtown", 12)["music-boardwalk"], 0.2);
@@ -256,12 +258,20 @@ test("city preloads fuel pump cues and checkout receipt sound", () => {
 
 test("recorded venue music is distinct and yields to an override", () => {
   const venues = [
+    "apartment",
     "aquarium",
+    "boba-matcha",
     "bookshop",
     "boardwalk-arcade",
+    "espresso-lab",
     "galleria",
+    "haunted-house",
+    "hospital",
     "hotel-rooftop",
+    "museum",
+    "ramen-shop",
     "speedway",
+    "thrift-temple",
   ] as const;
   for (const room of venues) {
     const track = `music-${room}` as const;
