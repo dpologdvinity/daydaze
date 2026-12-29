@@ -1,9 +1,10 @@
-// Orbit 9's dressing as a space-themed Brooklyn arcade bar, built into one
+// Orbit 9's dressing (the space-station club on Gallery Row), built into one
 // Kit on top of the window wall, stage and bar in ../Orbit.tsx: a black
 // ceiling with pinhole stars and flat ducts, navy wall panels with seams and
 // cool LED strips, two pinball machines, a ringed-planet neon, a coin-price
 // board, a model rocket on the bar's shelf, flyers and floor wear. The south
-// side stays open for the camera.
+// side stays open for the camera. Merged by ../Orbit.tsx, which also uses
+// `spaceCarpet` for its floor map.
 
 import * as THREE from "three";
 import { BAR, WINDOW_Z } from "../../../../game/venues/nightlife/orbit.ts";
@@ -30,13 +31,16 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 
 /**
  * Shell in meters: side walls at x = ±X, the open front at z = FRONT, ceiling
- * at CEILING_Y. The window wall at the back is at WINDOW_Z.
+ * at CEILING_Y. The window wall at the back is at WINDOW_Z. ../Orbit.tsx
+ * repeats these as WALL_X, FRONT_Z and HEIGHT, so change them together.
  */
 export const X = 8;
 export const FRONT = 7.2;
 export const CEILING_Y = 5.2;
 const frame = wallFrame(X, WINDOW_Z);
+// wall placement helpers: "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room depth (z extent) and its center z, meters. */
 const SIDE = FRONT - WINDOW_Z;
 const ZC = (FRONT + WINDOW_Z) / 2;
 
@@ -69,7 +73,11 @@ const STARS = new THREE.MeshStandardMaterial({
   emissive: "#ffffff",
   emissiveIntensity: 0.25,
 });
-/** The space-print carpet for the floor's `map`: navy with tiny planets and stars. */
+/**
+ * The space-print carpet for the floor's `map`: navy with tiny planets and
+ * stars, repeating every 2.2 m over a `width` x `depth` meter floor. Each call
+ * paints a new texture, so memoize it (Orbit.tsx does).
+ */
 export function spaceCarpet(width: number, depth: number) {
   const t = canvasTex(256, 256, (ctx) => {
     ctx.fillStyle = "#10142c";
@@ -105,7 +113,12 @@ export function spaceCarpet(width: number, depth: number) {
   return t;
 }
 
-/** Adds the dressing to `kit`. The walls, window and stage are in Orbit.tsx. */
+/**
+ * Adds the dressing to `kit`: starry ceiling and ducts, panel seams and LED
+ * strips on both side walls, floor wear, two pinball machines, the planet
+ * neon, the coin-price board, a model rocket and the signs. The walls,
+ * window and stage are in Orbit.tsx.
+ */
 export function buildOrbit(kit: Kit) {
   kit.mat(STARS, DOWN, [0, CEILING_Y, ZC], [2 * X, 1, SIDE]);
   kit.piece(
@@ -175,7 +188,7 @@ export function buildOrbit(kit: Kit) {
       for (const dz of [-0.25, 0.25])
         kit.box("metal", "#c9c9d4", [x + dx, 0.37, z + dz], [0.05, 0.74, 0.05]);
   }
-  // ---- a ringed-planet neon over the bar, flat on the east wall ----
+  // ---- a ringed-planet neon over the pinball machines, flat on the east wall ----
   const py = 3.9;
   const pz = 4.9;
   kit.sphere("glow", hdr(VIOLET, 2.2), [X - 0.06, py, pz], [0.5, 0.5, 0.5]);
