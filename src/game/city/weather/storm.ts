@@ -246,3 +246,28 @@ export function rainAudioLevels(
     windFreq: (sheltered ? 170 : 240) + (sheltered ? 110 : 220) * s,
   };
 }
+
+/**
+ * Target gain (0..1) for the looped recorded city-rain bed. Scales with rain
+ * and storm intensity and drops sharply under shelter while staying silent when
+ * rain is zero.
+ */
+export function recordedRainLevel(
+  rain: number,
+  storm: number,
+  sheltered = false,
+): number {
+  const r = Math.max(0, Math.min(1, rain));
+  if (r <= 0) return 0;
+  const s = Math.max(0, Math.min(1, storm));
+  const muffle = sheltered ? 0.35 : 1;
+  return r * (0.28 + 0.22 * s) * muffle;
+}
+
+/**
+ * Picks which recorded thunder clip matches a strike strength: 0 for mid or
+ * distant rumbles, 1 for heavier close claps.
+ */
+export function thunderVariant(strength: number): 0 | 1 {
+  return strength >= 0.8 ? 1 : 0;
+}

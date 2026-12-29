@@ -243,6 +243,48 @@ export const CREDITS: readonly {
           "Short confirmation cue when saving a look or outfit in the dressing room.",
       },
       {
+        title: "Calm.mp3",
+        author: "wi-photos",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/wi-photos/sounds/504987/",
+        usedFor: "Aquarium background music.",
+      },
+      {
+        title: "Peaceful Piano Loop",
+        author: "archtects",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/archtects/sounds/577461/",
+        usedFor: "Bookshop background music.",
+      },
+      {
+        title: "8-bit Brisk Music Loop.wav",
+        author: "EVRetro",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/EVRetro/sounds/583613/",
+        usedFor: "Boardwalk Arcade background music.",
+      },
+      {
+        title: "85 BPM Lofi Melody Loop.wav",
+        author: "holizna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/holizna/sounds/621176/",
+        usedFor: "Starlight Galleria background music.",
+      },
+      {
+        title: "Lounge Piano Loop",
+        author: "NearTheAtmoshphere",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/NearTheAtmoshphere/sounds/704972/",
+        usedFor: "Skydeck background music.",
+      },
+      {
+        title: "Synthwave music loop",
+        author: "Abstact_Wave",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Abstact_Wave/sounds/750761/",
+        usedFor: "Speedway background music.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -291,6 +333,14 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/TheHiraHira/sounds/460243/",
         usedFor: "Setting down a finished ceramic keepsake.",
+      },
+      {
+        title: "Glass_Clink.aif",
+        author: "kbnevel",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kbnevel/sounds/119839/",
+        usedFor:
+          "Espresso Lab cup clink when garnishing or returning a wrong order. Trimmed and encoded to mono Opus.",
       },
       {
         title: "Tap Water 1",
@@ -448,6 +498,22 @@ export const CREDITS: readonly {
         url: "https://freesound.org/s/879783/",
         usedFor:
           "New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Summer Rain on Quiet City Street",
+        author: "tarasyoung",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/tarasyoung/sounds/399685/",
+        usedFor:
+          "Looping city rain bed (`city-rain.ogg`). Trimmed, filtered, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "THUNDERSTORM & RAIN",
+        author: "SamuelGremaud",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/SamuelGremaud/sounds/429189/",
+        usedFor:
+          "Distant and close storm thunder (`storm-thunder-a.ogg`, `storm-thunder-b.ogg`). Trimmed to mono Opus clips.",
       },
       {
         title: "Sea Waves Against Rocks",

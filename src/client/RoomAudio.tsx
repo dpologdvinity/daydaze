@@ -16,6 +16,7 @@ import {
   AMBIENCE_IDS,
   ambienceFor,
   filesCover,
+  hasMusicBed,
   soundsFor,
   type AmbienceId,
 } from "../audio/ambience.ts";
@@ -189,10 +190,19 @@ export function RoomAudio({
   }, [room]);
 
   const submerged = submergedView.use().on;
-  const fileLevels = ambienceFor(room, neighborhood, hour, inPark, submerged);
-  const hasBed = !!(
-    fileLevels["music-boardwalk"] || fileLevels["music-lounge"]
+  // Files that failed to load fall back to the room's synthesized audio.
+  const [failed, setFailed] = useState<ReadonlySet<AmbienceId>>(
+    () => new Set(),
   );
+  const fileLevels = ambienceFor(
+    room,
+    neighborhood,
+    hour,
+    inPark,
+    submerged,
+    Boolean(pick ?? nightTrack),
+  );
+  const hasBed = hasMusicBed(fileLevels, failed);
   // the synthesizer loads with the first unlock, not with the first paint
   useEffect(() => {
     if (!unlocked) return;
@@ -228,10 +238,6 @@ export function RoomAudio({
     keyRef.current = levelsKey;
     levelsRef.current = fileLevels;
   }
-  // files that would not play here: their places keep the synthesized bed
-  const [failed, setFailed] = useState<ReadonlySet<AmbienceId>>(
-    () => new Set(),
-  );
   useEffect(() => {
     if (!unlocked) return;
     let live = true;
