@@ -13,7 +13,7 @@ export const asphaltPaint: Paint = (ctx, w, h) => {
     ctx.fillStyle = `rgb(${v},${v},${v})`;
     ctx.fillRect(rand() * w, rand() * h, 1 + rand(), 1 + rand());
   }
-  // tyre rubber smudges, darker and soft
+  // tire rubber smudges, darker and soft
   ctx.globalAlpha = 0.14;
   for (let i = 0; i < 9; i++) {
     ctx.fillStyle = "#222";

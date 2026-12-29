@@ -19,12 +19,15 @@ import {
 } from "../../../game/progression/progression.ts";
 import { LADDER_LABELS } from "../panels/Progression.tsx";
 
+// One-line description of how to earn XP on each ladder.
 const HINTS: Record<Ladder, string> = {
   street: "Race, explore, play sports, or get into trouble.",
   fame: "Perform, play, and visit event nights.",
   hustle: "Work a counter, cook, fish, or make pottery.",
 };
 
+// Collapsible per-ladder rank, XP progress to the next rank (rank is 0-based
+// internally, shown as rank+1 of 10) and the career shift ladders.
 export function LadderPanel({
   progression,
   shifts,

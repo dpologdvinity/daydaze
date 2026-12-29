@@ -459,7 +459,7 @@ function box(b: Box): BufferGeometry {
 export type Bucket = "paint" | "glass" | "trim" | "tyre" | "rim" | "light";
 /**
  * One car model's merged geometry per bucket. A bucket is missing when the
- * model has no pieces in it (a bumper car has no tyres or rims).
+ * model has no pieces in it (a bumper car has no tires or rims).
  */
 export type CarParts = Partial<Record<Bucket, BufferGeometry | undefined>>;
 
@@ -482,7 +482,7 @@ export const TRIM = new MeshStandardMaterial({
   roughness: 0.55,
   metalness: 0.2,
 });
-/** Matte black rubber for the tyres. */
+/** Matte black rubber for the tires. */
 export const TYRE = new MeshStandardMaterial({
   color: "#0c0c10",
   roughness: 0.9,
@@ -554,7 +554,7 @@ function carProfileParts(spec: CarSpec, p: Profile): CarParts {
             .translate(face + side * 0.01, p.wheelR, z),
         ),
       );
-      // the wheel arch: a dark half ring over the tyre
+      // the wheel arch: a dark half ring over the tire
       if (p.bumperY !== null)
         trim.push(
           new TorusGeometry(p.wheelR * 1.12, 0.035, 6, 16, Math.PI)

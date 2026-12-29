@@ -12,6 +12,10 @@ import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import { unlockedLook } from "../../../game/economy/shop.ts";
 import { playWardrobeEquip, playWardrobeSave } from "./wardrobeAudio.ts";
 
+// Save/load/delete UI over `closet.looks` (capped at MAX_LOOKS, names at
+// MAX_NAME chars). Saving an existing name replaces it. Loading re-runs the
+// look through `unlockedLook` so garments the player no longer owns in
+// `wardrobe` are dropped. `note` is the polite status line after each action.
 export function SavedLooks({
   closet,
   setCloset,

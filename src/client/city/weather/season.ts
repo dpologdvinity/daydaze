@@ -6,6 +6,7 @@ import {
   type Dressing,
 } from "../../../game/city/weather/season.ts";
 
+// Dev-panel date override (`YYYY-MM-DD`); only honored in development builds.
 let devDateIso: string | null = null;
 const devDateListeners = new Set<() => void>();
 
@@ -28,6 +29,7 @@ export function subscribeDevDate(fn: () => void): () => void {
   return () => devDateListeners.delete(fn);
 }
 
+// Date used for dressings: dev override, then `?date=`, then the real clock.
 function activeDate(): Date {
   if (import.meta.env?.DEV && devDateIso !== null) {
     const parsed = parseDateFlag(`?date=${devDateIso}`);
@@ -36,6 +38,10 @@ function activeDate(): Date {
   return parseDateFlag(location.search) ?? new Date();
 }
 
+/**
+ * React hook: the seasonal dressings active today. Re-checks every 30 s so a
+ * session that runs past midnight changes over, unless `?date=` pins the date.
+ */
 export function useDressings(): Dressing[] {
   const [date, setDate] = useState(activeDate);
   useEffect(() => {

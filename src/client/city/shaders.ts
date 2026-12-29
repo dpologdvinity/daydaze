@@ -52,7 +52,9 @@ export function animate<M extends Material>(material: M, motion: Motion): M {
 ${motion.atlas ? "vMapUv = (mapTransform * vec3(uv * aUv.zw + aUv.xy, 1.0)).xy;" : ""}
 #endif`,
     );
-    // a phase per instance: the same place always blinks or sways the same way
+    // a phase `ph` in 0..1 per instance (a hash of its position): the same
+    // place always blinks or sways the same way. `sy` is the instance's y
+    // scale, divided out so drift and bob distances stay in world meters.
     const phase = motion.baked
       ? "vec3 ip = aOrigin;"
       : motion.bob

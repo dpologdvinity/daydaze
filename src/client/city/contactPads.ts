@@ -14,6 +14,7 @@ export const PAD_LIFT = 0.01;
  */
 export function contactPads(capacity: number) {
   const canvas = document.createElement("canvas");
+  // 64 px is plenty for a blurry shadow blob
   canvas.width = canvas.height = 64;
   const g = canvas.getContext("2d");
   if (!g) throw new Error("no 2d context for the contact pad");
@@ -28,6 +29,7 @@ export function contactPads(capacity: number) {
   const material = new THREE.MeshBasicMaterial({
     map,
     transparent: true,
+    // dark enough to ground an object, light enough not to read as a hole
     opacity: 0.7,
     depthWrite: false,
     // over the ground (instances sit a hair above it) without z-fighting
@@ -40,6 +42,8 @@ export function contactPads(capacity: number) {
     material,
     capacity,
   );
+  // instances are scattered over the whole city, so the mesh's own bounds
+  // (the unit plane) would wrongly cull them
   mesh.frustumCulled = false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.count = 0;

@@ -7,6 +7,7 @@ export type CountProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
   value: number;
 };
 
+// `value` is formatted by formatCount (99+ cap); other span props pass through.
 export function Count(props: CountProps) {
   const { value, className, ...rest } = props;
   return (

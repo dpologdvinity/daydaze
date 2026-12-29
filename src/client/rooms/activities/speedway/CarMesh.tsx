@@ -172,7 +172,7 @@ type CarProps = {
 
 /**
  * Clearcoat lacquer on the paint, the only per-car material. A downloaded body
- * carries a grey shade per vertex (a second tone), so it asks for vertex colors.
+ * carries a gray shade per vertex (a second tone), so it asks for vertex colors.
  */
 function usePaint(color: string, mods: CarMods | undefined, shaded: boolean) {
   const paint = useMemo(() => {
@@ -281,7 +281,7 @@ export function CarMesh(props: CarProps) {
 
 /**
  * A low-poly procedural car in its class's silhouette: painted shell, glass,
- * trim, tyres, rims and lamps. Each model is a handful of merged meshes, so a
+ * trim, tires, rims and lamps. Each model is a handful of merged meshes, so a
  * car costs about six draw calls.
  */
 function ProceduralCar({ spec, color, mods, beams = false, ref }: CarProps) {

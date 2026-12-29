@@ -9,6 +9,8 @@ export type ChipProps = HTMLAttributes<HTMLSpanElement> & {
   dot?: boolean;
 };
 
+// Renders `data-tone` / `data-dot` for kit.css to style; extra span props
+// (role, aria-*) pass through.
 export function Chip(props: ChipProps) {
   const { tone = "neutral", dot = false, className, children, ...rest } = props;
   return (

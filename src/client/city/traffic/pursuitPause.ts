@@ -5,6 +5,11 @@
 export const BLOCKING_DIALOG_SELECTOR =
   '[role="dialog"]:not(dialog):not([aria-modal="false"]), dialog[open]:not([aria-modal="false"])';
 
+/**
+ * One frame's inputs: timestamps and the cap `maxDtMs` in ms, plus whether the
+ * scene is ready, the tab hidden, the session online, and a blocking dialog
+ * open.
+ */
 export interface PursuitTickInput {
   previous: number;
   now: number;
@@ -15,6 +20,11 @@ export interface PursuitTickInput {
   dialogOpen: boolean;
 }
 
+/**
+ * Either run with a capped `dt` (ms), or skip the tick; `resetCapture` asks the
+ * caller to drop capture progress and `pauseMs` is time to shift pursuit timers
+ * by.
+ */
 export type PursuitTickGate =
   | { run: true; previous: number; dt: number }
   | { run: false; previous: number; resetCapture: boolean; pauseMs: number };

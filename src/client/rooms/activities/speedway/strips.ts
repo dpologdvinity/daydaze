@@ -79,7 +79,7 @@ export type Ribbon = {
 
 /**
  * Flat, double-sided quads from several layers in one geometry, with a vertex
- * color per quad, so a whole road or set of kerbs is one draw call. Two
+ * color per quad, so a whole road or set of curbs is one draw call. Two
  * triangles a quad, against twelve for a box.
  */
 export function ribbonGeometry(

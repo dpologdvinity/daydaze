@@ -7,12 +7,16 @@ import type {
   DreamSpot,
 } from "../../../game/city/buildings/dream.ts";
 
+// One instanced mesh of a dream building family; `far` marks the cheap
+// distant variant.
 export type FamilyMesh = {
   kind: DreamKind;
   far: boolean;
   mesh: InstancedMesh2;
 };
 
+// Creates the instanced mesh (capacity 64) for one geometry and material,
+// with per-instance culling set up for instances that move between districts.
 export function createDreamMesh(
   geometry: THREE.BufferGeometry,
   material: THREE.Material,
@@ -25,6 +29,7 @@ export function createDreamMesh(
   return mesh;
 }
 
+// Scratch objects reused by placeDreamMeshes so it allocates nothing.
 const up = new THREE.Vector3(0, 1, 0);
 const tint = new THREE.Color();
 

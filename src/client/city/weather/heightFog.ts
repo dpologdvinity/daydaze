@@ -3,6 +3,7 @@
 // Rooms use linear THREE.Fog and stay untouched.
 import * as THREE from "three";
 
+// Guards the one-time global patch of Three.js's shader chunks.
 let installed = false;
 
 /**
@@ -51,10 +52,13 @@ export function installHeightFog(): void {
   #ifdef FOG_EXP2
     vec3 fogRay = vFogWorldPos - cameraPosition;
     float fogDist = length(fogRay);
+    // no fog within 18 m of the camera, so nearby things stay crisp
     float d = max(0.0, fogDist - 18.0);
     float camY = max(cameraPosition.y, 0.0);
     float fragY = max(vFogWorldPos.y, 0.0);
     float dY = fragY - camY;
+    // density falls off exponentially with height (per meter); avgH is the
+    // mean density along the ray, so looking up through thin air is clearer
     const float hFalloff = 0.045;
     float avgH = exp(-camY * hFalloff);
     if (abs(dY) > 0.01) {
@@ -65,6 +69,7 @@ export function installHeightFog(): void {
     float fogFactor = 1.0 - exp(-opticalDepth * opticalDepth);
     float dayLum = smoothstep(0.05, 0.45, dot(fogColor, vec3(0.2126, 0.7152, 0.0722)));
     vec3 aerialBlue = mix(fogColor, vec3(0.46, 0.68, 0.96), 0.35);
+    // daytime only: far surfaces (55 m to 260 m) drift toward sky blue
     float aerialMix = dayLum * smoothstep(55.0, 260.0, fogDist) * 0.42 * (1.0 - fogFactor);
     vec3 atmosColor = mix(fogColor, aerialBlue, aerialMix);
     float totalFog = clamp(fogFactor + aerialMix, 0.0, 1.0);

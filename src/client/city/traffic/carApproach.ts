@@ -6,11 +6,19 @@ import { CITY_AREA } from "../../../game/city/layout.ts";
 import { getCityStatics } from "../cityStaticStore.ts";
 import { driving } from "../../world/driving.ts";
 
+/**
+ * A walk to the car: the remaining route waypoints and the one the walker is
+ * currently heading for (null when none).
+ */
 export type CarApproach = {
   waypoints: Vec2[];
   target: Vec2 | null;
 };
 
+/**
+ * True when the walker's current target is this approach's target (same array
+ * or same coordinates), meaning no click or key has replaced it.
+ */
 export function ownsCarApproach(
   walker: Pick<Walker, "target">,
   target: Vec2 | null,
@@ -46,6 +54,10 @@ export function approachStillOwned(
     : ownsCarApproach(walker, target);
 }
 
+/**
+ * Cancels the walker's target, but only if the approach still owns it, so a
+ * newer click is never wiped.
+ */
 export function cancelCarApproach(
   walker: Pick<Walker, "target">,
   target: Vec2 | null,
@@ -56,6 +68,10 @@ export function cancelCarApproach(
   }
 }
 
+/**
+ * Plans a route around buildings to `dest`, sets the first waypoint as the walk
+ * target and flags `driving.approaching`.
+ */
 export function startCarApproach(
   walker: Pick<Walker, "pos" | "target">,
   dest: Vec2,
@@ -73,6 +89,10 @@ export function startCarApproach(
   return { waypoints, target };
 }
 
+/**
+ * Per-frame step: moves to the next waypoint on arrival. Returns false when the
+ * approach ended (replaced, or route used up), true while it continues.
+ */
 export function advanceCarApproach(
   walker: Pick<Walker, "pos" | "target">,
   approach: CarApproach,
@@ -96,6 +116,7 @@ export function advanceCarApproach(
   return true;
 }
 
+/** Clears the approaching flag without touching the walker. */
 export function stopCarApproach(): void {
   driving.approaching = false;
 }

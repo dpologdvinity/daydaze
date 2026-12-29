@@ -2,8 +2,8 @@
 // planet and the stars (a CC-BY planet and star sphere, public/models/space-*),
 // the DJ plays from a stage in front of it, LED tiles pulse on the floor, the
 // soda bar and the lounge are built from Quaternius' CC0 Sci-Fi Essentials
-// props. Layout comes from src/game/venues/nightlife/orbit.ts. The bartender's tap pours a
-// mocktail (drink() is a toast at 13+).
+// props. Layout comes from src/game/venues/nightlife/orbit.ts. The
+// bartender's tap pours a mocktail (drink() is a toast at 13+).
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -41,6 +41,11 @@ import { buildOrbit, spaceCarpet } from "./orbit/build.ts";
 import { Kit } from "../shops/food/real/kit.ts";
 import { isMesh } from "../../world/guards.ts";
 
+/**
+ * Room shell in meters: side walls at x = ±WALL_X, the open street side at z =
+ * FRONT_Z, ceiling at HEIGHT. VIOLET, CYAN and PINK are the neon accents (sRGB
+ * hex).
+ */
 const WALL_X = 8;
 const FRONT_Z = 7.2;
 const HEIGHT = 5.2;

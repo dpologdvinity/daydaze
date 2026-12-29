@@ -23,6 +23,10 @@ const BEND: Record<Grip, { fingers: number[]; thumb: number[] }> = {
   clutch: { fingers: [12, 15, 10], thumb: [5, 20, 15] },
 };
 
+/**
+ * Closes one hand's fingers on a carried bag. Inert (hold/release do
+ * nothing) when the rig lacks the wrist, finger or thumb bones it measures.
+ */
 export class HandGrip {
   private readonly bones: THREE.Bone[] = [];
   /** Each bone's held rotation, by grip. */

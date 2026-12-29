@@ -15,6 +15,7 @@ export const shopRequest = createStore<{
   service: null,
 });
 
+/** Open a shop counter; `service` ties it to the clerk's opening hours. */
 export function openShop(
   open: ShopId,
   name: string,
@@ -23,6 +24,7 @@ export function openShop(
   shopRequest.set({ open, name, service });
 }
 
+/** Reset to the closed state. */
 export function closeShop() {
   shopRequest.set({ open: null, name: "", service: null });
 }

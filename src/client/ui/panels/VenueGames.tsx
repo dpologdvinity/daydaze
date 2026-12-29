@@ -5,6 +5,7 @@ import { booth, requestBoothVisit } from "../../net/photoBoothStore.ts";
 import { nightClock } from "../../city/events/eventClocks.ts";
 import { useNight } from "../../rooms/nightlife/useNight.ts";
 
+// Photo-booth shortcut, hidden while the booth sheet is already open.
 function BoothVisitButton() {
   const { open } = booth.use();
   return open ? null : (

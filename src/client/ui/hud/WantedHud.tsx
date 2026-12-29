@@ -4,9 +4,14 @@ import { MAX_STARS } from "../../../game/wanted/wanted.ts";
 import { CloseIcon } from "../icons.tsx";
 import { wantedHud } from "../../world/heat.ts";
 
+// `inCity` picks the label: in the city a pursuit is "Police pursuit" while
+// an officer has line of sight (`inSight`) and "Police searching" otherwise;
+// elsewhere it just reads "Wanted". The player can hide the readout to a small
+// chip; it reappears whenever the star count rises.
 export function WantedHud({ inCity }: { inCity: boolean }) {
   const { stars, inSight } = wantedHud.use();
   const [hidden, setHidden] = useState(false);
+  // Last seen star count, to detect an increase and un-hide the readout.
   const prevStars = useRef(stars);
   useEffect(() => {
     if (stars > prevStars.current) setHidden(false);
