@@ -250,6 +250,13 @@ class TracerEffect extends Effect {
 export function DrunkPost({ room }: { room: RoomId }) {
   const effect = useMemo(() => new DrunkEffect(), []);
   const ghost = useMemo(() => new GhostEffect(), []);
+  useEffect(
+    () => () => {
+      effect.dispose();
+      ghost.dispose();
+    },
+    [effect, ghost],
+  );
   const [tracer, setTracer] = useState<TracerEffect | null>(null);
   useEffect(() => {
     const next = new TracerEffect();
