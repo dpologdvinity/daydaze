@@ -1,5 +1,7 @@
 // The nail station's panel: pick a polish and finish, then paint each nail to
-// match the client's wanted set.
+// match the client's wanted set. Shown by the room UI while the player is at
+// the nail station in ../Salon.tsx; state is in ./nailSession.ts and the
+// rules in src/game/avatar/nails.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { useState, type CSSProperties, type JSX } from "react";
@@ -14,8 +16,11 @@ import {
 } from "../../../../game/avatar/nails.ts";
 import { coat, handOver, leave, nails, start } from "./nailSession.ts";
 
-/** How a nail looks in the panel: its polish, with chrome's shine,
- * glitter's sparkle or a French tip. */
+/**
+ * How a nail looks in the panel as CSS: its polish, with chrome's shine,
+ * glitter's sparkle or a French tip; an unpainted (null) nail is a dashed
+ * skin-tone blank.
+ */
 function nailStyle(n: Nail | null): CSSProperties {
   if (!n) return { background: "#f4dccc", borderStyle: "dashed" };
   const base = n.polish;
@@ -37,10 +42,15 @@ function nailStyle(n: Nail | null): CSSProperties {
   }
 }
 
+/** Screen-reader text for a nail, e.g. "Cherry glitter". */
 const describe = (n: Nail) =>
   `${POLISHES.find((p) => p.id === n.polish)?.label ?? n.polish} ${n.finish}`;
 
-/** The nail station: match the client's set, nail by nail. */
+/**
+ * The nail station: match the client's set, nail by nail. Picking a polish and
+ * finish is local state; tapping a nail paints it with both. Starting and
+ * restarting are disabled while the salon is closed.
+ */
 export function NailPanel(): JSX.Element {
   const s = nails.use();
   const closed = useServiceStatus("salon");
