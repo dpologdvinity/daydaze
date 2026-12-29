@@ -13,6 +13,7 @@ import {
   galleryPots,
   listenForGalleryPots,
 } from "./galleryPots.ts";
+import { peerCard } from "./peerCard.ts";
 
 function makePiece(price = 55): Consignment {
   const clay = {
@@ -205,5 +206,28 @@ describe("galleryPots listener", () => {
     fake.emitGame("peer-1", encoded);
     assert.equal(galleryPots.get().peers.get("peer-1")?.[0]?.price, 64);
     stop();
+  });
+
+  it("drops already-displayed pots when a player is muted", () => {
+    const fake = createFakeSession("gallery");
+    const piece = makePiece(72);
+    const encoded = encodeGalleryPot({ k: "gp", s: 0, piece });
+    assert.ok(encoded !== null);
+
+    peerCard.set({ mutes: [] });
+    const stop = listenForGalleryPots({ session: fake.session });
+    try {
+      fake.emitGame("peer-1", encoded);
+      fake.emitGame("peer-2", encoded);
+      assert.equal(galleryPots.get().peers.has("peer-1"), true);
+      assert.equal(galleryPots.get().peers.has("peer-2"), true);
+
+      peerCard.set({ mutes: ["peer-1"] });
+      assert.equal(galleryPots.get().peers.has("peer-1"), false);
+      assert.equal(galleryPots.get().peers.has("peer-2"), true);
+    } finally {
+      stop();
+      peerCard.set({ mutes: [] });
+    }
   });
 });
