@@ -76,6 +76,8 @@ export type OneShotId =
   | "bowling-pins"
   | "gym-mat-land"
   | "gym-stumble"
+  | "wardrobe-equip"
+  | "wardrobe-save"
   | "elephant"
   | "lion"
   | "flamingos"
