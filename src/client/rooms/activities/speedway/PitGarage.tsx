@@ -3,86 +3,21 @@
 // the apron's left corner, and the bay lines painted on the apron in front of
 // it. Room coordinates: meters, +z south; the garage's back wall is north
 // (-z) and its open front faces south toward the apron.
-import * as THREE from "three";
 import type { Vec2 } from "../../../../game/core/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { NEON } from "./neon.ts";
 import { pitMarkingPaint, posterPaint } from "./speedwayArt.ts";
 import type { Box } from "./strips.ts";
-import { Tyres, type Tyre } from "./Tyres.tsx";
+import { SHELL, TYRES } from "./pitGarageLayout.ts";
+import { Tyres } from "./Tyres.tsx";
 
 /** Where the garage's local origin (its floor center) sits in the room: x -15.5, z -12. */
 export const GARAGE_ORIGIN: Vec2 = [-15.5, -12];
 
 /** Wall and bench color, and the darker trim for the door housing and bench. */
 const PAINT = "#17132e";
-const TRIM = new THREE.Color("#2a2448");
 
-// Open front: the walls, roof and bench are solid, the door is rolled up.
-// A 6 x 5 m footprint (x -3..3, z -2.5..2.5), 4 m walls; a `Box` here is
-// base-center, heading and size in local meters.
-const SHELL: Box[] = [
-  // back, left and right walls, roof
-  {
-    x: 0,
-    y: 0,
-    z: -2.4,
-    yaw: 0,
-    length: 6,
-    height: 4,
-    depth: 0.25,
-  },
-  {
-    x: -2.875,
-    y: 0,
-    z: 0,
-    yaw: 0,
-    length: 0.25,
-    height: 4,
-    depth: 5,
-  },
-  {
-    x: 2.875,
-    y: 0,
-    z: 0,
-    yaw: 0,
-    length: 0.25,
-    height: 4,
-    depth: 5,
-  },
-  {
-    x: 0,
-    y: 3.85,
-    z: 0,
-    yaw: 0,
-    length: 6,
-    height: 0.3,
-    depth: 5,
-  },
-  // the rolled-up door housing above the opening
-  {
-    x: 0,
-    y: 3.55,
-    z: 2.4,
-    yaw: 0,
-    length: 6,
-    height: 0.3,
-    depth: 0.4,
-    color: TRIM,
-  },
-  // a workbench along the back wall
-  {
-    x: 0,
-    y: 0,
-    z: -1.8,
-    yaw: 0,
-    length: 4.6,
-    height: 0.95,
-    depth: 0.8,
-    color: TRIM,
-  },
-];
 /** Unlit neon pieces (door edges, ceiling strips, roof sign strip). */
 const GLOW: Box[] = [
   // pink door edges and the rolled door's lit bottom bar
@@ -149,13 +84,6 @@ const GLOW: Box[] = [
     color: NEON.cyan,
   },
 ];
-// three flat tires stacked in the back-left corner (note the stack's radius
-// reaches about 0.2 m into the bench in front of the back wall)
-const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
-  at: [-2.1, -1.2],
-  y,
-}));
-
 /**
  * A dark garage with an open front: a bench, tires and a poster inside, the
  * door rolled up; and the 12 x 6 m bay-line decal (bays 7 to 9) painted on
