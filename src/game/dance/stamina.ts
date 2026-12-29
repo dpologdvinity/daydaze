@@ -5,8 +5,11 @@
 // soft-locking normal walking. State lives in memory, like hunger and thirst.
 import { freshNeeds, type Needs } from "../food/needs.ts";
 
+/** How the player is moving: on foot, running (Shift) or sprinting (armed
+ * double-Shift + forward). */
 export type RunMode = "walk" | "run" | "sprint";
 
+/** The player's stamina and energy; mutated in place by stepStaminaInPlace. */
 export type StaminaState = {
   /** Current stamina, 0..maxStamina(energy, needs). */
   level: number;
@@ -18,11 +21,15 @@ export type StaminaState = {
 
 /** Tracks double-Shift timing and whether sprint mode is currently armed. */
 export type ShiftSprintState = {
+  /** Two quick Shift presses were seen and a Shift key is still held. */
   armed: boolean;
+  /** Timestamp (ms) of the last distinct Shift keydown; 0 for none yet. */
   lastShiftAt: number;
 };
 
+/** What the stamina/energy HUD shows. */
 export type StaminaHudView = {
+  /** Hidden while stamina is full and energy is high. */
   visible: boolean;
   label: "Catching breath" | "Sprinting" | "Running" | "Stamina";
 };
@@ -35,9 +42,11 @@ export const SPRINT_SPEED = 5.8;
 /** Window (ms) between two Shift presses to arm the faster sprint mode. */
 export const DOUBLE_SHIFT_MS = 600;
 
-/** Stamina drained per second while running at full energy and fed (~31-32s straight). */
+/** Stamina drained per second while running at full energy and fed (about 34
+ * s from full to exhausted; the cost rises a little as energy drains). */
 export const RUN_STAMINA_DRAIN_PER_SEC = 0.029;
-/** Stamina drained per second while sprinting at full energy and fed (~15.5-16s straight). */
+/** Stamina drained per second while sprinting at full energy and fed (about 17
+ * s from full to exhausted). */
 export const SPRINT_STAMINA_DRAIN_PER_SEC = 0.058;
 /** Stamina recovered per second while standing still. */
 export const STAMINA_RECOVER_IDLE = 0.22;
@@ -67,27 +76,33 @@ export const LOW_ENERGY_HUD_AT = 0.75;
 /** Needs begin reducing stamina once hunger or thirst passes this mark. */
 const NEED_IMPACT_FROM = 0.3;
 
+// Clamps to [0, 1]; a non-finite value (NaN, Infinity) counts as 0.
 const clamp01 = (v: number): number =>
   Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
 
+// The more pressing of hunger and thirst, 0..1.
 function worstNeed(needs: Needs): number {
   const h = clamp01(needs.hunger);
   const t = clamp01(needs.thirst);
   return Math.max(h, t);
 }
 
+// 0 until the worst need passes NEED_IMPACT_FROM, then ramps linearly to 1 at
+// a full need; the maxStamina, drain and recovery multipliers all key off it.
 function needPenalty(needs: Needs): number {
   const worst = worstNeed(needs);
   if (worst <= NEED_IMPACT_FROM) return 0;
   return (worst - NEED_IMPACT_FROM) / (1 - NEED_IMPACT_FROM);
 }
 
+/** A rested, full-stamina state. */
 export const freshStamina = (): StaminaState => ({
   level: 1,
   energy: 1,
   exhausted: false,
 });
 
+/** A fresh double-Shift tracker: nothing pressed, sprint not armed. */
 export const createShiftSprintState = (): ShiftSprintState => ({
   armed: false,
   lastShiftAt: 0,
@@ -207,7 +222,8 @@ export function stepStaminaInPlace(
   const activeMode: RunMode =
     mode !== "walk" && moving && canSprint(state, needs) ? mode : "walk";
 
-  // Energy ticks down slowly with play, faster while running/sprinting, and recovers gently at rest.
+  // Energy ticks down slowly with play (the passive drain), faster while
+  // running/sprinting (their own drain on top), and recovers gently at rest.
   let energy = state.energy;
   if (activeMode === "sprint") {
     energy = clamp01(
@@ -228,6 +244,9 @@ export function stepStaminaInPlace(
   const cap = maxStamina(energy, needs);
   let level = state.level;
   let exhausted = state.exhausted;
+  // Stamina: exertion drains it (hitting 0 flags exhaustion); walking or
+  // standing recovers it, up to the cap, and exhaustion lifts once she has
+  // recovered past RECOVER_AT of the cap.
   if (activeMode !== "walk") {
     const baseDrain =
       activeMode === "sprint"

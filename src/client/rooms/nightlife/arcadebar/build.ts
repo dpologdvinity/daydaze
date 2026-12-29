@@ -1,13 +1,14 @@
 // Player 2, styled like a Brooklyn arcade bar, built into one Kit: dark painted brick
 // over a black wainscot, a dark ceiling with ducts and warm bar bulbs, a
-// dark-wood bar with tap towers and a chalkboard beer list, a token machine,
+// dark-wood bar with tap towers and a chalkboard tap list (beer at 18+, soda
+// at 13+, game/venues/nightlife/arcadeBar.ts), a token machine,
 // a high-score screen, game flyers and scuffed checkered floor wear. The
 // cabinets, pinball and air hockey stay in ../ArcadeBar.tsx. The south side
 // stays open for the camera. Merged by ../ArcadeBar.tsx into one group.
 // Note the chalkboard "on tap" list is not tier-aware (unlike the bottle
 // labels), so it shows beer names to every age.
 
-import { BAR } from "../../../../game/venues/nightlife/arcadeBar.ts";
+import { BAR, tapBoard } from "../../../../game/venues/nightlife/arcadeBar.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -34,6 +35,7 @@ import {
 } from "../../real/bar.ts";
 import { poster } from "../../shared/details.ts";
 import { hdr } from "../../shared/materials.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 
 /** Ceiling height in meters. */
 export const HEIGHT = 3.4;
@@ -224,19 +226,12 @@ export function buildArcade(kit: Kit) {
     [0.5, 0.15, 1],
     [0, -Math.PI / 2, 0],
   );
+  const taps = tapBoard(activeTier());
   kit.mat(
-    boardSign(
-      "ab-taps",
-      "on tap",
-      [
-        "Pale Ale ...... 7",
-        "Hazy IPA ...... 8",
-        "Lager ......... 6",
-        "Cider ......... 7",
-        "Stout ......... 8",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`ab-taps-${activeTier()}`, taps.title, taps.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("E", 5.1, 1.75, 0.03),
     [0.8, 1.0, 1],

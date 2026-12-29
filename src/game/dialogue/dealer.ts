@@ -6,6 +6,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the dealer role. Untagged lines are the all-ages corner-loiterer lines; `tier: "adult"` lines are filtered out by pickLine on 13+ (see ../core/age.ts).
 export const dealerBank: RoleBank = {
   "greeting-first": [
     "Hey, new face. I'm on this corner most afternoons, come say hi.",

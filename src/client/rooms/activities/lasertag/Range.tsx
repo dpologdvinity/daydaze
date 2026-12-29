@@ -187,6 +187,7 @@ function Beam() {
     const shot = range.get().shot;
     if (!b) return;
     if (!shot) {
+      seen.current = 0;
       b.visible = false;
       return;
     }

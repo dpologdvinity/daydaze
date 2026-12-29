@@ -1,25 +1,33 @@
 // Star Siege, the arcade bar's alien invasion shooter, drawn on a canvas. The
-// rules live in engine.ts; this owns the animation-frame loop (fixed 1/60 s
-// steps, at most 0.1 s per frame), the held-key state from the keyboard and
-// on-screen pads, and the best grade of the visit, reported on close.
+// rules live in engine.ts; this owns the animation-frame loop (steps of at
+// most 1/60 s, at most 0.1 s of game time per frame), the held-key state from
+// the keyboard and on-screen pads, and the best grade of the visit, reported on
+// close. Lazy-loaded by `src/client/ui/panels/Minigames.tsx`, which sends the
+// score to the prize desk; the frame is `../Dialog.tsx`.
 
 import { useEffect, useRef, useState } from "react";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { grade, H, newGame, SHIP_Y, step, W, type Game } from "./engine.ts";
 import "./StarSiege.css";
 
+/** What a visit reports: the best round's grade and score. */
 type Result = { grade: PayGrade; score: number };
 type Props = {
   onClose: (result: Result | null) => void;
+  /** Accepted for parity with the other games; unused here. */
   reducedMotion?: boolean;
 };
 
+/** Canvas pixels per field unit (the canvas is W*3 by H*3). */
 const SCALE = 3;
+/** Alien color per fleet row, top to bottom. */
 const ROW_COLORS = ["#ff4fb3", "#b06bff", "#4fe3ff", "#7dff6b"];
 
 /** Draws the field: stars, the fleet (little saucer-eyed aliens), shots,
- * bombs and your ship (blinking while it's hurt). */
+ * bombs and your ship (blinking while it's hurt). `t` is wall time in
+ * seconds, driving the leg wiggle and the blink; nothing is allocated. */
 function draw(ctx: CanvasRenderingContext2D, g: Game, t: number) {
   ctx.fillStyle = "#05030c";
   ctx.fillRect(0, 0, W * SCALE, H * SCALE);
@@ -68,10 +76,15 @@ function draw(ctx: CanvasRenderingContext2D, g: Game, t: number) {
  */
 export function StarSiege({ onClose }: Props) {
   const [phase, setPhase] = useState<"intro" | "play" | "done">("intro");
+  /** Score, ships and wave for the HUD; only set when one changes, so the
+   * 60 Hz loop rarely re-renders. */
   const [hud, setHud] = useState({ score: 0, lives: 3, wave: 1 });
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** The live game, replaced each step (never React state, to avoid re-renders). */
   const game = useRef<Game | null>(null);
+  /** Held controls, written by key and pad handlers and read by the loop. */
   const keys = useRef({ left: false, right: false, fire: false });
+  /** The highest-scoring round of the visit (ties keep the earlier one), reported on close. */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -81,7 +94,9 @@ export function StarSiege({ onClose }: Props) {
     if (phase === "done") againRef.current?.focus();
   }, [phase]);
 
-  // the game loop: fixed steps under the animation frame
+  // The game loop: each frame runs 1/60 s steps to cover the elapsed time
+  // (capped at 0.1 s, so a stalled tab does not fast-forward), redraws, and
+  // files the result when the game ends.
   useEffect(() => {
     if (phase !== "play") return;
     let id = 0;
@@ -106,8 +121,7 @@ export function StarSiege({ onClose }: Props) {
       );
       if (next.over) {
         const r = { score: next.score, grade: grade(next.score) };
-        if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-          best.current = r;
+        best.current = keepBest(best.current, r, (x) => [x.score]);
         setPhase("done");
         return;
       }
@@ -117,7 +131,8 @@ export function StarSiege({ onClose }: Props) {
     return () => cancelAnimationFrame(id);
   }, [phase]);
 
-  // the keyboard: arrows or A/D to move, Space to fire
+  // The keyboard: arrows or A/D to move, Space to fire. Held state is not
+  // cleared on window blur, so a key released elsewhere can stay "held".
   useEffect(() => {
     if (phase !== "play") return;
     const set = (e: KeyboardEvent, down: boolean) => {
@@ -138,6 +153,7 @@ export function StarSiege({ onClose }: Props) {
     };
   }, [phase]);
 
+  /** Begins a new game with a random seed and no held keys. */
   const start = () => {
     game.current = newGame(Math.floor(Math.random() * 1e9));
     keys.current = { left: false, right: false, fire: false };
@@ -213,7 +229,8 @@ export function StarSiege({ onClose }: Props) {
           <p className="ss-grade">{grade(result.score)}</p>
           <p>
             {result.score} points, to wave {result.wave}. The arcade pays{" "}
-            <strong>{payoutFor(grade(result.score))} coins</strong>.
+            <strong>{payoutFor(grade(result.score))} coins</strong>, plus{" "}
+            {BEST_BONUS} for a new personal best.
           </p>
           <div className="ss-actions">
             <button

@@ -3,8 +3,10 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Condition shared by every gallerist line: Gallery 44 room only.
 const GALLERY = { venue: "gallery" } as const;
 
+// Bank for the gallerist role. `action-selling`, `action-sold` and `action-nothing-to-sell` follow the pottery consignment flow (list a finished piece, a collector buys it, or nothing to list).
 export const galleristBank: RoleBank = {
   "greeting-first": [
     {

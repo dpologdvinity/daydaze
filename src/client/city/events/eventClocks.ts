@@ -94,9 +94,8 @@ function clockFor(
   lead = 0,
   slot = 1000,
 ): () => number {
-  const preview = Number(
-    new URLSearchParams(locationSearch()).get(flag) ?? Number.NaN,
-  );
+  const raw = new URLSearchParams(locationSearch()).get(flag);
+  const preview = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
   if (!Number.isFinite(preview)) return () => wallSeconds() + skew[flag];
   const held = heldClock(every, lead + preview, wallSeconds, slot);
   return () => held.read() + skew[flag];

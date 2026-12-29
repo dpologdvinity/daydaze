@@ -6,13 +6,16 @@
 import { PRIZE_GAMES, PRIZE_TABLES, type PrizeGame } from "./prizes.ts";
 import type { PayGrade } from "./wallet.ts";
 
-/** Contracts on the board at once (3 to 5). */
+/** Contracts on the board at once (kept between 3 and 5; currently 4). */
 export const BOARD_SIZE = 4;
 
+/** The progression ladders contracts pay XP into. */
 export const CONTRACT_LADDERS = ["street", "fame", "hustle"] as const;
+/** One ladder id. */
 export type ContractLadder = (typeof CONTRACT_LADDERS)[number];
 
-/** Which ladder each game's contracts pay into. */
+/** Which ladder each game's contracts pay into; a Record, so a new prize game
+ * does not compile until it has a ladder. */
 export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
   hoops: "street",
   penalties: "street",
@@ -79,8 +82,10 @@ export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
 export type ContractGoal =
   { kind: "play" } | { kind: "grade"; grade: Exclude<PayGrade, "C"> };
 
+/** XP paid to one ladder. */
 export type ContractXp = { ladder: ContractLadder; amount: number };
 
+/** One contract on the board. */
 export type Contract = {
   /** Unique on a board: the game and the board serial it was dealt at. */
   id: string;
@@ -92,7 +97,9 @@ export type Contract = {
   xp: ContractXp;
 };
 
+/** The board of open contracts. */
 export type Board = {
+  /** Seeds every pick, so a board is reproducible. */
   seed: number;
   /** Counts contracts dealt so far; feeds the picks so refills differ. */
   serial: number;
@@ -107,10 +114,12 @@ export type History = Partial<
 /** XP each kind of goal is worth, as data. */
 export const GOAL_XP = { play: 20, B: 30, A: 45, S: 70 } as const;
 
+/** The XP a goal pays. */
 export function contractXp(goal: ContractGoal): number {
   return goal.kind === "play" ? GOAL_XP.play : GOAL_XP[goal.grade];
 }
 
+/** Grades ordered worst (C) to best (S). */
 const GRADE_RANK: Record<PayGrade, number> = { C: 0, B: 1, A: 2, S: 3 };
 
 /** Whether a grade satisfies a goal. */
@@ -118,7 +127,8 @@ export function meetsGoal(goal: ContractGoal, grade: PayGrade): boolean {
   return goal.kind === "play" || GRADE_RANK[grade] >= GRADE_RANK[goal.grade];
 }
 
-/** The next goal for a game given the best grade so far. */
+/** The next goal for a game given its history: play it once, then reach an A,
+ * then an S. */
 function goalFor(entry: History[PrizeGame]): ContractGoal {
   if (!entry || entry.plays === 0) return { kind: "play" };
   const best = entry.best ?? "C";
@@ -126,6 +136,7 @@ function goalFor(entry: History[PrizeGame]): ContractGoal {
   return { kind: "grade", grade: "S" };
 }
 
+/** The phone's one-line text for a contract. */
 function textFor(game: PrizeGame, goal: ContractGoal): string {
   const label = PRIZE_TABLES[game].label;
   return goal.kind === "play"
@@ -205,6 +216,7 @@ export function newBoard(seed: number, history: History): Board {
   };
 }
 
+/** What `recordResult` returns. */
 export type ContractResult = {
   board: Board;
   completed: Contract[];

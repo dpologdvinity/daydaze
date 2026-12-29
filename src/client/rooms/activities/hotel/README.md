@@ -4,6 +4,7 @@ The Marquise Rooftop extras. A Midtown hotel pool deck. Rules and data live in `
 
 ## Files
 
-| File       | What it does                                                               |
-| ---------- | -------------------------------------------------------------------------- |
-| `build.ts` | Adds the pool-deck extras (towels, signs, fire table, bar fascia) to a Kit |
+| File                 | What it does                                          |
+| -------------------- | ----------------------------------------------------- |
+| `build.ts`           | Builds the pool-deck extras into one merged group     |
+| `fireTableDrinks.ts` | Which drinks stand on the fire table at each age tier |

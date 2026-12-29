@@ -2,14 +2,23 @@
 
 Pure rules and schedules for weekly club nights, hosted trivia and game-show
 nights, runway/fashion shows, contests, dance-offs, ice/seal shows, Pride night,
-and the haunted house run. No React or three.js imports; unit tests sit beside
-each module as `*.test.ts`.
+stargazing, and the haunted house run. No React or three.js imports; unit tests
+sit beside each module as `*.test.ts`. The client scenes that draw these live
+in `src/client/rooms/` and `src/client/city/events/`.
 
 ## Modules
 
-- **Calendar & nights:** `events`, `prideNight`
-- **Shows & stage events:** `catwalk`, `contests`, `danceOff`, `fashionShow`,
-  `iceShow`, `sealShow`
-- **Hosted nights & quizzes:** `gameShow`, `gameShowClues`, `gameShowNight`,
-  `triviaNight`, `triviaTeams`
-- **Haunted house run:** `hauntedRun`, `hauntedSets`
+| File                                 | What it does                                                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `events.ts`                          | The weekly club-night schedule (`CLUB_NIGHTS`, UTC evenings): which clubs host each, its music, glow and talk; `nightsAt`, `schedule`. |
+| `prideNight.ts`                      | Pride night's quick clock cycle and the clubs that go rainbow.                                                                         |
+| `danceOff.ts`                        | Pulse's dance-off clock: a 30 second contest every five minutes.                                                                       |
+| `catwalk.ts`, `catwalkRig.ts`        | The Catwalk's layout, runway program and blockers; the placement of its lighting rig, mirror bulbs, rails and chandeliers.             |
+| `fashionShow.ts`                     | Weekly runway themes, outfit matching and the Runway Walk score.                                                                       |
+| `iceShow.ts`, `sealShow.ts`          | The Park Ice Rink's skating program and the Aquarium's seal show, both judged like the gym routine in `../minigames/gymnastics.ts`.    |
+| `contests.ts`                        | The Marina Derby's save shape and its validator.                                                                                       |
+| `gameShow.ts`, `gameShowClues.ts`    | Buzzer & Wheel's rules (eight rounds, a seeded wheel) and its handwritten clue bank.                                                   |
+| `gameShowNight.ts`, `triviaNight.ts` | Where the host and the glowing pad stand in each venue on game-show and trivia nights.                                                 |
+| `triviaTeams.ts`                     | Trivia night's four teams, scoreboard and the relay messages that carry scores.                                                        |
+| `stargazing.ts`                      | The rooftop sky targets, when each is visible, and the observing journal.                                                              |
+| `hauntedRun.ts`, `hauntedSets.ts`    | The haunted escape's door-picking rules, its room sets and scares, and the entry hall's decor placement.                               |

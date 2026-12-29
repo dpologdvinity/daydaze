@@ -50,9 +50,12 @@ export { hash };
 /** Gate arches stand this tall; their beam hangs just under the top. */
 export const ARCH_TOP = 17;
 
+/** Ink color of the label atlas's lettering (CSS hex). */
 export const LABEL_INK = "#1a0b2e";
+/** The neon sign colors, and the wall paint palette (neon plus pale and dark tones). */
 const NEON = ["#ff4fb3", "#4fe3ff", "#ffd84f", "#7dff6b", "#b06bff", "#ff8a3d"];
 const PAINT = [...NEON, "#f2eefc", "#22203a", "#8a5cff"];
+/** Lit window colors (warm twice as common as cool), and the unlit and sill colors. */
 const WINDOW_COLORS = [
   "#ffc46b",
   "#ffc46b",
@@ -63,12 +66,14 @@ const WINDOW_COLORS = [
 ];
 const UNLIT_WINDOW = "#2a2250";
 const SILL = "#3a2f63";
+/** String-light bulb colors and the dark cord they hang from. */
 const BULB_COLORS = ["#ffd08a", "#ff4fb3", "#4fe3ff", "#7dff6b", "#ffd84f"];
 /** A string light bulb is a small round glow, this wide (m). */
 const BULB_SIZE = 0.16;
 const CORD_COLOR = "#2a2230";
 /** Chinatown and Koreatown hang red and gold lights, not the party mix. */
 const LANTERN_COLORS = ["#ff4a3d", "#ffb347", "#ff4a3d", "#ffd84f"];
+/** Building styles that get a shopfront's dressing (awnings, blade signs). */
 const SHOPFRONT: ReadonlySet<BuildingStyle> = new Set<BuildingStyle>([
   "storefront",
   "club",
@@ -77,10 +82,11 @@ const SHOPFRONT: ReadonlySet<BuildingStyle> = new Set<BuildingStyle>([
   "warehouse",
   "gate",
 ]);
+/** Meters between window columns, and the height of one floor. */
 const WINDOW_STEP = 3.6;
 const FLOOR = 3.4;
 
-/** Neon names for the blade signs that stick out over the sidewalks. */
+/** Neon names for the blade signs that stick out over the sidewalks, by building id. */
 export const BLADE_SIGNS: Partial<
   Record<string, { text: string; color: string }>
 > = {
@@ -92,7 +98,7 @@ export const BLADE_SIGNS: Partial<
   "karaoke-loft": { text: "KARAOKE BAR", color: "#4fe3ff" },
 };
 
-/** Flat-color ads on the faces of the towers. */
+/** Flat-color ads on the faces of the towers, by building id. */
 export const ADS: Partial<Record<string, { text: string; color: string }>> = {
   "glass-tower": { text: "MANGO FIZZ", color: "#ffd84f" },
   "vesper-hotel": { text: "NIGHT BUS PASS", color: "#7dff6b" },
@@ -111,11 +117,14 @@ const TEXTS = [
   ...MOTEL_DOOR_NUMBERS,
   ...Object.values(DISTRICT_NAMES).flat(),
 ];
+/** The deduplicated names, in atlas order (cell i holds LABELS[i]). */
 export const LABELS: readonly string[] = [...new Set(TEXTS)];
+/** The atlas is a grid LABEL_COLUMNS wide, filled row by row from the top. */
 export const LABEL_COLUMNS = 6;
 export const LABEL_ROWS = Math.ceil(LABELS.length / LABEL_COLUMNS);
 
-/** The atlas rectangle of a name: u, v, width and height, in texture space. */
+/** The atlas rectangle of a name: u, v (of its lower-left corner), width and
+ * height, in texture space (v counts up from the bottom, rows fill from the top). Throws for a name not in LABELS. */
 export function labelUv(text: string): [number, number, number, number] {
   const i = LABELS.indexOf(text);
   if (i < 0) throw new Error(`no sign label for ${text}`);
@@ -129,6 +138,7 @@ export function labelUv(text: string): [number, number, number, number] {
   ];
 }
 
+/** World x of road node `id` (throws for an unknown id). */
 function nodeX(id: string): number {
   const node = ROAD_NODES.find((n) => n.id === id);
   if (!node) throw new Error(`unknown road node ${id}`);
@@ -144,6 +154,7 @@ export const CROSS_X = [
   ),
 ];
 
+/** Whether `x` is within `margin` meters of a north-south street's x. */
 export function nearCross(x: number, margin: number): boolean {
   return CROSS_X.some((cx) => Math.abs(x - cx) < margin);
 }
@@ -168,7 +179,10 @@ export type Facing = { front: Front; yaw: number };
 const facings = new WeakMap<Building, Facing>();
 
 /** The face a building's dressing goes on: the one with its door, else the
- * one on a street (the avenue-facing side first), else the avenue side. */
+ * one on a street (the avenue-facing side first), else the avenue side; a
+ * building that names its own `front` overrides all of that. The avenue lies
+ * along z = 0, so a building south of it (center z > 0) faces north (its
+ * z-min face) and one north of it faces south. Cached per building. */
 export function facingOf(b: Building): Facing {
   const known = facings.get(b);
   if (known) return known;
@@ -187,6 +201,7 @@ export function facingOf(b: Building): Facing {
     xmin: [x0 - 2, cz],
     xmax: [x1 + 2, cz],
   };
+  // the side toward the avenue, and so the default face
   const avenue: Face = cz > 0 ? "zmin" : "zmax";
   let face: Face = avenue;
   if (b.door) {
@@ -197,8 +212,10 @@ export function facingOf(b: Building): Facing {
       xmin: Math.abs(dx - x0),
       xmax: Math.abs(dx - x1),
     };
+    // the face the door sits nearest
     face = typedKeys(gaps).reduce((a, c) => (gaps[c] < gaps[a] ? c : a));
   } else if (!paved(outside[avenue])) {
+    // no pavement on the avenue side: take the first side that has some
     const order: Face[] = [avenue === "zmin" ? "zmax" : "zmin", "xmin", "xmax"];
     face = order.find((f) => paved(outside[f])) ?? avenue;
   }
@@ -250,7 +267,8 @@ export function frontOf(b: Building): Front {
   return facingOf(b).front;
 }
 
-/** Where a building's main sign hangs: its height and the panel's size. */
+/** Where a building's main sign hangs: the panel's center height `y` and its
+ * size `sx` by `sy`, all in meters, by building style. */
 export function signSpec(
   b: Building,
   f: Front,
@@ -357,7 +375,10 @@ function signSpill(
   });
 }
 
-/** A panel on a face, with its name printed on the front at 4:1 or wider. */
+/** A panel on a face (`y` its center height, `sx` by `sy` its size in
+ * meters), with its name printed on the front at 4:1 or wider. A "sign" also
+ * throws its colored pool of light (see signSpill); `wall` false skips the
+ * wall wash. */
 function panel(
   out: Buckets,
   kind: "sign" | "panel",
@@ -403,7 +424,8 @@ function panel(
   });
 }
 
-/** A blade sign: a panel that sticks out over the sidewalk, named on both sides. */
+/** A blade sign: a panel that sticks out 1.4 m over the sidewalk from the
+ * front's west corner, 5.6 m up, named on both sides. */
 function blade(out: Buckets, f: Front, text: string, color: string): void {
   const x = f.x0 + 1.4;
   const z = f.faceZ + f.out1 * 1.4;
@@ -427,8 +449,10 @@ function blade(out: Buckets, f: Front, text: string, color: string): void {
 }
 
 /**
- * Windows on all four faces, each with a sill under it. About half are lit,
- * warm, cool or pink; the rest are dark glass with the frame showing.
+ * Windows on all four faces, each with a sill under it (when `sills`). About
+ * 55% are lit, warm, cool or pink; the rest are dark glass with the frame
+ * showing. A row every floor from 5 m up, a column every WINDOW_STEP meters,
+ * lit or not decided by a hash of the spot so it never changes. Gates get none.
  */
 function windows(b: Building, f: Front, out: Buckets, sills: boolean): void {
   if (b.style === "gate") return;
@@ -667,7 +691,12 @@ function sideDoor(b: Building, f: Front, out: Buckets, accent: string): void {
   });
 }
 
-/** Everything a building adds to its own frontage, after its body is drawn. */
+/** Everything a building adds to its own frontage, after its body is drawn,
+ * pushed into `out`. `kit`: the body is a modular kit with its own windows
+ * and sills, so none are added; `sills`: put a sill under each window;
+ * `lots`: the block wears lot models (with their own awnings and shop
+ * boards), so the block-wide awning and sign are skipped. Infill blocks get
+ * windows only. */
 export function dressBuilding(
   b: Building,
   out: Buckets,
@@ -740,10 +769,15 @@ export function dressBuilding(
   sideDoor(b, f, out, accent);
 }
 
+/** Adds an instance to `out`, noting its ground spot. */
 function put(out: Placed[], kind: Kind, instance: Instance): void {
   out.push({ at: [instance.x, instance.z], kind, instance });
 }
 
+/** A string of lights from `from` to `to` ([x, z]) hung at height `y` meters
+ * at both ends, dipping `sag` meters at the middle, with `n` segments: a bulb
+ * at every point (colors picked from `palette` by `seed`) and a thin dark
+ * cord between neighbors. */
 function garland(
   out: Placed[],
   from: Vec2,
@@ -792,7 +826,7 @@ function garland(
   }
 }
 
-/** A car parked at a kerb: where it stands, which way its nose points (yaw
+/** A car parked at a curb: where it stands (world meters), which way its nose points (yaw
  * about y, 0 faces +x as the traffic's cars do), and what it wears. Drawn by
  * src/client/city/traffic/ParkedCars.tsx from the downloaded car bodies. */
 export type ParkedSpot = {
@@ -801,17 +835,20 @@ export type ParkedSpot = {
   yaw: number;
   body: BodyKey;
   color: string;
-  /** Parked in a yard's lot (yards.ts), not at a kerb: drawn a shorter way off. */
+  /** Parked in a yard's lot (yards.ts), not at a curb: drawn a shorter way off. */
   lot?: true;
 };
 
-/** The player's reserved parking space on the avenue, facing east. */
+/** The player's reserved parking space on the avenue's south side, facing
+ * east. Its yaw is in the player's-car convention (0 faces +z, so PI/2 faces
+ * east), unlike a ParkedSpot's. */
 export const HOME_PARKING: { at: Vec2; yaw: number } = {
   at: [14, 5.4],
   yaw: Math.PI / 2,
 };
 
-/** The parked cars wear the bodies of ordinary traffic, never a bus. */
+/** Adds a parked car at (x, z) along a road of heading `yaw`, wearing the
+ * bodies of ordinary traffic, never a bus; `r` is a 0..1 roll for its paint. */
 function parked(
   out: ParkedSpot[],
   x: number,
@@ -830,7 +867,7 @@ function parked(
   });
 }
 
-/** Parked cars at the kerbs: a row along the avenue and along each cross street. */
+/** Parked cars at the curbs: a row along the avenue and along each cross street. */
 function parkedCars(): ParkedSpot[] {
   const out: ParkedSpot[] = [];
   // every road, both curbs: the parking lane traffic.ts keeps clear (2.4 m at
@@ -886,6 +923,7 @@ function lotCars(): ParkedSpot[] {
   });
 }
 
+/** Every parked car in the city: curbside rows, then the yards' lot cars. */
 export const PARKED_CARS: readonly ParkedSpot[] = [
   ...parkedCars(),
   ...lotCars(),
@@ -900,7 +938,8 @@ export const LOT_RANGE = { low: 30, high: 110 } as const;
 export const parkedRange = (car: ParkedSpot, tier: "low" | "high"): number =>
   (car.lot ? LOT_RANGE : PARKED_RANGE)[tier];
 
-/** Puddles on the avenue lanes, lit faintly by the neon they lie under. */
+/** Puddles on the avenue lanes (x -180 to 180, z ±3): a quarter of the 9 m
+ * grid spots, 1.2 to 2.2 m in radius, lit faintly by the neon they lie under. */
 function puddles(out: Placed[]): void {
   for (let x = -180; x <= 180; x += 9) {
     if (nearCross(x, 8)) continue;
@@ -938,7 +977,9 @@ function grates(out: Placed[]): void {
   }
 }
 
-/** String lights: across the avenue on Nightlife Row, and over the square. */
+/** String lights: across the avenue on Nightlife Row, over the square, red
+ * lanterns over Chinatown and Koreatown and Little Manila's avenue, and along
+ * the boardwalk's sea edge. */
 function strings(out: Placed[]): void {
   for (const x of [104, 128, 150, 172]) {
     garland(out, [x, -13.5], [x, 13.5], 7.2, 0.8, 24, x);
@@ -979,9 +1020,10 @@ function streetDress(): Placed[] {
   return out;
 }
 
+/** The street-level dressing: puddles, steam and string lights (see streetDress). */
 export const STREET_DRESS: readonly Placed[] = streetDress();
 
-/** Where the bus shelters stand: the north avenue sidewalk, between lamps and palms. */
+/** World x of the bus shelters, which stand on the north avenue sidewalk (z -9), between lamps and palms. */
 const BUS_STOPS = [-112.5, 97.5];
 
 /**
@@ -989,12 +1031,14 @@ const BUS_STOPS = [-112.5, 97.5];
  * art/street/build_street.py) along the avenue sidewalks, in slots around
  * each lamp: a lamp's neighbors get a hydrant, bin, bench, mailbox and so on,
  * each by its own odds, so no two stretches of pavement are alike. Models face
- * +z, so a prop on the north (z > 0) sidewalk turns round to face the street.
+ * +z (south), so a prop on the south (z > 0) sidewalk turns round (yaw PI) to
+ * face north toward the street. A slot is skipped near a cross street, near a
+ * building's door, or when its odds roll fails.
  */
 function furnitureSpots(): FurnitureSpot[] {
   const out: FurnitureSpot[] = [];
   const slots: readonly (readonly [number, FurnitureKind, number, number])[] = [
-    // [x from the lamp, kind, |z| on the sidewalk, odds]
+    // [meters east of the lamp, kind, |z| on the sidewalk for the avenue, odds 0..1]
     [-11, "hydrant", 8.4, 0.6],
     [-8, "bikerack", 9.6, 0.3],
     [-5, "mailbox", 9.9, 0.4],
@@ -1091,6 +1135,9 @@ function furnitureSpots(): FurnitureSpot[] {
   return out;
 }
 
+/** Every piece of street furniture in the city: the avenue's (furnitureSpots),
+ * the transit machines, yards, the Little Manila plaza, and the plaza's arches,
+ * hedges and window boxes. Positions are world meters; yaw 0 faces +z. */
 export const FURNITURE: readonly FurnitureSpot[] = [
   ...furnitureSpots(),
   ...TRANSIT_MACHINES.map(({ kind, at, yaw }) => ({

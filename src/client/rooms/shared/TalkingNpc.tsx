@@ -13,6 +13,7 @@ import {
   type ServiceId,
 } from "../../../game/city/crowd/schedules.ts";
 import {
+  cityTimeOfDay,
   serviceIsOpen,
   useServiceStatus,
 } from "../../city/weather/daylight.ts";
@@ -112,7 +113,11 @@ function Npc({
     // an NPC that knows the player by now calls them by name
     const { memories, player } = npcDesk.get();
     const known = nameFor(memories[key], dayOf(Date.now()), player);
-    const spoken = known ? { name: known, ...context } : context;
+    const spoken = {
+      time: cityTimeOfDay(),
+      ...(known ? { name: known } : {}),
+      ...context,
+    };
     // the line banks load lazily; a failed load is retried on the next tap
     loadDialogue().then(() => {
       if (!mounted.current) return;

@@ -1,10 +1,12 @@
 // City events that come to you: a heist going off at City Trust, a police
 // chase tearing through downtown, a flash mob or a celebrity sighting in
-// Downtown Plaza, a storm or a blackout over the whole city. This names the one that is live on the
-// shared event clock, where it is, and who is close enough to join (joining
-// pays XP once per occurrence, see progression/activities.ts). The heist and
-// chase themselves are scheduled and animated by heist.ts and chase.ts, so
-// every player sees, and is offered, the same one. Pure.
+// Downtown Plaza, a storm or a blackout over the whole city. This names the
+// one that is live on the shared event clock, where it is, and who is close
+// enough to join (joining pays XP once per occurrence, see
+// progression/activities.ts). The heist and chase themselves are scheduled
+// and animated by heist.ts and chase.ts, the others by their own files in
+// this folder and weather/storm.ts, so every player sees, and is offered,
+// the same one. Pure.
 
 import type { Vec2 } from "../../core/walk.ts";
 import type { CityEventKind } from "./cityEventKinds.ts";
@@ -44,6 +46,7 @@ import { BANK_DOOR, HEIST_LENGTH, HEIST_SLOT, heistInto } from "./heist.ts";
 /** How close, in meters, you must be to the action to join it. */
 export const JOIN_RADIUS = 30;
 
+/** The popup copy for one event kind. */
 export type CityEventDef = {
   title: string;
   /** The popup's line while it is on. */
@@ -52,6 +55,7 @@ export type CityEventDef = {
   join?: string;
 };
 
+/** Popup copy for every kind (XP and ladder live in cityEventKinds.ts). */
 export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
   heist: {
     title: "Heist at City Trust",
@@ -82,8 +86,9 @@ export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
   },
 };
 
-/** One live event: `slot` is its occurrence number (the claim), `where` is
- * the action right now and `left` the seconds until it is over. */
+/** One live event: `slot` is its occurrence number on its kind's own clock
+ * (the claim a save records so each occurrence pays once), `where` is the
+ * action right now as [x, z] meters and `left` the seconds until it is over. */
 export type CityEvent = {
   kind: CityEventKind;
   slot: number;
@@ -91,10 +96,12 @@ export type CityEvent = {
   left: number;
 };
 
+/** Reused by chaseFrame so polling the chase allocates nothing. */
 const scratchChase = blankChase();
 
-/** The event of `kind` under way at clock time `t` (that kind's own clock),
- * or null. */
+/** The event of `kind` under way at clock time `t` (shared clock seconds), or
+ * null. Each kind has its own slot length, so `slot` numbers differ per kind.
+ * The final branch is the chase: it follows the fleeing car, so `where` moves. */
 export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
   if (kind === "heist") {
     const into = heistInto(t);
@@ -186,6 +193,7 @@ export function distanceTo(event: CityEvent, at: Vec2): number {
   return Math.hypot(at[0] - event.where[0], at[1] - event.where[1]);
 }
 
+/** Whether `at` is within JOIN_RADIUS of the event's action. */
 export function canJoin(event: CityEvent, at: Vec2): boolean {
   return distanceTo(event, at) <= JOIN_RADIUS;
 }

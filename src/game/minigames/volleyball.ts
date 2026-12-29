@@ -10,6 +10,7 @@
 import { lobIn, type Flight, type Vec3 } from "../motion/ball.ts";
 import type { Swing } from "./tennis.ts";
 
+/** Points to win the match. */
 export const TO_WIN = 7;
 
 export type Rally = {
@@ -23,6 +24,8 @@ export type Rally = {
 
 export const NEW_RALLY: Rally = { you: 0, them: 0, rally: 0, touch: "dig" };
 
+/** What a swing did: dug the ball (now spike), the rally goes on, a kill (your
+ * point) or lost (their point). */
 export type Outcome = "dug" | "rally" | "kill" | "lost";
 
 /** Seconds until the ball is there to hit: their attack speeds up each time
@@ -31,8 +34,11 @@ export function ballSeconds(m: Rally): number {
   return m.touch === "spike" ? 1 : Math.max(0.7, 1.4 - m.rally * 0.12);
 }
 
+/** Whether either side has TO_WIN. */
 export const matchOver = (m: Rally) => m.you >= TO_WIN || m.them >= TO_WIN;
 
+/** Plays your swing on the current touch (see Outcome). A finished match is
+ * unchanged. */
 export function play(
   m: Rally,
   swing: Swing,

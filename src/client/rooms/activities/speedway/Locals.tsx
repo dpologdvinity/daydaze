@@ -13,6 +13,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../../game/dialogue/pick.ts";
+import { cityTimeOfDay } from "../../../city/weather/daylight.ts";
 import type {
   DialogueRole,
   DialogueSituation,
@@ -125,7 +126,7 @@ export function Locals() {
       const picked = pickLine({
         role,
         situation,
-        context: { venue: "speedway" },
+        context: { venue: "speedway", time: cityTimeOfDay() },
         rng: Math.random,
         recent: recent.current,
       });

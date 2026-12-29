@@ -18,11 +18,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
-/**
- * `coins` is the current balance; `onSpend(price)` charges the wallet and
- * returns false when it cannot. A double click is ignored until the balance
- * changes.
- */
+import { cityTimeOfDay } from "../weather/daylight.ts";
 export function FoodVendorPanel({
   coins,
   onSpend,
@@ -50,6 +46,7 @@ export function FoodVendorPanel({
           const result = pickLine({
             role: "street-food-vendor",
             situation: "greeting-first",
+            context: { time: cityTimeOfDay() },
             rng: Math.random,
             recent: recent.current,
             tier: "teen",

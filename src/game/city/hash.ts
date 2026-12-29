@@ -20,6 +20,7 @@ export function hash2(a: number, b: number): number {
   return h;
 }
 
+/** Picks a list entry from a 0..1 roll `r`; clamps so r = 1 stays in range. */
 export function pick<T>(list: readonly T[], r: number): T {
   return list[Math.min(list.length - 1, Math.floor(r * list.length))];
 }

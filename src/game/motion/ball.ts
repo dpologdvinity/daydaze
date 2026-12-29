@@ -9,7 +9,8 @@ export type Vec3 = [number, number, number];
 /** Gravity, m/s². */
 export const GRAVITY = 9.81;
 
-/** A flight: where it left, how fast, and how long until it lands. */
+/** A flight: where it left, how fast, and how long until it lands. `from` is
+ * where it left (and the origin `ballAt` measures from). */
 export type Flight = {
   from: Vec3;
   /** Launch velocity, m/s. */
@@ -20,7 +21,8 @@ export type Flight = {
 
 /**
  * A lob from `from` to `to` that peaks at height `apex` (raised to clear
- * both ends if it is lower), under real gravity.
+ * both ends if it is lower), under real gravity. `duration` is at least a
+ * millisecond, so a zero-length lob still moves.
  */
 export function lob(from: Vec3, to: Vec3, apex: number): Flight {
   const top = Math.max(apex, from[1], to[1]);
@@ -53,7 +55,8 @@ export function lobIn(from: Vec3, to: Vec3, seconds: number): Flight {
   };
 }
 
-/** Where the ball is `t` seconds into the flight, written into `out`. */
+/** Where the ball is `t` seconds into the flight, written into `out`. Not
+ * clamped: past `duration` it keeps falling below the landing height. */
 export function ballAt(flight: Flight, t: number, out: Vec3): Vec3 {
   const [x, y, z] = flight.from;
   const [vx, vy, vz] = flight.velocity;

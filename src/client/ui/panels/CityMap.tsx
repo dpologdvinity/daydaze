@@ -284,9 +284,12 @@ export function CityMap({
   // Id of the pin under the pointer, for its label.
   const [hovered, setHovered] = useState<string | null>(null);
 
-  // Focus the first button on open; Escape closes (the scrim click does too, below).
+  // Move focus into the dialog once on open so Overlay re-renders do not steal focus.
   useEffect(() => {
     panel.current?.querySelector("button")?.focus();
+  }, []);
+
+  useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };

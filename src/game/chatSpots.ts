@@ -7,6 +7,10 @@
 import type { RoomId } from "./rooms.ts";
 import type { Vec2 } from "./core/walk.ts";
 
+/**
+ * One huddle: `at` is the ring's center (room meters), `seed` varies who
+ * stands there and how they face, `size` is the head count.
+ */
 export type ChatSpot = { at: Vec2; seed: number; size: 2 | 3 | 4 };
 
 /** The ring's radius (m) for a group of `size`: wider for more people. */
@@ -16,6 +20,7 @@ export const CHAT_RING: Readonly<Record<2 | 3 | 4, number>> = {
   4: 0.75,
 };
 
+/** Standing conversations per room; a room with no entry has none. */
 export const CHAT_SPOTS: Partial<Record<RoomId, readonly ChatSpot[]>> = {
   // by the entrance, clear of the shoppers' laps round the fountain
   galleria: [{ at: [3.4, 5.2], seed: 31, size: 3 }],

@@ -26,8 +26,12 @@ const HEDGE_CENTER_Z = -0.5;
 /** Sample distances along walk-in aperture normals to keep clutter out of doorways. */
 const DOOR_CLEAR_SAMPLES: readonly number[] = [-0.5, 0, 0.5, 1, 1.5, 2];
 
+/** Scratch push-out vector, reused so the check allocates nothing. */
 const _doorMtv = { x: 0, z: 0, depth: 0 };
 
+/** Whether `solid` would stand in a walk-in venue's doorway: a body-height
+ * circle at any of DOOR_CLEAR_SAMPLES along the aperture normal (m from the
+ * door center, negative inside) overlaps it. */
 function blocksWalkInDoorway(solid: SolidVolume): boolean {
   for (let i = 0; i < WALK_INS.length; i++) {
     const { center, normal } = WALK_INS[i].aperture;
@@ -48,6 +52,10 @@ function blocksWalkInDoorway(solid: SolidVolume): boolean {
   return false;
 }
 
+/** Appends a solid for each spot in `spots` (ids `<prefix>-<index>-<kind>`):
+ * a cylinder or oriented box from FURNITURE_SOLIDS scaled by the spot, two
+ * pillars for an arch, nothing for a `skip` kind. With `skipDoorways`, solids
+ * that block a walk-in doorway are dropped. */
 function appendSpotSolids(
   out: SolidVolume[],
   spots: readonly FurnitureSpot[],
@@ -141,6 +149,8 @@ function appendSpotSolids(
   }
 }
 
+/** Builds CITY_SOLIDS: every walk blocker as an unbounded poly, the plaza
+ * benches (plank plus back rest), then furniture, clutter and street greenery. */
 function buildCitySolids(): readonly SolidVolume[] {
   const out: SolidVolume[] = [];
 

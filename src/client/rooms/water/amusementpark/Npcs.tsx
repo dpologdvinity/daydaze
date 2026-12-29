@@ -17,6 +17,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../../game/dialogue/pick.ts";
+import { cityTimeOfDay } from "../../../city/weather/daylight.ts";
 import type { Look, Mood } from "../../../../game/avatar/look.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
 
@@ -175,7 +176,7 @@ export function ParkNpc({ npc, seed }: { npc: Npc; seed: number }) {
       const picked = pickLine({
         role: PARK_NPC_ROLES[npc.id],
         situation: "tapped",
-        context: PARK_CONTEXT,
+        context: { ...PARK_CONTEXT, time: cityTimeOfDay() },
         rng: Math.random,
         recent: recent.current,
       });

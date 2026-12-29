@@ -13,6 +13,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../../game/dialogue/pick.ts";
+import { cityTimeOfDay } from "../../../city/weather/daylight.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
 
 /** One look each, in earth and forest tones (ids as in the closet). */
@@ -75,6 +76,7 @@ function Hiker({ i }: { i: number }) {
       const picked = pickLine({
         role: "hiker",
         situation: "tapped",
+        context: { time: cityTimeOfDay() },
         rng: Math.random,
         recent: recent.current,
       });

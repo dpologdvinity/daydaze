@@ -11,7 +11,7 @@ import {
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
 import { bandDesk } from "./bandDesk.ts";
-import { cityHour } from "../weather/daylight.ts";
+import { cityHour, cityTimeOfDay } from "../weather/daylight.ts";
 import { CloseIcon } from "../../ui/icons.tsx";
 
 /** Whether the bandleader has already greeted you this session. */
@@ -37,7 +37,11 @@ export function BandPanel(): JSX.Element | null {
         const picked = pickLine({
           role: "bandleader",
           situation,
-          context: { neighborhood: "uptown", venue: "band-shell" },
+          context: {
+            neighborhood: "uptown",
+            venue: "band-shell",
+            time: cityTimeOfDay(),
+          },
           rng: Math.random,
           recent: recent.current,
         });

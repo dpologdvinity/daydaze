@@ -16,6 +16,7 @@ export type Dish = {
   folder?: "food" | "mango";
 };
 
+/** Fit boxes per dish id, in meters. */
 export const DISHES = {
   adobo: { width: 0.3, height: 0.15 },
   sinigang: { width: 0.32, height: 0.2 },
@@ -51,6 +52,7 @@ export const DISHES = {
   "mango-shake": { width: 0.2, height: 0.28, folder: "mango" },
 } as const satisfies Record<string, Dish>;
 
+/** Every known dish id. */
 export type DishId = keyof typeof DISHES;
 
 /** Where the browser fetches a dish's model. */

@@ -1,9 +1,13 @@
 // City street-food stops, menus and walk-up rules. No renderer or wallet side effects.
+// World coordinates are meters (x east, z south); prices are coins.
 import { serviceOpen } from "../crowd/schedules.ts";
 import { streetLoop, type StreetPose } from "../traffic/streetLoop.ts";
 import type { Vec2 } from "../../core/walk.ts";
 import { isCoins, spend } from "../../economy/wallet.ts";
 
+/** The ice-cream truck's two stops: `at` is the sidewalk spot, `road` where
+ * it halts, `yaw` its heading there (traffic convention: 0 faces +x east, PI
+ * faces west). */
 export const ICE_CREAM_STOPS = [
   {
     name: "Park Avenue",
@@ -18,6 +22,9 @@ export const ICE_CREAM_STOPS = [
     yaw: 0,
   },
 ];
+/** The truck's loop: from Park Avenue west to x -67.7, south to the shore
+ * road and east to the boardwalk stop, then on east to x 323 and back north
+ * to Park Avenue; 30 s dwell at each stop, 8 m/s between. */
 export const ICE_CREAM_ROUTE = streetLoop(
   ICE_CREAM_STOPS,
   [
@@ -33,6 +40,7 @@ export const ICE_CREAM_ROUTE = streetLoop(
   30,
   8,
 );
+/** What each vendor sells: item id, display name and price in coins. */
 export const FOOD_MENUS = {
   "ice-cream": [
     { id: "vanilla", name: "Vanilla cone", price: 5 },
@@ -56,7 +64,9 @@ export const FOOD_MENUS = {
     { id: "chocolate", name: "Chocolate churro", price: 5 },
   ],
 } as const;
+/** A kind of vendor: the ice-cream truck or one of the carts. */
 export type FoodKind = keyof typeof FOOD_MENUS;
+/** Display name of each vendor. */
 export const FOOD_NAMES: Record<FoodKind, string> = {
   "ice-cream": "Ice-cream truck",
   "hot-dog": "Hot dogs",
@@ -64,6 +74,8 @@ export const FOOD_NAMES: Record<FoodKind, string> = {
   halal: "Halal cart",
   churro: "Churros",
 };
+/** The fixed carts: `at` is the cart's middle, `service` the spot in front
+ * of it where customers stand (both [x, z]), `color` its paint. */
 export const FOOD_CARTS: readonly {
   kind: Exclude<FoodKind, "ice-cream">;
   at: Vec2;
@@ -80,9 +92,15 @@ export const FOOD_CARTS: readonly {
   },
   { kind: "churro", at: [262, -270], service: [262, -267.4], color: "#e8b6c9" },
 ];
+/** Meters within which a vendor is drawn, a vendor figure is present, and a
+ * cart's customer can order. */
 export const FOOD_DRAW_RANGE = 42;
 export const VENDOR_RANGE = 12;
 export const FOOD_ORDER_RANGE = 4;
+/** Whether a walking player at `at` can order from `kind` now: the vendor is
+ * open (`day` is the weekday, `hour` the city hour), and she is within
+ * FOOD_ORDER_RANGE of a cart's service spot, or within 6 m of the ice-cream
+ * truck while it is stopped at a stop. */
 export function canOrderFood(
   kind: FoodKind,
   at: Vec2,
@@ -101,6 +119,8 @@ export function canOrderFood(
       FOOD_ORDER_RANGE
   );
 }
+/** Coins left after buying item `itemId` from `kind`, or null for bad coins,
+ * an unknown item or not enough coins. */
 export function buyStreetFood(
   coins: number,
   kind: FoodKind,
@@ -121,7 +141,8 @@ export const FOOD_BLOCKERS: readonly (readonly Vec2[])[] = FOOD_CARTS.map(
   ],
 );
 
-/** Bit per cart: every nearby vendor stays present, including adjacent carts. */
+/** Bit per cart (bit i is FOOD_CARTS[i]): every open cart within VENDOR_RANGE
+ * of `at` has its vendor present, including adjacent carts. */
 export function visibleFoodVendors(at: Vec2, day = 0, hour = 12): number {
   let mask = 0;
   for (let i = 0; i < FOOD_CARTS.length; i++) {

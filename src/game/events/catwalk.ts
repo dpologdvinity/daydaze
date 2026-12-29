@@ -7,11 +7,13 @@
 import type { Element } from "../minigames/gymnastics.ts";
 import type { Vec2 } from "../core/walk.ts";
 
+/** The room's floor extent, room meters. */
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -11, z1: 9 } as const;
 /** The runway: raised, centered on x = 0, from backstage to its end. */
 export const RUNWAY = { half: 1.1, z0: -10, z1: 3, height: 0.4 } as const;
 /** The judges' table, facing the runway's end; they sit on its door side. */
 export const JUDGES = { x0: -2.1, x1: 2.1, z0: 5.2, z1: 5.9 } as const;
+/** The three judges' seats: x of each, and the shared z, behind the table. */
 export const JUDGE_XS: readonly number[] = [-1.4, 0, 1.4];
 export const JUDGE_Z = 6.4;
 /** Where the audience stands, either side of the runway, facing it. */
@@ -19,13 +21,18 @@ export const AUDIENCE: readonly Vec2[] = [-1, 1].flatMap((side) =>
   [-5.5, -0.5].map((z): Vec2 => [side * 3, z]),
 );
 
+/** Where she appears on entering, and the exit trigger just past it. */
 export const SPAWN: Vec2 = [0, 7.6];
 export const EXIT: Vec2 = [0, 8.7];
+/** The building's door in the city: `position` is the door's spot in city
+ * meters (city/layout.ts) and `landing` where she lands when she leaves the
+ * room (rooms.ts). */
 export const CATWALK_DOOR = {
   position: [2, -245.5] as const,
   landing: [2, -249.5] as const,
 };
 
+/** What she does at a cue: walk, hold a pose, or turn. */
 export type PoseKind = "strut" | "pose" | "twirl";
 
 /** Runway Walk: struts on the way down, poses at the end, a twirl on the
@@ -64,6 +71,7 @@ export const PROGRAM: readonly (Element & { kind: PoseKind })[] = [
     kind: "pose",
   },
 ];
+/** Length of the whole walk, seconds. */
 export const PROGRAM_SECONDS = 18;
 
 /** Her walk as [seconds, z, yaw] keys (yaw 0 faces the judges): down the
@@ -96,6 +104,7 @@ export function strutAt(t: number): {
   return { z: z0 + (z1 - z0) * f, yaw: y0 + (y1 - y0) * f, stride: z1 !== z0 };
 }
 
+// The four corners of an axis-aligned rectangle, as a blocker polygon.
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -105,6 +114,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The floor as a polygon. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,

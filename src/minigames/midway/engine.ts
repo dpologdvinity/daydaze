@@ -3,13 +3,20 @@
  * reactions, the shooting gallery is aim against moving targets (corks, never
  * blood), ring toss is timing two swinging meters, and the water-gun race is
  * holding a stream on a drifting bullseye. Pure TypeScript, so
- * every rule is testable in Node; the view only reads state and reports taps.
+ * every rule is testable in Node; the view (`Midway.tsx`) only reads state and
+ * reports taps. The gallery and water-gun-race helpers are also reused by
+ * `src/game/minigames/targetRange.ts` and `waterGuns.ts`. Times are in seconds
+ * from a booth's start unless a name says `Ms`.
  */
+import { PRIZE_TABLES, rescale } from "../../game/economy/prizes.ts";
 import type { PayGrade } from "../../game/economy/wallet.ts";
 
+/** The four booths; also the suffix of the prize desk's `midway-<id>` games. */
 export type BoothId = "whack" | "gallery" | "rings" | "squirt";
+/** Difficulty; every booth tunes itself by level. */
 export type Level = "easy" | "medium" | "hard";
 
+/** Booths in menu order, with the labels and one-line blurbs the menu shows. */
 export const BOOTHS: readonly { id: BoothId; label: string; blurb: string }[] =
   [
     {
@@ -34,6 +41,7 @@ export const BOOTHS: readonly { id: BoothId; label: string; blurb: string }[] =
     },
   ];
 
+/** Levels in menu order, with their labels. */
 export const LEVELS: readonly { id: Level; label: string }[] = [
   { id: "easy", label: "Easy" },
   { id: "medium", label: "Medium" },
@@ -54,9 +62,12 @@ export function seeded(seed: number): () => number {
 
 // ------------------------------------------------------------ whack-a-mole
 
+/** Length of a whack-a-mole round, seconds. */
 export const WHACK_SECONDS = 30;
+/** Holes on the 3 by 3 board, numbered 0-8 row by row. */
 export const HOLES = 9;
 
+/** One scheduled mole. `hit` is mutated by `whack` and so is per-round state. */
 export type Mole = {
   hole: number;
   /** Seconds into the round when it pops up and ducks back down. */
@@ -66,13 +77,18 @@ export type Mole = {
   hit: boolean;
 };
 
+/** Per level: `gap` is the mean seconds between pop-ups and `stay` the mean
+ * seconds a mole stays up, both before the pace-up factor in `moleSchedule`. */
 const WHACK_TUNING: Record<Level, { gap: number; stay: number }> = {
   easy: { gap: 0.9, stay: 1.4 },
   medium: { gap: 0.65, stay: 1.0 },
   hard: { gap: 0.45, stay: 0.7 },
 };
 
-/** Moles for a whole round; never two in one hole at once. */
+/** Moles for a whole round; never two in one hole at once (a hole rests 0.2 s
+ * after a mole ducks). Pop-ups come faster and moles stay shorter as the round
+ * goes on (down to 65% of the start's timing). 8% are golden. A mole's `down`
+ * may fall slightly past `WHACK_SECONDS`. */
 export function moleSchedule(level: Level, seed: number): Mole[] {
   const rand = seeded(seed);
   const { gap, stay } = WHACK_TUNING[level];
@@ -95,6 +111,7 @@ export function moleSchedule(level: Level, seed: number): Mole[] {
   return moles;
 }
 
+/** What a tap did. */
 export type WhackOutcome = "hit" | "golden" | "miss";
 
 /** A tap on a hole at time t: the mole up there now, or a miss. */
@@ -107,6 +124,7 @@ export function whack(moles: Mole[], hole: number, t: number): WhackOutcome {
   return mole.golden ? "golden" : "hit";
 }
 
+/** Points per outcome; a miss costs 3 (the view never lets the score go below 0). */
 export const WHACK_POINTS: Record<WhackOutcome, number> = {
   hit: 10,
   golden: 30,
@@ -115,13 +133,19 @@ export const WHACK_POINTS: Record<WhackOutcome, number> = {
 
 // --------------------------------------------------------- shooting gallery
 
+/** Length of a gallery round, seconds (it also ends when the corks run out). */
 export const GALLERY_SECONDS = 40;
+/** Horizontal lanes of targets. */
 export const LANES = 3;
 
+/** What a target looks like and pays (see `TARGET_POINTS`). */
 export type TargetKind = "duck" | "star" | "can";
 
+/** One gallery target; `hit` is mutated by `shoot`. */
 export type Target = {
+  /** Unique within a gallery (its index). */
   id: number;
+  /** Lane index 0 to LANES - 1, top to bottom. */
   lane: number;
   kind: TargetKind;
   /** Where it was at t = 0, as a fraction of the lane width. */
@@ -131,6 +155,7 @@ export type Target = {
   hit: boolean;
 };
 
+/** Points per target kind: stars are rare and worth the most. */
 export const TARGET_POINTS: Record<TargetKind, number> = {
   duck: 10,
   can: 15,
@@ -144,15 +169,19 @@ export const TARGET_RADIUS: Record<Level, number> = {
   hard: 0.035,
 };
 
+/** Shots allowed per round, by level. */
 export const CORKS: Record<Level, number> = { easy: 24, medium: 18, hard: 14 };
 
+/** Base target speed, lane widths per second; lanes 1 and 2 run 25% and 50%
+ * faster, and lane 1 runs the other way. */
 const LANE_SPEED: Record<Level, number> = {
   easy: 0.12,
   medium: 0.18,
   hard: 0.26,
 };
 
-/** A full gallery: five targets per lane, lanes alternating direction. */
+/** A full gallery: five targets per lane (15), lanes alternating direction.
+ * Kinds are 12% star, 28% can, 60% duck. */
 export function galleryTargets(level: Level, seed: number): Target[] {
   const rand = seeded(seed);
   const targets: Target[] = [];
@@ -180,7 +209,10 @@ export function targetX(target: Target, t: number): number {
   return x < 0 ? x + 1 : x;
 }
 
-/** A cork fired at (x, lane) at time t: the target it pops, or null. */
+/** A cork fired at (x, lane) at time t: the nearest unpopped target within
+ * `TARGET_RADIUS` (lane widths, wrapping), or null. Marks it `hit`. When that
+ * clears the last target, the whole gallery restocks (all `hit` reset), so the
+ * returned target is `hit: false` again by the time the caller sees it. */
 export function shoot(
   targets: Target[],
   level: Level,
@@ -208,11 +240,13 @@ export function shoot(
 
 // ---------------------------------------------------------------- ring toss
 
+/** Rings per game. */
 export const RINGS = 10;
 /** Bottles in a 3 by 3 crate: columns across, rows from front to back. */
 export const BOTTLE_COLUMNS = 3;
 export const BOTTLE_ROWS = 3;
 
+/** Seconds per full swing of each meter, by level (shorter is harder). */
 const METER_PERIOD: Record<Level, { aim: number; power: number }> = {
   easy: { aim: 2.6, power: 2.2 },
   medium: { aim: 1.9, power: 1.6 },
@@ -220,6 +254,7 @@ const METER_PERIOD: Record<Level, { aim: number; power: number }> = {
 };
 
 /** How close to a bottle's neck counts as a ringer, in crate cells. */
+/** Distance, in crate cells, from a cell's center within which a ring catches. */
 const RINGER: Record<Level, number> = { easy: 0.3, medium: 0.22, hard: 0.16 };
 
 /** The swinging meters at time t, each 0..1 (ping-pong, eased at the ends). */
@@ -233,15 +268,18 @@ export function meters(
   return { aim: swing(p.aim, 0), power: swing(p.power, 1.3) };
 }
 
+/** The outcome of one throw. */
 export type Toss = {
   /** Where the ring lands, in crate cells (column, row from the front). */
   at: [number, number];
   /** The bottle it rings, [column, row], or null for a miss. */
   ringer: [number, number] | null;
+  /** 0 for a miss, else 10, 20 or 30 by row (back row pays most). */
   points: number;
 };
 
-/** Throws with the aim and power the meters show at the moment of release. */
+/** Throws with the aim and power (each 0..1, from `meters`) at the moment of
+ * release. Power 1 or aim 1 lands just off the crate and misses. */
 export function toss(level: Level, aim: number, power: number): Toss {
   const at: [number, number] = [aim * BOTTLE_COLUMNS, power * BOTTLE_ROWS];
   const col = Math.floor(at[0]);
@@ -263,11 +301,13 @@ export const SQUIRT_SECONDS = 30;
 export const FILL_RATE = 0.11;
 /** The board is twice as wide as tall; radii are in board widths. */
 export const BOARD_ASPECT = 2;
+/** The bullseye's radius in board widths, by level. */
 export const SQUIRT_RADIUS: Record<Level, number> = {
   easy: 0.07,
   medium: 0.055,
   hard: 0.045,
 };
+/** How fast the bullseye wanders (angular rate, radians per second). */
 const DRIFT: Record<Level, number> = { easy: 0.6, medium: 0.9, hard: 1.25 };
 /** The three rivals' pace, as a share of a perfect stream. */
 const RIVAL_PACE: Record<Level, number> = {
@@ -275,9 +315,11 @@ const RIVAL_PACE: Record<Level, number> = {
   medium: 0.7,
   hard: 0.82,
 };
+/** Rival horses in the race. */
 export const RIVALS = 3;
 
-/** Where the bullseye is at `t` (0..1 across and down the board). */
+/** Where the bullseye is at `t` (0..1 across and down the board): a
+ * Lissajous-style drift whose phase comes from the seed (`seed % 1000`). */
 export function squirtTarget(
   level: Level,
   seed: number,
@@ -291,6 +333,8 @@ export function squirtTarget(
   };
 }
 
+/** Whether the aim (board fractions; y is stretched by `BOARD_ASPECT`) is
+ * inside the bullseye. */
 export function onTarget(
   level: Level,
   aim: { x: number; y: number },
@@ -307,13 +351,14 @@ export function rivalAt(level: Level, seed: number, i: number, t: number) {
   return Math.max(0, Math.min(1, pace * t + wobble));
 }
 
-/** Points: how far you ran, and 50 more for winning. */
+/** Points: how far you ran (0-100, capped at 1.0) and 50 more for winning. */
 export const squirtScore = (progress: number, won: boolean) =>
   Math.round(Math.min(1, progress) * 100) + (won ? 50 : 0);
 
 // ------------------------------------------------------------------ grading
 
-/** Scores needed for S, A and B; anything less grades C. */
+/** Scores needed for S, A and B (in that order); anything less grades C. Bars
+ * differ per booth and level because the scales do. */
 const BARS: Record<BoothId, Record<Level, [number, number, number]>> = {
   whack: {
     easy: [220, 160, 90],
@@ -337,7 +382,20 @@ const BARS: Record<BoothId, Record<Level, [number, number, number]>> = {
   },
 };
 
+/** Pay grade for a booth's final score at a level. */
 export function grade(booth: BoothId, level: Level, score: number): PayGrade {
   const [s, a, b] = BARS[booth][level];
   return score >= s ? "S" : score >= a ? "A" : score >= b ? "B" : "C";
+}
+
+/**
+ * The score the prize desk grades, which reads the medium bars for every
+ * level: this level's score rescaled so it earns the grade `grade` gave it.
+ */
+export function deskScore(booth: BoothId, level: Level, score: number): number {
+  return rescale(
+    score,
+    BARS[booth][level],
+    PRIZE_TABLES[`midway-${booth}`].grades,
+  );
 }

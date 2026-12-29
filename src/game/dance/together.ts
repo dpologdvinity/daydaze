@@ -1,9 +1,9 @@
 // Emotes for two players: one invites over the `game` relay, the other
 // accepts and steps to the spot by the inviter (the lead), and both play the
-// pose with mirrored roles (see couple.ts), except the kisses (one move,
-// unmirrored, on a shared clock) and a piggyback: the lead
-// carries, the follow rides on their back, each with a move of their own, and
-// the rider stays on wherever the lead walks. Pure.
+// pose with mirrored roles (see couple.ts). Two kinds differ: the kisses play
+// one unmirrored move on both sides on a shared clock, and the piggyback has
+// the lead carry while the follow rides on their back, each with a move of
+// their own, the rider staying on wherever the lead walks. Pure.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import { allows, type ContentTier } from "../core/age.ts";
 import type { RoomId } from "../core/roomTypes.ts";
@@ -11,8 +11,12 @@ import type { Vec2 } from "../core/walk.ts";
 import type { CoupleRole } from "./couple.ts";
 import type { DanceMoveId } from "./moves.ts";
 
+// Shared fields of the plain paired emotes: the follow mirrors the lead (no
+// own move), no lift, and stands face to face.
 const PAIRED = { follow: null, lift: 0, behind: false } as const;
 
+/** Every two-player emote, in menu order. Fields are documented in the
+ * `satisfies` type at the end. */
 export const TOGETHER = [
   { id: "hug", label: "Hug", move: "hug", gap: 0.46, side: false, ...PAIRED },
   {
@@ -106,12 +110,16 @@ export const TOGETHER = [
   adult?: true;
 }[];
 
+/** One of the TOGETHER ids. */
 export type TogetherId = (typeof TOGETHER)[number]["id"];
 
+/** Type guard for ids read off the network. */
 export function isTogetherId(value: unknown): value is TogetherId {
   return TOGETHER.some((e) => e.id === value);
 }
 
+/** The emote's row (the first one for an id that is not found, which the
+ * type makes impossible). */
 export function together(id: TogetherId) {
   return TOGETHER.find((e) => e.id === id) ?? TOGETHER[0];
 }
@@ -166,11 +174,13 @@ export function followSpot(
     : { at: [lead[0] + gap * sin, lead[1] + gap * cos], yaw: yaw + Math.PI };
 }
 
+/** The `game`-relay messages: invite (lead to follow), accept, stop (either). */
 export type PairMessage =
   | { k: "pair-invite"; e: TogetherId }
   | { k: "pair-accept"; e: TogetherId }
   | { k: "pair-stop" };
 
+/** Serializes a message for the relay. */
 export const encodePair = (m: PairMessage) => JSON.stringify(m);
 
 /** A relayed message, if it's one of ours and well formed. */

@@ -3,17 +3,18 @@
 // cans and moving heads in amber and magenta with haze, a polished maple dance
 // floor in a black border, a raised stage with a pleated black backdrop, PA
 // stacks, monitors, congas and a keyboard, a tiled bar with a lit bar-back and
-// a drink-specials board, bottle-service tables, papel picado and the exit.
-// The south side stays open for the camera. Models (stools, chairs, pillows,
-// chandelier, pendants) and the proscenium are placed by ../LaNoche.tsx and
-// ./MeshyDecor.tsx. Note the "especiales" board names cocktails and prices and
-// is not tier-aware (unlike the bottle labels), so every age reads it.
+// a drink-specials board (cocktails at 18+, fresh sodas at 13+),
+// bottle-service tables, papel picado and the exit.
+// The south side stays open for the camera. Models and animated bits are in
+// NocheSet (../LaNoche.tsx).
 
 import * as THREE from "three";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BAR,
   DANCE,
+  specialsBoard,
   STAGE,
   TABLES,
 } from "../../../../game/venues/nightlife/laNoche.ts";
@@ -516,19 +517,12 @@ export function buildNoche(kit: Kit) {
   kit.box("matte", "#5a7a4a", [bx - 0.05, 1.11, 2.2], [0.1, 0.07, 0.1]);
 
   // the drink-specials board, east wall past the bar
+  const specials = specialsBoard(activeTier());
   kit.mat(
-    boardSign(
-      "ln-specials",
-      "especiales",
-      [
-        "Mojito ......... 12",
-        "Passion Daiq. .. 13",
-        "Paloma .......... 12",
-        "Cuba Libre ..... 11",
-        "Cerveza ........ 7",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`ln-specials-${activeTier()}`, specials.title, specials.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("E", 4.2, 1.7, 0.03),
     [0.8, 1.0, 1],

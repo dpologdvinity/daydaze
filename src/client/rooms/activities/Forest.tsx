@@ -371,7 +371,7 @@ function useGrounds() {
       const [ax, az] = PATH[i] ?? [0, 0];
       const [bx, bz] = PATH[i + 1] ?? [ax, az];
       const len = Math.hypot(bx - ax, bz - az) || 1;
-      const side = (i / 9) % 2 === 0 ? 1 : -1;
+      const side = Math.floor(i / 9) % 2 === 0 ? 1 : -1;
       const off = PATH_WIDTH * 0.5 + 0.9;
       const x = ax + (-(bz - az) / len) * off * side;
       const z = az + ((bx - ax) / len) * off * side;

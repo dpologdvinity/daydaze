@@ -53,7 +53,7 @@ export function StockCarMesh({
   const liv = livery ?? STOCK_LIVERIES[index % STOCK_LIVERIES.length];
 
   const texture = useCanvasTexture(
-    `stock-car:${index}:${liv.number}:${liv.primary}:${liv.sponsor}`,
+    `stock-car:${index}:${liv.number}:${liv.primary}:${liv.secondary}:${liv.numberColor}:${liv.sponsor}`,
     512,
     512,
     stockCarPaint(liv),

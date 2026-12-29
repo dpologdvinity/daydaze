@@ -81,7 +81,7 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
       const at =
         live ??
         (s.phase === "aim" || s.phase === "weight"
-          ? { x: HACK_X + 0.6, z: 0 }
+          ? { x: HACK_X, z: 0 }
           : null);
       if (at) {
         m.makeTranslation(at.x, ICE_Y + 0.055, at.z);

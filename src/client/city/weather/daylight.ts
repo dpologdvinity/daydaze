@@ -11,6 +11,8 @@ import {
   type ServiceId,
 } from "../../../game/city/crowd/schedules.ts";
 import { parseDateFlag } from "../../../game/city/weather/season.ts";
+import { timeOfDayAt } from "../../../game/dialogue/timeOfDay.ts";
+import type { TimeOfDay } from "../../../game/dialogue/types.ts";
 import { cityTime } from "../../../game/city/weather/cityClock.ts";
 import {
   parseWeatherFlag,
@@ -57,6 +59,9 @@ export const cityDate = () => new Date(wallSeconds() * 1000);
 /** The hour now (fractional, 0 to 24): the dev pin, else `?time=`, else shared city time. */
 export const cityHour = (date?: Date) =>
   devHour ?? parseTimeFlag(locationSearch()) ?? hourOf(date ?? cityDate());
+
+/** The part of the day now, for dialogue lines limited to a time of day. */
+export const cityTimeOfDay = (): TimeOfDay => timeOfDayAt(cityHour());
 
 /** Live weather override from the dev panel (development only); null is auto. */
 export type DevWeather = "clear" | WeatherKind | null;

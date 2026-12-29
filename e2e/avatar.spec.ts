@@ -1,4 +1,19 @@
-// Playwright end-to-end tests for the dressing room, character lab, closet and saved looks.
+// Playwright end-to-end tests for the avatar systems: the dressing room
+// ("Get the look" drawer and its tabs), saved looks, the closet (slot-by-slot
+// garments, search, favorites, saved outfits, unowned items that open their
+// shop), face shapes and makeup codes, hair, body, pronouns and wheelchair
+// picks, keyboard navigation (roving focus in radio groups), the failed-load
+// reload card, and the Character Lab dev tool (`/?lab=character`).
+// Client suite spec (e2e/config/playwright.config.ts).
+//
+// Waits are on canvas `data-*` attributes (`data-studio` = "ready" once the
+// dressing studio mounted, `data-avatar`, `data-lab-ready`, `data-frames`) and
+// on the stored save (`readSave`, or the raw localStorage text) with
+// `expect.poll`, since saves are written a beat after a click. Never
+// waitForTimeout. The look's compact "codes" (`look.makeup`, `look.face`, ...)
+// are fixed-width digit strings; the comments next to each poll name the
+// digit positions. Tests tagged `@avatar` (or `@net`) in their title are the
+// smoke set scripts/select-tests.ts prefers for broad avatar changes.
 import { expect, test } from "@playwright/test";
 import { BROWS } from "../src/game/avatar/look.ts";
 import {
@@ -13,7 +28,7 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -153,6 +168,7 @@ test("arrow keys pan the dressing room view, but not while a slider has focus", 
   await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
     timeout: 150_000,
   });
+  // The view's keyboard pan as "x,y" (the canvas's data-key-pan, default "0,0").
   const panOf = () => canvasOf(page).evaluate((c) => c.dataset.keyPan ?? "0,0");
   await page.keyboard.down("ArrowUp");
   await expect
@@ -556,6 +572,7 @@ test("the closet mixes garments slot by slot, and a one-piece replaces top and b
     timeout: 150_000,
   });
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+  // Chooses `item` in the closet's `slot` row (a radiogroup).
   const pick = (slot: string, item: string) =>
     page
       .getByRole("radiogroup", { name: slot, exact: true })
@@ -567,6 +584,7 @@ test("the closet mixes garments slot by slot, and a one-piece replaces top and b
   await page
     .getByRole("textbox", { name: "Bottom color hex", exact: true })
     .fill("#3a5a8a");
+  // The saved `wear` code: "item#color+item#color..." per worn slot.
   const wear = () => readSave(page).then(({ look }) => look?.wear);
   const hex = "#[0-9a-f]{6}";
   await expect
@@ -685,7 +703,8 @@ test("the closet searches and filters garments, keeps favorites and saves outfit
   await expect.poll(wear).toMatch(/^[a-z-]+#[0-9a-f]{6}\+tee#/);
   await page.getByRole("button", { name: "Wear Brunch", exact: true }).click();
   await expect.poll(wear).toMatch(/striped-shirt#/);
-  // the drawer reopens by itself after the reload
+  // the dressing room drawer reopens by itself after the reload, so the
+  // Outfit tab can be clicked right away
   await page.reload();
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   await expect(
@@ -881,6 +900,8 @@ test("natural faces can add and remove eyeshadow and keep that choice after relo
 }) => {
   test.setTimeout(300_000);
   await page.goto(VELVET);
+  // Opens the dressing room if it is shut, then its Makeup tab (the drawer
+  // restores its open state after a reload).
   const openMakeup = async () => {
     const toggle = page.getByRole("button", {
       name: "Dressing room",
@@ -1070,7 +1091,8 @@ test("chat and the closet work while the room is still loading @net", async ({
   page,
 }) => {
   test.setTimeout(300_000);
-  // hold the room's code back, so it cannot finish loading meanwhile
+  // hold the room's code back, so it cannot finish loading meanwhile (the
+  // route handler waits on `held`, which `release` resolves)
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/rooms/nightlife/VelvetRoom.tsx*", async (route) => {

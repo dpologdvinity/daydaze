@@ -20,8 +20,10 @@ export function freezeReady(save: StreakSave, today: number): boolean {
   return freezeFree(save, today);
 }
 
+/** A calendar cell: played (lit), covered by a freeze, today and not yet played, or missed. */
 export type DayState = "lit" | "frozen" | "today" | "missed";
 
+/** One calendar cell: a day number and how to draw it. */
 export type CalendarDay = { day: number; state: DayState };
 
 /** The last CALENDAR_DAYS days ending on `today`, oldest first. */

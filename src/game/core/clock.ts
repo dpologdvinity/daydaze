@@ -52,7 +52,9 @@ export const wallSeconds = (): number => (Date.now() + serverOffset) / 1000;
 /**
  * A clock held `into` seconds into an event that comes round every `every`
  * seconds, until `release()`; from then it runs on at real speed from the
- * held moment.
+ * held moment. `slot` is which repeat of the event it sits in (default the
+ * 1000th), large enough that times just before the event stay positive.
+ * `now` is the real-time source released clocks run on.
  */
 export function heldClock(
   every: number,
@@ -86,7 +88,7 @@ export function shiftedClock(
       offset ??= every - (t % every) + into;
       return t + offset;
     },
-    release: () => {},
+    release: () => {}, // never held, so nothing to release
   };
 }
 

@@ -1,5 +1,10 @@
 // Clay Day's handcraft workshop. Gather materials in the farm, garden or
-// pottery studio, then complete an assembly to keep a crafted item.
+// pottery studio, then complete an assembly to keep a crafted item. A craft
+// takes CRAFT_SECONDS to finish and spends its materials (and, for ceramics,
+// one fired pot from the shelf) only once, at the end. Every finished craft
+// leaves a receipt (id, score, the pot's fingerprint), so merging two copies of
+// a save, or replaying a run after a failed save, spends and refunds the
+// pantry exactly once. Pure.
 import {
   MAX_MERGED_HISTORY,
   trimHistory,
@@ -13,6 +18,7 @@ import type { GardenCropId, GardenSave } from "../venues/outdoors/garden.ts";
 import { cleanPot, type FiredPot } from "../minigames/pottery.ts";
 import { isRecord, typedKeys } from "../core/typed.ts";
 
+/** What one craft needs: farm groceries and garden produce by crop, plus optionally a fired pot. */
 type CraftRecipe = {
   title: string;
   farm: Partial<Record<CropId, number>>;
@@ -20,6 +26,7 @@ type CraftRecipe = {
   /** A score threshold for an existing fired piece, or null for none. */
   pot: number | null;
 };
+/** Every craft by id. */
 export const CRAFT_RECIPES = {
   "paper-star": { title: "Folded paper star", farm: {}, garden: {}, pot: null },
   "straw-charm": {
@@ -54,42 +61,64 @@ export const CRAFT_RECIPES = {
   },
 } as const satisfies Record<string, CraftRecipe>;
 
+/** One of CRAFT_RECIPES' keys. */
 export type CraftId = keyof typeof CRAFT_RECIPES;
+/** The craft ids in catalog order. */
 export const CRAFT_IDS = typedKeys(CRAFT_RECIPES);
+/** Seconds a craft takes between begin and finish. */
 export const CRAFT_SECONDS = 3;
+/** Cap on times one recipe may be crafted (bounds a tampered save). */
 const CAP = 10_000;
 
+/** The player's record of one craft. */
 type CraftRecord = {
+  /** Times crafted (1..CAP). */
   crafted: number;
+  /** Items currently kept (at most `crafted`). */
   owned: number;
+  /** Best quality score, 0..100. */
   best: number;
   /** The actual glazed piece used in the player's best ceramic keepsake. */
   pot?: FiredPot;
 };
+/** A history receipt for one finished craft; `potKey` fingerprints the pot it used. */
 type CompletedCraft = HobbyReceipt & {
   recipe: CraftId;
   score: number;
   potKey?: string;
   pot?: FiredPot;
 };
+/** The player's craft journal. */
 export type CraftSave = {
   records: Partial<Record<CraftId, CraftRecord>>;
+  /** Total crafts finished across recipes; the next run's expected `sequence`. */
   sequence: number;
   last: { id: string; recipe: CraftId; score: number } | null;
+  /** Recent receipts (trimmed), used to recognize a run already counted. */
   history?: CompletedCraft[];
 };
+/** A journal with nothing crafted. Shared; never mutate it. */
 export const EMPTY_CRAFTS: CraftSave = { records: {}, sequence: 0, last: null };
+/** A run id: 1-64 letters, digits or dashes. */
 const validId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(value);
+/** Type guard: a whole number within 0..maximum. */
 const count = (value: unknown, maximum: number): value is number =>
   typeof value === "number" &&
   Number.isSafeInteger(value) &&
   value >= 0 &&
   value <= maximum;
+/** Type guard: a known craft id (own keys only). */
 function isCraftId(value: unknown): value is CraftId {
   return typeof value === "string" && Object.hasOwn(CRAFT_RECIPES, value);
 }
 
+/**
+ * A journal from untrusted data: only known recipes with valid counts, scores
+ * and (for ceramics) a pot that meets the recipe's score, `sequence` recomputed
+ * as the sum of crafts, and history entries kept only when they fit those
+ * records (a pot receipt only when its fingerprint matches the pot).
+ */
 export function cleanCrafts(value: unknown): CraftSave {
   if (!isRecord(value)) return EMPTY_CRAFTS;
   const records: CraftSave["records"] = {};
@@ -164,8 +193,11 @@ export function cleanCrafts(value: unknown): CraftSave {
   };
 }
 
+/** The slice of a save a craft draws on: groceries, produce and the pot shelf. */
 type Materials = { farm: FarmSave; garden: GardenSave; pots: FiredPot[] };
+/** Materials plus the craft journal and the most recent pot. */
 type CraftState = Materials & { crafts: CraftSave; pottery: FiredPot | null };
+/** A cost table as [id, amount] pairs. */
 function requirements<T extends string>(
   costs: Partial<Record<T, number>>,
 ): [T, number][] {
@@ -176,6 +208,7 @@ function requirements<T extends string>(
   }
   return out;
 }
+/** A recipe's needs: farm and garden [crop, amount] lists and the pot score threshold (or null). */
 export function craftInputs(id: CraftId) {
   const recipe: CraftRecipe = CRAFT_RECIPES[id];
   return {
@@ -185,6 +218,10 @@ export function craftInputs(id: CraftId) {
   };
 }
 
+/**
+ * Whether the save has the materials for `id`; a ceramic also needs the pot at
+ * `potIndex` on the shelf with at least the recipe's score.
+ */
 export function canCraft(
   save: Materials,
   id: CraftId,
@@ -205,17 +242,28 @@ export function canCraft(
   );
 }
 
+/** A craft in progress. */
 export type CraftRun = {
+  /** Stable id for this attempt, so a retry or a merge counts it once. */
   id: string;
+  /** Set when the run was done before the account confirmed it. */
   accountPending?: true;
   confirmed?: true;
   recipe: CraftId;
+  /** Epoch ms the craft began; it finishes CRAFT_SECONDS later. */
   startedAt: number;
+  /** The journal's `sequence` when the run began; stale runs are refused. */
   sequence: number;
+  /** Shelf index of the pot being used, or null. */
   potIndex: number | null;
+  /** The pot as it was chosen, to detect the shelf changing meanwhile. */
   pot: FiredPot | null;
 };
 
+/**
+ * Starts a craft at `now` (epoch ms); null for a bad id or time, or if the
+ * materials are not there yet. Spends nothing until finishCraft.
+ */
 export function beginCraft(
   save: CraftState,
   recipe: CraftId,
@@ -240,6 +288,7 @@ export function beginCraft(
   };
 }
 
+/** Whether a run may complete now: current, not counted yet, timer elapsed and still affordable. */
 function craftReady(save: CraftState, run: CraftRun, now: number): boolean {
   return (
     run.sequence === save.crafts.sequence &&
@@ -252,7 +301,12 @@ function craftReady(save: CraftState, run: CraftRun, now: number): boolean {
   );
 }
 
-/** Re-check actual pantry and the selected pot before spending anything. */
+/**
+ * Finishes a craft: re-checks the actual pantry and the selected pot before
+ * spending anything, then spends the materials and the pot, and records the
+ * score. Returns `save` unchanged for a run that is too early, stale, already
+ * counted or unaffordable.
+ */
 export function finishCraft<T extends CraftState>(
   save: T,
   run: CraftRun,
@@ -261,6 +315,11 @@ export function finishCraft<T extends CraftState>(
   return settleCraft(save, run, now);
 }
 
+/**
+ * Settles a run. The score is `recordedScore` when replaying a receipt, else
+ * the better of the pot's score (75 with no pot) and 75 plus 5 per previous
+ * craft of the recipe, capped at 100. A new best keeps that pot on the record.
+ */
 function settleCraft<T extends CraftState>(
   save: T,
   run: CraftRun,
@@ -329,7 +388,11 @@ function settleCraft<T extends CraftState>(
   };
 }
 
-/** Keep permanent records when another tab or device updates the pantry. */
+/**
+ * Keep permanent records when another tab or device updates the pantry: each
+ * recipe takes the higher crafted, owned and best, keeping the pot of whichever
+ * best score is higher. Returns `base` itself when nothing is higher.
+ */
 export function mergeCraftRecords(
   base: CraftSave,
   incoming: CraftSave,
@@ -360,9 +423,12 @@ export function mergeCraftRecords(
   return records === base.records ? base : { ...base, records, sequence };
 }
 
-/** The fired shape and glaze identify the exact ceramic used by a receipt.
+/**
+ * The fired shape and glaze identify the exact ceramic used by a receipt.
  * Identical pieces are interchangeable; two independent hashes keep the
- * receipt compact without storing a full clay profile for every attempt. */
+ * receipt compact without storing a full clay profile for every attempt. The
+ * result is 16 hex characters (two 32-bit FNV-style hashes).
+ */
 function potFingerprint(pot: FiredPot): string {
   // Preserve the original receipt encoding for validated target/glaze strings
   // and finite clay values, with a fixed order independent of object keys.
@@ -413,6 +479,12 @@ export function rebaseCraftPots(
   return [...pots, ...remaining];
 }
 
+/**
+ * Recover independently completed crafts by replaying their receipts on the
+ * current pantry (consuming the same materials and pot, with the recorded
+ * score). Receipts already counted, or known to the account, are skipped, so
+ * nothing is spent twice. Old saves without a history only merge records.
+ */
 export function mergeCraftSave<T extends CraftState>(
   base: T,
   incoming: CraftSave,
@@ -452,6 +524,7 @@ export function mergeCraftSave<T extends CraftState>(
     : { ...merged, crafts: { ...merged.crafts, history } };
 }
 
+/** Detects an upload that predates a receipt the base already holds. */
 export function missingCraftRuns(
   base: CraftSave,
   incoming: CraftSave,
@@ -464,6 +537,7 @@ export function missingCraftRuns(
   );
 }
 
+/** The incoming receipts the base has not counted yet (not in its history, not older than its checkpoint). */
 function newCraftReceipts(
   base: CraftSave,
   incoming: CraftSave,
@@ -477,6 +551,10 @@ function newCraftReceipts(
   );
 }
 
+/**
+ * Undo the incoming branch's unmatched crafts before a material conflict is
+ * replayed: hands back each such receipt's materials and its pot.
+ */
 export function refundCraftRuns<T extends CraftState>(
   save: T,
   stored: CraftSave,
@@ -501,6 +579,10 @@ export function refundCraftRuns<T extends CraftState>(
   };
 }
 
+/**
+ * Re-apply the cloud's unmatched crafts to the restored incoming pantry: takes
+ * the materials out again (never below zero) and removes the pot each used.
+ */
 export function subtractCraftRuns<T extends CraftState>(
   save: T,
   stored: CraftSave,

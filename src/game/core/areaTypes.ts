@@ -1,4 +1,5 @@
-// WalkArea types: surfaces, blockers and portals.
+// WalkArea types: surfaces, blockers and portals. The shape of a room's (or
+// the city's) walkable ground, shared by the walk, solids and NPC-body code.
 import type { Vec2 } from "./walk.ts";
 import type { Portal } from "./roomTypes.ts";
 
