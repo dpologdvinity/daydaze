@@ -13,12 +13,48 @@ concurrency:
   cancel-in-progress: true
 jobs:
   title:
-    # A push cannot change the title, so a new head re-checks it only when the
-    # title plainly lacks a colon (a runner saved per push); opened,
-    # edited and reopened always run the full pattern below.
+    # A push cannot change the title, so a new head skips the check when the
+    # title already starts with a Conventional Commit type and `(`, `:` or `!`
+    # (a runner saved per push). Every other title, and every opened, edited or
+    # reopened event, runs the full pattern below; only a bad scope or empty
+    # description behind a good prefix is left to those events.
     if: >-
       github.event.action != 'synchronize' ||
-      !contains(github.event.pull_request.title, ':')
+      !(
+        startsWith(github.event.pull_request.title, 'feat(') ||
+        startsWith(github.event.pull_request.title, 'feat:') ||
+        startsWith(github.event.pull_request.title, 'feat!') ||
+        startsWith(github.event.pull_request.title, 'fix(') ||
+        startsWith(github.event.pull_request.title, 'fix:') ||
+        startsWith(github.event.pull_request.title, 'fix!') ||
+        startsWith(github.event.pull_request.title, 'refactor(') ||
+        startsWith(github.event.pull_request.title, 'refactor:') ||
+        startsWith(github.event.pull_request.title, 'refactor!') ||
+        startsWith(github.event.pull_request.title, 'test(') ||
+        startsWith(github.event.pull_request.title, 'test:') ||
+        startsWith(github.event.pull_request.title, 'test!') ||
+        startsWith(github.event.pull_request.title, 'chore(') ||
+        startsWith(github.event.pull_request.title, 'chore:') ||
+        startsWith(github.event.pull_request.title, 'chore!') ||
+        startsWith(github.event.pull_request.title, 'docs(') ||
+        startsWith(github.event.pull_request.title, 'docs:') ||
+        startsWith(github.event.pull_request.title, 'docs!') ||
+        startsWith(github.event.pull_request.title, 'perf(') ||
+        startsWith(github.event.pull_request.title, 'perf:') ||
+        startsWith(github.event.pull_request.title, 'perf!') ||
+        startsWith(github.event.pull_request.title, 'ci(') ||
+        startsWith(github.event.pull_request.title, 'ci:') ||
+        startsWith(github.event.pull_request.title, 'ci!') ||
+        startsWith(github.event.pull_request.title, 'build(') ||
+        startsWith(github.event.pull_request.title, 'build:') ||
+        startsWith(github.event.pull_request.title, 'build!') ||
+        startsWith(github.event.pull_request.title, 'revert(') ||
+        startsWith(github.event.pull_request.title, 'revert:') ||
+        startsWith(github.event.pull_request.title, 'revert!') ||
+        startsWith(github.event.pull_request.title, 'style(') ||
+        startsWith(github.event.pull_request.title, 'style:') ||
+        startsWith(github.event.pull_request.title, 'style!')
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

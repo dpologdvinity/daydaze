@@ -172,7 +172,7 @@ Cheap gate jobs also avoid taking a runner when they have nothing to do:
   `shots:` text. `browser-tests`: skipped when `plan` found nothing to run.
 - Not required, so they may use `paths:` or `if:`: `autofix` (only formattable
   files, never for Dependabot or its own push), `title` (a push re-checks only
-  a title with no colon), `pr-labels` and `issue-status` (a title
+  a title that does not start with a Conventional Commit type), `pr-labels` and `issue-status` (a title
   edit changes no link, only a body edit runs), `dependency-review`.
 - Every workflow that reacts to PR or issue events has a `concurrency` group,
   so a burst of events costs one running and one waiting job.
