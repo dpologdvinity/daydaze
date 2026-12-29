@@ -1,9 +1,18 @@
 // Weekly staffed-service hours on the shared city clock. Closing is exclusive.
+// Pure data and lookups; the client and the dialogue/shop code ask here
+// whether a counter is staffed. Days are 0 (Sunday) to 6 (Saturday), hours
+// are 0 to 24 on the city clock.
+
+/** Days, opening hour, closing hour. A closing hour above 24 runs past
+ * midnight into the next day (26 means 2 am). */
 type Window = readonly [days: readonly number[], start: number, end: number];
+/** Day sets (0 is Sunday) the hours table is written in. */
 const daily = [0, 1, 2, 3, 4, 5, 6];
 const weekday = [1, 2, 3, 4, 5];
 const weekend = [0, 6];
+/** Ordinary shop hours: every day, 10 am to 8 pm. */
 const retail: readonly Window[] = [[daily, 10, 20]];
+/** Opening windows per staffed service id. */
 const HOURS = {
   "ice-cream": [[daily, 10, 20]],
   pretzel: [[daily, 10, 21]],
@@ -43,10 +52,14 @@ const HOURS = {
   "green-haze": [[daily, 10, 22]],
 } satisfies Record<string, readonly Window[]>;
 
+/** Staffed services that keep hours. */
 export type ServiceId = keyof typeof HOURS;
+/** Type guard: is `id` a service with hours? */
 export function isServiceId(id: string | undefined): id is ServiceId {
   return id !== undefined && Object.hasOwn(HOURS, id);
 }
+/** Whether the service is open at this weekday and hour. The second check
+ * covers a window that began yesterday and runs past midnight. */
 export function serviceOpen(id: ServiceId, day: number, hour: number): boolean {
   const previous = (day + 6) % 7;
   const windows: readonly Window[] = HOURS[id];
@@ -56,6 +69,8 @@ export function serviceOpen(id: ServiceId, day: number, hour: number): boolean {
   }
   return false;
 }
+/** The next weekday and hour the service opens, looking up to a week ahead
+ * (an opening later today counts); returns its weekday and hour. */
 export function nextOpening(
   id: ServiceId,
   day: number,

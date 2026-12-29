@@ -1,18 +1,27 @@
 // Branching sneeze arguments between the player and an NPC. Handwritten lines
 // only (no AI-generated dialogue). Conversations can calm down, end in an
-// apology, escalate into a heated back-and-forth, or lead to a hit. Pure.
+// apology, escalate into a heated back-and-forth, or lead to a hit. Pure: the
+// client shows `npcLine` and `choices`, and feeds the picked tone and a random
+// roll (0..1, injected so tests are deterministic) to `stepSneezeArg`.
 
 import type { ColdSeverity } from "./cold.ts";
 import type { Vec2 } from "../core/walk.ts";
 
+/** Who sneezed: the player at the NPC (the NPC is upset) or the NPC at the player. */
 export type ArgSide = "player-sneezed" | "npc-sneezed";
+/** How a reply comes across: calm usually ends it, firm may end or escalate,
+ * heated tends to escalate or end in a hit. */
 export type ArgChoiceTone = "calm" | "firm" | "heated";
 
+/** One reply the player can pick. */
 export type ArgChoice = {
   label: string;
   tone: ArgChoiceTone;
 };
 
+/** One argument in progress. `stage` is 1 for the opener, 2 once it escalated;
+ * `npcLine` is what the NPC says now; `fromPos` is where the sneeze came from
+ * (x, z) and the NPC's cold state is kept for the outcome. */
 export type SneezeArg = {
   side: ArgSide;
   stage: 1 | 2;
@@ -25,6 +34,7 @@ export type SneezeArg = {
   done: "calm" | "walk" | "hit" | null;
 };
 
+/** Handwritten NPC lines by moment; a roll in 0..1 picks one (pickLine). */
 export const NPC_UPSET_OPENERS: readonly string[] = [
   "Whoa! Did you just sneeze right at me?",
   "Seriously? Cover your mouth next time!",
@@ -103,6 +113,7 @@ export const NPC_HIT_REPLIES: readonly string[] = [
   "Move!",
 ];
 
+// The line a 0..1 roll picks (out-of-range rolls clamp to the first or last).
 function pickLine(lines: readonly string[], roll: number): string {
   const i = Math.min(
     lines.length - 1,
@@ -111,6 +122,7 @@ function pickLine(lines: readonly string[], roll: number): string {
   return lines[i] ?? lines[0];
 }
 
+// The player's replies: when they sneezed, when the NPC did, and at stage 2.
 const CHOICES_PLAYER_SNEEZED: readonly ArgChoice[] = [
   { label: "Sorry! My bad.", tone: "calm" },
   { label: "You were standing too close.", tone: "firm" },
@@ -129,6 +141,8 @@ const CHOICES_STAGE_2: readonly ArgChoice[] = [
   { label: "Try me then!", tone: "heated" },
 ];
 
+/** Opens an argument at stage 1: the NPC's opener (upset when the player
+ * sneezed, defensive when the NPC did) and the matching replies. */
 export function startSneezeArg(
   side: ArgSide,
   fromPos: Vec2,
@@ -152,6 +166,14 @@ export function startSneezeArg(
   };
 }
 
+/**
+ * The argument after the player picks `tone`; `arg` itself once it is done.
+ * `roll` (0..1) decides the outcome: calm ends calm below 0.75, else the NPC
+ * walks off; at stage 1 heated hits below 0.25 and firm walks off below 0.45,
+ * and anything else escalates to stage 2; at stage 2 heated hits below 0.8 and
+ * firm below 0.35, else the NPC walks off. `lineRoll` picks the NPC's line
+ * (default: derived from `roll`).
+ */
 export function stepSneezeArg(
   arg: SneezeArg,
   tone: ArgChoiceTone,

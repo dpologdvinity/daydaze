@@ -1,6 +1,6 @@
 // What one online player's hit tells the others on the street: a walker
-// knocked down by her car, or a traffic car that stopped after hitting her on
-// foot. A street note is one small JSON string (relayed by the room as a
+// knocked down by her car, a traffic car that stopped after hitting her on
+// foot, or an NPC's reaction in a fight. A street note is one small JSON string (relayed by the room as a
 // `street` message, networkProtocol.ts) with the shared-clock time of the hit,
 // so every peer plays the same fall and the same halt from that moment, even
 // if the note arrives a moment late. Pure: parsed strictly, anything off is
@@ -19,12 +19,8 @@ const MAX_AGE = 6;
 /** ...and from this far before it (a peer's clock a little behind), seconds. */
 const MAX_AHEAD = 2;
 
-/**
- * A hit: `k` says what was hit (`walker`: NPC walker `i` knocked down by a
- * car; `car`: traffic car `i` stopped after hitting a player), `t` is the
- * shared-clock second it happened, `speed` the car's m/s at contact and `dir`
- * the car's heading as a walk.ts yaw (0 faces +z).
- */
+/** The reactions a fighting NPC can be told to play (reaction ids in
+ * game/social/reactions.ts); a note carrying anything else is refused. */
 export const NPC_FIGHT_REACTIONS = [
   "fight-jab",
   "fight-shove",
@@ -34,10 +30,19 @@ export const NPC_FIGHT_REACTIONS = [
   "trip-fall",
 ] as const;
 export type NpcFightReaction = (typeof NPC_FIGHT_REACTIONS)[number];
+/**
+ * A street note: `k` says what happened (`walker`: NPC walker `i` knocked
+ * down by a car; `car`: traffic car `i` stopped after hitting a player;
+ * `fight`: NPC `i` plays `reaction`), `t` is the shared-clock second it
+ * happened, and for a hit `speed` is the car's m/s at contact and `dir` the
+ * car's heading as a walk.ts yaw in radians (0 faces +z, south).
+ */
 export type StreetNote =
   | { k: "walker" | "car"; i: number; t: number; speed: number; dir: number }
   | { k: "fight"; i: number; t: number; reaction: NpcFightReaction };
 
+/** The note as the JSON string the room relays, with times and headings
+ * rounded to milliseconds and milliradians to keep it small. */
 export function encodeStreet(note: StreetNote): string {
   const t = Math.round(note.t * 1000) / 1000;
   return note.k === "fight"
@@ -51,10 +56,14 @@ export function encodeStreet(note: StreetNote): string {
       });
 }
 
+/** Type guard: `v` is a finite number within [min, max]. */
 const num = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 
-/** The note in `data`, or null when it is not exactly one. */
+/** The note in `data`, or null when it is not exactly one: oversized, not
+ * JSON, an unknown kind or reaction, a non-integer or out-of-range id, or a
+ * time, speed or heading out of range. Untrusted input: the room server and
+ * every peer run it. */
 export function parseStreet(data: string): StreetNote | null {
   if (data.length > MAX_GAME_DATA) return null;
   let value: unknown;
@@ -83,7 +92,7 @@ export function parseStreet(data: string): StreetNote | null {
     (k !== "walker" && k !== "car") ||
     !num(i, 0, STREET_MAX_ID) ||
     !Number.isInteger(i) ||
-    // seconds since the epoch: well before 2200
+    // seconds since the epoch: 1e10 s is the year 2286
     !num(t, 0, 1e10) ||
     !num(speed, 0, MAX_SPEED) ||
     !num(dir, -2 * Math.PI, 2 * Math.PI)
@@ -92,6 +101,7 @@ export function parseStreet(data: string): StreetNote | null {
   return { k, i, t, speed, dir };
 }
 
-/** Whether a note struck at `note.t` is worth playing at `now` (shared seconds). */
+/** Whether a note struck at `note.t` is worth playing at `now` (shared
+ * seconds): at most MAX_AGE (6 s) old and at most MAX_AHEAD (2 s) in the future. */
 export const streetFresh = (note: StreetNote, now: number): boolean =>
   now - note.t <= MAX_AGE && note.t - now <= MAX_AHEAD;

@@ -1,11 +1,17 @@
 // Crazy Eights with the jail guard: five cards each, match the top card's
 // suit or rank, eights are wild and name the next suit, draw when you
-// can't go. First to empty their hand wins. Pure and seeded.
+// can't go. First to empty their hand wins. Pure and seeded: the same seed
+// always gives the same deal (duel.ts reuses these rules for two players).
 
+/** The four suits; a card's `suit` indexes this. */
 export const SUITS = ["♠", "♥", "♦", "♣"] as const;
+/** A card: rank 1 (ace) to 13 (king), suit 0-3 into SUITS. */
 export type Card = { rank: number; suit: number };
+/** The two seats: you (who asks, in a duel) and the guard (or other player). */
 export type Who = "you" | "guard";
 
+/** The whole game. Hands, draw `deck` and discard `pile` (its last card is the
+ * top); `turn` is who plays next. */
 export type Table = {
   deck: readonly Card[];
   pile: readonly Card[];
@@ -21,6 +27,7 @@ export type Table = {
   rival: string;
 };
 
+// Card face labels, indexed by rank - 1.
 const RANKS = [
   "A",
   "2",
@@ -36,8 +43,10 @@ const RANKS = [
   "Q",
   "K",
 ];
+/** A card's short name, like "8♦". */
 export const label = (c: Card) => `${RANKS[c.rank - 1]}${SUITS[c.suit]}`;
 
+// A small seeded generator (mulberry32): the same seed, the same sequence.
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -49,6 +58,7 @@ function rng(seed: number) {
   };
 }
 
+// A Fisher-Yates shuffle of a copy, seeded.
 function shuffled(cards: readonly Card[], seed: number): Card[] {
   const out = [...cards];
   const random = rng(seed);
@@ -59,6 +69,9 @@ function shuffled(cards: readonly Card[], seed: number): Card[] {
   return out;
 }
 
+/** Deals a new game from `seed`: five cards each, you to play first, and a
+ * first face-up card that is never an eight. `rival` names the opponent in the
+ * table talk. */
 export function deal(seed: number, rival = "The guard"): Table {
   const full: Card[] = [];
   for (let suit = 0; suit < 4; suit++)
@@ -83,9 +96,11 @@ export function deal(seed: number, rival = "The guard"): Table {
   };
 }
 
+/** The face-up card. */
 export const topCard = (t: Table): Card =>
   t.pile[t.pile.length - 1] ?? { rank: 1, suit: 0 };
 
+/** Whether `c` may be played: an eight, the suit to follow, or the top rank. */
 export const playable = (t: Table, c: Card) =>
   c.rank === 8 || c.suit === t.suit || c.rank === topCard(t).rank;
 
@@ -104,6 +119,8 @@ function drawFor(t: Table, who: Who): Table {
     : { ...t, deck: rest, pile, guard: [...t.guard, card] };
 }
 
+// Plays hand card `index` for `who`: onto the pile, the suit to follow updated
+// (an eight names `suit`), the turn passed, and a win if the hand is empty.
 function lay(t: Table, who: Who, index: number, suit?: number): Table {
   const hand = who === "you" ? t.you : t.guard;
   const card = hand[index];

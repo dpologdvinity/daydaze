@@ -8,6 +8,7 @@
 // or write alcohol checks anywhere else.
 import type { RoomId } from "./roomTypes.ts";
 
+/** Rooms that only the adult tier may enter (see `mayEnter`). */
 export const ADULT_ROOMS: ReadonlySet<RoomId> = new Set<RoomId>(["green-haze"]);
 
 /** Whether `room` may be entered: everything but the 18+ rooms, which need
@@ -48,10 +49,13 @@ export function allows(tier: ContentTier, feature: Feature): boolean {
 // (main.tsx and minigames/fixture.tsx do). Prefer the *For(tier) builders.
 let active: ContentTier = "teen";
 
+/** Sets the tier this client runs at; call once at startup, before any
+ * tier-dependent module loads (see the import-order note above). */
 export function setActiveTier(tier: ContentTier): void {
   active = tier;
 }
 
+/** The tier set at startup (teen if never set). */
 export function activeTier(): ContentTier {
   return active;
 }

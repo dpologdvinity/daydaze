@@ -20,11 +20,15 @@ import { spend } from "./wallet.ts";
 
 /** The doses she can carry: the weed methods. */
 export const WEED_DOSES = ["joint", "vape", "edible"] as const satisfies Dose[];
+/** One of the weed methods. */
 export type WeedDose = (typeof WEED_DOSES)[number];
 
+/** An item id: `<method>-<strain>`, e.g. `joint-hybrid`. */
 export type ItemId = `${WeedDose}-${Strain}`;
+/** One buyable, carryable item: its method, its strain and a display name. */
 export type Item = { id: ItemId; dose: WeedDose; strain: Strain; name: string };
 
+/** Capitalizes the first letter. */
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Every item, in a fixed order (cleaning and menus follow it). */
@@ -38,8 +42,11 @@ export const ITEMS: readonly Item[] = STRAINS.flatMap((strain) =>
   }),
 );
 
+/** Item lookup by id. */
 const BY_ID = new Map<string, Item>(ITEMS.map((i) => [i.id, i]));
+/** The item for an id, or null when unknown. */
 export const itemOf = (id: string): Item | null => BY_ID.get(id) ?? null;
+/** Whether a value (from a save or the network) is a known item id. */
 export const isItemId = (x: unknown): x is ItemId =>
   typeof x === "string" && BY_ID.has(x);
 
@@ -50,6 +57,7 @@ export type Inventory = Partial<Record<ItemId, number>>;
 export const MAX_PER_ITEM = 10;
 export const MAX_TOTAL = 30;
 
+/** How many items the pouch holds in all. */
 export const totalOf = (inv: Readonly<Inventory>): number =>
   ITEMS.reduce((sum, i) => sum + (inv[i.id] ?? 0), 0);
 
@@ -131,8 +139,10 @@ export const usable = (
 ): boolean =>
   allows(tier, "drugs") && (totalOf(inv) > 0 || collection.length > 0);
 
+/** The three places that sell weed: the gas-station counter, the dispensary and the street dealer. */
 export type Shop = "gas" | "dispensary" | "street";
 
+/** Coins per method at the gas station, the dispensary and the street. */
 const GAS_PRICE: Record<WeedDose, number> = { joint: 5, edible: 5, vape: 8 };
 const SHOP_PRICE: Record<WeedDose, number> = {
   joint: 10,
@@ -202,6 +212,7 @@ export function buyItem(
     : { coins: left, inventory };
 }
 
+/** The friend gives only generic (unnamed) varieties from the dispensary menu. */
 const GIFT_MENU = MENUS.dispensary.filter(
   (entry) => !isNamedStrain(itemOf(entry.id)?.strain),
 );

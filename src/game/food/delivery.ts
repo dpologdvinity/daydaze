@@ -5,6 +5,7 @@ import { menuItemById } from "./venues.ts";
 /** How long the courier takes, in seconds of real time. */
 export const DELIVERY_SECONDS = 20;
 
+/** A placed order; times are epoch milliseconds from the caller's clock. */
 export type Order = {
   id: string;
   itemId: string;
@@ -23,6 +24,7 @@ export function placeOrder(itemId: string, now: number): Order | undefined {
   };
 }
 
+/** True once the courier timer has run out. */
 export function isDelivered(order: Order, now: number): boolean {
   return now >= order.dueAt;
 }

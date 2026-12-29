@@ -4,6 +4,12 @@
 
 import type { Achievement, StatKey, Tier } from "./achievementTypes.ts";
 
+/**
+ * A compact catalog row, in this order: id, the stat it reads, the threshold,
+ * tier, title, description and an optional `true` that makes it a secret
+ * (masked in the book until unlocked). Rows keep the table short; `ACHIEVEMENTS`
+ * expands them.
+ */
 type Row = readonly [
   id: string,
   stat: StatKey,
@@ -14,11 +20,13 @@ type Row = readonly [
   secret?: true,
 ];
 
+// Tier shorthands used by the rows below.
 const B = "bronze";
 const S = "silver";
 const G = "gold";
 const P = "platinum";
 
+/** Every row, grouped by activity family; ids are unique (a test checks). */
 const ROWS: readonly Row[] = [
   // Minigames
   [
@@ -737,6 +745,7 @@ const ROWS: readonly Row[] = [
   ],
 ];
 
+/** The catalog, expanded from `ROWS` into full `Achievement` records. */
 export const ACHIEVEMENTS: readonly Achievement[] = ROWS.map(
   ([id, stat, atLeast, tier, title, description, secret]) => ({
     id,

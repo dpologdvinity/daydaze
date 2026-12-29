@@ -18,6 +18,7 @@ import { elBoxes } from "../traffic/el.ts";
 import { QUEUE_SPOTS } from "./queues.ts";
 import { ambientLook } from "./streetLook.ts";
 
+/** One standing conversation: a ring of 2 to 4 people on a sidewalk. */
 export type ChatGroup = {
   /** The middle of the ring of people. */
   at: Vec2;
@@ -121,6 +122,10 @@ const DEAR_KEEP_OUT = 45;
 /** Where the walk begins in front of a newcomer: a group within sight of the city's spawn. */
 const SHOWCASE_AT: Vec2 = [22, 9];
 
+/** Every chat group in the city, placed once at load: one on the strip by the
+ * spawn, then roughly one per SPACING meters on every second sidewalk strip,
+ * each slid to the nearest spot clear of furniture, props, cars, queues, the
+ * El and walls (huddleFits). */
 export const CHAT_GROUPS: readonly ChatGroup[] = (() => {
   const out: ChatGroup[] = [];
   /** How many people group `i` has: mostly two. */
@@ -229,8 +234,10 @@ export function chatGroupOut(g: ChatGroup, hour: number): boolean {
 }
 
 /**
- * The groups nearest `at` within `radius`, nearest first, as many as fit in
- * `dolls` people. Groups out at `hour` only: everyone by day, some at night.
+ * The indexes (into CHAT_GROUPS) of the groups nearest `at` within `radius`,
+ * nearest first, as many as fit in `dolls` people (a group too big for what
+ * is left is skipped for a smaller one). Only groups `out` returns true for
+ * count, for example `(g) => chatGroupOut(g, hour)`.
  */
 export function nearestChatGroups(
   at: Vec2,

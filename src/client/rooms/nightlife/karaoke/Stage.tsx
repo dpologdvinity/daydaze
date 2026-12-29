@@ -163,7 +163,11 @@ function NoteLanes({
 function LightStrips({ screen }: { screen: ScreenSpot }) {
   const calm = useReducedMotion();
   const base = useMemo(() => hdr("#ff6ac8", 1.6), []);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const mat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: base, toneMapped: false }),
+    [base],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
   const sung = useRef(0);
   const flash = useRef(0);
   useFrame((_, dt) => {
@@ -175,7 +179,7 @@ function LightStrips({ screen }: { screen: ScreenSpot }) {
     }
     sung.current = s.song.length;
     flash.current = calm ? 0 : Math.max(0, flash.current - dt * 2.5);
-    mat.current?.color.copy(base).multiplyScalar(1 + flash.current * 2.5);
+    mat.color.copy(base).multiplyScalar(1 + flash.current * 2.5);
   });
   return (
     <>
@@ -183,13 +187,9 @@ function LightStrips({ screen }: { screen: ScreenSpot }) {
         <mesh
           key={side}
           position={[side * (screen.w / 2 + 0.35), screen.y, screen.z + 0.05]}
+          material={mat}
         >
           <boxGeometry args={[0.06, screen.h + 0.4, 0.03]} />
-          <meshBasicMaterial
-            ref={side < 0 ? mat : null}
-            color={base}
-            toneMapped={false}
-          />
         </mesh>
       ))}
     </>

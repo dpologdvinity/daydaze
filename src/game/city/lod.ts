@@ -14,10 +14,14 @@
 //   - crowd-far (875 tris, 256 px texture, 2-pose flip-book) scores 0.951
 //     at 9 m and 0.959 at 15 m, reaching 0.970 around 40 m.
 
+/** The three distance-detail priorities, cheapest first. */
 export const LOD_MODES = ["performance", "balanced", "visuals"] as const;
+/** The player's distance-detail priority setting. */
 export type LodMode = (typeof LOD_MODES)[number];
+/** The quality tier the LOD tables are keyed by (the preset's model detail). */
 export type DetailTier = "low" | "high";
 
+/** Type guard for a stored setting (localStorage may hold anything). */
 export function isLodMode(value: unknown): value is LodMode {
   return LOD_MODES.some((m) => m === value);
 }
@@ -74,6 +78,9 @@ export const DOLL_LOD: Readonly<
   visuals: { high: [28, 32], lowNpc: [16, 18] },
 };
 
+/** Doll LOD swap range [near, far] in meters: dolls fade between the full and
+ * `body-lo` meshes across it. On the low tier only the player's own doll
+ * (`own`) gets the full-detail range; NPCs use the `lowNpc` range. */
 export function dollLodRange(
   tier: DetailTier,
   lod: LodMode,
@@ -100,7 +107,7 @@ export const PED_DOLL_RADIUS: Readonly<
   visuals: { low: 55, high: 95 },
 };
 
-/** Max dolls and pick radius (m) for sidewalk chat groups. */
+/** Max sidewalk chat-group people drawn as live dolls. */
 export const CHAT_DOLL_COUNT: Readonly<
   Record<LodMode, Readonly<Record<DetailTier, number>>>
 > = {
@@ -109,6 +116,7 @@ export const CHAT_DOLL_COUNT: Readonly<
   visuals: { low: 4, high: 12 },
 };
 
+/** Pick radius (m) for sidewalk chat-group dolls. */
 export const CHAT_DOLL_RADIUS: Readonly<
   Record<LodMode, Readonly<Record<DetailTier, number>>>
 > = {
@@ -149,6 +157,7 @@ export const TREE_NEAR_RANGE: Readonly<Record<LodMode, number>> = {
   visuals: 110,
 };
 
+/** Distance (m) past which low-tier street trees are left out. */
 export const TREE_LOW_RANGE: Readonly<Record<LodMode, number>> = {
   performance: 50,
   balanced: 50,

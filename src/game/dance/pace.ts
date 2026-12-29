@@ -15,10 +15,13 @@ export const STROLL_TEMPO = 1.2;
  * seconds (so a slow style hurries sooner and no style feels slow), up to
  * HURRY_DISTANCE meters; once hurrying she keeps on until about SLOW_SECONDS
  * of stroll from the target (at most SLOW_DISTANCE meters), so a trip does
- * not flicker. */
+ * not flicker (the gap between the two thresholds is the hysteresis). */
 export const HURRY_SECONDS = 3;
+/** Seconds of stroll left under which a hurry settles back (see above). */
 export const SLOW_SECONDS = 1;
+/** Cap, meters, on the distance at which a click trip starts hurrying. */
 export const HURRY_DISTANCE = 7;
+/** Cap, meters, on the distance at which a hurry settles back to a stroll. */
 export const SLOW_DISTANCE = 2.5;
 /** Seconds of held keys or stick before she hurries. */
 export const HURRY_AFTER = 1;
@@ -52,6 +55,7 @@ export type PaceState = {
   heldFor: number;
 };
 
+/** A fresh pace: strolling, nothing held. */
 export function createPace(clipSpeed: number | undefined): PaceState {
   return { pace: strollPace(clipSpeed), hurry: false, heldFor: 0 };
 }
@@ -70,17 +74,23 @@ export type PaceInput = {
   runMode?: RunMode;
 };
 
-/** Advances `s` by `dt` seconds and returns it. */
+/** Advances `s` by `dt` seconds and returns it (mutates `s`, allocation-free).
+ * A non-finite or negative `dt` counts as 0. */
 export function stepPace(
   s: PaceState,
   input: PaceInput,
   dt: number,
 ): PaceState {
+  // `mode` is the exertion mode, but only while she is moving on her own feet
+  // with free hands.
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
   s.heldFor = input.held ? s.heldFor + step : 0;
   const { remaining } = input;
   const mode: RunMode =
     input.held && !input.handsFull ? (input.runMode ?? "walk") : "walk";
+  // Hurry decision, in priority order: carrying never hurries; run/sprint
+  // always do; held keys hurry after HURRY_AFTER seconds; a click trip hurries
+  // by remaining distance, with a lower bar to stay hurrying (hysteresis).
   if (input.handsFull) s.hurry = false;
   else if (mode !== "walk") s.hurry = true;
   else if (input.held) s.hurry = s.heldFor >= HURRY_AFTER;
@@ -99,6 +109,7 @@ export function stepPace(
         : s.hurry
           ? WALK_SPEED
           : strollPace(input.clipSpeed);
+  // ramp toward the wanted pace by at most PACE_RAMP m/s per second
   const move = PACE_RAMP * step;
   s.pace += Math.max(-move, Math.min(move, want - s.pace));
   return s;

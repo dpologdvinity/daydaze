@@ -1,11 +1,17 @@
-// City photography assignments match the game world at the moment of capture.
+// City photography assignments match the game world at the moment of capture:
+// each is a room, optionally a city district, an hour window and a minimum
+// rain, and three sets of them pay Fame once complete. Pure; the camera in
+// src/client/ calls `recordPhotoAssignment` with what the shot shows, and the
+// list is saved with the player (`photoAssignments`).
 import type { Neighborhood } from "../city/layout.ts";
 import type { RoomId } from "../rooms.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import { earn } from "../economy/wallet.ts";
 
+/** Fame XP for completing a set. */
 export const PHOTO_SET_XP = 40;
 
+/** The three sets of assignments. */
 export const PHOTO_SETS = [
   { id: "waterfront", title: "Waterfront" },
   { id: "street-life", title: "Street Life" },
@@ -14,6 +20,9 @@ export const PHOTO_SETS = [
 
 type PhotoSetId = (typeof PHOTO_SETS)[number]["id"];
 
+// One assignment: the shot must be in `room` (and `district`, for the city
+// streets), within `hours` [from, to) city time, and in rain of at least
+// `minRain` (0..1). A window with from > to wraps past midnight.
 type Assignment = {
   id: string;
   set: PhotoSetId;
@@ -25,6 +34,7 @@ type Assignment = {
   minRain?: number;
 };
 
+/** Every assignment; `clue` is the hint shown to the player. */
 export const PHOTO_ASSIGNMENTS = [
   {
     id: "marina-sunrise",
@@ -123,6 +133,9 @@ export const PHOTO_ASSIGNMENTS = [
 ] as const satisfies readonly Assignment[];
 
 export type PhotoAssignmentId = (typeof PHOTO_ASSIGNMENTS)[number]["id"];
+/** What a shot shows: the room, the city district it is in (city room only
+ * matters), the city hour (0..23, fractions allowed) and the rain amount
+ * (0..1). */
 export type PhotoContext = {
   room: RoomId;
   district: Neighborhood;
@@ -134,10 +147,12 @@ const ids: ReadonlySet<string> = new Set(PHOTO_ASSIGNMENTS.map(({ id }) => id));
 const isAssignment = (id: unknown): id is PhotoAssignmentId =>
   typeof id === "string" && ids.has(id);
 
+/** Assignment ids read from storage: unknown ids and repeats dropped. */
 export function cleanPhotoAssignments(value: unknown): PhotoAssignmentId[] {
   return Array.isArray(value) ? [...new Set(value.filter(isAssignment))] : [];
 }
 
+/** The current list plus any new incoming ids; the same array when none are new. */
 export function mergePhotoAssignments(
   current: PhotoAssignmentId[],
   incoming: readonly PhotoAssignmentId[],
@@ -146,6 +161,7 @@ export function mergePhotoAssignments(
   return newIds.length ? [...new Set([...current, ...newIds])] : current;
 }
 
+// Whether a shot satisfies an assignment (room, district, rain, hours).
 function matches(entry: Assignment, shot: PhotoContext): boolean {
   if (
     entry.room !== shot.room ||
@@ -162,6 +178,7 @@ function matches(entry: Assignment, shot: PhotoContext): boolean {
     : shot.hour >= from || shot.hour < to;
 }
 
+/** The list after a shot: every matching assignment added. */
 export function recordPhotoAssignment(
   current: PhotoAssignmentId[],
   shot: PhotoContext,
@@ -174,6 +191,7 @@ export function recordPhotoAssignment(
   );
 }
 
+/** The sets whose assignments are all in `photos`. */
 export function photoSetsCompleted(
   photos: readonly PhotoAssignmentId[],
 ): PhotoSetId[] {
@@ -184,7 +202,8 @@ export function photoSetsCompleted(
   ).map(({ id }) => id);
 }
 
-/** A set contributes to Fame once, when its last assignment arrives. */
+/** Fame XP for the sets completed between `before` and `after`: PHOTO_SET_XP
+ * each, so a set pays once, when its last assignment arrives. */
 export function photoFameGain(
   before: readonly PhotoAssignmentId[],
   after: readonly PhotoAssignmentId[],
@@ -197,7 +216,9 @@ export function photoFameGain(
   );
 }
 
-/** Guests earn local Fame, while signed-in journals retain collectible progress. */
+/** The save with new assignments. Guests earn local Fame (and any rank coins)
+ * for newly completed sets, while signed-in journals retain collectible
+ * progress only. The same save comes back when nothing changed. */
 export function withPhotoAssignments<
   T extends {
     photoAssignments?: PhotoAssignmentId[];

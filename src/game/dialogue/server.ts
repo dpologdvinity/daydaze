@@ -1,8 +1,14 @@
 // Handwritten lines for restaurant servers, keyed by situation: ordering, tips
-// and drunk, high or tripping guests. Read through `pickLine`, never directly.
+// and drunk, high or tripping guests. Registered as the `server` role in
+// index.ts and reused by street-food-vendor.ts (which picks lines by index).
+// Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the server role. The `state-drunk`, `state-high` and
+// `state-tripping` lines play only while the player is in that state, which
+// exists solely behind ADULT_OK (src/client/adult.ts). Lines are kind and
+// never mock the guest. {drink} fills from the order.
 export const serverBank: RoleBank = {
   "greeting-first": [
     "Hi hi, welcome in! Booth or bar?",

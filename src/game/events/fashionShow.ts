@@ -1,4 +1,6 @@
-// Catwalk fashion show themes, weekly rotation and outfit matching. Pure.
+// Catwalk fashion show themes, weekly rotation, outfit matching and the
+// scoring of a Runway Walk (crowd verdict, theme match, judges' timing). The
+// runway itself is in catwalk.ts and its rig in catwalkRig.ts. Pure.
 import { weekOf } from "../economy/challenges.ts";
 import {
   colorFamilyOf,
@@ -9,11 +11,15 @@ import {
 import { PRIZE_TABLES } from "../economy/prizes.ts";
 import type { GarmentId, Wear, Worn } from "../avatar/wardrobe.ts";
 
+/** One week's runway theme. */
 export type FashionTheme = {
   id: string;
   label: string;
+  /** The one-line brief shown to the player. */
   blurb: string;
+  /** Garment styles (closet.ts) that count as on theme. */
   styles: readonly Style[];
+  /** Signature garments: each one worn matches and earns a bonus. */
   heroes: readonly GarmentId[];
   /** When set, a worn piece matches by its color family instead of styles. */
   colorFamily?: ColorFamily;
@@ -81,11 +87,14 @@ export const THEMES: readonly FashionTheme[] = [
 ];
 
 /** The theme active for the UTC week containing `ms`. */
+/** (Index by the week number, wrapped, so negative weeks work too.) */
 export function themeOfWeek(ms: number): FashionTheme {
   const index = ((weekOf(ms) % THEMES.length) + THEMES.length) % THEMES.length;
   return THEMES[index];
 }
 
+// Whether one worn piece fits the theme: a hero piece always does; a color
+// theme matches by color family; otherwise by any shared garment style.
 function wornMatches(item: Worn, theme: FashionTheme): boolean {
   if (theme.heroes.includes(item.id)) return true;
   if (theme.colorFamily !== undefined) {
@@ -95,7 +104,9 @@ function wornMatches(item: Worn, theme: FashionTheme): boolean {
   return styles.some((s) => theme.styles.includes(s));
 }
 
-/** How well an outfit matches a theme, from 0 to 1. Empty wear is 0. */
+/** How well an outfit matches a theme, from 0 to 1. Empty wear is 0. The share
+ * of worn pieces that match, plus a 0.25 bonus when any hero piece is worn,
+ * capped at 1. */
 export function themeMatch(wear: Wear, theme: FashionTheme): number {
   const worn = Object.values(wear).filter((v): v is Worn => v !== undefined);
   if (worn.length === 0) return 0;
@@ -119,9 +130,13 @@ export function outfitRead(match: number): string {
 /** Crowd vote tally for a Runway Walk. */
 export type Verdict = { slay: number; cute: number; voters: number };
 
+// Offline voters: four audience figures and three judges.
 const NPC_VOTERS = 7;
 
-/** Fit score from 0 to 100: 50 crowd, 35 theme match, 15 judges' timing. */
+/** Fit score from 0 to 100: 50 crowd, 35 theme match, 15 judges' timing.
+ * `judges` is the timing grade out of the top runway prize grade; a slay
+ * counts double a cute, and at least 3 voters are assumed so a tiny crowd
+ * cannot max out the score. */
 export function fitScore(
   verdict: Verdict,
   match: number,
@@ -138,14 +153,17 @@ export function fitScore(
   return Math.round(50 * crowd + 35 * theme + 15 * timing);
 }
 
+// A deterministic number in [0, 1) from a seed and index (the classic sine
+// hash); not for anything that must be unpredictable.
 function seededUnit(seed: number, index: number): number {
   const v = Math.sin((seed + index * 127.1) * 12.9898) * 43758.5453;
   return v - Math.floor(v);
 }
 
-/** Doubles a fit-check award during Runway night. */
-export function nightBonus(score: number, isRunwayNight: boolean): number {
-  return isRunwayNight ? score * 2 : score;
+/** What Runway night multiplies a fit-check prize's coins by. The score
+ * handed to the prize desk stays the real 0-100 fit: only the pay doubles. */
+export function nightMultiplier(isRunwayNight: boolean): number {
+  return isRunwayNight ? 2 : 1;
 }
 
 /** Crowd reaction level from 0 to 1 for cheer volume and flash intensity. */
@@ -157,7 +175,9 @@ export function verdictLevel(verdict: Verdict): number {
   );
 }
 
-/** Deterministic offline verdict from the four audience figures and three judges. */
+/** Deterministic offline verdict from the NPC_VOTERS audience figures and
+ * judges: each is a slay with probability rising with the theme match, else
+ * a cute with probability rising with the timing, else neither. */
 export function npcVerdict(
   match: number,
   judges: number,

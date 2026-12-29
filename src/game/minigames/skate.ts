@@ -4,18 +4,23 @@
 //
 // Pipe space: x across the pipe (lips at ±HALF_WIDTH), y up. Seconds.
 
+/** Width of the pipe's flat bottom, and the radius of each curved wall, meters. */
 export const FLAT = 3;
 export const RADIUS = 2.6;
 /** From the middle of the flat to a lip, across. */
 export const HALF_WIDTH = FLAT / 2 + RADIUS;
+/** The lip's height (the walls are quarter circles, so it equals RADIUS). */
 export const LIP_Y = RADIUS;
 /** Seconds rolling from one lip, down, across and up to the other. */
 export const PASS = 1.9;
 /** Seconds in the air above a lip, up and back down. */
 export const AIR = 0.75;
+/** How far above the lip she rises at the top of an air, meters. */
 export const AIR_HEIGHT = 1.4;
+/** Run length, seconds. */
 export const RUN_SECONDS = 45;
 
+/** Trick names, cycled through as she lands tricks. */
 export const TRICKS = [
   "Ollie",
   "Kickflip",
@@ -26,11 +31,13 @@ export const TRICKS = [
   "Method",
   "McTwist",
 ] as const;
+/** One of TRICKS. */
 export type Trick = (typeof TRICKS)[number];
 
+/** How a press was timed: perfect, good, or a bail (a fall). */
 export type Grade = "perfect" | "good" | "bail";
 
-/** Where the rider is at `t` seconds into the run. */
+/** Where the rider is and how she is posed at a moment in the run. */
 export type RiderPose = {
   x: number;
   y: number;
@@ -117,6 +124,7 @@ export function gradePress(t: number): { lip: number; grade: Grade } | null {
   };
 }
 
+/** A run in progress, immutable (press returns a new one). */
 export type Run = {
   score: number;
   /** Tricks landed in a row; a bail resets it. */
@@ -126,11 +134,15 @@ export type Run = {
   last: { trick: Trick; grade: Grade; points: number } | null;
 };
 
+/** A run not yet started. */
 export const NEW_RUN: Run = { score: 0, combo: 0, used: [], last: null };
 
+// Points for a trick by grade, before the combo multiplier.
 const BASE: Record<Grade, number> = { perfect: 300, good: 150, bail: 0 };
 
-/** Scores a press at `t`; presses that don't count leave the run alone. */
+/** Scores a press at `t`; presses that don't count leave the run alone. Each
+ * lip counts once. Points are the grade's base times the combo (tricks landed
+ * in a row, at least 1); a bail scores 0 and resets the combo. */
 export function press(run: Run, t: number): Run {
   if (t > RUN_SECONDS) return run;
   const g = gradePress(t);

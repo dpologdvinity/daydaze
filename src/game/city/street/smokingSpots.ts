@@ -12,6 +12,8 @@ import { daylightAt } from "../weather/daylight.ts";
 export type SmokingSpotId =
   "boardwalk-bench" | "beach-fire" | "skylark-rooftop";
 
+/** A circular zone where smoking is allowed: it applies only in `room`, with
+ * `center` as [x, z] in that room's meters and `radius` in meters. */
 export type SmokingSpot = {
   id: SmokingSpotId;
   name: string;
@@ -54,9 +56,9 @@ export const SMOKING_SPOTS: readonly SmokingSpot[] = [
 ];
 
 /**
- * Whether the local city/room light counts as "after dark":
- * When sun is low (sun < 0.25) or neon has kicked on (neon > 0.45).
- * Equivalent to evening dusk into late night.
+ * Whether the local city/room light counts as "after dark" at city `hour`
+ * (0..24): when sun is low (sun < 0.25) or neon has kicked on (neon > 0.45).
+ * Equivalent to evening dusk into late night (and the hours before dawn).
  */
 export function isAfterDark(hour: number): boolean {
   const d = daylightAt(hour);
@@ -64,7 +66,9 @@ export function isAfterDark(hour: number): boolean {
 }
 
 /**
- * Finds if a player at `pos` in `room` is within an allowed smoking spot.
+ * Finds if a player at `pos` ([x, z] meters in `room`) is within an allowed
+ * smoking spot: the first one whose radius reaches her, or null. The caller
+ * still gates smoking on ADULT_OK and isAfterDark.
  */
 export function smokingSpotAt(
   room: RoomId,

@@ -1,15 +1,23 @@
 // Colds: NPC prevalence, realistic sneeze-cone transmission, mask protection,
 // incubation, mild vs severe symptoms, sneezing, energy drain, pass-out/forced
-// bed rest, and care actions (medicine, water/tea, resting in bed). Pure.
+// bed rest, and care actions (medicine, water/tea, resting in bed). Pure:
+// every time is wall-clock ms passed in by the caller, every roll a 0..1 value
+// or function, so tests are deterministic. The cold lives in the save as a
+// `ColdSave` (validateCold reads it back); coldArgs.ts and coldReach.ts build
+// on these chances.
 
 import { isRecord } from "../core/typed.ts";
 import { turnBetween } from "../walker.ts";
 import { yawTowards, type Vec2 } from "../core/walk.ts";
 import { spend } from "../economy/wallet.ts";
 
+/** How bad a cold is once symptoms start; "flu" is the worst. */
 export type ColdSeverity = "mild" | "severe" | "flu";
+/** Where a cold is now: healthy, incubating (infected, no symptoms yet), or a
+ * symptomatic severity. */
 export type ColdStage = "healthy" | "incubating" | "mild" | "severe" | "flu";
 
+/** The player's cold and its care items, saved with the player. */
 export type ColdSave = {
   /** Wall-clock ms when infected; null when healthy. */
   infectedAt: number | null;
@@ -55,6 +63,8 @@ export type ColdSave = {
   lastSneezeAt: number | null;
 };
 
+/** A healthy player with a starter kit: full energy, 2 cough drops, 2 fever
+ * patches and 3 tissues. */
 export const DEFAULT_COLD: ColdSave = {
   infectedAt: null,
   symptomsAt: null,
@@ -84,7 +94,7 @@ export const NPC_COLD_CHANCE = 0.08;
 /** Share of sick NPCs whose illness is the flu (much rarer than a cold). */
 export const FLU_SHARE_OF_SICK = 0.18;
 
-/** Realistic droplet reach for a sneeze in meters. */
+/** Realistic droplet reach for a sneeze in meters (forward, uncovered). */
 export const SNEEZE_MAX_DIST = 2.6;
 /**
  * Whether a mounted NPC sneezes now. She must be sick and past her cooldown; a
@@ -151,7 +161,7 @@ export const SNEEZE_HALF_ANGLE = (35 * Math.PI) / 180;
 export const SNEEZE_PEAK_CHANCE = 0.65;
 /** Peak infection chance for an uncovered cough at point-blank range. */
 export const COUGH_PEAK_CHANCE = 0.4;
-/** Indoor vs outdoor droplet transmission multipliers. */
+/** Indoor vs outdoor droplet transmission multipliers (1 when unknown). */
 export const INDOOR_SPREAD_MULT = 1.35;
 export const OUTDOOR_SPREAD_MULT = 0.8;
 /** Share of droplets blocked by elbow vs tissue cover. */
@@ -161,6 +171,7 @@ export const TISSUE_BLOCK_CHANCE = 0.99;
 export const ELBOW_RANGE_MULT = 0.45;
 export const TISSUE_RANGE_MULT = 0.2;
 
+/** How a sneezer covers up: not at all, with an elbow or with a tissue. */
 export type CoverKind = "none" | "elbow" | "tissue";
 
 /** Fraction of droplets that still escape a given cover method. */
@@ -177,7 +188,7 @@ export function coverRangeMult(kind: CoverKind): number {
   return 1;
 }
 
-/** Incubation window before symptoms appear (wall-clock ms, ~1-3 game days). */
+/** Incubation window before symptoms appear (wall-clock ms: 1.5 to 3 minutes). */
 export const INCUBATION_MIN_MS = 90_000;
 export const INCUBATION_MAX_MS = 180_000;
 
@@ -194,7 +205,9 @@ export const SNEEZE_INTERVAL_MILD_MS = 42_000;
 export const SNEEZE_INTERVAL_SEVERE_MS = 15_000;
 export const SNEEZE_INTERVAL_FLU_MS = 11_000;
 
-/** Care tuning. */
+/** Care tuning: coins, cooldowns and durations (wall-clock ms), energy points
+ * (0..100). Medicine eases severity, shortens the cold and suppresses
+ * symptoms; packs are how many items one purchase adds, up to the max. */
 export const MEDICINE_COST = 15;
 export const MEDICINE_COOLDOWN_MS = 90_000;
 export const MEDICINE_SUPPRESS_MS = 120_000;
@@ -216,12 +229,13 @@ export const WATER_ENERGY_BOOST = 10;
 export const WATER_HYDRATE_MS = 180_000;
 export const WATER_REDUCTION_MS = 60_000;
 
-/** Energy thresholds. */
+/** Energy thresholds: a passed-out player wakes at WAKE_ENERGY; pace starts
+ * slowing below SLOW_ENERGY_FROM, down to LOW_ENERGY_PACE at 0. */
 export const WAKE_ENERGY = 40;
 export const SLOW_ENERGY_FROM = 50;
 export const LOW_ENERGY_PACE = 0.72;
 
-// Energy change per second.
+// Energy change per second (points, 0..100 scale).
 const HEALTHY_RECOVERY_PER_S = 1.2;
 const MILD_DRAIN_PER_S = 0.55;
 const SEVERE_DRAIN_PER_S = 1.8;
@@ -230,11 +244,14 @@ const MOVING_DRAIN_MULT = 1.35;
 const HYDRATED_DRAIN_MULT = 0.65;
 const REST_RECOVERY_PER_S = 3.2;
 const BED_REST_RECOVERY_PER_S = 5.0;
-// Extra cold-duration reduction (ms shaved per real second) while resting/hydrated.
-const REST_HEAL_RATE = 2.0; // 2x faster (shaves 2 extra s per s)
-const BED_REST_HEAL_RATE = 3.0; // 3x faster in a bed
+// Extra cold-duration reduction while resting or hydrated, as extra seconds
+// shaved off the cold's end per real second (on top of the 1 s it passes
+// anyway), so resting ends it 3x as fast and a bed 4x.
+const REST_HEAL_RATE = 2.0;
+const BED_REST_HEAL_RATE = 3.0;
 const HYDRATED_HEAL_RATE = 0.5;
 
+// FNV-1a hash of `str` as a number in [0, 1): a stable per-NPC, per-hour roll.
 function hashString(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -257,7 +274,8 @@ function isRandomSource(v: unknown): v is RandomSource {
   );
 }
 
-/** Uniform [0, 1) roll using Web Crypto when available so static security checks stay clean. */
+/** Uniform [0, 1) roll using Web Crypto when available so static security
+ * checks stay clean; a fixed 0.5 when there is no crypto. */
 export function coldRoll(): number {
   const c: unknown = Reflect.get(globalThis, "crypto");
   if (!isRandomSource(c)) return 0.5;
@@ -273,7 +291,8 @@ export function npcColdRateMultiplier(hourOfDay = 12, raining = false): number {
   return timeMult * (raining ? 1.3 : 1);
 }
 
-/** Deterministic check for whether an NPC has a cold in this hour bucket. */
+/** Deterministic check for whether an NPC has a cold in this hour bucket; the
+ * chance is NPC_COLD_CHANCE times `rateMult`, capped at 0.6. */
 export function npcHasCold(
   npcId: string,
   hourBucket: number,
@@ -294,10 +313,11 @@ export function npcColdSeverity(
 }
 
 /**
- * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` infects someone
- * at `toPos`. Masks on either person block droplets. Beyond max reach
+ * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` (0 faces +z) infects
+ * someone at `toPos`. Masks on either person block droplets. Beyond max reach
  * (shorter when covered by elbow or tissue) or outside the 70-degree forward
- * cone, chance is 0.
+ * cone, chance is 0. Falls off with distance and angle; closer than 5 cm the
+ * angle is ignored. `indoor` scales it (undefined: neutral).
  */
 export function sneezeInfectionChance(params: {
   fromPos: Vec2;
@@ -347,8 +367,8 @@ export function sneezeInfectionChance(params: {
 
 /**
  * Chance (0..1) that a cough from `fromPos` facing `fromYaw` infects someone
- * at `toPos`. Shorter base reach and lower chance than a sneeze; cover cuts
- * reach further; masks block it.
+ * at `toPos`. Shorter base reach (COUGH_MAX_DIST) and lower chance than a
+ * sneeze; cover cuts reach further; masks block it.
  */
 export function coughInfectionChance(params: {
   fromPos: Vec2;
@@ -370,7 +390,9 @@ export function coughInfectionChance(params: {
   return base * (COUGH_PEAK_CHANCE / SNEEZE_PEAK_CHANCE);
 }
 
-/** Lingering aerosol cloud left by an uncovered, unmasked sneeze or cough. */
+/** Lingering aerosol cloud left by an uncovered, unmasked sneeze or cough:
+ * centered at `pos` (x, z), live from `createdAt` to `expiresAt` (ms), reaching
+ * `radius` m with `peakChance` when fresh and at its center. */
 export type GermCloud = {
   pos: Vec2;
   createdAt: number;
@@ -528,11 +550,13 @@ export function coldStage(cold: ColdSave, now: number): ColdStage {
   return cold.severity ?? "mild";
 }
 
+/** Whether symptoms have begun (mild, severe or flu), not just incubating. */
 export function isSick(cold: ColdSave, now: number): boolean {
   const stage = coldStage(cold, now);
   return stage === "mild" || stage === "severe" || stage === "flu";
 }
 
+/** Where in the symptomatic stretch: "none" when not sick. */
 export type SymptomPhase = "none" | "onset" | "peak" | "tapering";
 
 /** Gradual symptom arc: onset (first 20%), peak (middle 60%), tapering (last 20%). */
@@ -557,8 +581,9 @@ export function feverPatchActive(cold: ColdSave, now: number): boolean {
 }
 
 /**
- * Probability (0..0.9) that an active cough drop suppresses a cough right now.
- * Higher severity and fever make coughs harder to hold back.
+ * Probability that an active cough drop suppresses a cough right now: 0 with no
+ * drop, otherwise between 0.25 and 0.9. Higher severity and fever make coughs
+ * harder to hold back.
  */
 export function coughSuppressChance(cold: ColdSave, now: number): number {
   if (!coughSuppressed(cold, now)) return 0;
@@ -588,6 +613,8 @@ export function symptomsSuppressed(cold: ColdSave, now: number): boolean {
   return cold.suppressedUntil !== null && cold.suppressedUntil > now;
 }
 
+/** Whether she cannot get up: passed out, or resting with the flu below
+ * WAKE_ENERGY. */
 export function isForcedDown(cold: ColdSave, now: number): boolean {
   return (
     cold.passedOut ||
@@ -631,7 +658,7 @@ export function coldPaceMultiplier(cold: ColdSave, now: number): number {
   return mult;
 }
 
-/** Extra viral-load reduction in incubation time per repeated exposure (ms). */
+/** How much sooner (ms) symptoms start per repeated exposure while incubating. */
 export const REPEAT_EXPOSURE_FASTER_MS = 35_000;
 
 /**
@@ -889,7 +916,9 @@ export function stepCold(
   return { cold: next, event };
 }
 
-/** Takes cold medicine (costs coins): eases severe->mild, shortens duration, boosts energy. */
+/** Takes cold medicine (costs coins): eases flu->severe and severe->mild,
+ * shortens the cold, boosts energy and suppresses symptoms for a while. Null
+ * when not sick, on cooldown or too poor. */
 export function takeMedicine(
   cold: ColdSave,
   now: number,
@@ -942,6 +971,7 @@ export function drinkForCold(cold: ColdSave, now: number): ColdSave {
   };
 }
 
+/** Tissue purchase: coins per pack, items per pack and the pocket limit. */
 export const TISSUE_COST = 2;
 export const TISSUE_PACK = 5;
 export const TISSUE_MAX = 10;
@@ -1090,10 +1120,12 @@ export const NPC_VISIBLE_SICK_LINES: readonly string[] = [
   "Maybe stay home if you're feeling like that!",
 ];
 
+/** Puts the face mask on or takes it off. */
 export function toggleMask(cold: ColdSave): ColdSave {
   return { ...cold, masked: !cold.masked };
 }
 
+/** Starts or stops resting; she cannot stop while forced down. */
 export function setResting(
   cold: ColdSave,
   resting: boolean,
@@ -1103,6 +1135,7 @@ export function setResting(
   return { ...cold, resting };
 }
 
+/** The short status label for the HUD. */
 export function coldLabel(cold: ColdSave, now: number): string {
   const stage = coldStage(cold, now);
   if (cold.passedOut) return "Passed out";
@@ -1114,6 +1147,7 @@ export function coldLabel(cold: ColdSave, now: number): string {
   return "Feeling well";
 }
 
+/** How an NPC reacts to being sneezed on. */
 export type NpcAnger = "none" | "annoyed" | "hit";
 
 /**
@@ -1142,6 +1176,7 @@ export function npcAngerReaction(
   return "none";
 }
 
+/** Handwritten NPC lines for being sneezed on. */
 export const SNEEZE_ANNOYED_LINES: readonly string[] = [
   "Whoa! Cover your mouth!",
   "Seriously? Right at me?",
@@ -1170,6 +1205,7 @@ export const SNEEZE_HIT_LINES: readonly string[] = [
   "Learn some manners!",
 ];
 
+/** The line a 0..1 roll picks for an annoyed or hit reaction. */
 export function pickSneezeLine(kind: "annoyed" | "hit", roll: number): string {
   const list = kind === "hit" ? SNEEZE_HIT_LINES : SNEEZE_ANNOYED_LINES;
   const idx = Math.min(
@@ -1222,14 +1258,16 @@ export function shouldShiver(
   return roll < chance;
 }
 
-/** Deterministic chance a sick NPC already put on a mask themselves (~18%). */
+/** Chance (~18%) that an NPC already wears a mask, for npcWearsMask. */
 export const NPC_SELF_MASK_CHANCE = 0.18;
 
+/** Deterministic: whether this NPC wears a mask in this hour bucket. */
 export function npcWearsMask(npcId: string, hourBucket: number): boolean {
   return hashString(`mask:${npcId}:${hourBucket}`) < NPC_SELF_MASK_CHANCE;
 }
 
-/** Chance of picking up germs from touching a recently contaminated shared surface. */
+/** Chance of picking up germs from touching a recently contaminated shared
+ * surface; falls linearly to 0 at 180 s, and is 0 for a bad time. */
 export function surfaceExposureChance(
   secondsSinceContamination: number,
   sourceSeverity: ColdSeverity,
@@ -1260,7 +1298,8 @@ export function shouldStumble(
   return false;
 }
 
-/** Dizzy body sway angle (radians) — drunk-like wobble, stronger with higher fever. */
+/** Dizzy body sway angle (radians): drunk-like wobble, stronger with higher
+ * fever, for the flu (and a bad cold while moving). */
 export function coldSway(
   cold: ColdSave,
   now: number,
@@ -1313,10 +1352,13 @@ export function coldRedEyes(cold: ColdSave, now: number): number {
   return Math.min(1, base + fever * 0.22);
 }
 
+// A finite number, else null (for saved timestamps).
 function finiteOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
+/** A cold read from storage: bad fields reset to the defaults, counts and
+ * energy clamped to their limits. */
 export function validateCold(value: unknown): ColdSave {
   if (!isRecord(value)) return DEFAULT_COLD;
   const severity =

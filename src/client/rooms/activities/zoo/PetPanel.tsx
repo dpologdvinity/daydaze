@@ -85,7 +85,7 @@ export function PetPanel(): JSX.Element {
           Adopt {PET_LABEL[kind]}
         </button>
         <p className="game-call">
-          Names are 2 to 16 letters, numbers or spaces.
+          Names are 2 to 16 letters, numbers, spaces, _ or -.
         </p>
       </Panel>
     );

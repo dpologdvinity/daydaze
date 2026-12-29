@@ -2,11 +2,14 @@
 // culture. The questions and scoring live in engine.ts; this owns the
 // per-question countdown (a timeout answers -1, counted wrong), the answer
 // reveal and the best grade of the visit, reported on close. On trivia night
-// (`hosted`) the round also draws from the week's theme, makes the tenth
-// question worth double, and puts its points on the room's team scoreboard.
+// (`hosted`) the round also draws from the week's theme, counts the tenth
+// question double toward the team scoreboard (the coin payout still counts
+// each right answer once), and posts its points to the room's board. The
+// dialog frame is `../Dialog.tsx`; the view is lazy-loaded by
+// `src/client/ui/panels/Minigames.tsx`.
 
 import { useEffect, useRef, useState } from "react";
-import { keepBest } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { reportRound } from "../../client/net/triviaNight.ts";
@@ -28,6 +31,7 @@ import { TeamBoard } from "./TeamBoard.tsx";
 import { THEMES, type ThemeId } from "./themes.ts";
 import "./Trivia.css";
 
+/** What a visit reports on close: the best round's grade and right-answer count. */
 type Result = { grade: PayGrade; score: number };
 type Props = {
   onClose: (result: Result | null) => void;
@@ -35,6 +39,8 @@ type Props = {
   hosted?: boolean;
   /** The night's theme: a hosted round deals only its questions. */
   theme?: ThemeId;
+  /** Accepted for parity with the other games' props; this view has no
+   * animation to reduce, so it is unused. */
   reducedMotion?: boolean;
 };
 
@@ -55,9 +61,13 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
   const [hostSays, setHostSays] = useState<string | null>(() =>
     hosted ? hostLine("open", Math.floor(Math.random() * 1e9)) : null,
   );
-  /** The game's seed, which also picks the host's final line. */
+  /** The game's seed (0 before the first round), which also picks the host's
+   * final and closing lines. */
   const seed = useRef(0);
+  /** The best-paying round so far; reported once through `onClose`. A round
+   * only counts when its last reveal finishes, so closing mid-reveal drops it. */
   const best = useRef<Result | null>(null);
+  /** The intro's Play button, focused when no round is on. */
   const startRef = useRef<HTMLButtonElement>(null);
   /** The pending answer reveal, cleared on close so a round can't report to a
    * room the player has left. */
@@ -71,7 +81,9 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
   const card = game ? current(game) : null;
   const done = game !== null && over(game);
 
-  // the question's clock: runs out to a blank answer
+  // The question's clock, polled every 250 ms against wall time (so a throttled
+  // background tab still expires on schedule). Runs out to a blank answer (-1).
+  // Restarts whenever the question changes (`game`) or the reveal ends (`shown`).
   useEffect(() => {
     if (!game || done || shown !== null) return;
     setLeft(SECONDS);
@@ -85,6 +97,9 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, shown, done]);
 
+  /** Locks in `choice` (-1: timed out), lights the right answer for
+   * `REVEAL_MS`, then commits it, advances, and on the last question reports
+   * the hosted points and records the round's grade as the visit's best. */
   const pick = (choice: number) => {
     if (!game || shown !== null || done) return;
     setShown(choice);
@@ -112,6 +127,7 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
     }, REVEAL_MS);
   };
 
+  /** Deals a fresh round (a hosted one from the night's theme) with a new seed. */
   const start = () => {
     seed.current = Math.floor(Math.random() * 1e9);
     setGame(newGame(seed.current, hosted ? theme : undefined));
@@ -195,7 +211,8 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           <p>
             {correct(game)} of {ROUND} right.{" "}
             {hosted ? "The house" : "The arcade"} pays{" "}
-            <strong>{payoutFor(grade(correct(game)))} coins</strong>.
+            <strong>{payoutFor(grade(correct(game)))} coins</strong>, plus{" "}
+            {BEST_BONUS} for a new personal best.
           </p>
           {hosted && (
             <>

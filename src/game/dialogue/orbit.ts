@@ -5,9 +5,12 @@
 
 import type { Line } from "./types.ts";
 
+// Tags every line with the Orbit 9 venue id so pickLine plays them only there.
 const here = (lines: readonly string[]): Line[] =>
   lines.map((text) => ({ text, when: { venue: "orbit" } }));
 
+// Each export below is a partial bank (only the situations Orbit 9 adds) that
+// // the matching role file spreads over its own bank.
 export const orbitBouncer = {
   "greeting-first": here([
     "Welcome aboard Orbit 9, {name}. Airlock's sealed, the floor's warm, go on in.",

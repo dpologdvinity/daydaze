@@ -1,4 +1,5 @@
-// The karaoke songbook, part: the tango halls of the River Plate.
+// The karaoke songbook, part: the tango halls of the River Plate. Spread into
+// SONGS by ../karaokeSongs.ts.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
 // and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
@@ -11,6 +12,7 @@
 
 import type { KaraokeSong } from "../karaokeTypes.ts";
 
+/** The tangos, in the order the songbook lists them. */
 export const TANGO: readonly KaraokeSong[] = [
   // source: trillian.mit.edu/~jc/music/abc/Argentina/tango/Choclo_Am/0000
   // Ángel Villoldo, "El Choclo", first played in Buenos Aires in 1903 (Villoldo died in 1919). The first strain.

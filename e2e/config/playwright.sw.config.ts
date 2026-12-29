@@ -1,4 +1,6 @@
-// Playwright config for the service worker browser test suite.
+// Playwright config for the service worker browser test suite (sw.spec.ts).
+// One worker and long timeouts: it builds first, and the first load fetches
+// the whole cached art set. PORT defaults to 5198.
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 

@@ -465,15 +465,8 @@ export function buildVideo(): { group: THREE.Group; cases: Spine[] } {
   SHELVES.forEach((s, i) =>
     hanging(kit, signs, [1, 0, 4][i] ?? 0, s.x, s.z1 + 0.35, 0),
   );
-  for (const z of [-3.5, -0.5, 2.5])
-    hanging(
-      kit,
-      signs,
-      [2, 5, 3][Math.abs(Math.round(z)) % 3] ?? 2,
-      x0 + 0.7,
-      z,
-      Math.PI / 2,
-    );
+  for (const [i, z] of [-3.5, -0.5, 2.5].entries())
+    hanging(kit, signs, [2, 5, 3][i % 3] ?? 2, x0 + 0.7, z, Math.PI / 2);
 
   // the counter: a laminate top, a gray front with a yellow kick, glass candy
   const cw = COUNTER.x1 - COUNTER.x0;

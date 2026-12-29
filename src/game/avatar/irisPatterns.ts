@@ -129,9 +129,10 @@ export const IRIS_NATURAL_COLOR = "#6b3f22";
  * texture's own colors, 1 repaints it fully in the chosen color. */
 export const IRIS_TINT = 0.7;
 
-/** The gain per channel is limited so a swatch never blows out or blacks out
- * an iris. */
+/** The per-channel gain floor; the gain is limited so a swatch never blows
+ * out or blacks out an iris. */
 const GAIN_MIN = 0.35;
+/** See GAIN_MIN: the ceiling on the same per-channel multiplier. */
 const GAIN_MAX = 2.5;
 
 /**

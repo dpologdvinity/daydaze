@@ -67,6 +67,7 @@ export type ShellSpec = {
   props: readonly (readonly [number, number, number, number, number])[];
 };
 
+/** The food shops' glass: sill and top heights (m), and the shared door's clear size. */
 const SILL = 0.55;
 const GLASS_TOP = 3.15;
 const DOOR = { width: 1.8, height: 2.7 } as const;
@@ -100,6 +101,7 @@ function standard(
   };
 }
 
+/** Kamayan Hall's room-local floor bounds (x0/z0/x1/z1, m). */
 const K = KAMAYAN.FLOOR_BOUNDS;
 /** Lechon and Kamayan Hall: 14 x 11.6 m, walls 0.2 m outside its floor. The
  * videoke screen hangs on the front wall east of the door, so the east

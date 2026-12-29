@@ -33,7 +33,7 @@ function square([x, z]: Vec2, side: number): Vec2[] {
 /** The station roof over the Starlight's boarding straight: a flat deck on four
  * posts above the track, with the roof crest standing on its front edge. The
  * track runs along +x through it at z -37; the posts stand clear of the cars
- * (0.9 m either side of the line), the front pair just outside the coaster's
+ * (1.3 m either side of the line), the front pair just outside the coaster's
  * blocker at z -36.2, so they carry their own small blockers. */
 const STATION_POSTS: readonly Vec2[] = [
   [-5.7, -35.7],
@@ -42,6 +42,8 @@ const STATION_POSTS: readonly Vec2[] = [
   [0.8, -38.3],
 ];
 export const STARLIGHT_STATION = {
+  /** The deck's extent (x0..x1, z0..z1), its underside height `under` above
+   * the ground, and its `thick`ness (meters). */
   roof: { x0: -5.9, x1: 1, z0: -38.7, z1: -35.4, under: 3.6, thick: 0.25 },
   /** The four posts' centers and the side of their square. */
   posts: STATION_POSTS,
@@ -62,6 +64,7 @@ export const STARLIGHT_CREST = {
 /** The queue portal: a walk-through arch the queue passes under on its way to the
  * boarding ring at (-3, -34). Two legs, each a flared base 0.87 m wide and
  * 0.64 m deep, with a 1.76 m opening between them (measured from the GLB). */
+/** Center of the portal on the floor (room-local meters). */
 const PORTAL_AT: Vec2 = [-1.4, -31.8];
 export const STARLIGHT_PORTAL = {
   model: "starlight-coaster-queue-portal",
@@ -89,6 +92,7 @@ function portalLegs(): Vec2[][] {
 
 // --- The midway -----------------------------------------------------------
 
+/** Center of the Mango Ube Comet cart (room-local meters). */
 const CART_AT: Vec2 = [-10.9, -2];
 /** The Mango Ube Comet cart: a 2 x 0.95 m cabinet on wheels, 1.97 m to the top
  * of its topper, standing in the west line of booths (x -11.5) beyond the
@@ -115,6 +119,7 @@ function cartFootprint(): Vec2[] {
 
 // --- Kiddie Land ----------------------------------------------------------
 
+/** Center of the Sherbet Signal (room-local meters). */
 const SIGNAL_AT: Vec2 = [29.45, -18.6];
 /** The Sherbet Signal: a coral sun on a mint post over a low stone footing, 0.565
  * x 0.505 m at its widest and 1.8 m tall, shown at 1.4x so it reads across the
@@ -137,6 +142,7 @@ export const KIDDIE_SIGNAL = {
 
 // --- The Starship ---------------------------------------------------------
 
+/** Center of the Starship sculpture's plinth, and the scale its model is shown at. */
 const SCULPTURE_AT: Vec2 = [-17.35, -47.6];
 const SCULPTURE_SCALE = 0.8;
 /** The Starship Apricot marquee sculpture: a rocket looping a plum planet, 3 x

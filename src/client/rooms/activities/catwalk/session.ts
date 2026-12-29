@@ -6,7 +6,7 @@ import { PROGRAM, PROGRAM_SECONDS } from "../../../../game/events/catwalk.ts";
 import { nightsAt } from "../../../../game/events/events.ts";
 import {
   fitScore,
-  nightBonus,
+  nightMultiplier,
   npcVerdict,
   themeMatch,
   type FashionTheme,
@@ -55,7 +55,7 @@ export const runway = createRoutineSession(PROGRAM, PROGRAM_SECONDS, "runway", {
     const verdict = npcVerdict(match, judges, startAt);
     const fit = fitScore(verdict, match, judges);
     walk.set({ result: { judges, verdict, match, fit, runwayNight } });
-    award("fit-check", nightBonus(fit, runwayNight));
+    award("fit-check", fit, nightMultiplier(runwayNight));
   },
   onLeave: () =>
     walk.set({ theme: null, match: 0, runwayNight: false, result: null }),

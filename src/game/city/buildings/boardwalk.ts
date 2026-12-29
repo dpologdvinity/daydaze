@@ -19,6 +19,8 @@ const SHOP_EDGE = 430;
 /** Ground level of deck and sand: things stand on top of this. */
 const GROUND = 0.14;
 
+/** One storefront: `x` is its center along the deck, `w` its width and `h` its
+ * height (m), `color` its wall paint and `sign` its neon name. */
 export type Shop = {
   x: number;
   w: number;
@@ -27,6 +29,8 @@ export type Shop = {
   sign: { text: string; color: string };
 };
 
+/** The shops' names and looks, dealt out west to east in turn; `sign` is the
+ * neon color and `h` the building height (m). */
 const SHOP_KINDS: readonly {
   text: string;
   color: string;
@@ -88,15 +92,19 @@ export function deckGaps(
 }
 
 /** The Ferris wheel (animated: FerrisWheel.tsx) and the carousel, both on the sand at the Fairground end, off the deck the parade and the strollers use. */
+/** The Ferris wheel's base center (x, z in m). */
 export const FERRIS = { x: 338, z: 301 };
+/** The carousel's center and radius (m). */
 export const CAROUSEL = { x: 296, z: 300, r: 4.5 };
 
+/** A regular octagon of circumradius `r` about (cx, cz), as a blocker. */
 const octagon = (cx: number, cz: number, r: number): Vec2[] =>
   Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i / 8) * Math.PI * 2;
     return [cx + Math.sin(a) * r, cz + Math.cos(a) * r];
   });
 
+/** The axis-aligned box of half extents (hx, hz) about (cx, cz). */
 const box = (cx: number, cz: number, hx: number, hz: number): Vec2[] => [
   [cx - hx, cz - hz],
   [cx + hx, cz - hz],
@@ -106,7 +114,9 @@ const box = (cx: number, cz: number, hx: number, hz: number): Vec2[] => [
 
 /** The beach's access gaps in the deck rail: one every `RAIL_GAP_EVERY` m, 9 m wide. */
 const RAIL_GAP_EVERY = 51;
+/** Half the nominal gap width (m); the rail's 3 m posts make the real opening 9 m. */
 const RAIL_GAP_HALF = 4.5;
+/** Whether the rail post at `x` is left out for a beach access. */
 const railGapAt = (x: number): boolean =>
   Math.abs(((x + SHOP_EDGE) % RAIL_GAP_EVERY) - 25) < RAIL_GAP_HALF;
 
@@ -124,7 +134,7 @@ export const BENCH_ROW_XS: readonly number[] = Array.from(
   { length: Math.floor((2 * SHOP_EDGE - 12) / 24) + 1 },
   (_, i) => -SHOP_EDGE + 6 + i * 24,
 );
-/** Where a row's sea-side bench stands: its z, and its x from the row's (`benchX`). */
+/** Where a row's sea-side bench stands: its z (m), and its x from the row's (`benchX`). */
 export const SEA_BENCH_Z = DECK.z1 - 2.2;
 export const benchX = (rowX: number): number => rowX + 6;
 
@@ -143,6 +153,8 @@ const STALLS = [
   "kiosk-vendor",
 ] as const;
 
+/** A furniture spot at (x, z) facing `yaw` (0 faces +z, the sea), standing
+ * at height `y` (default the deck's ground level). */
 const spot = (
   kind: FurnitureSpot["kind"],
   x: number,

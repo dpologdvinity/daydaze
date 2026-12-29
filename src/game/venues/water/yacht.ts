@@ -11,7 +11,8 @@ export interface Waypoint {
 
 /**
  * The cruise route: a closed loop of waypoints around Starboard Bay. The ship
- * leaves the dock (index 0), rounds the bay anti-clockwise and returns. Units
+ * leaves the dock (index 0), rounds the bay clockwise as seen from above (west, then north, then east,
+ * with x east and z south) and returns. Units
  * are meters in the room's local space.
  */
 export const ROUTE: readonly Waypoint[] = [
@@ -163,11 +164,12 @@ export const ROUTE_LENGTH_M: number = ((): number => {
   return total;
 })();
 
-/** Gangway portal center in the marina's room space (on the dock). */
+/** Gangway portal center in the marina's room space (on the dock), [x, z]. */
 export const GANGWAY_AT: readonly [number, number] = [0, -4.8];
 
-/** Where the player spawns when they board the yacht. */
+/** Where the player spawns when they board the yacht (yacht room space). */
 export const YACHT_SPAWN: readonly [number, number] = [0, 2.0];
 
-/** Where the player stands to disembark (gangway exit on the yacht). */
+/** Where the player stands to disembark (gangway exit on the yacht, yacht room
+ * space); stepping onto it returns to the dock. */
 export const DISEMBARK_AT: readonly [number, number] = [0, 6.0];

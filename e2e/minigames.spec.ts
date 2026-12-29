@@ -1,7 +1,19 @@
-// Playwright browser tests for 2D minigames (DJ booth, trivia, payouts and accessibility).
+// Playwright browser tests for the 2D minigames served from /minigames.html:
+// the DJ booth ("Bassline") and the bar ("Last Call"). They cover scoring,
+// that a result pays exactly once (the page prints each payout into a
+// labeled element as JSON), keyboard-only play, tap-target sizes, reduced
+// motion, a missing Web Audio API, focus restoration and axe scans.
+//
+// Runs through e2e/config/playwright.minigames.config.ts (`npm run test:e2e`),
+// once on a desktop and once on a phone project. The games run off a timer, so
+// time is driven by Playwright's fake clock (`page.clock`: install, pauseAt,
+// runFor, fastForward, resume) instead of waiting in real time or
+// waitForTimeout; every assertion waits on DOM state. Not in CLIENT_SPECS and
+// no recordTestMap call: there is no dev-server game to map.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+/** Opens the DJ booth with the fake clock paused at 23:00 so beats are deterministic. */
 async function openDecks(page: Page) {
   await page.clock.install({ time: new Date("2026-10-14T22:00:00Z") });
   await page.goto("/minigames.html");
@@ -10,6 +22,7 @@ async function openDecks(page: Page) {
   await page.getByRole("button", { name: "Start the set" }).click();
 }
 
+/** Runs axe (WCAG 2.0/2.1 A and AA) on the page and returns the violations. */
 async function axeViolations(page: Page) {
   return (
     await new AxeBuilder({ page })
@@ -18,6 +31,7 @@ async function axeViolations(page: Page) {
   ).violations;
 }
 
+/** The page element that records each Bassline payout as JSON. */
 const payouts = (page: Page) => page.getByLabel("Bassline payouts");
 
 test("missed beats reset the streak, the result keeps the peak, and leaving pays once", async ({
@@ -148,6 +162,10 @@ test("reduced motion stills the crowd and lights but keeps notes falling", async
   await expect(page.locator(".md-lane-0 .md-note")).toHaveCount(1);
 });
 
+/**
+ * Opens the bar and takes the first order, with the fake clock paused at
+ * 23:00. `adult` adds `?adult=1` so the spirits (Tequila) can be poured.
+ */
 async function openBar(page: Page, adult = false) {
   await page.clock.install({ time: new Date("2026-10-14T22:00:00Z") });
   // the spirits (Tequila) are poured only at the adult tier
@@ -157,6 +175,7 @@ async function openBar(page: Page, adult = false) {
   await page.getByRole("button", { name: "Take the first order" }).click();
 }
 
+/** One drink order as read from the recipe card. */
 type Ticket = { pours: string[]; glass: string; garnish: string };
 
 /** Reads the drink off the recipe card the way a player would. */
@@ -173,6 +192,7 @@ async function readTicket(page: Page): Promise<Ticket> {
   return { pours, glass, garnish };
 }
 
+/** Clicks the ticket's pours, glass and garnish; `garnish` can override the right one. */
 async function build(page: Page, ticket: Ticket, garnish = ticket.garnish) {
   for (const name of [...ticket.pours, ticket.glass, garnish]) {
     await page.getByRole("button", { name, exact: true }).click();
@@ -188,6 +208,7 @@ async function mixPerfectly(page: Page) {
   await page.clock.runFor(400);
 }
 
+/** The page element that records each Last Call payout as JSON. */
 const barPayouts = (page: Page) => page.getByLabel("Last Call payouts");
 
 test("the recipe card is what gets judged, and a perfect round pays once even when serving rapidly", async ({

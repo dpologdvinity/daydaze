@@ -1,9 +1,11 @@
 // The crime record: offense count, store bans and the "stolen" tags, saved so
-// they survive a reload.
+// they survive a reload (part of the player save; lift.ts tags items, the shop
+// and jail UI read it). Pure.
 import type { Penalty } from "./shoplift.ts";
 import { isRecord } from "../core/typed.ts";
 
-// Offense count and store bans, saved so a ban and a repeat offense survive a reload.
+/** Offense count, store bans and stolen tags, saved so a ban and a repeat
+ * offense survive a reload. */
 export type CrimeSave = {
   offences: number;
   /** Store id to the epoch millisecond the ban ends. */
@@ -12,8 +14,10 @@ export type CrimeSave = {
   stolen: Record<string, string>;
 };
 
+/** A clean record. */
 export const DEFAULT_CRIME: CrimeSave = { offences: 0, bans: {}, stolen: {} };
 
+/** Whether the store's ban on her is still running at `now` (epoch ms). */
 export function isBanned(
   crime: CrimeSave,
   storeId: string,
@@ -23,6 +27,8 @@ export function isBanned(
   return until !== undefined && until > now;
 }
 
+/** The record after getting caught: one more offense, and a ban from the store
+ * for a warning-level penalty (fines and jail add no ban). */
 export function recordCaught(
   crime: CrimeSave,
   storeId: string,
@@ -36,11 +42,14 @@ export function recordCaught(
   return { ...crime, offences: crime.offences + 1, bans };
 }
 
+// Limits applied to saved data: the offense count, the number of bans and
+// tags kept, and (below) the id length.
 const MAX_OFFENCES = 1000;
 const MAX_BANS = 50;
 const MAX_STOLEN = 200;
 
-// Saved crime data is untrusted: keep a sane count and finite ban times only.
+/** A record read from storage. It is untrusted: keeps a sane count, finite ban
+ * times and short ids only, within the limits above. */
 export function validateCrime(value: unknown): CrimeSave {
   if (!isRecord(value)) return DEFAULT_CRIME;
   const { offences, bans, stolen } = value;

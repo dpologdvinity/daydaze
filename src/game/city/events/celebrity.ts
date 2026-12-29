@@ -11,12 +11,14 @@ import { hash } from "../hash.ts";
 export const CELEBRITY_SLOT = 3600;
 /** Seconds from the star appearing to her slipping away. */
 export const CELEBRITY_LENGTH = 150;
-/** Fans who gather round her. */
+/** Fans who gather round her (spawned by the client crowd). */
 export const CELEBRITY_FANS = 14;
 /** Seconds she spends strolling before she stops to greet the crowd. */
 export const CELEBRITY_WALK = 50;
 /** The routes across the plaza (x -50..50, z 11..44), clear of the fountain's
- * benches; she walks the whole way in CELEBRITY_WALK seconds. */
+ * benches, each a [start, end] pair of [x, z] meters: the first runs west to
+ * east along the north side (z 18), the second east to west along the south
+ * side (z 40). She walks the whole way in CELEBRITY_WALK seconds. */
 export const CELEBRITY_ROUTES: readonly (readonly [Vec2, Vec2])[] = [
   [
     [-30, 18],
@@ -54,9 +56,10 @@ export function nextCelebrityIn(t: number): number {
   return celebrityStart(slot + 1) - t;
 }
 
-/** Where the star is `into` seconds into slot `slot`'s sighting: walking
- * her route, then standing at its end. Fills and returns `out`, so a frame
- * loop can reuse one. */
+/** Where the star is `into` seconds into slot `slot`'s sighting, as [x, z]
+ * meters: walking her route (picked per slot), then standing at its end once
+ * CELEBRITY_WALK has passed. Fills and returns `out`, so a frame loop can
+ * reuse one. */
 export function celebrityWhere(
   slot: number,
   into: number,

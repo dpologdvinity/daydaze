@@ -2,6 +2,7 @@
 // time, bombs cost a ship, clearing a wave pays, and the game ends on landing.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gradeFor } from "../../game/economy/prizes.ts";
 import {
   grade,
   LANDED_Y,
@@ -90,4 +91,9 @@ test("the game ends when the fleet lands or the last ship is lost", () => {
 
 test("grades run S to C on the score", () => {
   assert.deepEqual([1500, 900, 400, 0].map(grade), ["S", "A", "B", "C"]);
+});
+
+test("the cabinet's grade is the one the prize desk gives the same score", () => {
+  for (const score of [0, 399, 400, 899, 900, 1499, 1500, 5000])
+    assert.equal(grade(score), gradeFor("star-siege", score));
 });

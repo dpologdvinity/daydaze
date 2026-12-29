@@ -17,6 +17,7 @@ export const JOBS = [
   "feeding",
   "patrol",
 ] as const;
+/** One job id. The `& PrizeGame` ties each job to an order-station game with a prize table. */
 export type Job = (typeof JOBS)[number] & PrizeGame;
 
 /** Coins per right order, and the bonus when every ticket was right. */
@@ -31,6 +32,7 @@ export const FULL_PAY_SHIFTS = 3;
 /** Cap on a saved shift count, so a hand-edited save stays sane. */
 const MAX_WORKED = 99_999;
 
+/** The stored shift record. */
 export type ShiftsSave = {
   /** The day (challenges.ts `dayOf`) `today` counts; 0 before any shift. */
   day: number;
@@ -40,11 +42,13 @@ export type ShiftsSave = {
   worked: Partial<Record<Job, number>>;
 };
 
+/** A save with no shifts worked. */
 export const NO_SHIFTS: ShiftsSave = { day: 0, today: 0, worked: {} };
 
 /** What the order session reports at the last ticket. */
 export type ShiftResult = { right: number; tips: number };
 
+/** Whether a value (from a save or the network) is a job id. */
 export function isJob(value: unknown): value is Job {
   return JOBS.some((j) => j === value);
 }
@@ -59,6 +63,7 @@ export function isValidShiftResult(right: unknown, tips: unknown): boolean {
   return whole(right, TICKETS) && whole(tips, TICKETS * MAX_TIP);
 }
 
+/** A whole number from 0 to `max`. */
 function whole(value: unknown, max: number): value is number {
   return (
     typeof value === "number" &&

@@ -65,7 +65,7 @@ export function sizeOf(piece: DecorPiece): readonly [number, number, number] {
   return [w * piece.scale, h * piece.scale, d * piece.scale];
 }
 
-/** A gap between a facade and a piece's back so they never share a plane. */
+/** A gap (meters) between a facade and a piece's back so they never share a plane. */
 const GAP = 0.01;
 
 /**
@@ -354,7 +354,8 @@ const SUNDIAL_SCALE = 0.6;
 /** Sides of the polygon that stands for the round dais. */
 const DAIS_SIDES = 16;
 
-/** A regular polygon of `radius` (model meters) about `position`, turned and scaled like a piece. */
+/** A regular DAIS_SIDES-gon of `radius` (model meters) about `position` (its
+ * center, city meters), scaled like a piece; a circle needs no turning. */
 function disc(
   position: readonly [number, number, number],
   scale: number,
@@ -439,10 +440,13 @@ const DECK_STONE = roofPiece(
 
 // Little Manila plaza and performance nook (docs/specs/2026-12-27-little-manila-plaza.md,
 // issue #1024): the open lot east of HALO-HALO on the south side of the main
-// avenue (x -216..-193, z 14..38, strictly inside Little Manila x < -192).
-// The mango-leaf bandstand canopies the performance nook with its wide 3.77 m
-// front bay facing the avenue sidewalk (-z), and the capiz luminaire stands
-// beside the gathering forecourt. Both keep native scale and baked textures.
+// avenue (paving x -216..-193, z 11..38, strictly inside Little Manila
+// x < -192). The mango-leaf bandstand canopies the performance nook with its
+// wide 3.77 m front bay, and the capiz luminaire stands beside the gathering
+// forecourt. Both keep native scale and baked textures. Note the bandstand is
+// placed with yaw 0, which turns the model's +z front to face south (+z), away
+// from the avenue sidewalk to the north (-z); check that against the plaza's
+// stage props (events/littleManilaPlaza.ts) if the bay should face the avenue.
 const PLAZA_REACH = { low: 60, high: 140 } as const;
 /** Measured from vertices below 0.25 m on little-manila-plaza-capiz-luminaire.glb. */
 const LUMINAIRE_BASE_RADIUS = 0.48;

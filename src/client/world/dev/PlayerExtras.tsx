@@ -47,6 +47,10 @@ export function PlayerExtras({
   }, [confirmReset, confirmWipe]);
 
   const applyCoins = () => {
+    if (!coinTarget.trim()) {
+      setStatus("Enter a non-negative coin amount.");
+      return;
+    }
     const parsed = Number(coinTarget);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setStatus("Enter a non-negative coin amount.");

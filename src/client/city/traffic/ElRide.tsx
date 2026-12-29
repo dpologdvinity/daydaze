@@ -54,13 +54,17 @@ export function ElRide({ player }: { player: Player }) {
       !!driving.passenger ||
       !!player.ride ||
       player.walk.leaving;
-    // the station whose stairs she is near (not while riding)
+    // the nearest station whose stairs she is near (not while riding)
     let near: ElStation | null = null;
     if (status.kind === "idle" && !busy && !player.seat) {
+      let bestDist = NEAR;
       for (const station of EL_STATIONS) {
         const [fx, fz] = STAIRS_FOOT(station);
-        if (Math.hypot(player.pos.x - fx, player.pos.z - fz) < NEAR)
+        const dist = Math.hypot(player.pos.x - fx, player.pos.z - fz);
+        if (dist < bestDist) {
+          bestDist = dist;
           near = station;
+        }
       }
     }
     if (near?.id !== elRide.get().near?.id) elRide.set({ near });
