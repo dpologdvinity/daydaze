@@ -152,6 +152,17 @@ test("bowling preloads the roll and pin contact sounds", () => {
   assert.ok(sounds.includes("bowling-pins"));
 });
 
+test("skatepark preloads the rolling, wheels, and landing sounds", () => {
+  const sounds = soundsFor("skatepark");
+  for (const id of ["skate-roll", "skate-wheels", "skate-land"] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  }
+});
+
 test("the forest trail hears recorded birdsong over the creek, day and night", () => {
   for (const hour of [12, 23]) {
     const levels = ambienceFor("forest", "downtown", hour);
@@ -251,6 +262,13 @@ test("open-water preloads shoreline entry, swim bubbles, and sand/puddle footste
     assert.ok(sounds.includes(id), id);
     assert.ok(existsSync(`public/audio/${id}.ogg`), `${id}.ogg`);
   }
+});
+
+test("city preloads fuel pump cues and checkout receipt sound", () => {
+  const city = soundsFor("city");
+  assert.ok(city.includes("fuel-pump-start"));
+  assert.ok(city.includes("fuel-pump-stop"));
+  assert.ok(city.includes("shop-checkout"));
 });
 
 test("recorded venue music is distinct and yields to an override", () => {
