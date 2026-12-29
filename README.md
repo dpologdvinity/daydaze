@@ -24,3 +24,5 @@ Original transit and street vendor WAV recordings are indexed in [audio/transit/
 City hobby model packages are indexed in [sketchfab/city-hobbies-2026-12-24/](sketchfab/city-hobbies-2026-12-24/README.md).
 
 Bowling and water park source recordings are indexed in [audio/bowling](audio/bowling/README.md) and [audio/waterpark](audio/waterpark/README.md).
+
+Meshy AI generation outputs (2026-12-15) are indexed in [meshy/](meshy/README.md).
