@@ -7,7 +7,7 @@ import type { Vec2 } from "../../../../game/core/walk.ts";
 /** A tire center: `at` on the ground in meters, `y` the height of its center. */
 export type Tyre = { at: Vec2; y: number };
 
-const TYRE_RADIUS = 0.42;
+export const TYRE_RADIUS = 0.42;
 
 /**
  * Tires lying flat, all in one draw call. The ring is baked flat into the

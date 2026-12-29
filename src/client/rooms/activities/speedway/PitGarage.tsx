@@ -16,7 +16,7 @@ const PAINT = "#17132e";
 const TRIM = new THREE.Color("#2a2448");
 
 // Open front: the walls, roof and bench are solid, the door is rolled up.
-const SHELL: Box[] = [
+export const SHELL: Box[] = [
   // back, left and right walls, roof
   {
     x: 0,
@@ -142,9 +142,9 @@ const GLOW: Box[] = [
     color: NEON.cyan,
   },
 ];
-// flat tires stacked in the back corner, off the bench
-const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
-  at: [-2.1, -1.2],
+// flat tires stacked in the back-left corner, clear of the bench (front face z = -1.4) and left wall (x = -2.75)
+export const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
+  at: [-2.1, -0.9],
   y,
 }));
 
