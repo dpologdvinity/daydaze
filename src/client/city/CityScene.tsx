@@ -851,7 +851,7 @@ export function CityScene({
           />
         </Suspense>
       </group>
-      <BeachLife />
+      <BeachLife player={player} />
       <VolleyCourt spot={BEACH_COURT} prize="volleyball" player={player} />
       <Fireworks />
       <Parade />
