@@ -17,7 +17,9 @@ import {
   nextStormIn,
   pollThunder,
   rainAudioLevels,
+  recordedRainLevel,
   stormHemiFactor,
+  thunderVariant,
   stormInto,
   stormOccurs,
   stormOffset,
@@ -194,4 +196,28 @@ test("rainAudioLevels scales hiss and wind with rain, storm and shelter", () => 
   assert.ok(storm.wind > drizzle.wind);
   assert.ok(indoor.hiss < storm.hiss && indoor.wind < storm.wind);
   assert.ok(indoor.hissFreq < storm.hissFreq);
+});
+
+test("recordedRainLevel scales cleanly, clamps inputs, and muffles indoors", () => {
+  assert.equal(recordedRainLevel(0, 0), 0);
+  assert.equal(recordedRainLevel(0, 1), 0);
+  assert.equal(recordedRainLevel(-0.5, 1), 0);
+
+  const light = recordedRainLevel(0.4, 0);
+  const fullRain = recordedRainLevel(1, 0);
+  const fullStorm = recordedRainLevel(1, 1);
+  const overClamped = recordedRainLevel(2, 2);
+  const indoor = recordedRainLevel(1, 1, true);
+
+  assert.ok(light > 0 && light < fullRain);
+  assert.ok(fullRain < fullStorm);
+  assert.equal(overClamped, fullStorm);
+  assert.ok(indoor > 0 && indoor < fullStorm);
+});
+
+test("thunderVariant splits distant and close strikes", () => {
+  assert.equal(thunderVariant(0.55), 0);
+  assert.equal(thunderVariant(0.79), 0);
+  assert.equal(thunderVariant(0.8), 1);
+  assert.equal(thunderVariant(1), 1);
 });
