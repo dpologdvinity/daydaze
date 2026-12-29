@@ -33,7 +33,8 @@ export function coupleSpots(
   facing: number,
   gap: number,
 ): [CoupleSpot, CoupleSpot] {
-  // the lead stands on the left of the facing direction, the follow on the right
+  // the pair's axis runs across `facing`: the lead stands on the negative side
+  // (at -x when facing is 0), the follow on the positive side
   const sin = Math.sin(facing);
   const cos = Math.cos(facing);
   const half = gap / 2;
@@ -47,6 +48,8 @@ export function coupleSpots(
   ];
 }
 
+// Joint pairs the follow swaps with the lead's pose so the arms and legs
+// mirror left to right.
 const SWAPS: readonly (readonly [Joint, Joint])[] = [
   ["lArm", "rArm"],
   ["lFore", "rFore"],
@@ -72,13 +75,18 @@ export function couplePoseAt(
     out.joints[a] = out.joints[b];
     out.joints[b] = left;
   }
-  // the follow leans the other way, so the pair reads as a mirror
+  // mirror the rest of the pose: the follow leans and twists the other way, so
+  // the pair reads as a mirror (see negateYZ for the root caveat)
   negateYZ(out.root);
   negateYZ(out.joints.body);
   negateYZ(out.joints.head);
   return out;
 }
 
+// Flips a vector's Y and Z, leaving X. For a joint's rotation that is a left-
+// right mirror: pitch (X) stays, twist and roll flip. It is applied to `root`
+// too, which is an offset in meters, not a rotation, so a true mirror would
+// flip its X instead; the shipped look is kept as is.
 function negateYZ(v: Vec3) {
   v[1] = -v[1];
   v[2] = -v[2];

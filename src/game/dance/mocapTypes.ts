@@ -1,3 +1,7 @@
+// Types for the baked motion-capture clip tables: the pack names and the shape
+// of one clip. The tables themselves (mocap.ts, mocapSources.ts) are generated
+// by art/doll/blender/mocap.py; the doll rig in src/client/avatar/ plays them.
+
 /** The clip files ("packs"): core is always loaded, the rest on demand (the
  * first time a doll wants one of their clips; see anims.ts). */
 export const MOCAP_PACKS = [
@@ -38,7 +42,8 @@ export type MocapClip = {
   label: string;
   /** Loop length, seconds; 0 for a held pose. */
   period: number;
-  /** A walk's natural ground speed, m/s (see stride.ts). */
+  /** A walk's natural ground speed, m/s (see stride.ts). Set on walk and back
+   * clips; absent for everything else. */
   speed?: number;
   /** The file it is baked into. */
   pack: MocapPack;

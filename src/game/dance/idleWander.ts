@@ -21,7 +21,8 @@ export type WanderGoal = { x: number; z: number; yaw: number };
 
 export const newWanderGoal = (): WanderGoal => ({ x: 0, z: 0, yaw: 0 });
 
-/** A hash as a number in [0, 1). */
+/** A hash as a number in [0, 1). The small second argument (1-6 below) is a
+ * salt, so each draw for the same seed or slot is independent. */
 const unit = (a: number, b: number): number => mix(a, b) / 4294967296;
 
 /** Writes into `out` the goal of NPC `seed` at time `t` seconds, within

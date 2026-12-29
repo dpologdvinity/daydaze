@@ -9,6 +9,7 @@ import {
 } from "./moves.ts";
 import { isOneOf } from "../core/typed.ts";
 
+/** One style row in the picker. */
 export type DanceGroup = {
   id: string;
   label: string;
@@ -16,6 +17,7 @@ export type DanceGroup = {
   ids: readonly string[];
 };
 
+/** The picker's groups in row order; the first, `club`, is the default. */
 export const DANCE_GROUPS = [
   {
     id: "club",
