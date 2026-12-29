@@ -18,10 +18,14 @@
 # merge; 1 on any stop condition. Holds a flock shared with prune-worktrees.sh so
 # the worktree is not pruned mid-landing.
 set -o pipefail
-b=$1; w=$2; msg=$3; M=${DAYDAZE_MAIN:-$HOME/git/daydaze}; d=$M/.worktrees/$w
+b=$1; w=$2; msg=$3
+# Canonical path (pwd -P), like prune-worktrees.sh: both hash the worktree path for the
+# shared lock below, and git worktree list reports resolved paths, not symlinks.
+M=$(cd "${DAYDAZE_MAIN:-$HOME/git/daydaze}" && pwd -P) || exit 1; d=$M/.worktrees/$w
 # Coordinate with prune-worktrees.sh; keep the checkout reserved until landing ends.
 cleanup_dir=$(git -C "$M" rev-parse --path-format=absolute --git-common-dir)
-cleanup_key=$(printf '%s' "$d" | sha256sum | cut -c1-16)
+# realpath -m resolves a symlinked .worktrees or worktree name too (no part needs to exist yet)
+cleanup_key=$(printf '%s' "$(realpath -m "$d")" | sha256sum | cut -c1-16)
 exec 9>"$cleanup_dir/daydaze-cleanup-$cleanup_key.lock"
 flock -n 9 || { echo "Another landing or cleanup is active; retry later."; exit 1; }
 # gh finds the repo from the cwd, which another landing of the same PR can delete
