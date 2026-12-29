@@ -1309,6 +1309,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### City weather recordings
+
+`399685__tarasyoung__summer-rain-on-quiet-city-street.wav` is archived in `original-assets/audio/city/`.
+
+| Title                            | Author        | License | URL                                                       | Used for                                                                                                    |
+| -------------------------------- | ------------- | ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Summer Rain on Quiet City Street | tarasyoung    | CC0 1.0 | https://freesound.org/people/tarasyoung/sounds/399685/    | Looping city rain bed (`city-rain.ogg`). Trimmed, filtered, crossfaded, and level-adjusted to mono Opus.    |
+| THUNDERSTORM & RAIN              | SamuelGremaud | CC0 1.0 | https://freesound.org/people/SamuelGremaud/sounds/429189/ | Distant and close storm thunder (`storm-thunder-a.ogg`, `storm-thunder-b.ogg`). Trimmed to mono Opus clips. |
+
 ### Water park recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterpark).

@@ -3,6 +3,7 @@ import { getSharedAudioBus } from "./audioBus.ts";
 import { AMBIENCE_IDS, isMusicBed, type AmbienceId } from "./ambience.ts";
 import {
   soundFileFormats,
+  type STORM_LOOP_ID,
   type STREET_LOOP_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -129,7 +130,10 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
 
 /** Looped world sound files, started and shaped by setLoop. */
 export type LoopId =
-  "car-engine" | "tire-hum" | (typeof STREET_LOOP_IDS)[number];
+  | "car-engine"
+  | "tire-hum"
+  | typeof STORM_LOOP_ID
+  | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }
