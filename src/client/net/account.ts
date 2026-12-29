@@ -76,7 +76,17 @@ export async function signIn(
   if (!session) return;
   account.set({ busy: true, signupPending: kind === "signup", note: "" });
   // signed in already: the last changes go up before switching accounts
-  if (account.get().cloudReady) await session.storeSave(save);
+  if (account.get().cloudReady) {
+    const pushed = await session.storeSave(save);
+    if (!pushed.ok) {
+      account.set({
+        busy: false,
+        signupPending: false,
+        note: "Your latest changes didn't save. Try again in a moment.",
+      });
+      return;
+    }
+  }
   const result = await session.signIn(kind, username, password);
   if (!result.ok) {
     account.set({ busy: false, signupPending: false, note: say(result.error) });
