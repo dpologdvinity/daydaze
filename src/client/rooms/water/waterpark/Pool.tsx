@@ -220,8 +220,8 @@ export function Pool() {
   useEffect(() => () => trim.dispose(), [trim]);
   useFrame((_, dt) => {
     // reduced motion freezes the rollers
-    // note: `Floats` ride `clock.elapsedTime`, this accumulates from mount, so
-    // the floats and the waves share a clock only until the first pause
+    // `Floats` read this same uniform, so the floats and the waves share one
+    // clock and freeze together
     if (!calm) water.uniforms.uTime.value += dt;
   });
   return (
