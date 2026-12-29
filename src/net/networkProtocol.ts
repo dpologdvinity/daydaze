@@ -1,4 +1,10 @@
-// Bounded messages between room clients and the server.
+// The wire protocol between room clients and the server: message types,
+// size limits, and decoders that validate every untrusted packet (decode*
+// returns null on anything off) plus the encoders that refuse invalid
+// messages. Shared by the Worker (server/), the in-memory server in
+// ./roomNetworkSync.ts and the browser client in ./client/. Pure; no I/O.
+// Frames are JSON text of at most MAX_PACKET_BYTES; entities travel as compact
+// tuples [id, x, z, yaw, action, timestamp].
 import {
   copySharedBouquet,
   validateBouquet,
@@ -7,15 +13,23 @@ import {
 import { cleanAquascape, type Aquascape } from "../game/home/aquascape.ts";
 
 /** World-space limits also bound untrusted local/remote transport inputs. */
+/** Largest |x| or |z| accepted, in meters. */
 export const MAX_COORDINATE = 100_000;
+/** Most entities (players) in one room copy; also the cap on any head count. */
 export const MAX_ROOM_ENTITIES = 512;
+/** Longest chat line, in characters. */
 export const MAX_CHAT_LENGTH = 120;
+/** Longest display name, in characters. */
 const MAX_NAME_LENGTH = 32;
+/** Largest frame accepted, in characters and in UTF-8 bytes. */
 const MAX_PACKET_BYTES = 65_536;
 /** The latest time a `Date` holds, ms: the bound for a server clock stamp. */
 const MAX_SERVER_TIME = 8.64e15;
 
-/** WebSocket close codes for room sockets. */
+/**
+ * WebSocket close codes for room sockets (4xxx are application codes). The
+ * client treats most as final (no reconnect); see WebSocketTransport.ts.
+ */
 export const CLOSE_CODES = {
   left: 1000,
   invalid: 4000,
@@ -40,6 +54,7 @@ export type EntityDelta = {
 };
 /** Opaque here; the game layer's `validateLook` decides catalog validity. */
 export type LookShape = Record<string, string>;
+/** Client: enter a room with a name, look and starting pose. */
 export type JoinRoomMessage = {
   type: "join";
   roomId: string;
@@ -48,8 +63,11 @@ export type JoinRoomMessage = {
   look: LookShape;
   entity: EntityDelta;
 };
+/** Client: leave the current room, staying connected. */
 export type LeaveRoomMessage = { type: "leave" };
+/** Client: the sender's new pose. */
 export type EntityUpdateMessage = { type: "update"; entity: EntityDelta };
+/** Client: a chat line (1 to MAX_CHAT_LENGTH characters). */
 export type ChatMessage = { type: "chat"; text: string };
 /** Furniture in a home layout, at most this many pieces. */
 export const MAX_HOME_ITEMS = 200;
@@ -75,9 +93,11 @@ export type HomeMessage = { type: "home"; home: HomeShape };
 export type UseMessage = { type: "use"; key: string };
 /** Longest piece key: a catalog id, `@`, and a cell. */
 export const MAX_PIECE_KEY = 64;
+/** An emote name (up to 24 characters), shown over the sender. */
 export type EmoteMessage = { type: "emote"; emote: string };
 /** A move in a game between two players, passed on to `to` only. */
 export type GameMessage = { type: "game"; to: string; data: string };
+/** Longest `data` payload of a game or street message, in characters. */
 export const MAX_GAME_DATA = 200;
 /**
  * A hit on the city's street (a walker knocked down, a car stopped), for
@@ -96,6 +116,7 @@ export type VoteMessage = {
   walk: number;
   mark: VoteMark;
 };
+/** Every message a client may send. */
 export type ClientMessage =
   | JoinRoomMessage
   | LeaveRoomMessage
@@ -108,6 +129,7 @@ export type ClientMessage =
   | VoteMessage
   | HomeMessage
   | UseMessage;
+/** Server: everyone already in the room, sent to a client right after it joins. */
 export type RoomSnapshotMessage = {
   type: "snapshot";
   roomId: string;
@@ -116,24 +138,30 @@ export type RoomSnapshotMessage = {
    * (src/game/core/clock.ts). Absent from an older server. */
   time?: number;
 };
+/** Server: one entity's new state, relayed to the others in the room. */
 export type EntityDeltaBroadcast = {
   type: "delta";
   roomId: string;
   entity: EntityDelta;
 };
+/** Server: an entity left the room. */
 export type EntityLeaveBroadcast = {
   type: "entity-leave";
   roomId: string;
   id: string;
 };
+/** Server: a chat line relayed with the sender's id. */
 export type ChatBroadcast = ChatMessage & { roomId: string; id: string };
+/** Server: an emote relayed with the sender's id. */
 export type EmoteBroadcast = EmoteMessage & { roomId: string; id: string };
+/** Server: a game move passed from `from` to its one recipient. */
 export type GameRelay = {
   type: "game";
   roomId: string;
   from: string;
   data: string;
 };
+/** Server: a street note relayed to players who can see the sender. */
 export type StreetBroadcast = StreetMessage & { roomId: string; id: string };
 /** Broadcast when a visible player opens or closes a runway walk. */
 export type WalkBroadcast = {
@@ -164,11 +192,13 @@ export type VerdictMessage = {
   cute: number;
   voters: number;
 };
+/** Server: the room's head count, sent on every join and leave. */
 export type RoomOccupancyMessage = {
   type: "occupancy";
   roomId: string;
   count: number;
 };
+/** Server: a player's name and look (the server's name, not the client's claim). */
 export type ProfileMessage = {
   type: "profile";
   roomId: string;
@@ -184,6 +214,7 @@ export type PiecesBroadcast = {
   roomId: string;
   off: string[];
 };
+/** Every message the server may send. */
 export type ServerMessage =
   | HomeBroadcast
   | PiecesBroadcast
@@ -200,6 +231,7 @@ export type ServerMessage =
   | RoomOccupancyMessage
   | ProfileMessage;
 
+/** Parses a text frame (size-capped, may throw on bad JSON); non-strings pass through as already-decoded values. */
 function parse(raw: unknown): unknown {
   if (typeof raw !== "string") return raw;
   return raw.length <= MAX_PACKET_BYTES &&
@@ -207,9 +239,11 @@ function parse(raw: unknown): unknown {
     ? JSON.parse(raw)
     : null;
 }
+/** A plain non-array object. */
 function record(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === "object" && raw !== null && !Array.isArray(raw);
 }
+/** A non-blank string of 1 to `max` characters. */
 function text(value: unknown, max: number): value is string {
   return (
     typeof value === "string" &&
@@ -218,12 +252,15 @@ function text(value: unknown, max: number): value is string {
     value.trim().length > 0
   );
 }
+/** A player or entity id: non-blank text of at most 32 characters. */
 export function isNetworkId(value: unknown): value is string {
   return text(value, 32);
 }
+/** A runway walk serial: a non-negative safe integer. */
 function isWalkNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
+/** A head count or vote tally: an integer from 0 to MAX_ROOM_ENTITIES. */
 function isCount(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -232,9 +269,11 @@ function isCount(value: unknown): value is number {
     value <= MAX_ROOM_ENTITIES
   );
 }
+/** One of the two vote marks. */
 function isVoteMark(value: unknown): value is VoteMark {
   return value === "slay" || value === "cute";
 }
+/** A finite number within +-MAX_COORDINATE. */
 function coordinate(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -281,6 +320,11 @@ export function isLookShape(value: unknown): value is LookShape {
     )
   );
 }
+/**
+ * Validates a home layout: boolean lock, guest mode, at most MAX_HOME_ITEMS
+ * furniture records (deep-copied), and optional aquascape and shared bouquet,
+ * which must be valid when present.
+ */
 function homeShape(value: unknown): HomeShape | null {
   if (!record(value) || typeof value.locked !== "boolean") return null;
   const guests = value.guests;
@@ -310,9 +354,11 @@ function homeShape(value: unknown): HomeShape | null {
     ...(sharedBouquet ? { sharedBouquet } : {}),
   };
 }
+/** A copy of a valid look, or null. */
 function look(value: unknown): LookShape | null {
   return isLookShape(value) ? Object.fromEntries(Object.entries(value)) : null;
 }
+/** Decodes an entity from a tuple or object: id, finite coordinates, finite yaw (normalized), action up to 24 characters, non-negative timestamp (ms). */
 function entity(raw: unknown): EntityDelta | null {
   const value = parse(raw);
   let id: unknown, x: unknown, z: unknown;
@@ -347,9 +393,11 @@ export function decodeEntityDelta(raw: unknown): EntityDelta | null {
     return null;
   }
 }
+/** Rounds to 1/scale (100 gives centimeters) to shrink the encoded frame. */
 function round(value: number, scale: number): number {
   return Math.round(value * scale) / scale;
 }
+/** The compact wire form of an entity: x and z to 1 cm, yaw to 0.001 rad. */
 function tuple(
   delta: EntityDelta,
 ): [string, number, number, number, string, number] {
@@ -369,6 +417,7 @@ export function encodeEntityDelta(delta: EntityDelta): string {
   return JSON.stringify(tuple(valid));
 }
 
+/** Validates a frame from a client; null for anything invalid, unknown or oversized. Never throws. */
 export function decodeClientMessage(raw: unknown): ClientMessage | null {
   try {
     const value = parse(raw);
@@ -434,6 +483,11 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
   }
 }
 
+/**
+ * Validates a frame from the server; null for anything invalid. Never throws.
+ * Every server message names a room. Tallies hide per-mark counts below two
+ * voters; snapshots drop an implausible `time` rather than refusing.
+ */
 export function decodeServerMessage(raw: unknown): ServerMessage | null {
   try {
     const value = parse(raw);
@@ -561,6 +615,7 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
   }
 }
 
+/** Encodes a client message; throws a TypeError if it would not decode. */
 export function encodeClientMessage(message: ClientMessage): string {
   const valid = decodeClientMessage(message);
   if (!valid) throw new TypeError("Invalid client message");
@@ -570,6 +625,7 @@ export function encodeClientMessage(message: ClientMessage): string {
       : valid,
   );
 }
+/** Encodes a server message; throws a TypeError if it would not decode. */
 export function encodeServerMessage(message: ServerMessage): string {
   const valid = decodeServerMessage(message);
   if (!valid) throw new TypeError("Invalid server message");
