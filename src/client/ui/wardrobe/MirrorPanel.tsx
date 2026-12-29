@@ -1,6 +1,10 @@
 // The closet's Mirror: the face, makeup, hair, body and outfit tabs inside the
-// dressing room drawer. Split out of Overlay.tsx and loaded with the first
-// time the drawer opens, so the first load stays small.
+// dressing room drawer (`Dressing.tsx`). Split out of `hud/Overlay.tsx` and
+// loaded the first time the drawer opens, so the first load stays small. Every
+// control edits the look through `setLook` (face, makeup, jewelry and the like
+// are stored as encoded strings on the Look); the catalogs and option lists come
+// from `src/game/avatar/`, and prices and ownership from `src/game/economy/shop.ts`.
+// The tab decides the camera framing (see `hud/Overlay.tsx`).
 
 import { encodeWear, recolor, wearOf } from "../../../game/avatar/wardrobe.ts";
 import { SavedLooks } from "./SavedLooks.tsx";
@@ -173,16 +177,19 @@ const EYE_MATCH = [
   { id: "own", label: "Its own color" },
 ] as const;
 
+// Pronoun choices for the name tag; the empty id means none are shown.
 const PRONOUN_CHIPS = [
   { id: "", label: "None shown" },
   ...PRONOUNS.map((p) => ({ id: p, label: p })),
 ];
 
+// Screen-effect (buzz) intensity choices, labeled from the game's intensity ids.
 const EFFECT_LEVELS = INTENSITIES.map((id) => ({
   id,
   label: id === "off" ? "Off" : id === "low" ? "Low" : "Full",
 }));
 
+// On/off choices for the high-quality audio setting.
 const HIGH_AUDIO_CHIPS = [
   { id: "on", label: "On" },
   { id: "off", label: "Off" },
@@ -202,6 +209,13 @@ export const MIRROR_TABS = [
 /** One of the closet tab ids from MIRROR_TABS. */
 export type MirrorTab = (typeof MIRROR_TABS)[number]["id"];
 
+/**
+ * The Mirror's body: the active tab's groups. `tab`/`setTab` are controlled by
+ * the overlay; `look`, `swim`, `body` and `closet` are the save's slices with
+ * their setters; `wardrobe` lists owned item ids; `effects` and `highAudio`
+ * are settings shown on the Body tab (the audio switch only when
+ * `setHighAudio` is given).
+ */
 export function Mirror({
   tab,
   setTab,
@@ -238,11 +252,14 @@ export function Mirror({
   useEffect(() => {
     preloadWardrobeSounds();
   }, []);
+  // The decoded face settings (shapes, colors, sliders).
   const face = faceOf(look);
+  // Makeup-tab filters: search text, style, color family and favorites only.
   const [makeupQuery, setMakeupQuery] = useState("");
   const [makeupStyle, setMakeupStyle] = useState<Style | "all">("all");
   const [makeupColor, setMakeupColor] = useState<ColorFamily | "all">("all");
   const [makeupFavoritesOnly, setMakeupFavoritesOnly] = useState(false);
+  // The same filter object feeds every makeup catalog through `find`.
   const makeupFilter = {
     query: makeupQuery,
     style: makeupStyle === "all" ? undefined : makeupStyle,
@@ -271,6 +288,8 @@ export function Mirror({
     );
     return [...kept, ...shown];
   };
+  // A favorite toggle for the picked item, or nothing for "none" and custom
+  // shades (toggleItemFavorite returns the same object when it refuses).
   const favBtn = (category: ClosetCategory, id: string, label: string) => {
     // "none" is nothing to keep, and a custom shade is not a catalog item
     if (id === "none" || toggleItemFavorite(closet, category, id) === closet)
@@ -287,14 +306,17 @@ export function Mirror({
       </button>
     );
   };
+  // Decoded makeup and piercings (both stored as strings on the look).
   const makeup = makeupOf(look);
   const piercings = piercingsOf(look);
   // jewelry: a group of slots, and which of a pair a pick goes to
   const [jewelGroup, setJewelGroup] = useState<JewelryKind>("lobe");
   const [jewelSide, setJewelSide] = useState<JewelrySide>("both");
   const jewelry = jewelryOf(look);
+  // The slots (e.g. both lobes) the jewelry group and side select.
   const jewelSlots = slotsFor(jewelGroup, jewelSide);
   const jewelGroupInfo = JEWELRY_GROUPS.find((g) => g.id === jewelGroup);
+  // The first piece worn on a selected slot stands for the finish pickers.
   const worn =
     jewelSlots.map((slot) => jewelry[slot]).find((w) => w !== null) ?? null;
   const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
@@ -302,6 +324,7 @@ export function Mirror({
   const stonedPiece = JEWELRY.find((p) => p.id === stoned?.piece);
   // fabric hair pieces take the stone choice as their color
   const stoneLabel = stonedPiece?.stone === "color" ? "Color" : "Stone";
+  // Puts a piece on every selected slot (null takes them off).
   const wear = (next: { piece: string; metal: string; stone: string } | null) =>
     setLook({
       ...look,
@@ -314,9 +337,11 @@ export function Mirror({
       ...look,
       jewelry: encodeJewelry(refinish(jewelry, jewelSlots, change)),
     });
+  // Writers that re-encode the makeup or face back into the look.
   const setMakeup = (next: Makeup) =>
     setLook({ ...look, makeup: encodeMakeup(next) });
   const setFace = (next: Face) => setLook({ ...look, face: encodeFace(next) });
+  // One entry per tab; only the active one is rendered at the bottom.
   const tabs: Record<MirrorTab, ReactNode> = {
     face: (
       <>
@@ -377,6 +402,7 @@ export function Mirror({
             options={EYE_MATCH}
             value={face.eyeColorRight === undefined ? "same" : "own"}
             onPick={(match) => {
+              // "Same as left" drops the right-eye override; "Its own color" starts it at the left eye's color.
               const { eyeColorRight: _right, ...same } = face;
               setFace(
                 match === "same"
@@ -428,6 +454,9 @@ export function Mirror({
         </Group>
       </>
     ),
+    // Makeup tab: a search, style, color and favorites filter that narrows the
+    // catalogs routed through `find` (lipstick, eyeshadow, blush, highlighter,
+    // and the accessories further down), then one group per feature.
     makeup: (
       <>
         <section
@@ -568,6 +597,7 @@ export function Mirror({
             className="strength"
           />
         </Group>
+        {/* Brows: tile silhouettes, a color, and fine-tune sliders (-1 to 1) stored as the encoded `browTune` */}
         <Group title="Brows">
           <BrowPicker
             value={look.brows}
@@ -714,6 +744,9 @@ export function Mirror({
             onPick={(tanLines) => setMakeup({ ...makeup, tanLines })}
           />
         </Group>
+        {/* Accessories: each catalog goes through `find` (filters and favorites); piercings are
+            limited to the styles the wardrobe may wear. Hearing aids and bindis are plain
+            catalog options. */}
         <Group title="Glasses">
           <Tiles
             label="Glasses"
@@ -761,6 +794,7 @@ export function Mirror({
           />
           {favBtn("hearing", makeup.hearing, "hearing aids")}
         </Group>
+        {/* One tile row per spot; the shop's "Ink & Needle" counter sells the locked styles. */}
         <Group title="Piercings">
           {PIERCING_SPOTS.map((spot) => (
             <Fragment key={spot.id}>
@@ -808,6 +842,7 @@ export function Mirror({
               className="strength"
             />
           )}
+          {/* Only pieces, metals and stones the player owns are listed; the rest are sold at the jewelry case. */}
           <p className="tiles-label">Piece</p>
           <Tiles
             label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
@@ -855,6 +890,7 @@ export function Mirror({
                 value={worn.metal}
                 onPick={(metal) => finish({ metal })}
               />
+              {/* A stone (or, for fabric hair pieces, a color) picker only for pieces that carry one */}
               {stoned && stonedPiece?.stone && (
                 <>
                   <p className="tiles-label">{stoneLabel}</p>
@@ -886,6 +922,8 @@ export function Mirror({
         </Group>
       </>
     ),
+    // Hair tab: the style (owned ones only) and its color. Switching style
+    // keeps the color unless the style cannot use it (hairColorForStyle).
     hair: (
       <>
         <Group title="Style">
@@ -924,6 +962,9 @@ export function Mirror({
         </Group>
       </>
     ),
+    // Body tab: build, facial hair, walk, limbs, pronouns, figure and the body sliders.
+    // The optional fields (beard, limbs, pronouns) are removed from the look rather
+    // than set to "none" because validateLook rejects an undefined field.
     body: (
       <>
         <Group title="Build">
@@ -1005,6 +1046,8 @@ export function Mirror({
         </Group>
       </>
     ),
+    // Outfit tab: a whole ready-made outfit and its color, then the mix-and-match
+    // pickers, shoes, swimwear, and (age-gated) the drunk-effects and high-audio settings.
     outfit: (
       <>
         <Group title="Outfit">
@@ -1037,7 +1080,7 @@ export function Mirror({
                 !ownsOutfit(outfit, wardrobe)
               )
                 return;
-              // a whole outfit goes on over any mix
+              // a whole outfit goes on over any mix (dropping `wear` clears the mix)
               const { wear: _mixed, ...rest } = look;
               setLook({ ...rest, outfit });
               playWardrobeEquip();
@@ -1103,6 +1146,7 @@ export function Mirror({
             onPick={(color) => setSwim({ ...swim, color })}
           />
         </Group>
+        {/* Age gating: these two settings exist only on tiers that allow alcohol / drugs. */}
         {allows(activeTier(), "alcohol") && (
           <Group title="Drunk effects">
             <Chips
@@ -1128,6 +1172,7 @@ export function Mirror({
   };
   return (
     <>
+      {/* Dev-only link to the Character Lab (stripped from production builds). */}
       {import.meta.env.DEV && (
         <a
           className="chip"
@@ -1170,6 +1215,7 @@ export function Mirror({
           setSwim={setSwim}
           wardrobe={wardrobe}
         />
+        {/* Saved looks sit above every tab. Keying by tab remounts the groups on a tab change, so each tab opens with its groups unfolded. */}
         <Fragment key={tab}>{tabs[tab]}</Fragment>
       </div>
     </>
