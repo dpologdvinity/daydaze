@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addStem,
+  copySharedBouquet,
   arrange,
   bouquetHarmonyLabel,
   bouquetPrice,
@@ -125,4 +126,19 @@ test("arranging fans stems out in a dome without repeats", () => {
   for (const p of poses) assert.ok(Math.hypot(p.tiltX, p.tiltZ) < 1);
   assert.deepEqual(arrange(0), []);
   assert.deepEqual(arrange(4), arrange(5).slice(0, 4));
+});
+
+test("copySharedBouquet copies stems and keeps vaseStyle only when set", () => {
+  const mixed: Bouquet = {
+    ...emptyBouquet(),
+    stems: ["rose", "rose", "rose"],
+  };
+  const copy = copySharedBouquet(mixed);
+  assert.notEqual(copy.stems, mixed.stems);
+  assert.deepEqual(copy, mixed);
+  assert.equal("vaseStyle" in copy, false);
+  assert.equal(
+    copySharedBouquet({ ...mixed, vaseStyle: "glass" }).vaseStyle,
+    "glass",
+  );
 });

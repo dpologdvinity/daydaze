@@ -130,6 +130,8 @@ export type GardenSave = {
   mastery: CropMastery<GardenCropId>;
   /** Receipts that make each harvest count once across tabs and devices. */
   harvests: HarvestReceipt<GardenCropId>[];
+  /** A garden arrangement was finished using harvested stems. */
+  arrangedBouquet?: true;
 };
 
 export const GARDEN_PLOT_COUNT = 8;
@@ -228,6 +230,7 @@ export function cleanGarden(raw: unknown): GardenSave {
     plots,
     produce,
     mastery: cleanCropMastery(data.mastery, GARDEN_CROP_IDS),
+    ...(data.arrangedBouquet === true ? { arrangedBouquet: true } : {}),
     harvests: cleanReceipts(data.harvests, GARDEN_CROP_IDS, GARDEN_PLOT_COUNT),
   };
 }

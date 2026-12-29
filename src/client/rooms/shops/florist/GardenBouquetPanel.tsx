@@ -25,9 +25,15 @@ const stems = Object.keys(GARDEN_STEMS).filter((stem): stem is GardenStem =>
 
 export function GardenBouquetPanel({
   garden,
+  sharing,
+  hasBouquet,
+  onShare,
   onArrange,
 }: {
   garden: GardenSave;
+  sharing: boolean;
+  hasBouquet: boolean;
+  onShare: (show: boolean) => void;
   onArrange: (draft: Bouquet) => Promise<ArrangementOutcome>;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,6 +51,16 @@ export function GardenBouquetPanel({
         <button type="button" onClick={() => setOpen(true)}>
           Arrange garden flowers
         </button>
+        {hasBouquet && (
+          <button type="button" onClick={() => onShare(true)}>
+            Show current bouquet to visitors
+          </button>
+        )}
+        {sharing && (
+          <button type="button" onClick={() => onShare(false)}>
+            Hide bouquet from visitors
+          </button>
+        )}
       </Panel>
     );
   return (
