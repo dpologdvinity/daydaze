@@ -1,6 +1,6 @@
 # src/client/rooms/activities/stargazing
 
-Stargazing at the Marquise rooftop. A telescope and a sky journal. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../StarDome.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
+Stargazing at the Marquise rooftop. A telescope and a sky journal. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../HotelRooftop.tsx` composes it (`../StarDome.tsx` is only the sky dome), and shared building blocks come from [`../../shared/`](../../shared/README.md).
 
 ## Files
 
