@@ -286,11 +286,12 @@ test("medicine steps the severity down; water shortens a cold", () => {
   const sipped = drinkForCold(sick("mild"), NOW);
   assert.ok(must(sipped.endsAt) < must(sick("mild").endsAt));
   assert.equal(drinkForCold(DEFAULT_COLD, NOW).endsAt, null);
-  const stacked = drinkForCold(
-    { ...DEFAULT_COLD, hydratedUntil: NOW + 1000 },
-    NOW,
-  );
-  assert.ok(must(stacked.hydratedUntil) > NOW + 1000);
+  // water helps once per hydration window (#1902): drinking while still
+  // hydrated changes nothing, and once the window lapses it works again
+  const hydrated = { ...DEFAULT_COLD, hydratedUntil: NOW + 1000 };
+  assert.equal(drinkForCold(hydrated, NOW), hydrated);
+  const lapsed = drinkForCold(hydrated, NOW + 1000);
+  assert.ok(must(lapsed.hydratedUntil) > NOW + 1000);
 });
 
 test("cough drops block coughs, less so for sicker stages and fever", () => {
