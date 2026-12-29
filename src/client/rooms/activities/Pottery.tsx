@@ -25,7 +25,12 @@ import { CraftDisplay } from "../home/crafting/CraftDisplay.tsx";
 import { PotMesh } from "./pottery/PotMesh.tsx";
 import { wheelSeatWorld } from "./pottery/seat.ts";
 import { pottery } from "./pottery/session.ts";
-import { DryingShelf, Kiln, Wheel } from "./pottery/PotteryProps.tsx";
+import {
+  DryingShelf,
+  Kiln,
+  WHEEL_HEAD_TOP,
+  Wheel,
+} from "./pottery/PotteryProps.tsx";
 import { useEmbedded } from "../shared/embedded.ts";
 
 const CLAY = freshClay();
@@ -245,7 +250,7 @@ export function Pottery({
             ? [4.8, 0.95, 1.1]
             : state.phase === "firing"
               ? [4.8, 0.4, -4]
-              : [0, 0.9, -1.8]
+              : [0, WHEEL_HEAD_TOP, -1.8]
         }
         scale={[0.55, collapsed ? 0.08 : 0.55, 0.55]}
       >
@@ -261,7 +266,7 @@ export function Pottery({
       </group>
       {REGULARS.map((x, i) => (
         <group key={x}>
-          <group position={[x, 0.9, -1.8]} scale={0.55}>
+          <group position={[x, WHEEL_HEAD_TOP, -1.8]} scale={0.55}>
             <PotMesh clay={CLAY} color={i ? "#c99b73" : "#ad765c"} spin />
           </group>
           <TalkingNpc

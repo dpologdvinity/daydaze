@@ -32,6 +32,11 @@ const GLOW = new THREE.MeshStandardMaterial({
 
 type At = { position: readonly [number, number, number] };
 
+/** Height of the wheel head's center and cylinder thickness, giving top at 0.79 m. */
+export const WHEEL_HEAD_Y = 0.74;
+export const WHEEL_HEAD_HEIGHT = 0.1;
+export const WHEEL_HEAD_TOP = WHEEL_HEAD_Y + WHEEL_HEAD_HEIGHT / 2;
+
 /** An electric wheel: motor cabinet, splash pan and a spinning head, about 1.5 m wide. */
 export function Wheel({ position }: At) {
   return (
@@ -42,8 +47,8 @@ export function Wheel({ position }: At) {
       <mesh position={[0, 0.64, 0]} material={STEEL}>
         <cylinderGeometry args={[0.62, 0.55, 0.1, 32]} />
       </mesh>
-      <mesh position={[0, 0.74, 0]} material={BLACK}>
-        <cylinderGeometry args={[0.2, 0.2, 0.1, 24]} />
+      <mesh position={[0, WHEEL_HEAD_Y, 0]} material={BLACK}>
+        <cylinderGeometry args={[0.2, 0.2, WHEEL_HEAD_HEIGHT, 24]} />
       </mesh>
       <mesh position={[0.5, 0.68, 0.5]} material={BLACK}>
         <cylinderGeometry args={[0.05, 0.05, 0.1, 12]} />
