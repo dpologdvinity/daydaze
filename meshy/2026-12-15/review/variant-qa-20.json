@@ -1,0 +1,1282 @@
+[
+  {
+    "name": "violet-hour-vitrine",
+    "file": "variants/placement/nightlife/violet-hour-vitrine.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/violet-hour-vitrine.glb",
+      "kb": 369.4,
+      "tris": 7782,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        0.999,
+        2.4,
+        0.602
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "la-noche-marigold-proscenium",
+    "file": "variants/placement/nightlife/la-noche-marigold-proscenium.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/la-noche-marigold-proscenium.glb",
+      "kb": 489.6,
+      "tris": 9212,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        6,
+        5.451,
+        1.296
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.72533,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            3,
+            3,
+            3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "skylark-star-pergola",
+    "file": "variants/placement/nightlife/skylark-star-pergola.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/skylark-star-pergola.glb",
+      "kb": 425.6,
+      "tris": 9404,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.57,
+        3,
+        2.113
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "skylark-feather-bar",
+    "file": "variants/placement/nightlife/skylark-feather-bar.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/skylark-feather-bar.glb",
+      "kb": 365.4,
+      "tris": 8856,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4.5,
+        1.482,
+        2.662
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.74112,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.25,
+            2.25,
+            2.25
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "back-room-sunburst-fireplace",
+    "file": "variants/placement/nightlife/back-room-sunburst-fireplace.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/back-room-sunburst-fireplace.glb",
+      "kb": 339.7,
+      "tris": 8000,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.4,
+        1.868,
+        0.611
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.30532
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "jazz-club-brass-wall-sculpture",
+    "file": "variants/placement/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/jazz-club-brass-wall-sculpture.glb",
+      "kb": 420.7,
+      "tris": 7972,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        1.446,
+        0.375
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.18751
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "mermaid-cove-shell-throne",
+    "file": "variants/placement/shore/mermaid-cove-shell-throne.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/mermaid-cove-shell-throne.glb",
+      "kb": 364.8,
+      "tris": 8928,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.085,
+        2.4,
+        1.447
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "file": "variants/placement/shore/mermaid-cove-coral-gate.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/mermaid-cove-coral-gate.glb",
+      "kb": 431.6,
+      "tris": 8500,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4.066,
+        4.2,
+        0.931
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.1,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.1,
+            2.1,
+            2.1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "file": "variants/placement/shore/mermaid-cove-pearl-luminaire.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/mermaid-cove-pearl-luminaire.glb",
+      "kb": 260.2,
+      "tris": 6446,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        0.398,
+        1.6,
+        0.258
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "mermaid-cove-curled-wave-fountain",
+    "file": "variants/placement/shore/mermaid-cove-curled-wave-fountain.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/mermaid-cove-curled-wave-fountain.glb",
+      "kb": 481.3,
+      "tris": 9994,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4.5,
+        3.465,
+        4.488
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.73253,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.25,
+            2.25,
+            2.25
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starboard-tide-gauge",
+    "file": "variants/placement/shore/starboard-tide-gauge.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/starboard-tide-gauge.glb",
+      "kb": 294.7,
+      "tris": 6954,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        0.709,
+        3,
+        0.711
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starboard-sail-monument",
+    "file": "variants/placement/shore/starboard-sail-monument.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/starboard-sail-monument.glb",
+      "kb": 216.7,
+      "tris": 9088,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3.746,
+        7,
+        3.738
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            3.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            3.5,
+            3.5,
+            3.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "beachside-conch-shower",
+    "file": "variants/placement/shore/beachside-conch-shower.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/beachside-conch-shower.glb",
+      "kb": 232.9,
+      "tris": 6966,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        0.855,
+        2.5,
+        0.841
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.25,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.25,
+            1.25,
+            1.25
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starboard-boardwalk-gateway",
+    "file": "variants/placement/shore/starboard-boardwalk-gateway.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/starboard-boardwalk-gateway.glb",
+      "kb": 255.9,
+      "tris": 8926,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        5.5,
+        5.367,
+        1.403
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.68353,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.75,
+            2.75,
+            2.75
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "beachside-shell-seat",
+    "file": "variants/placement/shore/beachside-shell-seat.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/beachside-shell-seat.glb",
+      "kb": 188.6,
+      "tris": 7066,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.5,
+        1.298,
+        0.572
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.6492,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.25,
+            1.25,
+            1.25
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "lagoon-links-pearl-obstacle",
+    "file": "variants/placement/shore/lagoon-links-pearl-obstacle.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/shore/lagoon-links-pearl-obstacle.glb",
+      "kb": 305,
+      "tris": 7496,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1.3,
+        1.358,
+        1.021
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.67884,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.67884,
+            0.67884,
+            0.67884
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starlight-coaster-roof-crest",
+    "file": "variants/placement/fair/starlight-coaster-roof-crest.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/fair/starlight-coaster-roof-crest.glb",
+      "kb": 335.3,
+      "tris": 7718,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4,
+        3.636,
+        0.353
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.17652
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starlight-coaster-queue-portal",
+    "file": "variants/placement/fair/starlight-coaster-queue-portal.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/fair/starlight-coaster-queue-portal.glb",
+      "kb": 417.6,
+      "tris": 8316,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3.5,
+        4.419,
+        0.634
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.20964,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.20964,
+            2.20964,
+            2.20964
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "kiddie-land-star-signal",
+    "file": "variants/placement/fair/kiddie-land-star-signal.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/fair/kiddie-land-star-signal.glb",
+      "kb": 389.1,
+      "tris": 6432,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        0.565,
+        1.8,
+        0.505
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.9,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starship-ride-marquee-sculpture",
+    "file": "variants/placement/fair/starship-ride-marquee-sculpture.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/fair/starship-ride-marquee-sculpture.glb",
+      "kb": 370.2,
+      "tris": 8448,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        2.75,
+        1.76
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.37512,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "moon-glass-cupola",
+    "source": "variants/placement/skyline/moon-glass-cupola.glb",
+    "file": "variants/night-material/skyline/moon-glass-cupola.glb",
+    "label": "Blue glazing",
+    "affectedFraction": 0.218
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "source": "variants/placement/nightlife/pulse-faceted-portal.glb",
+    "file": "variants/night-material/nightlife/pulse-faceted-portal.glb",
+    "label": "Magenta light channels",
+    "affectedFraction": 0.054
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "source": "variants/placement/shore/mermaid-cove-pearl-luminaire.glb",
+    "file": "variants/night-material/shore/mermaid-cove-pearl-luminaire.glb",
+    "label": "Pearl glow",
+    "affectedFraction": 0.128
+  }
+]

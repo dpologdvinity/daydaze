@@ -1,0 +1,432 @@
+[
+  {
+    "name": "lagoon-links-pearl-obstacle",
+    "measurements": [
+      {
+        "y": 0.025,
+        "centerClear": false,
+        "centerWidth": 0
+      },
+      {
+        "y": 0.045,
+        "centerClear": false,
+        "centerWidth": 0
+      },
+      {
+        "y": 0.09,
+        "centerClear": false,
+        "centerWidth": 0
+      },
+      {
+        "y": 0.15,
+        "centerClear": false,
+        "centerWidth": 0
+      },
+      {
+        "y": 0.25,
+        "centerClear": false,
+        "centerWidth": 0
+      }
+    ]
+  },
+  {
+    "name": "galleria-celestial-runway-backdrop",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.5
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.5
+      }
+    ]
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.48
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 0.42
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.08
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 1.8
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.27
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 2.4
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.5
+      }
+    ]
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.28
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.4
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.68
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.08
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 1.96
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.84
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.72
+      }
+    ]
+  },
+  {
+    "name": "la-noche-marigold-proscenium",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 2.22
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 2.28
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 2.79
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 3.18
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 3.21
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 3.09
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.94
+      }
+    ]
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.67
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.71
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 2.07
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.18
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.11
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 2.15
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.3
+      }
+    ]
+  },
+  {
+    "name": "starboard-boardwalk-gateway",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 2.53
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 2.59
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 2.86
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 3.13
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 3.36
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 3.41
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 3.46
+      }
+    ]
+  },
+  {
+    "name": "starlight-coaster-queue-portal",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.75
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.79
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.85
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 1.96
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.03
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.91
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.91
+      }
+    ]
+  },
+  {
+    "name": "kamayan-hall-bamboo-proscenium",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 2.42
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 2.42
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 2.44
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.44
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.44
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 2.46
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.44
+      }
+    ]
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.24
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.22
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.56
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 1.92
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 1.64
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.24
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 0.48
+      }
+    ]
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 0.91
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 0.91
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 0.91
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 0.91
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 0.9
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 0.63
+      },
+      {
+        "y": 2.05,
+        "centerClear": false,
+        "centerWidth": 0
+      }
+    ]
+  }
+]

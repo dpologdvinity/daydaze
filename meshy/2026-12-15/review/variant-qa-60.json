@@ -1,0 +1,1281 @@
+[
+  {
+    "name": "espresso-lab-celestial-roaster",
+    "file": "variants/placement/arts/espresso-lab-celestial-roaster.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/espresso-lab-celestial-roaster.glb",
+      "kb": 410.8,
+      "tris": 8450,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1,
+        1.13,
+        0.543
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.56489,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.56489,
+            0.56489,
+            0.56489
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "file": "variants/placement/arts/vinyl-vault-sound-crown.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/vinyl-vault-sound-crown.glb",
+      "kb": 233.4,
+      "tris": 6562,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1.545,
+        2.3,
+        0.727
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.15,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.15,
+            1.15,
+            1.15
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "sucre-patisserie-ribbon-counter",
+    "file": "variants/placement/arts/sucre-patisserie-ribbon-counter.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/sucre-patisserie-ribbon-counter.glb",
+      "kb": 204.2,
+      "tris": 7534,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        1.063,
+        0.735
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.53143,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "thrift-temple-rail",
+    "file": "variants/placement/arts/thrift-temple-rail.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/thrift-temple-rail.glb",
+      "kb": 440.1,
+      "tris": 7344,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1.532,
+        1.8,
+        0.811
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.9,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "petal-parlor-botanical-fan",
+    "file": "variants/placement/arts/petal-parlor-botanical-fan.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/petal-parlor-botanical-fan.glb",
+      "kb": 629,
+      "tris": 8486,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.4,
+        1.638,
+        0.218
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.8188,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "rewind-video-moon-display",
+    "file": "variants/placement/arts/rewind-video-moon-display.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/arts/rewind-video-moon-display.glb",
+      "kb": 222.7,
+      "tris": 7132,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1.041,
+        1.6,
+        0.459
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "celestial-roof-stone-blockout",
+    "file": "variants/placement/skyline/celestial-roof-stone-blockout.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/celestial-roof-stone-blockout.glb",
+      "kb": 9.1,
+      "tris": 2213,
+      "draws": 1,
+      "materials": 1,
+      "textures": [],
+      "vramMb": 0,
+      "bboxMeters": [
+        1.687,
+        3,
+        0.567
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "geometry_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "glow-bowl-celestial-strike",
+    "file": "variants/placement/trophies/glow-bowl-celestial-strike.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/glow-bowl-celestial-strike.glb",
+      "kb": 107.3,
+      "tris": 4452,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.167,
+        0.3,
+        0.154
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.15,
+            0.15,
+            0.15
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "lagoon-links-shell-cup",
+    "file": "variants/placement/trophies/lagoon-links-shell-cup.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/lagoon-links-shell-cup.glb",
+      "kb": 120,
+      "tris": 4492,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.166,
+        0.24,
+        0.125
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.12,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.12,
+            0.12,
+            0.12
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "karaoke-moonnote",
+    "file": "variants/placement/trophies/karaoke-moonnote.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/karaoke-moonnote.glb",
+      "kb": 122,
+      "tris": 4442,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.153,
+        0.28,
+        0.147
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.14,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.14,
+            0.14,
+            0.14
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "daydaze-cookoff-golden-leaf",
+    "file": "variants/placement/trophies/daydaze-cookoff-golden-leaf.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/daydaze-cookoff-golden-leaf.glb",
+      "kb": 101,
+      "tris": 4438,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.142,
+        0.28,
+        0.105
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.14,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.14,
+            0.14,
+            0.14
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "daydaze-inshore-catch",
+    "file": "variants/placement/trophies/daydaze-inshore-catch.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/daydaze-inshore-catch.glb",
+      "kb": 153.5,
+      "tris": 4498,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.163,
+        0.3,
+        0.122
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.15,
+            0.15,
+            0.15
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "boardwalk-arcade-star-roll",
+    "file": "variants/placement/trophies/boardwalk-arcade-star-roll.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/boardwalk-arcade-star-roll.glb",
+      "kb": 160.2,
+      "tris": 4486,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.135,
+        0.28,
+        0.205
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.14,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.14,
+            0.14,
+            0.14
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starlight-race-comet-cup",
+    "file": "variants/placement/trophies/starlight-race-comet-cup.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/starlight-race-comet-cup.glb",
+      "kb": 131.5,
+      "tris": 4470,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.34,
+        0.3,
+        0.155
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.17022,
+            0.17022,
+            0.17022
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "surf-shack-pearl-crest",
+    "file": "variants/placement/trophies/surf-shack-pearl-crest.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/surf-shack-pearl-crest.glb",
+      "kb": 116.9,
+      "tris": 4424,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.122,
+        0.3,
+        0.122
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.15,
+            0.15,
+            0.15
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "daydaze-catwalk-golden-step",
+    "file": "variants/placement/trophies/daydaze-catwalk-golden-step.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/daydaze-catwalk-golden-step.glb",
+      "kb": 84.7,
+      "tris": 4460,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.147,
+        0.27,
+        0.113
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.135,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.135,
+            0.135,
+            0.135
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "daydaze-skatepark-moonshot",
+    "file": "variants/placement/trophies/daydaze-skatepark-moonshot.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/trophies/daydaze-skatepark-moonshot.glb",
+      "kb": 81.6,
+      "tris": 4254,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 512x512",
+        "normal 512x512",
+        "orm 512x512"
+      ],
+      "vramMb": 4,
+      "bboxMeters": [
+        0.199,
+        0.27,
+        0.119
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.135,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.135,
+            0.135,
+            0.135
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "moon-glass-cupola",
+    "file": "variants/night-material/skyline/moon-glass-cupola.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/night-material/skyline/moon-glass-cupola.glb",
+      "kb": 544.2,
+      "tris": 9710,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024",
+        "emit 1024x1024"
+      ],
+      "vramMb": 21.33,
+      "bboxMeters": [
+        8,
+        7.23,
+        7.505
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            3.61522,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "file": "variants/night-material/nightlife/pulse-faceted-portal.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/night-material/nightlife/pulse-faceted-portal.glb",
+      "kb": 229.3,
+      "tris": 6576,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024",
+        "emit 1024x1024"
+      ],
+      "vramMb": 21.33,
+      "bboxMeters": [
+        4,
+        3.503,
+        1.255
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.7517,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "file": "variants/night-material/shore/mermaid-cove-pearl-luminaire.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/night-material/shore/mermaid-cove-pearl-luminaire.glb",
+      "kb": 284.5,
+      "tris": 6446,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024",
+        "emit 1024x1024"
+      ],
+      "vramMb": 21.33,
+      "bboxMeters": [
+        0.398,
+        1.6,
+        0.258
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        }
+      ]
+    }
+  }
+]

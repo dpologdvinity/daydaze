@@ -1,0 +1,1619 @@
+[
+  {
+    "name": "orrery-crown",
+    "source": "optimized/skyline/orrery-crown.glb",
+    "file": "variants/placement/skyline/orrery-crown.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 6.0,
+    "bounds_meters": [
+      [
+        -3.0,
+        0.0,
+        -2.1961
+      ],
+      [
+        3.0,
+        7.1184,
+        2.1961
+      ]
+    ],
+    "sha256": "9c5948d286ea1ecaf5a0da3d80856aad49a85ac3ec3ef652e64978f35c05a7d6"
+  },
+  {
+    "name": "comet-spire",
+    "source": "optimized/skyline/comet-spire.glb",
+    "file": "variants/placement/skyline/comet-spire.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 12.0,
+    "bounds_meters": [
+      [
+        -1.6042,
+        0.0,
+        -1.1433
+      ],
+      [
+        1.6042,
+        12.0,
+        1.1433
+      ]
+    ],
+    "sha256": "c2e37c4dc25358bd5e6b92ffb0e2259a9140e77c1de2e937aa68c59018f5a95f"
+  },
+  {
+    "name": "botanical-finial",
+    "source": "optimized/skyline/botanical-finial.glb",
+    "file": "variants/placement/skyline/botanical-finial.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -1.1549,
+        0.0,
+        -0.3189
+      ],
+      [
+        1.1549,
+        4.0,
+        0.3189
+      ]
+    ],
+    "sha256": "1140079e7096a693403f36795cc9677218399355e50101b52afad4bd87bd169c"
+  },
+  {
+    "name": "celestial-bay",
+    "source": "optimized/skyline/celestial-bay.glb",
+    "file": "variants/placement/skyline/celestial-bay.glb",
+    "mount": "wall",
+    "target_axis": "y",
+    "target_meters": 6.0,
+    "bounds_meters": [
+      [
+        -1.5405,
+        -3.0,
+        0.0
+      ],
+      [
+        1.5405,
+        3.0,
+        0.9302
+      ]
+    ],
+    "sha256": "aebee4e640753d957e02f75e99f5932ee843d11d0a74e9619d56d73358a3807a"
+  },
+  {
+    "name": "moon-glass-cupola",
+    "source": "optimized/skyline/moon-glass-cupola.glb",
+    "file": "variants/placement/skyline/moon-glass-cupola.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 8.0,
+    "bounds_meters": [
+      [
+        -4.0,
+        0.0,
+        -3.7524
+      ],
+      [
+        4.0,
+        7.2304,
+        3.7524
+      ]
+    ],
+    "sha256": "df63e2d0ce6c4538679a1cfbd77f85d01bee6ffebdadfe2073a4fc16353e69a7"
+  },
+  {
+    "name": "terrace-sundial",
+    "source": "optimized/skyline/terrace-sundial.glb",
+    "file": "variants/placement/skyline/terrace-sundial.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 5.0,
+    "bounds_meters": [
+      [
+        -2.5,
+        0.0,
+        -2.5018
+      ],
+      [
+        2.5,
+        4.4417,
+        2.5018
+      ]
+    ],
+    "sha256": "bc909a2fc49c3b47746573b36ccb8d25fcb1b3e9db881c533c4465d4d6a16b60"
+  },
+  {
+    "name": "twilight-ziggurat",
+    "source": "optimized/skyline/twilight-ziggurat.glb",
+    "file": "variants/placement/skyline/twilight-ziggurat.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 8.0,
+    "bounds_meters": [
+      [
+        -4.0,
+        0.0,
+        -3.2104
+      ],
+      [
+        4.0,
+        9.2383,
+        3.2104
+      ]
+    ],
+    "sha256": "c1ff3db01c5d88f7f862dc4c544670fe30741b10ffaa35ed18ab6ea4fd211c30"
+  },
+  {
+    "name": "copper-leaf-canopy",
+    "source": "optimized/skyline/copper-leaf-canopy.glb",
+    "file": "variants/placement/skyline/copper-leaf-canopy.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 5.0,
+    "bounds_meters": [
+      [
+        -2.5,
+        -0.7936,
+        -0.0
+      ],
+      [
+        2.5,
+        0.7936,
+        1.8404
+      ]
+    ],
+    "sha256": "f2634b71f0bd6a87cbd7a20f4a1ad0222eaeedf380956eb93de163d4b8f13380"
+  },
+  {
+    "name": "catalpa-roof-planter",
+    "source": "optimized/skyline/catalpa-roof-planter.glb",
+    "file": "variants/placement/skyline/catalpa-roof-planter.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.2219,
+        0.0,
+        -0.6538
+      ],
+      [
+        1.2219,
+        3.0,
+        0.6538
+      ]
+    ],
+    "sha256": "5dced97516dcd82ee2805500a33455be45966d78c6df18c0fe16e6c2586c59cc"
+  },
+  {
+    "name": "starwell-grille",
+    "source": "optimized/skyline/starwell-grille.glb",
+    "file": "variants/placement/skyline/starwell-grille.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 2.0,
+    "bounds_meters": [
+      [
+        -1.0,
+        0.0,
+        -0.0825
+      ],
+      [
+        1.0,
+        1.1076,
+        0.0825
+      ]
+    ],
+    "sha256": "f95e4e702641d994b673aa0a3c512bfd516d0dac1acf4fe72b589fa2c8e199ce"
+  },
+  {
+    "name": "meteor-roof-pavilion",
+    "source": "optimized/skyline/meteor-roof-pavilion.glb",
+    "file": "variants/placement/skyline/meteor-roof-pavilion.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 5.0,
+    "bounds_meters": [
+      [
+        -2.5,
+        0.0,
+        -2.4927
+      ],
+      [
+        2.5,
+        4.3878,
+        2.4927
+      ]
+    ],
+    "sha256": "a17817aa0361d0bf1c7abdea4706373791c411f5a403284846ad51107548b0c1"
+  },
+  {
+    "name": "golden-hour-cornice",
+    "source": "optimized/skyline/golden-hour-cornice.glb",
+    "file": "variants/placement/skyline/golden-hour-cornice.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        -0.6056,
+        -0.0
+      ],
+      [
+        1.5,
+        0.6056,
+        0.2362
+      ]
+    ],
+    "sha256": "3b562d10020ae9c1c41517602d6b3d2aa90c075de2522d0723cc368a3e783119"
+  },
+  {
+    "name": "velvet-crescent-banquette",
+    "source": "optimized/nightlife/velvet-crescent-banquette.glb",
+    "file": "variants/placement/nightlife/velvet-crescent-banquette.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 3.2,
+    "bounds_meters": [
+      [
+        -1.6,
+        0.0,
+        -1.0411
+      ],
+      [
+        1.6,
+        1.0818,
+        1.0411
+      ]
+    ],
+    "sha256": "98ce8a58d605f3f02258ab8e0967505ac377d1108f752ea8392226037470ebdd"
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "source": "optimized/nightlife/velvet-moon-stage-crown.glb",
+    "file": "variants/placement/nightlife/velvet-moon-stage-crown.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 5.0,
+    "bounds_meters": [
+      [
+        -2.5,
+        0.0,
+        -0.1965
+      ],
+      [
+        2.5,
+        4.7687,
+        0.1965
+      ]
+    ],
+    "sha256": "fab64a2579e49b5746a2d5c977a25caa5953d36a7a3d2eceae62d4768c6c05a5"
+  },
+  {
+    "name": "velvet-scalloped-bar",
+    "source": "optimized/nightlife/velvet-scalloped-bar.glb",
+    "file": "variants/placement/nightlife/velvet-scalloped-bar.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        0.0,
+        -0.679
+      ],
+      [
+        2.0,
+        1.3009,
+        0.679
+      ]
+    ],
+    "sha256": "5f50393da8c01c947d656053e48c36cfd228c38c61c92338c8d666d5a72f2096"
+  },
+  {
+    "name": "pulse-ribbon-dj-booth",
+    "source": "optimized/nightlife/pulse-ribbon-dj-booth.glb",
+    "file": "variants/placement/nightlife/pulse-ribbon-dj-booth.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        0.0,
+        -0.4968
+      ],
+      [
+        1.5,
+        1.072,
+        0.4968
+      ]
+    ],
+    "sha256": "5377094fc78c95e30e3c6511c632447652a9f92b0fd40e8e8987468abc644aa5"
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "source": "optimized/nightlife/pulse-faceted-portal.glb",
+    "file": "variants/placement/nightlife/pulse-faceted-portal.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        0.0,
+        -0.6275
+      ],
+      [
+        2.0,
+        3.5034,
+        0.6275
+      ]
+    ],
+    "sha256": "5120c12f9b3f9d08f29e275bbcfb46ee4544b315cd5ec5b64a72f664b391702c"
+  },
+  {
+    "name": "pulse-suspended-light-crown",
+    "source": "optimized/nightlife/pulse-suspended-light-crown.glb",
+    "file": "variants/placement/nightlife/pulse-suspended-light-crown.glb",
+    "mount": "ceiling",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        -1.3386,
+        -1.4745
+      ],
+      [
+        1.5,
+        0.0,
+        1.4745
+      ]
+    ],
+    "sha256": "3a1ccd9c73a511a5a542292beea9610d8485887f2b9958e2fe9a21a4c51de742"
+  },
+  {
+    "name": "orbit-saturn-lounge-island",
+    "source": "optimized/nightlife/orbit-saturn-lounge-island.glb",
+    "file": "variants/placement/nightlife/orbit-saturn-lounge-island.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        0.0,
+        -1.9993
+      ],
+      [
+        2.0,
+        1.0065,
+        1.9993
+      ]
+    ],
+    "sha256": "224d420e10ffc62d4ca00deaea40f08456f39e643d9b8f581cd18c7e6a6527b1"
+  },
+  {
+    "name": "orbit-orrery-pendant",
+    "source": "optimized/nightlife/orbit-orrery-pendant.glb",
+    "file": "variants/placement/nightlife/orbit-orrery-pendant.glb",
+    "mount": "ceiling",
+    "target_axis": "x",
+    "target_meters": 1.2,
+    "bounds_meters": [
+      [
+        -0.6,
+        -1.3465,
+        -0.5662
+      ],
+      [
+        0.6,
+        0.0,
+        0.5662
+      ]
+    ],
+    "sha256": "65d5a472a5f21b460d0d86cb84b43f03391f0da2730ef5556cd10ef31263b930"
+  },
+  {
+    "name": "violet-hour-vitrine",
+    "source": "optimized/nightlife/violet-hour-vitrine.glb",
+    "file": "variants/placement/nightlife/violet-hour-vitrine.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.4,
+    "bounds_meters": [
+      [
+        -0.4997,
+        0.0,
+        -0.3009
+      ],
+      [
+        0.4997,
+        2.4,
+        0.3009
+      ]
+    ],
+    "sha256": "b2a999921b4e4d325ced466ad1aa712d54ba9c0eb5b19ecf725ee340195bdfb9"
+  },
+  {
+    "name": "la-noche-marigold-proscenium",
+    "source": "optimized/nightlife/la-noche-marigold-proscenium.glb",
+    "file": "variants/placement/nightlife/la-noche-marigold-proscenium.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 6.0,
+    "bounds_meters": [
+      [
+        -3.0,
+        0.0,
+        -0.6478
+      ],
+      [
+        3.0,
+        5.4507,
+        0.6478
+      ]
+    ],
+    "sha256": "530d79b20623552eb3e5dee582a0aff0bbe7152c297fb8ecbf4ff6237a67791d"
+  },
+  {
+    "name": "skylark-feather-bar",
+    "source": "optimized/nightlife/skylark-feather-bar.glb",
+    "file": "variants/placement/nightlife/skylark-feather-bar.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.5,
+    "bounds_meters": [
+      [
+        -2.25,
+        0.0,
+        -1.3312
+      ],
+      [
+        2.25,
+        1.4822,
+        1.3312
+      ]
+    ],
+    "sha256": "582ba7692225435ff7dfef88fca592a70b4f7f7fbca62083a89eeeb7c8e644dd"
+  },
+  {
+    "name": "skylark-star-pergola",
+    "source": "optimized/nightlife/skylark-star-pergola.glb",
+    "file": "variants/placement/nightlife/skylark-star-pergola.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.285,
+        0.0,
+        -1.0565
+      ],
+      [
+        1.285,
+        3.0,
+        1.0565
+      ]
+    ],
+    "sha256": "e93ea95502206621a656ab9e08a1c8b6973ea2687964c17503a5cf48a60a91d3"
+  },
+  {
+    "name": "jazz-club-brass-wall-sculpture",
+    "source": "optimized/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "file": "variants/placement/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        -0.7232,
+        0.0
+      ],
+      [
+        1.5,
+        0.7232,
+        0.375
+      ]
+    ],
+    "sha256": "0c3799ad2e51b5529cce52b68ac79871dc92d6977dc0ccd6ac07463be80b0083"
+  },
+  {
+    "name": "back-room-sunburst-fireplace",
+    "source": "optimized/nightlife/back-room-sunburst-fireplace.glb",
+    "file": "variants/placement/nightlife/back-room-sunburst-fireplace.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 2.4,
+    "bounds_meters": [
+      [
+        -1.2,
+        -0.934,
+        0.0
+      ],
+      [
+        1.2,
+        0.934,
+        0.6106
+      ]
+    ],
+    "sha256": "bc1d3979f3560f46bb62adeb47021ecda4e1a695ff5f0143ad7511183d1c1f93"
+  },
+  {
+    "name": "mermaid-cove-shell-throne",
+    "source": "optimized/shore/mermaid-cove-shell-throne.glb",
+    "file": "variants/placement/shore/mermaid-cove-shell-throne.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.4,
+    "bounds_meters": [
+      [
+        -1.0427,
+        0.0,
+        -0.7237
+      ],
+      [
+        1.0427,
+        2.4,
+        0.7237
+      ]
+    ],
+    "sha256": "17b992397b41a21e43fbf85b528262dab2690bc20d2bbd955d56819deb97a337"
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "source": "optimized/shore/mermaid-cove-coral-gate.glb",
+    "file": "variants/placement/shore/mermaid-cove-coral-gate.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 4.2,
+    "bounds_meters": [
+      [
+        -2.0328,
+        0.0,
+        -0.4653
+      ],
+      [
+        2.0328,
+        4.2,
+        0.4653
+      ]
+    ],
+    "sha256": "5fa429875e9aba07ac44b606514acbca2ffb900b82f063aa60e08ddc0775c375"
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "source": "optimized/shore/mermaid-cove-pearl-luminaire.glb",
+    "file": "variants/placement/shore/mermaid-cove-pearl-luminaire.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.6,
+    "bounds_meters": [
+      [
+        -0.1989,
+        0.0,
+        -0.1292
+      ],
+      [
+        0.1989,
+        1.6,
+        0.1292
+      ]
+    ],
+    "sha256": "49c541d3dca5e1fd6ddd3e3257e9abee85d2161445a869f9e50b8007b485f332"
+  },
+  {
+    "name": "mermaid-cove-curled-wave-fountain",
+    "source": "optimized/shore/mermaid-cove-curled-wave-fountain.glb",
+    "file": "variants/placement/shore/mermaid-cove-curled-wave-fountain.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.5,
+    "bounds_meters": [
+      [
+        -2.25,
+        -0.0,
+        -2.2442
+      ],
+      [
+        2.25,
+        3.4651,
+        2.2442
+      ]
+    ],
+    "sha256": "823a8e765baa3043f94d81f5bf146447cb353152d0929bd2e128d61a55200617"
+  },
+  {
+    "name": "starboard-sail-monument",
+    "source": "optimized/shore/starboard-sail-monument.glb",
+    "file": "variants/placement/shore/starboard-sail-monument.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 7.0,
+    "bounds_meters": [
+      [
+        -1.8729,
+        0.0,
+        -1.869
+      ],
+      [
+        1.8729,
+        7.0,
+        1.869
+      ]
+    ],
+    "sha256": "b6a44e0267d607d5f31096b51dba3a199e89a9d9458498813a5b015c5dcb7930"
+  },
+  {
+    "name": "starboard-tide-gauge",
+    "source": "optimized/shore/starboard-tide-gauge.glb",
+    "file": "variants/placement/shore/starboard-tide-gauge.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -0.3547,
+        0.0,
+        -0.3554
+      ],
+      [
+        0.3547,
+        3.0,
+        0.3554
+      ]
+    ],
+    "sha256": "c1d380e308322683b8a31ab84fe408b7fbdc8ac6d877f4fd14bfe14394ea0efe"
+  },
+  {
+    "name": "starboard-boardwalk-gateway",
+    "source": "optimized/shore/starboard-boardwalk-gateway.glb",
+    "file": "variants/placement/shore/starboard-boardwalk-gateway.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 5.5,
+    "bounds_meters": [
+      [
+        -2.75,
+        0.0,
+        -0.7017
+      ],
+      [
+        2.75,
+        5.3671,
+        0.7017
+      ]
+    ],
+    "sha256": "86f5de7b692c54d41f06bd371aefb79044e6f7bdafe1bfddc196763d8deab1bc"
+  },
+  {
+    "name": "beachside-conch-shower",
+    "source": "optimized/shore/beachside-conch-shower.glb",
+    "file": "variants/placement/shore/beachside-conch-shower.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.5,
+    "bounds_meters": [
+      [
+        -0.4276,
+        0.0,
+        -0.4203
+      ],
+      [
+        0.4276,
+        2.5,
+        0.4203
+      ]
+    ],
+    "sha256": "460e39259cdfa587352339486f53885cf505ab9c7ba4afac1f07be8b67ff3169"
+  },
+  {
+    "name": "beachside-shell-seat",
+    "source": "optimized/shore/beachside-shell-seat.glb",
+    "file": "variants/placement/shore/beachside-shell-seat.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 2.5,
+    "bounds_meters": [
+      [
+        -1.25,
+        0.0,
+        -0.2861
+      ],
+      [
+        1.25,
+        1.2984,
+        0.2861
+      ]
+    ],
+    "sha256": "6815d704c15458572afc3a9e7dbe9d813aace3027ea1ea77825ef984ff5c75e9"
+  },
+  {
+    "name": "lagoon-links-pearl-obstacle",
+    "source": "optimized/shore/lagoon-links-pearl-obstacle.glb",
+    "file": "variants/placement/shore/lagoon-links-pearl-obstacle.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 1.3,
+    "bounds_meters": [
+      [
+        -0.65,
+        0.0,
+        -0.5105
+      ],
+      [
+        0.65,
+        1.3577,
+        0.5105
+      ]
+    ],
+    "sha256": "9fc5d88d7df99add394d26f1f2b05b4de5278ab69d9c0af3a0e1a3f6a3cf95c4"
+  },
+  {
+    "name": "starlight-coaster-roof-crest",
+    "source": "optimized/fair/starlight-coaster-roof-crest.glb",
+    "file": "variants/placement/fair/starlight-coaster-roof-crest.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        -1.8181,
+        0.0
+      ],
+      [
+        2.0,
+        1.8181,
+        0.353
+      ]
+    ],
+    "sha256": "14e976c94cc2279caa1018786ba403775cec0b72cbbd314a8c1359640a412569"
+  },
+  {
+    "name": "starlight-coaster-queue-portal",
+    "source": "optimized/fair/starlight-coaster-queue-portal.glb",
+    "file": "variants/placement/fair/starlight-coaster-queue-portal.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 3.5,
+    "bounds_meters": [
+      [
+        -1.75,
+        0.0,
+        -0.3172
+      ],
+      [
+        1.75,
+        4.4193,
+        0.3172
+      ]
+    ],
+    "sha256": "4f8fe583a8e288722d4b67c66158c8fd564bc454ee9360cecfa459fd2838c68f"
+  },
+  {
+    "name": "starship-ride-marquee-sculpture",
+    "source": "optimized/fair/starship-ride-marquee-sculpture.glb",
+    "file": "variants/placement/fair/starship-ride-marquee-sculpture.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        0.0,
+        -0.8801
+      ],
+      [
+        1.5,
+        2.7502,
+        0.8801
+      ]
+    ],
+    "sha256": "0ff85193e3663bf4e18821b5ec51e099e5f1f83d172bf41b3b1bed4e192b118c"
+  },
+  {
+    "name": "kiddie-land-star-signal",
+    "source": "optimized/fair/kiddie-land-star-signal.glb",
+    "file": "variants/placement/fair/kiddie-land-star-signal.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.8,
+    "bounds_meters": [
+      [
+        -0.2825,
+        0.0,
+        -0.2525
+      ],
+      [
+        0.2825,
+        1.8,
+        0.2525
+      ]
+    ],
+    "sha256": "8575a5e2964460283c66ae9ac3ec6ff1b0b6bc0f68702766ec38e60a6c28a23c"
+  },
+  {
+    "name": "fairground-pride-celestial-float",
+    "source": "optimized/fair/fairground-pride-celestial-float.glb",
+    "file": "variants/placement/fair/fairground-pride-celestial-float.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 7.0,
+    "bounds_meters": [
+      [
+        -3.5,
+        0.0,
+        -1.4848
+      ],
+      [
+        3.5,
+        4.2593,
+        1.4848
+      ]
+    ],
+    "sha256": "a6c1af6509e3c572daaa344689b8198c671e1f4363615b6b75226d4d1c297c6f"
+  },
+  {
+    "name": "sugar-rush-twisted-ribbon-tree",
+    "source": "optimized/fair/sugar-rush-twisted-ribbon-tree.glb",
+    "file": "variants/placement/fair/sugar-rush-twisted-ribbon-tree.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.1296,
+        0.0,
+        -0.512
+      ],
+      [
+        1.1296,
+        3.0,
+        0.512
+      ]
+    ],
+    "sha256": "328dce9b031beb03661c689eb44bc073f0347d9beadaecbaaf2b0dca4685cb01"
+  },
+  {
+    "name": "fairground-mango-comet-cart",
+    "source": "optimized/fair/fairground-mango-comet-cart.glb",
+    "file": "variants/placement/fair/fairground-mango-comet-cart.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 2.0,
+    "bounds_meters": [
+      [
+        -1.0,
+        0.0,
+        -0.4673
+      ],
+      [
+        1.0,
+        1.9658,
+        0.4673
+      ]
+    ],
+    "sha256": "02f114e5e0513577cf717a0e586f594c083a967f7476e4412ceee3bb612d0ef0"
+  },
+  {
+    "name": "sugar-rush-candy-moon",
+    "source": "optimized/fair/sugar-rush-candy-moon.glb",
+    "file": "variants/placement/fair/sugar-rush-candy-moon.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.8,
+    "bounds_meters": [
+      [
+        -0.5765,
+        0.0,
+        -0.3641
+      ],
+      [
+        0.5765,
+        1.8,
+        0.3641
+      ]
+    ],
+    "sha256": "cc0cc057579347e66fca0ccab0b1afabf7f708ea4b49deac4e4eba37be30b3aa"
+  },
+  {
+    "name": "haunted-astronomers-clock",
+    "source": "optimized/fair/haunted-astronomers-clock.glb",
+    "file": "variants/placement/fair/haunted-astronomers-clock.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.3,
+    "bounds_meters": [
+      [
+        -0.3028,
+        0.0,
+        -0.2102
+      ],
+      [
+        0.3028,
+        2.3,
+        0.2102
+      ]
+    ],
+    "sha256": "bbcb95e4855b55efe09341b04df9ce4ef79ab2c67bc29eb09a038f52b5577262"
+  },
+  {
+    "name": "haunted-mirror-transom",
+    "source": "optimized/fair/haunted-mirror-transom.glb",
+    "file": "variants/placement/fair/haunted-mirror-transom.glb",
+    "mount": "wall",
+    "target_axis": "y",
+    "target_meters": 1.7,
+    "bounds_meters": [
+      [
+        -0.3289,
+        -0.85,
+        -0.0
+      ],
+      [
+        0.3289,
+        0.85,
+        0.1299
+      ]
+    ],
+    "sha256": "861e50664fa130e78619e76419e6ee9a4b86ba1dec061647fb64e9f0361e6869"
+  },
+  {
+    "name": "little-manila-tagpi-market-canopy",
+    "source": "optimized/heritage/little-manila-tagpi-market-canopy.glb",
+    "file": "variants/placement/heritage/little-manila-tagpi-market-canopy.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        -0.6093,
+        0.0
+      ],
+      [
+        1.5,
+        0.6093,
+        0.542
+      ]
+    ],
+    "sha256": "81942979072a97e749c4f75debd3632c785e812124128bcf3436c58a35b35609"
+  },
+  {
+    "name": "little-manila-plaza-capiz-luminaire",
+    "source": "optimized/heritage/little-manila-plaza-capiz-luminaire.glb",
+    "file": "variants/placement/heritage/little-manila-plaza-capiz-luminaire.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.8,
+    "bounds_meters": [
+      [
+        -0.5175,
+        0.0,
+        -0.441
+      ],
+      [
+        0.5175,
+        2.8,
+        0.441
+      ]
+    ],
+    "sha256": "1bf82e5701fea3aa064419853fee63cab9e9f0ed02ac46fbc118f8bbc9e8a651"
+  },
+  {
+    "name": "little-manila-sari-sari-corner-awning",
+    "source": "optimized/heritage/little-manila-sari-sari-corner-awning.glb",
+    "file": "variants/placement/heritage/little-manila-sari-sari-corner-awning.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 3.4,
+    "bounds_meters": [
+      [
+        -1.7,
+        -0.656,
+        0.0
+      ],
+      [
+        1.7,
+        0.656,
+        1.669
+      ]
+    ],
+    "sha256": "4ea2639a5ae277e337c6e2159b2a70db3b8106e0f10db841d9edf7f1d78be7f0"
+  },
+  {
+    "name": "kamayan-hall-bamboo-proscenium",
+    "source": "optimized/heritage/kamayan-hall-bamboo-proscenium.glb",
+    "file": "variants/placement/heritage/kamayan-hall-bamboo-proscenium.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        0.0,
+        -0.2794
+      ],
+      [
+        2.0,
+        4.0221,
+        0.2794
+      ]
+    ],
+    "sha256": "9fa6701600113a2b415e167fbda7bedd0052fdd9c69841e4b24f9d3264faec6b"
+  },
+  {
+    "name": "little-manila-mango-leaf-bandstand",
+    "source": "optimized/heritage/little-manila-mango-leaf-bandstand.glb",
+    "file": "variants/placement/heritage/little-manila-mango-leaf-bandstand.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 6.0,
+    "bounds_meters": [
+      [
+        -3.0,
+        0.0,
+        -2.9982
+      ],
+      [
+        3.0,
+        5.261,
+        2.9982
+      ]
+    ],
+    "sha256": "16c0ffd7678cbe945122c6915da786206d41d65577d2f41ddfa617388394fca9"
+  },
+  {
+    "name": "kamayan-hall-feast-centerpiece",
+    "source": "optimized/heritage/kamayan-hall-feast-centerpiece.glb",
+    "file": "variants/placement/heritage/kamayan-hall-feast-centerpiece.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 0.7,
+    "bounds_meters": [
+      [
+        -0.35,
+        0.0,
+        -0.248
+      ],
+      [
+        0.35,
+        0.7666,
+        0.248
+      ]
+    ],
+    "sha256": "11c9f7e2d558fbcaead5acdecd6e612e5553987d26feb98b4e0f57bab87083f4"
+  },
+  {
+    "name": "halo-halo-haus-sundae-pediment",
+    "source": "optimized/heritage/halo-halo-haus-sundae-pediment.glb",
+    "file": "variants/placement/heritage/halo-halo-haus-sundae-pediment.glb",
+    "mount": "wall",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        -1.45,
+        0.0
+      ],
+      [
+        1.5,
+        1.45,
+        0.6266
+      ]
+    ],
+    "sha256": "dedae8d7207ed182dddf4b8f182382dc245cdf7cdf91701736f4ed8788359d5f"
+  },
+  {
+    "name": "purple-pandesal-ube-display",
+    "source": "optimized/heritage/purple-pandesal-ube-display.glb",
+    "file": "variants/placement/heritage/purple-pandesal-ube-display.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 0.8,
+    "bounds_meters": [
+      [
+        -0.4,
+        0.0,
+        -0.2479
+      ],
+      [
+        0.4,
+        0.7548,
+        0.2479
+      ]
+    ],
+    "sha256": "2ed50397673a9cd039001fa07f62aa5348cc38fe3998a58132a4472b81e7bc5b"
+  },
+  {
+    "name": "east-district-celestial-lantern-finial",
+    "source": "optimized/heritage/east-district-celestial-lantern-finial.glb",
+    "file": "variants/placement/heritage/east-district-celestial-lantern-finial.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -0.5601,
+        0.0,
+        -0.5579
+      ],
+      [
+        0.5601,
+        4.0,
+        0.5579
+      ]
+    ],
+    "sha256": "2dc6928a7ffa6185b1bd75ca5fa50feacd9ce8c41608f90ad2ec7e783068310f"
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "source": "optimized/heritage/east-district-jade-tile-moon-gate.glb",
+    "file": "variants/placement/heritage/east-district-jade-tile-moon-gate.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 4.0,
+    "bounds_meters": [
+      [
+        -2.0,
+        0.0,
+        -0.3189
+      ],
+      [
+        2.0,
+        2.5521,
+        0.3189
+      ]
+    ],
+    "sha256": "273350c21106da17e57a0886853d2939c4057bb76acc59162cfc2e2c38aa6af1"
+  },
+  {
+    "name": "galleria-celestial-runway-backdrop",
+    "source": "optimized/arts/galleria-celestial-runway-backdrop.glb",
+    "file": "variants/placement/arts/galleria-celestial-runway-backdrop.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 6.0,
+    "bounds_meters": [
+      [
+        -3.0,
+        0.0,
+        -0.9211
+      ],
+      [
+        3.0,
+        5.3042,
+        0.9211
+      ]
+    ],
+    "sha256": "ec4b6e18b2e9feeeeccd8daf076901b1df70dc036155a338b0eec71bcd66d908"
+  },
+  {
+    "name": "galleria-halo-pedestal",
+    "source": "optimized/arts/galleria-halo-pedestal.glb",
+    "file": "variants/placement/arts/galleria-halo-pedestal.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.4,
+    "bounds_meters": [
+      [
+        -0.3504,
+        0.0,
+        -0.2885
+      ],
+      [
+        0.3504,
+        1.4,
+        0.2885
+      ]
+    ],
+    "sha256": "ce6ce38f0c243bd77e06b1c28cb3ab2db2bb0c47e0804fb19248b71f3807e8aa"
+  },
+  {
+    "name": "gallery-44-dawn-mobile",
+    "source": "optimized/arts/gallery-44-dawn-mobile.glb",
+    "file": "variants/placement/arts/gallery-44-dawn-mobile.glb",
+    "mount": "ceiling",
+    "target_axis": "x",
+    "target_meters": 2.0,
+    "bounds_meters": [
+      [
+        -1.0,
+        -2.3034,
+        -0.1909
+      ],
+      [
+        1.0,
+        0.0,
+        0.1909
+      ]
+    ],
+    "sha256": "c4022f92aeb3c7b31783f0736bd09f852bf410de1774cfde3c0c8eb0fdcaac69"
+  },
+  {
+    "name": "gallery-44-mango-fold",
+    "source": "optimized/arts/gallery-44-mango-fold.glb",
+    "file": "variants/placement/arts/gallery-44-mango-fold.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.8,
+    "bounds_meters": [
+      [
+        -0.2745,
+        0.0,
+        -0.2816
+      ],
+      [
+        0.2745,
+        1.8,
+        0.2816
+      ]
+    ],
+    "sha256": "9d7ea21171c11efff53eef1829a66c44dbc6769c003b5e263517c7962fbdb6ae"
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "source": "optimized/arts/vinyl-vault-sound-crown.glb",
+    "file": "variants/placement/arts/vinyl-vault-sound-crown.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 2.3,
+    "bounds_meters": [
+      [
+        -0.7723,
+        0.0,
+        -0.3635
+      ],
+      [
+        0.7723,
+        2.3,
+        0.3635
+      ]
+    ],
+    "sha256": "8f689c9ad103bd229ce698c112f7aa07612098b43f12fe4782eacd29b24cdbe4"
+  },
+  {
+    "name": "espresso-lab-celestial-roaster",
+    "source": "optimized/arts/espresso-lab-celestial-roaster.glb",
+    "file": "variants/placement/arts/espresso-lab-celestial-roaster.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 1.0,
+    "bounds_meters": [
+      [
+        -0.5,
+        0.0,
+        -0.2714
+      ],
+      [
+        0.5,
+        1.1298,
+        0.2714
+      ]
+    ],
+    "sha256": "719cd43ab49988d420d7c072e6768c5d642c9e17ef17a4aaf4d84e3fff32f76d"
+  },
+  {
+    "name": "sucre-patisserie-ribbon-counter",
+    "source": "optimized/arts/sucre-patisserie-ribbon-counter.glb",
+    "file": "variants/placement/arts/sucre-patisserie-ribbon-counter.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -1.5,
+        0.0,
+        -0.3677
+      ],
+      [
+        1.5,
+        1.0629,
+        0.3677
+      ]
+    ],
+    "sha256": "a79af92c2af2bb4929a5cc911bd8199c6b4e055d67399ff3e3b50d4a744962df"
+  },
+  {
+    "name": "thrift-temple-rail",
+    "source": "optimized/arts/thrift-temple-rail.glb",
+    "file": "variants/placement/arts/thrift-temple-rail.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.8,
+    "bounds_meters": [
+      [
+        -0.7659,
+        0.0,
+        -0.4055
+      ],
+      [
+        0.7659,
+        1.8,
+        0.4055
+      ]
+    ],
+    "sha256": "59e5f6ba537e883e6eb3bf341018b743587199eb65bc8752b820c04562a0b3a1"
+  },
+  {
+    "name": "petal-parlor-botanical-fan",
+    "source": "optimized/arts/petal-parlor-botanical-fan.glb",
+    "file": "variants/placement/arts/petal-parlor-botanical-fan.glb",
+    "mount": "floor",
+    "target_axis": "x",
+    "target_meters": 2.4,
+    "bounds_meters": [
+      [
+        -1.2,
+        0.0,
+        -0.109
+      ],
+      [
+        1.2,
+        1.6376,
+        0.109
+      ]
+    ],
+    "sha256": "9a92d1d5c8536d1cb0ef8eec70f4c76a1d30dcc343f3c8cf3148f8dc555dc5a7"
+  },
+  {
+    "name": "rewind-video-moon-display",
+    "source": "optimized/arts/rewind-video-moon-display.glb",
+    "file": "variants/placement/arts/rewind-video-moon-display.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 1.6,
+    "bounds_meters": [
+      [
+        -0.5203,
+        0.0,
+        -0.2296
+      ],
+      [
+        0.5203,
+        1.6,
+        0.2296
+      ]
+    ],
+    "sha256": "9a3633b4488711b82305f94091e096c78da1bf35ceb06105a404bd7ebea9a726"
+  },
+  {
+    "name": "glow-bowl-celestial-strike",
+    "source": "optimized/trophies/glow-bowl-celestial-strike.glb",
+    "file": "variants/placement/trophies/glow-bowl-celestial-strike.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.3,
+    "bounds_meters": [
+      [
+        -0.0837,
+        0.0,
+        -0.077
+      ],
+      [
+        0.0837,
+        0.3,
+        0.077
+      ]
+    ],
+    "sha256": "9441d67cca8e8a91869eb5369ce52d69de4745c3ff4636c6ff254c87b76502d8"
+  },
+  {
+    "name": "celestial-roof-stone-blockout",
+    "source": "optimized/skyline/celestial-roof-stone-blockout.glb",
+    "file": "variants/placement/skyline/celestial-roof-stone-blockout.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 3.0,
+    "bounds_meters": [
+      [
+        -0.8435,
+        0.0,
+        -0.2836
+      ],
+      [
+        0.8435,
+        3.0,
+        0.2836
+      ]
+    ],
+    "sha256": "773812db71fd6f721efa393f0a0650c4a71b3a275c1dcf19a7d881a3eb432d6f"
+  },
+  {
+    "name": "karaoke-moonnote",
+    "source": "optimized/trophies/karaoke-moonnote.glb",
+    "file": "variants/placement/trophies/karaoke-moonnote.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.28,
+    "bounds_meters": [
+      [
+        -0.0767,
+        0.0,
+        -0.0735
+      ],
+      [
+        0.0767,
+        0.28,
+        0.0735
+      ]
+    ],
+    "sha256": "dc255386c156afa59b64453e0e533330bc02e3341b47e5433ffea59f7a316311"
+  },
+  {
+    "name": "lagoon-links-shell-cup",
+    "source": "optimized/trophies/lagoon-links-shell-cup.glb",
+    "file": "variants/placement/trophies/lagoon-links-shell-cup.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.24,
+    "bounds_meters": [
+      [
+        -0.0828,
+        0.0,
+        -0.0627
+      ],
+      [
+        0.0828,
+        0.24,
+        0.0627
+      ]
+    ],
+    "sha256": "d9713302ff8d048105ef5553a5e21ba239c054c63ec4db64d0f9dae8994a7b56"
+  },
+  {
+    "name": "daydaze-cookoff-golden-leaf",
+    "source": "optimized/trophies/daydaze-cookoff-golden-leaf.glb",
+    "file": "variants/placement/trophies/daydaze-cookoff-golden-leaf.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.28,
+    "bounds_meters": [
+      [
+        -0.0711,
+        0.0,
+        -0.0524
+      ],
+      [
+        0.0711,
+        0.28,
+        0.0524
+      ]
+    ],
+    "sha256": "88ceb4b7274798ee6cb1977b48fc45ff9a650fa0f0205a6831d32f9fd60ab550"
+  },
+  {
+    "name": "daydaze-inshore-catch",
+    "source": "optimized/trophies/daydaze-inshore-catch.glb",
+    "file": "variants/placement/trophies/daydaze-inshore-catch.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.3,
+    "bounds_meters": [
+      [
+        -0.0816,
+        0.0,
+        -0.061
+      ],
+      [
+        0.0816,
+        0.3,
+        0.061
+      ]
+    ],
+    "sha256": "530b4fdc56e3b418e7408a60dbe813a0e6b0146a03a16388b0e48c64be005500"
+  },
+  {
+    "name": "boardwalk-arcade-star-roll",
+    "source": "optimized/trophies/boardwalk-arcade-star-roll.glb",
+    "file": "variants/placement/trophies/boardwalk-arcade-star-roll.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.28,
+    "bounds_meters": [
+      [
+        -0.0677,
+        0.0,
+        -0.1024
+      ],
+      [
+        0.0677,
+        0.28,
+        0.1024
+      ]
+    ],
+    "sha256": "cc7809c638ace768fe78c3d2bb697b377b1a4954325e037bb353d62926122d16"
+  },
+  {
+    "name": "starlight-race-comet-cup",
+    "source": "optimized/trophies/starlight-race-comet-cup.glb",
+    "file": "variants/placement/trophies/starlight-race-comet-cup.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.3,
+    "bounds_meters": [
+      [
+        -0.1702,
+        0.0,
+        -0.0774
+      ],
+      [
+        0.1702,
+        0.3,
+        0.0774
+      ]
+    ],
+    "sha256": "5c1924d73a2c27cd8f4b9303ef06f2e5019546da717e68ff1bb2720866083a00"
+  },
+  {
+    "name": "surf-shack-pearl-crest",
+    "source": "optimized/trophies/surf-shack-pearl-crest.glb",
+    "file": "variants/placement/trophies/surf-shack-pearl-crest.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.3,
+    "bounds_meters": [
+      [
+        -0.0611,
+        0.0,
+        -0.061
+      ],
+      [
+        0.0611,
+        0.3,
+        0.061
+      ]
+    ],
+    "sha256": "8f37cc1bdc3e74b0a4490b28d96f76f5f2c16fec6c1886e278ae57e9a89e7adc"
+  },
+  {
+    "name": "daydaze-catwalk-golden-step",
+    "source": "optimized/trophies/daydaze-catwalk-golden-step.glb",
+    "file": "variants/placement/trophies/daydaze-catwalk-golden-step.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.27,
+    "bounds_meters": [
+      [
+        -0.0735,
+        0.0,
+        -0.0563
+      ],
+      [
+        0.0735,
+        0.27,
+        0.0563
+      ]
+    ],
+    "sha256": "43f940782b0c70866b9fb1f1d29569e0c283b89910c95828f50ad0214ddc8f0a"
+  },
+  {
+    "name": "daydaze-skatepark-moonshot",
+    "source": "optimized/trophies/daydaze-skatepark-moonshot.glb",
+    "file": "variants/placement/trophies/daydaze-skatepark-moonshot.glb",
+    "mount": "floor",
+    "target_axis": "y",
+    "target_meters": 0.27,
+    "bounds_meters": [
+      [
+        -0.0995,
+        0.0,
+        -0.0597
+      ],
+      [
+        0.0995,
+        0.27,
+        0.0597
+      ]
+    ],
+    "sha256": "7bd74613f553ea0eaffd20d5fc4904954d1b8e384a99c8c7516669f4c70e0239"
+  }
+]

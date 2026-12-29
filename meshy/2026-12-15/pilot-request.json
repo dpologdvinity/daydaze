@@ -1,0 +1,15 @@
+{
+  "prompt": "6 m wide rooftop landmark for Daydaze's downtown observatory: a nested gilded brass orrery, oxidized copper celestial rings, central deep blue glass orb, mounted on a shallow ivory stone bearing, strong giant silhouette visible from street. Single isolated game asset, clean readable silhouette, semi-realistic finished materials, no surrounding scene, no people, no letters, no logos.",
+  "target_polycount": 10000,
+  "target_formats": [
+    "glb"
+  ],
+  "moderation": true,
+  "ai_model": "meshy-7.5",
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "should_remesh": true,
+  "topology": "triangle",
+  "enable_pbr": true,
+  "texture_resolution": "2k"
+}

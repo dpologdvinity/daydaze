@@ -1,0 +1,1282 @@
+[
+  {
+    "name": "orrery-crown",
+    "file": "variants/placement/skyline/orrery-crown.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/orrery-crown.glb",
+      "kb": 448.9,
+      "tris": 9986,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        6,
+        7.118,
+        4.392
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            3.55918,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            3.55918,
+            3.55918,
+            3.55918
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "comet-spire",
+    "file": "variants/placement/skyline/comet-spire.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/comet-spire.glb",
+      "kb": 299.9,
+      "tris": 9412,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3.208,
+        12,
+        2.287
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            6,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            6,
+            6,
+            6
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "celestial-bay",
+    "file": "variants/placement/skyline/celestial-bay.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/celestial-bay.glb",
+      "kb": 348.1,
+      "tris": 7070,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3.081,
+        6,
+        0.93
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.4651
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            3,
+            3,
+            3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "botanical-finial",
+    "file": "variants/placement/skyline/botanical-finial.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/botanical-finial.glb",
+      "kb": 454.3,
+      "tris": 6904,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.31,
+        4,
+        0.638
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "terrace-sundial",
+    "file": "variants/placement/skyline/terrace-sundial.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/terrace-sundial.glb",
+      "kb": 391.4,
+      "tris": 8462,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        5,
+        4.442,
+        5.004
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.22086,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.50183,
+            2.50183,
+            2.50183
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "moon-glass-cupola",
+    "file": "variants/placement/skyline/moon-glass-cupola.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/moon-glass-cupola.glb",
+      "kb": 506.4,
+      "tris": 9710,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        8,
+        7.23,
+        7.505
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            3.61522,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "copper-leaf-canopy",
+    "file": "variants/placement/skyline/copper-leaf-canopy.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/copper-leaf-canopy.glb",
+      "kb": 382.8,
+      "tris": 8090,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        5,
+        1.587,
+        1.84
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.92021
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.5,
+            2.5,
+            2.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "twilight-ziggurat",
+    "file": "variants/placement/skyline/twilight-ziggurat.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/twilight-ziggurat.glb",
+      "kb": 469.8,
+      "tris": 8904,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        8,
+        9.238,
+        6.421
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            4.61914,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            4.61914,
+            4.61914,
+            4.61914
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "starwell-grille",
+    "file": "variants/placement/skyline/starwell-grille.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/starwell-grille.glb",
+      "kb": 367.8,
+      "tris": 4780,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2,
+        1.108,
+        0.165
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.55379,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "catalpa-roof-planter",
+    "file": "variants/placement/skyline/catalpa-roof-planter.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/catalpa-roof-planter.glb",
+      "kb": 682.2,
+      "tris": 6420,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        2.444,
+        3,
+        1.308
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "meteor-roof-pavilion",
+    "file": "variants/placement/skyline/meteor-roof-pavilion.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/meteor-roof-pavilion.glb",
+      "kb": 359.8,
+      "tris": 8760,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        5,
+        4.388,
+        4.985
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.1939,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.5,
+            2.5,
+            2.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "golden-hour-cornice",
+    "file": "variants/placement/skyline/golden-hour-cornice.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/skyline/golden-hour-cornice.glb",
+      "kb": 296.7,
+      "tris": 4220,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        1.211,
+        0.236
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0,
+            0.11811
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "file": "variants/placement/nightlife/velvet-moon-stage-crown.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/velvet-moon-stage-crown.glb",
+      "kb": 314.4,
+      "tris": 8106,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        5,
+        4.769,
+        0.393
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            2.38433,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2.5,
+            2.5,
+            2.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "velvet-crescent-banquette",
+    "file": "variants/placement/nightlife/velvet-crescent-banquette.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/velvet-crescent-banquette.glb",
+      "kb": 242,
+      "tris": 8448,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3.2,
+        1.082,
+        2.082
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.54089,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pulse-ribbon-dj-booth",
+    "file": "variants/placement/nightlife/pulse-ribbon-dj-booth.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/pulse-ribbon-dj-booth.glb",
+      "kb": 388,
+      "tris": 8412,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        1.072,
+        0.994
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.53601,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "velvet-scalloped-bar",
+    "file": "variants/placement/nightlife/velvet-scalloped-bar.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/velvet-scalloped-bar.glb",
+      "kb": 304,
+      "tris": 8482,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4,
+        1.301,
+        1.358
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.65047,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pulse-suspended-light-crown",
+    "file": "variants/placement/nightlife/pulse-suspended-light-crown.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/pulse-suspended-light-crown.glb",
+      "kb": 312,
+      "tris": 7276,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        3,
+        1.339,
+        2.949
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            -0.66932,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "file": "variants/placement/nightlife/pulse-faceted-portal.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/pulse-faceted-portal.glb",
+      "kb": 220.7,
+      "tris": 6576,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4,
+        3.503,
+        1.255
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            1.7517,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "orbit-saturn-lounge-island",
+    "file": "variants/placement/nightlife/orbit-saturn-lounge-island.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/orbit-saturn-lounge-island.glb",
+      "kb": 236.8,
+      "tris": 9782,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        4,
+        1.007,
+        3.999
+      ],
+      "grounded": true,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            0.50325,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "orbit-orrery-pendant",
+    "file": "variants/placement/nightlife/orbit-orrery-pendant.glb",
+    "stats": {
+      "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/placement/nightlife/orbit-orrery-pendant.glb",
+      "kb": 262.1,
+      "tris": 6906,
+      "draws": 1,
+      "materials": 1,
+      "textures": [
+        "base 1024x1024",
+        "normal 1024x1024",
+        "orm 1024x1024"
+      ],
+      "vramMb": 16,
+      "bboxMeters": [
+        1.2,
+        1.346,
+        1.132
+      ],
+      "grounded": false,
+      "degenerate": 0,
+      "nan": 0,
+      "missingUv": 0,
+      "rig": {
+        "skinnedMeshes": 0,
+        "joints": 0,
+        "animations": 0,
+        "maxInfluences": 0,
+        "unweightedVertices": 0,
+        "badWeightSums": 0,
+        "nanWeights": 0,
+        "badJointIndices": 0
+      },
+      "warnings": [],
+      "failures": [],
+      "scene": false,
+      "distinctDrawPairs": 1,
+      "instancedNodes": 0,
+      "drawsSavedByInstancing": 0,
+      "nodes": [
+        {
+          "name": "Mesh_0",
+          "parent": null,
+          "translation": [
+            0,
+            -0.67323,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.67323,
+            0.67323,
+            0.67323
+          ]
+        }
+      ]
+    }
+  }
+]
