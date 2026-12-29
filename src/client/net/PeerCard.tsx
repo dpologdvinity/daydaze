@@ -51,14 +51,16 @@ export function PeerCard(): JSX.Element | null {
   if (!open) return null;
   const targetId = open.id;
   const targetName = open.name;
-  const gen = openGen.current;
-  const isCurrent = () =>
-    openGen.current === gen && peerCard.get().open?.id === targetId;
   const session = onlineSession();
   const close = () => peerCard.set({ open: null });
   // click handlers can't await: a rejected call shows the same note as a refused one
-  const run = (job: () => Promise<void>): void => {
-    void job().catch(() => {
+  // `isCurrent` is fixed when the click starts (not at render, when the effect
+  // has not bumped openGen yet): false once the card closed, reopened or changed.
+  const run = (job: (isCurrent: () => boolean) => Promise<void>): void => {
+    const gen = openGen.current;
+    const isCurrent = () =>
+      openGen.current === gen && peerCard.get().open?.id === targetId;
+    void job(isCurrent).catch(() => {
       if (isCurrent())
         setNote("That didn't go through. Try again in a moment.");
     });
@@ -77,7 +79,7 @@ export function PeerCard(): JSX.Element | null {
       <FriendButton
         status={friendship(list, open.id)}
         onFriend={() =>
-          run(async () => {
+          run(async (isCurrent) => {
             const ok = await session?.friend(targetId);
             if (isCurrent() && !ok)
               setNote("That didn't go through. Try again in a moment.");
@@ -207,7 +209,7 @@ export function PeerCard(): JSX.Element | null {
           <button
             type="button"
             onClick={() =>
-              run(async () => {
+              run(async (isCurrent) => {
                 const ok = await session?.block(targetId);
                 if (!isCurrent()) return;
                 setNote(
@@ -237,7 +239,7 @@ export function PeerCard(): JSX.Element | null {
               key={r}
               type="button"
               onClick={() =>
-                run(async () => {
+                run(async (isCurrent) => {
                   const ok = await session?.report(targetId, r);
                   if (!isCurrent()) return;
                   setNote(
@@ -266,7 +268,7 @@ export function PeerCard(): JSX.Element | null {
                 key={r}
                 type="button"
                 onClick={() =>
-                  run(async () => {
+                  run(async (isCurrent) => {
                     const ok = await session.ban(targetId, r);
                     if (!isCurrent()) return;
                     setNote(
