@@ -70,9 +70,13 @@ module.exports = {
     },
   ],
   options: {
+    // Record dependencies on packages but do not crawl into them.
     doNotFollow: { path: "node_modules" },
+    // Count `import type` edges too, so type-only layer leaks are also caught.
     tsPreCompilationDeps: true,
+    // Resolve path aliases and module settings from the root tsconfig.
     tsConfig: { fileName: "tsconfig.json" },
+    // Tests may import across layers (fixtures, DOM helpers), so skip them.
     exclude: { path: "\\.test\\.tsx?$" },
   },
 };

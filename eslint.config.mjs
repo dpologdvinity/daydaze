@@ -1,7 +1,10 @@
 // @ts-check
-// Lint rules for the whole repo: ESLint's and typescript-eslint's recommended
-// sets, plus React's hooks rules for the client. Formatting is Prettier's job,
-// so nothing here is about style.
+// Flat ESLint config for the whole repo (`npm run lint`; the pre-commit hook sets
+// ESLINT_NO_TYPES=1 to skip the slow type-aware rules). Layers: ESLint's and
+// typescript-eslint's recommended sets, type-aware promise/unsafe-* rules, the
+// no-`as`/no-`!` policy from AGENTS.md, React hooks and jsx-a11y rules for the
+// client, and the "no `new` inside useFrame" render rule. Formatting is
+// Prettier's job, so nothing here is about style.
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import jsxA11y from "eslint-plugin-jsx-a11y";
@@ -34,6 +37,7 @@ const typeAware = {
 export default defineConfig(
   {
     ignores: [
+      // agent workflow scripts and benchmark fixtures (some are deliberately broken)
       "docs/agents/**",
       "dist/",
       "coverage/",
@@ -41,7 +45,8 @@ export default defineConfig(
       "playwright-report/",
       "blob-report/",
       ".worktrees/",
-      // agent and harness scratch (git-excluded)
+      // agent and harness config and scratch (.agents/ is tracked plugin config
+      // and vendored skills; the rest is git-excluded)
       ".claude/",
       ".agents/",
       ".codex/",
