@@ -152,7 +152,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
 export type AoLook = {
   /** N8AO's own sample count and noise-filter preset. */
   quality: "performance" | "low" | "medium";
-  /** Meters: wall bases, kerbs and car undersides, not whole buildings. */
+  /** Meters: wall bases, curbs and car undersides, not whole buildings. */
   radius: number;
   /** How fast it fades with distance, as a share of the radius (less halos). */
   falloff: number;
@@ -252,7 +252,7 @@ export function changeAdvanced(
   return { ...graphics, ...patch, preset: "custom" };
 }
 
-/** Type guards below validate stored values before they reach the renderer. */
+// Type guards below validate stored values before they reach the renderer. */
 function isPreset(value: unknown): value is Preset {
   return PRESETS.some((p) => p === value);
 }
@@ -289,6 +289,8 @@ function legacyPreset(legacy: unknown): Preset {
  * to `legacy`, the old `quality` setting (auto, high or low), else Auto.
  */
 export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
+  // Read through a Map so unknown or malformed input never throws or leaks
+  // prototype keys; only the checked fields below reach the result.
   const fields: Map<string, unknown> = new Map(
     typeof raw === "object" && raw !== null && !Array.isArray(raw)
       ? Object.entries(raw)
@@ -348,8 +350,9 @@ export type StaticAssetDetail = "low" | "medium" | "high";
 
 /**
  * Picks the variant for a static prop: nearer than the tier's cutoff (m)
- * gets a richer one. Only high and ultra ever reach "high"; the medium
- * radius grows with the tier (7, 20, 30 m).
+ * gets a richer one. Only high and ultra ever reach "high" (within 8 m and
+ * 14 m); the medium radius grows with the tier (7, 20, 30 m for low, high,
+ * ultra), so a stronger device keeps detail farther out.
  */
 export function staticAssetDetail(
   tier: QualityTier,

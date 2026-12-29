@@ -39,6 +39,7 @@ export type SitSpec = {
   fromYaw: number;
   /** How far ahead of the root the clip's hips start; 0 to just lower. */
   reach: number;
+  /** Seconds the whole sit-down takes (floored at 0.05 by `startSit`). */
   seconds: number;
 };
 

@@ -33,6 +33,7 @@ export type MinigameId = (typeof MINIGAME_IDS)[number];
 
 /** A floor spot in `room` (meters, room space) that opens `game`. */
 export type Hotspot = {
+  /** Unique across `HOTSPOTS`. */
   id: string;
   room: RoomId;
   game: MinigameId;
@@ -177,7 +178,8 @@ export const HOTSPOTS: readonly Hotspot[] = [
     position: [-10.1, -6],
     radius: 0.9,
   },
-  // Trivia night's hosted round, in front of each quiz host
+  // Trivia night's hosted round, in front of each quiz host (the host tables
+  // are keyed by string, so the isRoomId guard drops any unknown room)
   ...Object.entries(TRIVIA_HOSTS).flatMap(([room, host]) =>
     isRoomId(room)
       ? [
@@ -211,7 +213,11 @@ export const HOTSPOTS: readonly Hotspot[] = [
   ),
 ];
 
-/** The spots in a room; a night's spots only when `ms` finds that night on. */
+/**
+ * The spots in a room. A spot tied to a club night is listed only when `ms`
+ * (epoch milliseconds) falls inside that night in the room; with no `ms`,
+ * night spots are left out.
+ */
 export function hotspotsIn(room: RoomId, ms?: number): readonly Hotspot[] {
   return HOTSPOTS.filter(
     (spot) =>

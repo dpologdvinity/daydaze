@@ -26,28 +26,40 @@ export const SUPPORT_KNOCKOFF_VY = 1.5;
 
 /** Active climb interpolation state between `from` and `to`. */
 export type ClimbState = {
+  /** Start and end of the climb as [x, y, z] meters. */
   from: readonly [number, number, number];
   to: readonly [number, number, number];
+  /** Seconds elapsed, 0 to `duration`. */
   t: number;
+  /** Seconds the whole climb takes. */
   duration: number;
+  /** The climbable solid being scaled. */
   solidId: string;
 };
 
 /** Vertical, climbing, and seat-trigger fields carried by a 3D walker. */
 export type Walker3DFields = {
+  /** Feet height (m) and vertical velocity (m/s, up positive). */
   y: number;
   vy: number;
+  /** Standing on a surface rather than in the air. */
   grounded: boolean;
+  /** Id of the solid she stands on (a moving one carries her), or null. */
   supportId: string | null;
+  /** The climb in progress, or null. */
   climb: ClimbState | null;
+  /** The seat she last stood up from, so it does not re-trigger at once. */
   lastSeatId: string | null;
+  /** Seconds left before `lastSeatId` may auto-trigger again. */
   seatExitCooldown: number;
 };
 
 /** The simulated walking state. The renderer interpolates between steps. */
 export type Walker = {
+  /** Floor position (x, z) in room meters, and facing in radians. */
   pos: Vec2;
   yaw: number;
+  /** The click destination being walked to, or null when idle. */
   target: Vec2 | null;
   /** The target stays the final click; intermediate legs are internal. */
   route?: { destination: Vec2; waypoints: Vec2[] };
@@ -57,11 +69,15 @@ export type Walker = {
 
 /** Inputs to a 3D step; `statics` and `dynamics` are the solids to collide with. */
 export type Step3DOptions = {
+  /** Fixed solids; `dynamics` are moving ones; `people` are NPC bodies to slide round. */
   statics: readonly SolidVolume[];
   dynamics?: readonly SolidVolume[];
   people?: readonly NpcBody[];
+  /** Terrain height (m) under a point; flat 0 when omitted. */
   groundHeightAt?: (x: number, z: number) => number;
+  /** True on the step the jump key went down. */
   jumpPressed?: boolean;
+  /** Seat ids taken by someone else; auto-sit skips them. */
   occupiedSeats?: ReadonlySet<string>;
 };
 

@@ -24,6 +24,8 @@ export function seatSolidsOf(
     const dx = s.approach[0] - s.at[0];
     const dz = s.approach[1] - s.at[1];
     const approachLen = Math.hypot(dx, dz);
+    // Facing runs from the seat toward where she stands to sit; a degenerate
+    // approach (same point as the seat) falls back to the seat's own yaw.
     const seatFacing: readonly [number, number] =
       approachLen >= 1e-6
         ? [dx / approachLen, dz / approachLen]

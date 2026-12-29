@@ -69,11 +69,14 @@ import { portalAt } from "./portals.ts";
  * `at` facing `yaw`. `height` is the top of the seat cushion in meters.
  */
 export type Seat = {
+  /** Unique across the game; home seats end in the furniture index. */
   id: string;
   room: RoomId;
+  /** Where the seat is, in room meters, and the way she faces seated (radians). */
   at: Vec2;
   height: number;
   yaw: number;
+  /** The floor spot she walks to first; `SEATS` moves it onto open floor. */
   approach: Vec2;
   /** A bed: she lies back on it instead of sitting. */
   lie?: true;
@@ -112,7 +115,7 @@ function seat(
   };
 }
 
-// the food rooms share one fit-out: three cafe tables with a chair each side
+/** Cafe table centers (room meters) shared by the three food rooms, a chair each side. */
 export const FOOD_TABLES: readonly Vec2[] = [
   [-2.5, 3.4],
   [0, 4.3],
@@ -257,7 +260,6 @@ const jazzSeats = [
   ),
 ];
 
-// the Back Room: stools at the bar, and the booths' leather benches
 // Cellar 214: bar stools, and high stools either side of each barrel
 const cellarSeats = [
   ...CELLAR.STOOL_XS.map((x, i) =>
@@ -663,7 +665,8 @@ function withOpenApproach(
   });
 }
 
-// For these seats the open aisle is 90 degrees clockwise from the seated yaw.
+// Hand overrides where the generic search picks an unreachable spot. For
+// these seats the open aisle is 90 degrees clockwise from the seated yaw.
 const AISLE_APPROACHES = new Set([
   "skylark-stool-0", // The lounge chair blocks the west side.
   "lab-table0-l", // The table blocks the back aisle from spawn.
@@ -708,8 +711,8 @@ export function seatsIn(room: RoomId): readonly Seat[] {
 export const HOME_ORIGIN: Vec2 = [-4, -3];
 
 /**
- * Seats on the apartment's sofas, wherever decorating put them: two places
- * along each sofa, facing out from its back (rotation 0 faces +z).
+ * The unit direction (x, z) a placed piece faces, by its quarter-turn
+ * `rotation` 0 to 3; rotation 0 faces +z. Sofas seat two places along it.
  */
 export const FACINGS: readonly Vec2[] = [
   [0, 1],
@@ -740,7 +743,11 @@ const SINGLE_SEAT_HEIGHT = { armchair: 0.5, stool: 0.6 } as const;
 const isBed = (id: Furniture["id"]): boolean =>
   id === "bed" || id === "bed-single";
 
-/** Seats for the apartment's furniture: sofas, beds, desk chairs and so on. */
+/**
+ * Seats for the apartment's furniture, wherever decorating put each piece:
+ * sofas (two places each, facing out from the back), beds, desk chairs and
+ * armchairs. Ids end in the piece's index, which the approach pass relies on.
+ */
 export function homeSeats(furniture: readonly Furniture[]): Seat[] {
   const out: Seat[] = [];
   const desks = furniture.filter((f) => f.id === "desk").map(centerOf);

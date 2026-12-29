@@ -1,6 +1,10 @@
 // 3D walking step with gravity, knee-high step-up, climbing, solid MTV
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
+// Used by the 3D scenes; flat rooms use `stepWalker` in walker.ts. The numbered
+// comments in `stepWalker3D` tag the phases (1 climb, 6 unstick, 2 jump, 3
+// horizontal move, 4 step-up/snap-down, 5 gravity), which run in that order of
+// appearance, not numeric order. Mutates the walker and one shared result.
 import { BODY_RADIUS, clampToArea, isBlocked, type WalkArea } from "./area.ts";
 import { blocksNpcStep, npcOccupies } from "./core/npcBodies.ts";
 import { portalAt } from "./portals.ts";
@@ -44,6 +48,8 @@ const MTV_SOLVER_ITERS = 4;
 const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 
 // Module-private scratch buffers to avoid per-step allocations.
+// Reused every call, so a step allocates nothing; the returned result object
+// is therefore valid only until the next step.
 const _nearbySolids: SolidVolume[] = [];
 const _fromStep: [number, number] = [0, 0];
 const _toStep: [number, number] = [0, 0];
@@ -226,6 +232,7 @@ export function stepWalker3D(
         ))
     ) {
       const rise = Math.max(0, candidate.landing[1] - walker.y);
+      // taller ledges take longer: knee height maps to 0, max climb to 1
       const frac =
         (rise - KNEE_HEIGHT) / Math.max(1e-6, CLIMB_MAX_HEIGHT - KNEE_HEIGHT);
       const duration = Math.min(
@@ -272,6 +279,8 @@ export function stepWalker3D(
         Math.max(1, Math.ceil(totalStep / SUBSTEP_MAX)),
       );
       const subStep = totalStep / steps;
+      // Only solids overlapping this height band push her sideways. A grounded
+      // walker ignores anything below knee height (she steps up onto it).
       const bandMin =
         walker.grounded && !jumped ? walker.y + KNEE_HEIGHT : walker.y;
       const bandMax = walker.y + BODY_HEIGHT;
@@ -374,6 +383,8 @@ export function stepWalker3D(
   );
 
   if (walker.grounded && !jumped) {
+    // within snap range she sticks to the surface (curbs, stairs down);
+    // otherwise she walked off an edge and falls
     if (support.y >= walker.y - STEP_DOWN_SNAP) {
       walker.y = support.y;
       walker.vy = 0;
@@ -395,6 +406,8 @@ export function stepWalker3D(
   } else if (!jumped) {
     walker.vy -= GRAVITY * dt;
     walker.y += walker.vy * dt;
+    // Airborne: land only when falling, and only on a surface she was at or
+    // above last step (5 cm slack), so she cannot snap up through a ceiling.
     const crossedFromAbove = support.id === null || prevY >= support.y - 0.05;
     if (walker.vy <= 0 && crossedFromAbove && walker.y <= support.y) {
       walker.y = support.y;

@@ -133,9 +133,12 @@ import {
 /** Everything a player keeps between sessions. */
 export type SaveV1 = {
   version: 1;
+  /** The display name (see `isValidDisplayName`). */
   name: string;
+  /** The worn outfit and the swimsuit worn at water venues. */
   look: Look;
   swim: SwimLook;
+  /** The wallet balance (wallet.ts). */
   coins: number;
   /** Cumulative account hobby coin payouts included in this wallet. */
   hobbyCoins?: number;
@@ -209,7 +212,9 @@ export type SaveV1 = {
   contests: ContestsSave;
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
+  /** The florist bouquet in hand, or null. */
   bouquet: Bouquet | null;
+  /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
@@ -373,6 +378,8 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const swim = save.get("swim");
   const coins = save.get("coins");
   const hobbyCoins = save.get("hobbyCoins");
+  // `hobbyCoins` and the other optional fields are spread in only when valid,
+  // so absent stays absent and a save round-trips byte for byte.
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const restoration = cleanRestoration(save.get("restoration"));
@@ -499,8 +506,12 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
+  // A different player's save (another profile) replaces ours outright;
+  // the same player's save is merged so neither tab loses hobby progress.
   if (!sameSaveIdentity(stored, current)) return stored;
   let merged = mergeHobbyRecords(stored, current);
+  // If the other tab lacks cooking or craft runs we have, carry over the
+  // material stocks too, so merged records never outrun their ingredients.
   if (
     missingCookingRuns(current.cooking, merged.cooking) ||
     missingCraftRuns(current.crafts, merged.crafts)
@@ -572,7 +583,10 @@ export function isValidDisplayName(name: unknown): name is string {
   );
 }
 
-/** Word lists for random guest names, e.g. "Juicy Bloom". */
+/**
+ * Word lists for random guest names, e.g. "JuicyBloom4821". The longest pair
+ * (6 + 6 letters) plus four digits is exactly 16, the display-name maximum.
+ */
 const GUEST_ADJECTIVES = [
   "Mango",
   "Juicy",
