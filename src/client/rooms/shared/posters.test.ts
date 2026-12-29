@@ -7,6 +7,9 @@ import { installFakeCanvas } from "../../testing/fakeCanvas.test.ts";
 
 type Call = readonly [string, ...unknown[]];
 
+/** The recording proxy is a structural fake; this guard is where it becomes a context. */
+const asCtx = (_x: object): _x is CanvasRenderingContext2D => true;
+
 /** A 2D context that records every method call and ignores property writes. */
 function recordingCtx(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
   const calls: Call[] = [];
@@ -23,7 +26,8 @@ function recordingCtx(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
       set: () => true,
     },
   );
-  return { ctx: target as CanvasRenderingContext2D, calls };
+  if (!asCtx(target)) throw new Error("unreachable");
+  return { ctx: target, calls };
 }
 
 test("poster design 2 no longer draws the martini glass outline", async (t) => {
