@@ -130,7 +130,12 @@ export function buildGridiron(): THREE.Group {
     );
   kit.mat(CANOPY, DOWN, [BENCH_X + 0.4, 2.5, 0.5], [1.1, 1, 5.2]);
 
-  // the scoreboard's two posts, in front of the north stands
+  addScoreboardPosts(kit);
+  return kit.build();
+}
+
+/** The scoreboard's two posts, in front of the north stands. */
+export function addScoreboardPosts(kit: Kit): void {
   for (const sx of SCOREBOARD_POST_XS)
     kit.piece(
       "metal",
@@ -139,5 +144,4 @@ export function buildGridiron(): THREE.Group {
       [sx, 6, SCOREBOARD_POST_Z],
       [SCOREBOARD_POST_RADIUS * 2, 12, SCOREBOARD_POST_RADIUS * 2],
     );
-  return kit.build();
 }

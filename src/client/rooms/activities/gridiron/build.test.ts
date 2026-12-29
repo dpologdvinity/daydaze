@@ -2,8 +2,11 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import * as THREE from "three";
+import { Kit } from "../../shops/food/real/kit.ts";
 import {
   BANKS,
+  addScoreboardPosts,
   SCOREBOARD_POST_RADIUS,
   SCOREBOARD_POST_XS,
   SCOREBOARD_POST_Z,
@@ -48,5 +51,23 @@ describe("gridiron scoreboard posts", () => {
         );
       }
     }
+  });
+
+  it("builds two 12 m posts at the scoreboard's x offsets and z", () => {
+    const kit = new Kit();
+    addScoreboardPosts(kit);
+    const box = new THREE.Box3().setFromObject(kit.build());
+    const r = SCOREBOARD_POST_RADIUS;
+    const [x0, x1] = [
+      Math.min(...SCOREBOARD_POST_XS),
+      Math.max(...SCOREBOARD_POST_XS),
+    ];
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.05;
+    assert.ok(near(box.min.x, x0 - r) && near(box.max.x, x1 + r));
+    assert.ok(
+      near(box.min.z, SCOREBOARD_POST_Z - r) &&
+        near(box.max.z, SCOREBOARD_POST_Z + r),
+    );
+    assert.ok(near(box.min.y, 0) && near(box.max.y, 12));
   });
 });
