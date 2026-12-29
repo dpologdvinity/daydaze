@@ -1,0 +1,67 @@
+{
+    "elvs_chipmunk_cheeks_high_1": {
+        "author": "Elvaerwyn",
+        "category": "",
+        "changed": "2020-02-13",
+        "created": "2020-02-13",
+        "description": "A target to create chipmunk chubby cheeks on high part of face. Unisex.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2243",
+        "thumbnail": "elvs_chipmunk_cheeks_high_1.png",
+        "type": "target"
+    },
+    "elvs_chipmunk_cheeks_low_1": {
+        "author": "Elvaerwyn",
+        "category": "",
+        "changed": "2020-02-13",
+        "created": "2020-02-13",
+        "description": "A target to create chipmunk chubby cheeks on low part of face. Unisex.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2244",
+        "thumbnail": "elvs_chipmunk_cheeks_low_1.png",
+        "type": "target"
+    },
+    "elvs_high_chubby_cheekbones_1": {
+        "author": "Elvaerwyn",
+        "category": "",
+        "changed": "2020-02-13",
+        "created": "2020-02-13",
+        "description": "A target to create really chubby cheekbones. Unisex.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2253",
+        "thumbnail": "elvs_high_chubby_cheekbones_1.png",
+        "type": "target"
+    },
+    "elvs_jowls_1": {
+        "author": "Elvaerwyn",
+        "category": "",
+        "changed": "2020-02-13",
+        "created": "2020-02-13",
+        "description": "A target to create the Jowl aging effect. Unisex.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2254",
+        "thumbnail": "elvs_jowls_1.png",
+        "type": "target"
+    },
+    "elvs_sunken_cheeks_1": {
+        "author": "Elvaerwyn",
+        "category": "",
+        "changed": "2020-02-13",
+        "created": "2020-02-13",
+        "description": "A target to create the sunken cheeks aging effect. Unisex.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/2259",
+        "thumbnail": "elvs_sunken_cheeks_1.png",
+        "type": "target"
+    }
+}

@@ -1,0 +1,93 @@
+{
+    "grinsegold_fingernails_female_natural": {
+        "author": "grinsegold",
+        "category": "Nails",
+        "changed": "2016-01-10",
+        "created": "2015-12-29",
+        "description": "Self-explanatory",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/195",
+        "thumbnail": "grinsegold_fingernails_female_natural.png",
+        "type": "clothes"
+    },
+    "mindfront_nails_01_short": {
+        "author": "Mindfront",
+        "category": "Nails",
+        "changed": "2018-02-15",
+        "created": "2018-02-15",
+        "description": "Tags: Nails. Short low poly nails which looks best with subsurf level 1. The preview image is rendered in Blender Cycles.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1368",
+        "thumbnail": "mindfront_nails_01_short.png",
+        "type": "clothes"
+    },
+    "mindfront_nails_02_medium": {
+        "author": "Mindfront",
+        "category": "Nails",
+        "changed": "2018-02-15",
+        "created": "2018-02-15",
+        "description": "Tags: Nails. Medium low poly nails which looks best with subsurf level 1. The preview image is rendered in Blender Cycles.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1369",
+        "thumbnail": "mindfront_nails_02_medium.png",
+        "type": "clothes"
+    },
+    "mindfront_nails_03_long": {
+        "author": "Mindfront",
+        "category": "Nails",
+        "changed": "2018-02-15",
+        "created": "2018-02-15",
+        "description": "Tags: Nails. Long low poly nails which looks best with subsurf level 1. The preview image is rendered in Blender Cycles.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1370",
+        "thumbnail": "mindfront_nails_03_long.png",
+        "type": "clothes"
+    },
+    "mindfront_nails_toes_01": {
+        "author": "Mindfront",
+        "category": "Nails",
+        "changed": "2018-02-15",
+        "created": "2018-02-15",
+        "description": "Tags: Nails. Toe nails. These may not fit perfectly on male characters special on the big toe. Looks best with subsurf level 1. The preview image is rendered in Blender Cycles.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1371",
+        "thumbnail": "mindfront_nails_toes_01.png",
+        "type": "clothes"
+    },
+    "toigo_long_fingernails_blue_butterfly": {
+        "author": "MargaretToigo",
+        "category": "Nails",
+        "changed": "2017-10-11",
+        "created": "2017-10-09",
+        "description": "These are long fingernails with blue butterfly nail art. Four additional materials can be found in the Materials section of User Contributed Assets. I have included a spec map so the tops are shiny and the undersides dull like natural or sculptured nails usually are. Each nail is 100 faces so they look best with a subdivision surface of two or three. I have updated the mhclo and obj files so the fingernails should work on both hands now.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/976",
+        "thumbnail": "toigo_long_fingernails_blue_butterfly.png",
+        "type": "clothes"
+    },
+    "wolgade_female_fingernails": {
+        "author": "wolgade",
+        "category": "Nails",
+        "changed": "2015-12-19",
+        "created": "2015-08-17",
+        "description": "Not really clothing but additional geometry like eyebrows. Use subdivision modifier in Blender. Important: Use same subdivision level on body and fingernails. Works with base mesh female generic female muscle 13442 and adult female genitalia. Normal map needs improvement. Update 22.08.2015: Material file updated. Fingernails were too shiny.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/70",
+        "thumbnail": "wolgade_female_fingernails.png",
+        "type": "clothes"
+    }
+}
