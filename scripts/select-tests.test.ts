@@ -846,6 +846,82 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
   );
 });
 
+test("broad audio and credits changes run the bounded audio smoke set when smoke is on", () => {
+  const audioMap: TestMapEntry[] = Array.from({ length: 20 }, (_, i) => ({
+    title: `audio test ${String(i).padStart(2, "0")}`,
+    files: [
+      "src/audio/soundIds.ts",
+      "src/audio/ambience.ts",
+      "src/game/core/credits.ts",
+      ...(i >= 15 ? ["public/audio/city-day.ogg", "src/audio/engine.ts"] : []),
+    ],
+  }));
+  for (const file of [
+    "src/audio/soundIds.ts",
+    "src/audio/ambience.ts",
+    "src/game/core/credits.ts",
+  ]) {
+    const lines: string[] = [];
+    const pick = selectTests([file], audioMap, none, false, {
+      smoke: true,
+      log: (l) => lines.push(l),
+    });
+    if (pick.kind !== "some") assert.fail(`expected some, got ${pick.kind}`);
+    assert.equal(pick.titles.length, 10);
+    assert.ok(pick.titles.includes("audio test 19"));
+    assert.ok(pick.titles.includes("audio test 15"));
+    assert.ok(lines.some((l) => l.includes("audio smoke set of 10 tests")));
+
+    assert.equal(selectTests([file], audioMap, none, false).kind, "all");
+  }
+});
+
+test("unmapped audio assets run the audio smoke set when smoke is on", () => {
+  const audioMap: TestMapEntry[] = [
+    ...Array.from({ length: 12 }, (_, i) => ({
+      title: `audio test ${String(i).padStart(2, "0")}`,
+      files: [
+        "src/client/App.tsx",
+        "src/audio/soundIds.ts",
+        ...(i >= 10
+          ? ["public/audio/city-day.ogg", "src/audio/engine.ts"]
+          : []),
+      ],
+    })),
+    ...Array.from({ length: 6 }, (_, i) => ({
+      title: `unrelated test ${i}`,
+      files: ["src/client/App.tsx", "src/game/zoo.ts"],
+    })),
+  ];
+  const lines: string[] = [];
+  const pick = selectTests(
+    ["public/audio/new-clip.ogg"],
+    audioMap,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  if (pick.kind !== "some") assert.fail(`expected some, got ${pick.kind}`);
+  assert.equal(pick.titles.length, 10);
+  assert.ok(pick.titles.includes("audio test 10"));
+  assert.ok(pick.titles.includes("audio test 11"));
+  assert.ok(!pick.titles.includes("unrelated test 0"));
+  assert.deepEqual(lines, [
+    "public/audio/new-clip.ogg: not in the map; audio smoke set of 10 tests",
+  ]);
+
+  assert.equal(
+    selectTests(["public/audio/new-clip.ogg"], audioMap, none, false).kind,
+    "all",
+  );
+  assert.equal(
+    selectTests(["public/audio/new-clip.ogg"], MAP, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
+});
+
 test("moduleFiles lists non-test sources and skips tests, node_modules and missing dirs", () => {
   const root = mkdtempSync(join(tmpdir(), "mods-"));
   try {

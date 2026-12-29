@@ -76,6 +76,16 @@ const AVATAR_SMOKE_DIR = "src/client/avatar/";
 /** How many avatar smoke tests run for unmapped doll/closet assets. */
 const AVATAR_SMOKE_SIZE = 10;
 
+/** Directories of shipped audio clips; unmapped ones run the audio smoke set
+ * instead of forcing the entire suite. */
+const AUDIO_ASSET_DIRS: readonly string[] = ["public/audio/"];
+
+/** Source directory whose presence makes a test eligible for audio smoke. */
+const AUDIO_SMOKE_DIR = "src/audio/";
+
+/** How many audio smoke tests run for unmapped audio assets. */
+const AUDIO_SMOKE_SIZE = 10;
+
 /** Areas whose code every test loads (the app mounts them eagerly) but few
  * exercise. A change confined to them runs bounded smoke sets, not the full suite. */
 const SMOKE_AREAS: readonly SmokeArea[] = [
@@ -104,6 +114,13 @@ const SMOKE_AREAS: readonly SmokeArea[] = [
     match: ["src/net/"],
     rank: ["src/net/", "src/client/net/", "server/src/"],
     limit: 10,
+  },
+  {
+    name: "audio",
+    tag: "@audio",
+    match: ["src/audio/", "src/game/core/credits.ts"],
+    rank: [...AUDIO_ASSET_DIRS, AUDIO_SMOKE_DIR],
+    limit: AUDIO_SMOKE_SIZE,
   },
 ];
 
@@ -280,6 +297,7 @@ export function selectTests(
   const titles = new Set<string>();
   const broad: string[] = []; // files so many tests load that the map can't narrow them
   const unmappedDoll: string[] = [];
+  const unmappedAudio: string[] = [];
   for (const f of browserRelevant(changed)) {
     if (isDependencyFile(f)) {
       if (toolchainMoved)
@@ -352,6 +370,10 @@ export function selectTests(
           unmappedDoll.push(f);
           continue;
         }
+        if (ctx.smoke && AUDIO_ASSET_DIRS.some((d) => f.startsWith(d))) {
+          unmappedAudio.push(f);
+          continue;
+        }
         return { kind: "all", reason: `no recorded test loaded ${f}` };
       }
       for (const t of via.titles) titles.add(t);
@@ -381,6 +403,26 @@ export function selectTests(
     for (const t of smoke) titles.add(t.title);
     ctx.log?.(
       `${unmappedDoll.join(", ")}: not in the map; avatar smoke set of ${smoke.length} tests`,
+    );
+  }
+  if (unmappedAudio.length > 0) {
+    // Eligible tests must load audio code; rank by audio asset and module count.
+    const eligible = map.filter((t) =>
+      t.files.some((f) => f.startsWith(AUDIO_SMOKE_DIR)),
+    );
+    const smoke = topByReach(
+      eligible,
+      [...AUDIO_ASSET_DIRS, AUDIO_SMOKE_DIR],
+      AUDIO_SMOKE_SIZE,
+    );
+    if (smoke.length === 0)
+      return {
+        kind: "all",
+        reason: `no recorded test loaded ${unmappedAudio[0]} or ${AUDIO_SMOKE_DIR}`,
+      };
+    for (const t of smoke) titles.add(t.title);
+    ctx.log?.(
+      `${unmappedAudio.join(", ")}: not in the map; audio smoke set of ${smoke.length} tests`,
     );
   }
   if (broad.length > 0) {

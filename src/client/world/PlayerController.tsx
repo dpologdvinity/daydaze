@@ -152,6 +152,11 @@ import { roomSurface } from "../../game/core/surface.ts";
 import type { RoomId } from "../../game/core/roomTypes.ts";
 import { playCachedSound } from "../../audio/soundFiles.ts";
 import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
+import {
+  createShorelineTracker,
+  playShorelineCue,
+  shorelineSurface,
+} from "../../audio/shorelineAudio.ts";
 import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
 import { stick } from "./joystick.ts";
@@ -552,6 +557,7 @@ export function PlayerController({
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
   const alternateStep = useRef(false);
+  const shorelineRef = useRef(createShorelineTracker());
   const swimY = useRef(0);
   const stepOffsetRef = useRef(0);
   const jumpPressed = useRef(false);
@@ -618,8 +624,15 @@ export function PlayerController({
       jumpPressed.current = false;
     };
   }, [uses3D, player, editing]);
-  // leaving the room mid-dive must not leave the next one underwater
-  useEffect(() => () => submergedView.set({ on: false }), []);
+  // leaving the room mid-dive must not leave the next one underwater, and
+  // shoreline transition state resets cleanly on unmount
+  useEffect(() => {
+    const tracker = shorelineRef.current;
+    return () => {
+      submergedView.set({ on: false });
+      tracker.reset();
+    };
+  }, []);
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
     tickReactionClock(dt);
@@ -760,12 +773,13 @@ export function PlayerController({
     let moving = false;
     let justJumped = false;
     let quick = 1;
-    let wet: WaterState = "dry";
+    let wet: WaterState = stateIn(water, player.walk.pos);
     // Clear step damping and queued jumps after any external placePlayer call,
     // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {
       seenPlaceSeq.current = player.placeSeq;
       stepDist.current = 0;
+      shorelineRef.current.reset();
       lastPos.current.copy(player.pos);
       stepOffsetRef.current = 0;
       jumpPressed.current = false;
@@ -1007,24 +1021,45 @@ export function PlayerController({
     if (state.gl.domElement.dataset.runMode !== runMode)
       state.gl.domElement.dataset.runMode = runMode;
 
+    // shoreline entry/exit splashes and surface swim-stroke bubbles
+    const moveDist = Math.hypot(
+      player.pos.x - lastPos.current.x,
+      player.pos.z - lastPos.current.z,
+    );
+    if (water) {
+      const cue = shorelineRef.current.step(wet, moving, moveDist, water.dive);
+      if (cue) playShorelineCue(cue);
+    } else {
+      shorelineRef.current.reset();
+    }
+
     // footsteps: one every stride's half, softer on sand and grass
     const footContact = footstepContact(
       wet,
       !uses3D || (player.walk.grounded && !justJumped && !player.walk.climb),
     );
     if (moving && footContact) {
-      stepDist.current += Math.hypot(
-        player.pos.x - lastPos.current.x,
-        player.pos.z - lastPos.current.z,
-      );
+      stepDist.current += moveDist;
       // on skates: a long glide per push, and the wheels' hiss
       const skating = skates.get().on;
       if (stepDist.current > (skating ? GLIDE_METRES : STEP_METRES)) {
         stepDist.current = 0;
-        if (skating) playGlide();
-        else {
-          const underfoot: Surface =
-            wet === "wade"
+        if (skating) {
+          const alternate = alternateStep.current;
+          alternateStep.current = !alternate;
+          if (
+            venue !== "skatepark" ||
+            !playCachedSound("skate-wheels", 0.4, alternate ? 1.04 : 0.96)
+          )
+            playGlide();
+        } else {
+          const surfaceWater = water && !water.dive;
+          const underfoot: Surface = surfaceWater
+            ? (shorelineSurface(
+                water.depthAt(player.pos.x, player.pos.z),
+                wet,
+              ) ?? "puddle")
+            : wet === "wade"
               ? "puddle"
               : venue !== "city"
                 ? roomSurface(venue)

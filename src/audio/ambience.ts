@@ -4,8 +4,12 @@ import type { Neighborhood } from "../game/city/layout.ts";
 import {
   APARTMENT_SOUND_IDS,
   COURIER_SOUND_IDS,
+  FUEL_SOUND_IDS,
+  PET_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  SHORELINE_SOUND_IDS,
+  SKATE_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
   VENDING_SOUND_IDS,
@@ -32,8 +36,23 @@ export const AMBIENCE_IDS = [
   "fountain",
   "boardwalk",
   "underwater",
+  "gym",
   "music-boardwalk",
   "music-lounge",
+  "music-aquarium",
+  "music-bookshop",
+  "music-boardwalk-arcade",
+  "music-galleria",
+  "music-hotel-rooftop",
+  "music-speedway",
+  "music-apartment",
+  "music-boba-matcha",
+  "music-espresso-lab",
+  "music-haunted-house",
+  "music-hospital",
+  "music-museum",
+  "music-ramen-shop",
+  "music-thrift-temple",
 ] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
@@ -51,6 +70,34 @@ const LOUNGE_ROOMS: readonly RoomId[] = [
   "wine-bar",
 ];
 
+// Recorded scores with a unique assignment to a single venue.
+const VENUE_MUSIC: Partial<Record<RoomId, AmbienceId>> = {
+  apartment: "music-apartment",
+  aquarium: "music-aquarium",
+  "boba-matcha": "music-boba-matcha",
+  bookshop: "music-bookshop",
+  "boardwalk-arcade": "music-boardwalk-arcade",
+  "espresso-lab": "music-espresso-lab",
+  galleria: "music-galleria",
+  "haunted-house": "music-haunted-house",
+  hospital: "music-hospital",
+  "hotel-rooftop": "music-hotel-rooftop",
+  museum: "music-museum",
+  "ramen-shop": "music-ramen-shop",
+  speedway: "music-speedway",
+  "thrift-temple": "music-thrift-temple",
+};
+
+/** Whether a recorded default can replace this room's procedural score. */
+export function hasMusicBed(
+  levels: Partial<Record<AmbienceId, number>>,
+  failed: ReadonlySet<AmbienceId>,
+): boolean {
+  return AMBIENCE_IDS.some(
+    (id) => !!levels[id] && isMusicBed(id) && !failed.has(id),
+  );
+}
+
 /** Ambience plus the quiet music bed (if any) for a place. */
 export function ambienceFor(
   room: RoomId,
@@ -58,6 +105,7 @@ export function ambienceFor(
   hour: number,
   inPark = false,
   submerged = false,
+  musicOverride = false,
 ): Partial<Record<AmbienceId, number>> {
   // under the water only the muffled loop is heard
   if (submerged) return { underwater: 0.4 };
@@ -70,12 +118,16 @@ export function ambienceFor(
     for (const k of ["city-day", "city-night"] as const)
       if (levels[k]) levels[k] = (levels[k] ?? 0) * 0.5;
   }
-  if (
-    BOARDWALK_ROOMS.includes(room) ||
-    (room === "city" && district === "beachside")
-  )
-    levels["music-boardwalk"] = BED;
-  if (LOUNGE_ROOMS.includes(room)) levels["music-lounge"] = BED;
+  if (!musicOverride) {
+    const track = VENUE_MUSIC[room];
+    if (track) levels[track] = BED;
+    else if (
+      BOARDWALK_ROOMS.includes(room) ||
+      (room === "city" && district === "beachside")
+    )
+      levels["music-boardwalk"] = BED;
+    else if (LOUNGE_ROOMS.includes(room)) levels["music-lounge"] = BED;
+  }
   // the boardwalk's crowd and gulls, on the planks and in its arcade
   if (
     room === "boardwalk-arcade" ||
@@ -105,6 +157,7 @@ function ambienceBase(
   // recorded forest birdsong over the creek
   if (room === "forest") return { forest: 0.35, creek: 0.3 };
   if (room === "plaza") return { fountain: 0.3 };
+  if (room === "gym" || room === "boxing-gym") return { gym: 0.22 };
   return {};
 }
 
@@ -130,17 +183,33 @@ export function soundsFor(
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
-  if (room === "apartment") sounds.push(...APARTMENT_SOUND_IDS);
-  if (room === "apartment" && allows(tier, "drugs"))
-    sounds.push("farm-plant", "farm-water", "farm-harvest");
+  if (room === "apartment") {
+    sounds.push(...APARTMENT_SOUND_IDS, ...PET_SOUND_IDS);
+    if (allows(tier, "drugs"))
+      sounds.push("farm-plant", "farm-water", "farm-harvest");
+  }
   if (room === "hospital") sounds.push("hospital-treatment");
+  if (room === "espresso-lab")
+    sounds.push(
+      "espresso-clink",
+      "street-coffee",
+      "street-ice",
+      "street-pour",
+      "craft-ceramic",
+      "shop-checkout",
+    );
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "gym") sounds.push("gym-mat-land", "gym-stumble", "fight-cheer");
+  if (room === "skatepark") sounds.push(...SKATE_SOUND_IDS);
   if (room === "city")
     sounds.push(
       ...CAR_DOOR_SOUND_IDS,
+      ...FUEL_SOUND_IDS,
+      "shop-checkout",
       ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
       ...VEHICLE_IMPACT_IDS,
+      ...PET_SOUND_IDS,
       ...VENDING_SOUND_IDS,
     );
   else if (
@@ -160,6 +229,7 @@ export function soundsFor(
       "donkey",
       "pet-click",
       "pet-applause",
+      ...PET_SOUND_IDS,
     );
   else if (room === "kamayan-hall")
     sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
@@ -169,6 +239,16 @@ export function soundsFor(
       "waterpark-dive",
       "waterpark-splash",
       "waterpark-jet",
+    );
+  else if (room === "open-water")
+    sounds.push(
+      "footstep-sand",
+      "footstep-sand-alt",
+      "footstep-puddle",
+      "footstep-puddle-alt",
+      "splash",
+      "waterpark-splash",
+      ...SHORELINE_SOUND_IDS,
     );
   else if (
     room === "marina" ||

@@ -81,7 +81,8 @@ const BUMPER_BOUNCE = 0.85;
 /** Faster than this over the cup and the ball lips out and rolls on. */
 const DROP_SPEED = 1.7;
 const DT = 1 / 240;
-const SAMPLE_RATE = 30;
+/** Playback frames recorded per second by `putt()`. */
+export const SAMPLE_RATE = 30;
 const MAX_TIME = 14;
 
 export type Putt = {
@@ -91,23 +92,33 @@ export type Putt = {
   power: number;
 };
 
+export type PuttHit = {
+  /** Playback frame index where the ball struck a wall rail or obstacle. */
+  frame: number;
+  kind: "rail" | "bumper";
+  /** Impact speed along the contact normal, m/s. */
+  speed: number;
+};
+
 export type PuttResult = {
   /** Where it came to rest (the cup's center if it dropped). */
   rest: Vec2;
   holed: boolean;
   /** Ball positions for playback, SAMPLE_RATE per second. */
   frames: readonly Vec2[];
+  /** Rail and obstacle contacts recorded during the roll, in playback order. */
+  hits: readonly PuttHit[];
 };
 
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
 /** Pushes the ball out of one wall segment and reflects it if it's moving
- * into the wall. Returns whether it touched. */
+ * into the wall. Returns the inward impact speed (m/s), or 0 if no bounce. */
 function bounceSegment(
   p: { x: number; z: number; vx: number; vz: number },
   [ax, az]: Vec2,
   [bx, bz]: Vec2,
-): boolean {
+): number {
   const ex = bx - ax;
   const ez = bz - az;
   const len2 = ex * ex + ez * ez;
@@ -120,7 +131,7 @@ function bounceSegment(
   const dx = p.x - cx;
   const dz = p.z - cz;
   const d = Math.hypot(dx, dz);
-  if (d >= BALL_RADIUS || d === 0) return false;
+  if (d >= BALL_RADIUS || d === 0) return 0;
   const nx = dx / d;
   const nz = dz / d;
   p.x = cx + nx * BALL_RADIUS;
@@ -129,8 +140,9 @@ function bounceSegment(
   if (into < 0) {
     p.vx -= (1 + WALL_BOUNCE) * into * nx;
     p.vz -= (1 + WALL_BOUNCE) * into * nz;
+    return -into;
   }
-  return true;
+  return 0;
 }
 
 /** Whether a point is on the green (inside the walls). */
@@ -158,6 +170,7 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
     vz: -Math.cos(aim) * speed,
   };
   const frames: Vec2[] = [];
+  const hits: PuttHit[] = [];
   let nextSample = 0;
   const w = hole.walls;
   for (let t = 0; t <= MAX_TIME; t += DT) {
@@ -172,7 +185,7 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
       v < DROP_SPEED
     ) {
       frames.push(hole.cup);
-      return { rest: hole.cup, holed: true, frames };
+      return { rest: hole.cup, holed: true, frames, hits };
     }
     if (v < 0.02) break;
     // the green slows it evenly
@@ -181,8 +194,12 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
     p.vz *= slow;
     p.x += p.vx * DT;
     p.z += p.vz * DT;
-    for (let i = 0; i < w.length; i++)
-      bounceSegment(p, w[i], w[(i + 1) % w.length]);
+    // Associate collisions occurring between samples with the next playback frame.
+    const frame = Math.min(frames.length, Math.ceil(t * SAMPLE_RATE));
+    for (let i = 0; i < w.length; i++) {
+      const impact = bounceSegment(p, w[i], w[(i + 1) % w.length]);
+      if (impact > 0) hits.push({ frame, kind: "rail", speed: impact });
+    }
     for (const { at, r } of hole.bumpers) {
       const dx = p.x - at[0];
       const dz = p.z - at[1];
@@ -197,12 +214,13 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
       if (into < 0) {
         p.vx -= (1 + BUMPER_BOUNCE) * into * nx;
         p.vz -= (1 + BUMPER_BOUNCE) * into * nz;
+        hits.push({ frame, kind: "bumper", speed: -into });
       }
     }
   }
   const rest: Vec2 = [p.x, p.z];
   frames.push(rest);
-  return { rest, holed: false, frames };
+  return { rest, holed: false, frames, hits };
 }
 
 // --- a round -----------------------------------------------------------------

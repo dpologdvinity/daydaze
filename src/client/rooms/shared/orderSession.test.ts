@@ -164,3 +164,50 @@ test("workplace job shift awards both the prize and shiftDesk clock-out payload"
     result: { right: TICKETS, tips: TICKETS * MAX_TIP },
   });
 });
+
+test("order session fires lifecycle audio callbacks and ignores closed starts or unknown ingredients", (t) => {
+  const seen: string[] = [];
+  const hooked = createOrderSession(
+    TEST_STATION,
+    "barista",
+    "espresso-lab",
+    undefined,
+    {
+      onStart: () => seen.push("start"),
+      onAdd: (id) => seen.push(`add:${id}`),
+      onEmpty: () => seen.push("empty"),
+      onServe: ({ right, over }) => seen.push(`serve:${right}:${over}`),
+      onLeave: () => seen.push("leave"),
+    },
+  );
+  t.after(() => {
+    setDevHour(null);
+    hooked.leave();
+    resetDesks();
+  });
+  resetDesks();
+
+  setDevHour(23);
+  hooked.start(0, 1);
+  assert.deepEqual(seen, []);
+
+  setDevHour(12);
+  hooked.start(0, 1);
+  hooked.add("nope");
+  hooked.add("a");
+  hooked.empty();
+  hooked.handOver(0);
+  const seed = hooked.store.get().shift.seed;
+  for (let i = 1; i < TICKETS; i++) {
+    const order = ticket(TEST_STATION, seed, i);
+    for (const id of order.recipe) hooked.add(id);
+    hooked.handOver(0);
+  }
+  hooked.leave();
+  assert.equal(seen[0], "start");
+  assert.equal(seen[1], "add:a");
+  assert.equal(seen[2], "empty");
+  assert.equal(seen[3], "serve:false:false");
+  assert.equal(seen.at(-2), "serve:true:true");
+  assert.equal(seen.at(-1), "leave");
+});
