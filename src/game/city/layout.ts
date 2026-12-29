@@ -159,7 +159,7 @@ export const ASIA_X = 320;
 const NORTH_EDGE = -320;
 /** Gallery Row, the Arts District's east-west street (z, m). */
 export const GALLERY_Z = -256;
-/** Sidewalk width, outside the kerb. */
+/** Sidewalk width, outside the curb. */
 export const SIDEWALK = 4;
 
 /** The city's outer rectangle, corner order NW, NE, SE, SW; cells.ts counts
@@ -365,7 +365,7 @@ export function roadRect(edge: RoadEdge): Vec2[] {
   return rect(ax - h, Math.min(az, bz), ax + h, Math.max(az, bz));
 }
 
-/** The two sidewalks beside one road edge, outside the kerb. */
+/** The two sidewalks beside one road edge, outside the curb. */
 export function sidewalkRects(edge: RoadEdge): Vec2[][] {
   const [ax, az] = nodeAt(edge.from);
   const [bx, bz] = nodeAt(edge.to);
@@ -395,7 +395,7 @@ const FORECOURT_NORTH = rect(73, -14, 192, -11);
 // to the warehouse's steel door and the karaoke loft's side
 const BASSLINE_ALLEY = rect(ALLEY.x0, ALLEY.z0, ALLEY.x1, ALLEY.z1);
 
-// Suburbia, along Maple Drive: pastel two-storey houses behind front lawns,
+// Suburbia, along Maple Drive: pastel two-story houses behind front lawns,
 // a 2000s strip mall, the supermarket, a drive-in diner and the high school.
 // Each row is one lot: `x` is its center, `w` its width along the street and
 // `h` the building height (m). `north` picks the side of Gallery Row (north

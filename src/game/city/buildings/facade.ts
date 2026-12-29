@@ -50,7 +50,7 @@ export const CORNICE_ROOM: Record<CorniceVariant, number> = {
   "c-metal-guard": 1.72,
   "c-brick-guard": 1.72,
 };
-/** Bays never touch the ground storey within this of the door's center. */
+/** Bays never touch the ground story within this of the door's center. */
 const DOOR_CLEAR = BAY_WIDTH / 2 + 1;
 /** The most stories of bays on a column. */
 const MAX_FLOORS = 6;

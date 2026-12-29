@@ -24,8 +24,8 @@ import { BODY_LENGTH } from "../driving/bodies.ts";
 /** Meters past the door's trigger radius, so no enter prompt shows. Small:
  * the full camera stands 4.1 m further out, and a sidewalk is only 4 m wide. */
 const DOOR_GAP = 0.25;
-/** Meters the full camera may stand over the kerb, in the road: about one
- * parking lane (the kerb cars themselves are kept clear separately). */
+/** Meters the full camera may stand over the curb, in the road: about one
+ * parking lane (the curb cars themselves are kept clear separately). */
 export const CAMERA_OVER_KERB = 2.25;
 /** Meters from the road's edge onto the sidewalk. */
 const KERB_GAP = 1.5;
@@ -40,7 +40,7 @@ const THINGS: readonly Vec2[] = [
   ...streetPolePoints(),
 ];
 
-/** Whether `p` is on a road (the kerb lane included), not a pavement. */
+/** Whether `p` is on a road (the curb lane included), not a sidewalk. */
 const onRoad = (p: Vec2): boolean =>
   CITY_SURFACES.some((s) => s.kind === "road" && pointInPolygon(s.polygon, p));
 
@@ -66,7 +66,7 @@ export function parkedClearance(car: ParkedSpot, p: Vec2): number {
 /** Meters a door spot's player and camera line keep from a prop or furniture
  * (a pole is thin, but the doll and the lens need room). */
 export const SPOT_PROP_GAP = 1.0;
-/** The least a spot accepts when no place keeps SPOT_PROP_GAP: with kerb cars
+/** The least a spot accepts when no place keeps SPOT_PROP_GAP: with curb cars
  * 2.7 m apart, the only camera spot in a gap can sit beside a bench. */
 export const SPOT_PROP_MIN = 0.5;
 
@@ -88,7 +88,7 @@ function segmentGap(p: Vec2, a: Vec2, b: Vec2): number {
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
 
 /**
- * Whether a spot and its camera are clear: of kerb cars and the road always;
+ * Whether a spot and its camera are clear: of curb cars and the road always;
  * of props and furniture too when `gap` is set (a second pass may give those
  * up). The player stands on a sidewalk off the road, the camera at most
  * CAMERA_OVER_KERB into it, and nothing stands within `gap` of the player or
@@ -100,7 +100,7 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
   if (Math.hypot(...sub(pos, look.target)) < look.keepOut) return false;
   const cam = cameraFor(pos, yaw);
   if (isBlocked(CITY_AREA, cam)) return false;
-  // camera over the kerb: the view line CAMERA_OVER_KERB nearer the player is on the pavement
+  // camera over the curb: the view line CAMERA_OVER_KERB nearer the player is on the sidewalk
   const back: Vec2 = [
     cam[0] - CAMERA_OVER_KERB * Math.sin(yaw),
     cam[1] - CAMERA_OVER_KERB * Math.cos(yaw),
@@ -135,7 +135,7 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
 
 /** Candidate offsets in 0.5 m steps (meters along the sidewalk, -7.5 to 7.5,
  * then meters in the facing direction, toward the street, -2 to 2), the
- * smallest move first: kerb cars stand 2.7 m apart, so a spot may need a
+ * smallest move first: curb cars stand 2.7 m apart, so a spot may need a
  * half-meter slide to put its camera in a gap. */
 const NUDGES: readonly (readonly [number, number])[] = Array.from(
   { length: 31 * 9 },
