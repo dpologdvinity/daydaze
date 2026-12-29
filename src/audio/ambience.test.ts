@@ -178,3 +178,10 @@ test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(soundsFor("hospital").includes("hospital-treatment"));
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
 });
+
+test("city preloads fuel pump cues and checkout receipt sound", () => {
+  const city = soundsFor("city");
+  assert.ok(city.includes("fuel-pump-start"));
+  assert.ok(city.includes("fuel-pump-stop"));
+  assert.ok(city.includes("shop-checkout"));
+});
