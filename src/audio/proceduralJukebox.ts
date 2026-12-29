@@ -178,7 +178,6 @@ export function karaokeBandStep(band: KaraokeBand) {
 type AnyNode = AudioNode;
 
 /** Scale tables (Hz) the flute and calliope tracks pick notes from. */
-
 const PENTATONIC_FLUTE = [392.0, 440.0, 523.25, 587.33, 659.25, 784.0];
 const CALLIOPE_SCALE = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
 
@@ -400,8 +399,8 @@ export function savannaNightclubStep(
   playBassNote(ctx, dest, now, bassLine[beat % bassLine.length]);
 }
 
-/** Lofi electric-piano chord rooted at `root` Hz plus a bass note walked
- * through a four-note line by beat. */
+/** Lofi electric-piano chord: four triangle voices at 1, 1.25, 1.5 and 1.875
+ * times `rootFrequency` (a major seventh), ringing 1.6 s. */
 function playElectricPianoChord(
   ctx: AudioContext,
   dest: AnyNode,
@@ -455,8 +454,10 @@ function playBrushSnare(ctx: AudioContext, dest: AnyNode, now: number) {
   noise.start(now);
 }
 
-/** Canopy Lofi: a chord on even steps cycling four roots,
- * constant vinyl crackle, a brush snare on the third step of each four. */
+/** Canopy Lofi: a piano chord on every even step, vinyl crackle on every
+ * step, and a brush snare when `step % 4 === 2`. The root is picked by
+ * `step % 4`, which on even steps is only 0 or 2, so it alternates between
+ * the first and third entries (220 and 196 Hz). */
 function canopyLofiStep(
   ctx: AudioContext,
   dest: AnyNode,
@@ -476,7 +477,8 @@ function canopyLofiStep(
   if (step % 4 === 2) playBrushSnare(ctx, dest, now);
 }
 
-/** A breathy pan-flute note at `frequency` Hz. */
+/** A pan-flute-like note at `frequency` Hz: a sine with 5 Hz vibrato (+/-3 Hz),
+ * a 0.3 s swell and a 1.8 s decay. */
 function playPanFlute(
   ctx: AudioContext,
   dest: AnyNode,
@@ -539,8 +541,8 @@ function playCricketChirp(ctx: AudioContext, dest: AnyNode, now: number) {
 }
 
 /** Waterhole Twilight: flute every second step, a ripple every third, a
- * cricket every fifth (offset 100 ms), so the layers drift against each
- * other rather than loop obviously. */
+ * cricket when `step % 5 === 1` (offset 100 ms). The different periods make
+ * the layers line up only every 30 steps. */
 function waterholeTwilightStep(
   ctx: AudioContext,
   dest: AnyNode,
@@ -559,8 +561,8 @@ function waterholeTwilightStep(
   if (step % 5 === 1) playCricketChirp(ctx, dest, now + 0.1);
 }
 
-/** A fairground calliope note at `frequency` Hz: a square plus a slightly
- * detuned partner for the wheezy beating. */
+/** A fairground calliope note at `frequency` Hz: a square plus a sawtooth
+ * 0.5% sharp, a 0.4 s pluck. */
 function playCalliopeNote(
   ctx: AudioContext,
   dest: AnyNode,
@@ -775,7 +777,7 @@ export function warehouseAcidStep(
 }
 
 // Player Two: an eight-bar chiptune loop. The lead, by eighth note, in
-// semitones above C5 (null rests); the bass's root for each bar.
+// semitones above C5 (null rests); the bass's root for each pair of bars.
 const CHIP_LEAD: readonly (number | null)[] = [
   0,
   4,
@@ -810,7 +812,7 @@ const CHIP_LEAD: readonly (number | null)[] = [
   7,
   2,
 ];
-/** Chiptune bass roots (Hz), one per bar. */
+/** Chiptune bass roots (Hz), C, A, F, G: each lasts two bars. */
 const CHIP_BASS = [130.81, 110, 87.31, 98];
 
 /** A plain wave with a quick, clicky envelope: the sound of the chips. */
@@ -871,7 +873,7 @@ export function playerTwoChiptuneStep(
 // piano montuno and the bass's tumbao (it lands on the "and" of two and
 // on four, anticipating the next chord).
 const CLAVE = new Set([2, 4, 8, 11, 14]);
-/** Piano chords (Hz), one per bar-pair of La Noche's progression. */
+/** Piano chords (Hz), one per bar of La Noche's C, F, G, F progression. */
 const SALSA_CHORDS: readonly (readonly number[])[] = [
   [261.63, 329.63, 392],
   [349.23, 440, 523.25],
@@ -993,7 +995,7 @@ export function rollerDiscoStep(
   // the bass walks root and octave on every eighth
   playBassNote(ctx, dest, now, step % 2 ? root * 2 : root);
   if (step % 2) {
-    // the open hat on the offbeat: a longer, brighter hiss
+    // the open hat on the offbeat: two closed hats 30 ms apart smear into a hiss
     playHiHatHit(ctx, dest, now);
     playHiHatHit(ctx, dest, now + 0.03);
     return;
@@ -1237,13 +1239,18 @@ class JukeboxControllerImpl implements JukeboxController {
     try {
       if (this.ctx.state === "suspended")
         void this.ctx.resume().catch(() => {});
+      // remember the track to return to; a song replacing a song keeps the
+      // original, not the first band
       const resume = this.band ? this.band.resume : this.currentTrack;
       this.loop?.stop();
       this.loop = new LoopEngine(this.ctx);
       const dest = this.master;
       const step = karaokeBandStep(band);
+      // eighth-note steps, as in the karaokeBandStep grid
       this.loop.start(60 / bpm / 2, (ctx, s, time) => step(ctx, dest, s, time));
       this.band = { bpm, resume };
+      // so isPlaying() is false and currentTempo() reports a null track
+      // while the band plays
       this.currentTrack = null;
       return true;
     } catch {
@@ -1294,6 +1301,7 @@ class JukeboxControllerImpl implements JukeboxController {
 
   dispose(): void {
     if (this.disposed) {
+      // already disposed: just make sure nothing is still scheduled
       this.stopTrack();
       return;
     }
