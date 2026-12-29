@@ -55,6 +55,8 @@ import { useEmbedded } from "../shared/embedded.ts";
 
 /** Room bounds in meters, its width (x), depth (z) and wall height. */
 const { x0, x1, z0, z1 } = BOUNDS;
+// Floor and ceiling share the same footprint.
+const FLOOR_CENTER: [number, number] = [0, (z0 + z1) / 2];
 const W = x1 - x0;
 const D = z1 - z0;
 const H = 5;
@@ -608,7 +610,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
     });
     const ceilingMat = ceilingMaterial();
     const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
-    ceiling.position.set(0, H, (z0 + z1) / 2);
+    ceiling.position.set(FLOOR_CENTER[0], H, FLOOR_CENTER[1]);
     ceiling.scale.set(W, 1, D);
     ceiling.raycast = () => {};
     group.add(ceiling);
@@ -651,6 +653,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
+        center={FLOOR_CENTER}
         color="#e6e2dc"
         texture={{ id: "brushed_concrete", scale: 0.4 }}
         matte

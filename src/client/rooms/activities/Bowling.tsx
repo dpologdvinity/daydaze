@@ -27,7 +27,6 @@ import {
   COUNTER,
   FOUL_Z,
   LANE_XS,
-  laneToRoom,
   PINS_Z,
   PIT_END_Z,
   PLAY_LANE,
@@ -41,7 +40,7 @@ import {
 } from "../../../audio/soundFiles.ts";
 import { playBowlRoll, playPinCrash } from "../../../audio/worldSounds.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { BowlingNpcs } from "./bowling/Npcs.tsx";
 import {
   aimAt,
@@ -325,7 +324,8 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
     if (!pm || !bm) return;
     const { m, q, p, s, axis } = scratch;
     const t = clock.elapsedTime;
-    lanes.forEach((lane, li) => {
+    for (let li = 0; li < lanes.length; li++) {
+      const laneX = LANE_XS[lanes[li]];
       // each lane is offset 3.1 s from the last; `k` counts bowls, its
       // fraction the position in the current one
       const k = (t + li * 3.1) / OTHER_EVERY;
@@ -334,10 +334,8 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
       const n = Math.floor(k) * 3 + li;
       const knocked = 4 + ((n * 7) % 7);
       const roll = Math.min(1, into / OTHER_ROLL);
-      const [bx, bz] = laneToRoom(lane, [
-        Math.sin(n) * 0.08 * roll,
-        roll * HEADPIN_Z + 0.4,
-      ]);
+      const bx = laneX + Math.sin(n) * 0.08 * roll;
+      const bz = FOUL_Z - (roll * HEADPIN_Z + 0.4);
       const gone = into > OTHER_ROLL + 0.3;
       bm.setMatrixAt(
         li,
@@ -349,19 +347,23 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
       );
       const fall = Math.min(1, Math.max(0, (into - OTHER_ROLL) / 0.35));
       const swept = into > OTHER_ROLL + OTHER_DOWN;
-      PIN_SPOTS.forEach((spot, i) => {
-        const [x, z] = laneToRoom(lane, spot);
+      for (let i = 0; i < PIN_SPOTS.length; i++) {
+        const [px, pz] = PIN_SPOTS[i];
         const down = !swept && (i * 5 + n) % 10 < knocked ? fall : 0;
         axis.set(Math.cos(i + n), 0, Math.sin(i + n)).normalize();
         q.setFromAxisAngle(axis, down * Math.PI * 0.5);
         m.compose(
-          p.set(x + axis.z * down * 0.2, 0, z - axis.x * down * 0.2),
+          p.set(
+            laneX + px + axis.z * down * 0.2,
+            0,
+            FOUL_Z - pz - axis.x * down * 0.2,
+          ),
           q,
           s.set(1, 1, 1),
         );
         pm.setMatrixAt(li * PIN_SPOTS.length + i, m);
-      });
-    });
+      }
+    }
     pm.instanceMatrix.needsUpdate = true;
     bm.instanceMatrix.needsUpdate = true;
   });
@@ -514,8 +516,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
     const lane = getLane();
     const now = performance.now();
     const playing = lane.phase !== "off";
-    // note: this also clears `by` every frame while no game is on
-    cameraHold.by = playing ? "bowling" : null;
+    setCameraHold("bowling", playing);
     const r = lane.roll;
     const h = heard.current;
     const elapsed = r ? (now - lane.sweepAt) / 1000 : 0;

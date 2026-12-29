@@ -4,6 +4,7 @@
 // furniture `./catwalk/Dressing.tsx`. Frame: the runway runs north-south down
 // x 0 (z -10 backstage to z 3), the judges' table is south of its end, the
 // door and coat check in the south lobby.
+import { cameraFlashSlot } from "./roomLighting.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -24,7 +25,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";
 import { CatwalkDressing } from "./catwalk/Dressing.tsx";
@@ -235,13 +236,15 @@ const burst = { until: 0 };
 const facing = (x: number, z: number, tx: number, tz: number) =>
   Math.atan2(tx - x, tz - z);
 
-/** The cameras and phones going off: each flash pops on now and then, and
- * all of them together in a 0.7 s burst when you stick a cue. Hidden under
- * reduced motion. */
+/** The cameras and phones going off: each flash pops on now and then, with
+ * alternating groups of cameras after you stick a cue. Hidden under reduced
+ * motion. */
 function Flashes() {
   const calm = useReducedMotion();
   // one sprite per FLASHES entry, filled by the ref callbacks below
   const refs = useRef<(THREE.Sprite | null)[]>([]);
+  // Keep the chosen pattern fixed until the next flash window.
+  const flash = useRef({ slot: -1, burst: false });
   const mat = useMemo(
     () =>
       new THREE.SpriteMaterial({
@@ -251,17 +254,25 @@ function Flashes() {
       }),
     [],
   );
+  useEffect(() => () => mat.dispose(), [mat]);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    const all = performance.now() < burst.until;
-    refs.current.forEach((s, i) => {
-      if (!s) return;
-      // nine steps a second; each sprite hashes (step, index) into a chance
-      const tick = Math.floor(t * 9);
-      const r = Math.sin(tick * 12.9898 + i * 78.233) * 43758.5453;
-      s.visible =
-        !calm && (all ? (tick + i) % 2 === 0 : r - Math.floor(r) > 0.94);
-    });
+    const slot = calm ? null : cameraFlashSlot(clock.elapsedTime);
+    if (slot !== null && slot !== flash.current.slot) {
+      flash.current.slot = slot;
+      flash.current.burst = performance.now() < burst.until;
+    }
+    for (let i = 0; i < refs.current.length; i++) {
+      const sprite = refs.current[i];
+      if (!sprite) continue;
+      if (slot === null) {
+        sprite.visible = false;
+        continue;
+      }
+      const r = Math.sin(slot * 12.9898 + i * 78.233) * 43758.5453;
+      sprite.visible = flash.current.burst
+        ? (slot + i) % 2 === 0
+        : r - Math.floor(r) > 0.94;
+    }
   });
   return (
     <>
@@ -305,8 +316,7 @@ function RunwayShow({ player }: { player: Player }) {
     const now = performance.now();
     runway.tick(now);
     const s = runway.store.get();
-    // note: this also clears `by` every frame while the show is off
-    cameraHold.by = s.phase !== "off" ? "catwalk" : null;
+    setCameraHold("catwalk", s.phase !== "off");
     if (s.phase === "off") {
       stuck.current = 0;
       if (player.seat) {
@@ -317,21 +327,23 @@ function RunwayShow({ player }: { player: Player }) {
     }
     const t = s.phase === "over" ? PROGRAM_SECONDS : runway.routineTime(now);
     // a new stuck cue starts the flash burst
-    const hits = s.routine.marks.filter((m) => m === "stuck").length;
+    let hits = 0;
+    for (const mark of s.routine.marks) if (mark === "stuck") hits++;
     if (hits > stuck.current) burst.until = now + 700;
     stuck.current = hits;
     const at = strutAt(t);
     // extra yaw (radians) for a stuck cue's flourish, within 0.35 s of its
     // time and lasting 0.7 s
     let turn = 0;
-    PROGRAM.forEach((e, i) => {
-      if (s.routine.marks[i] !== "stuck" || calm) return;
+    for (let i = 0; !calm && i < PROGRAM.length; i++) {
+      if (s.routine.marks[i] !== "stuck") continue;
+      const e = PROGRAM[i];
       const f = (t - (e.at - 0.35)) / 0.7;
-      if (f < 0 || f > 1) return;
+      if (f < 0 || f > 1) continue;
       if (e.kind === "twirl") turn = f * Math.PI * 2;
       else if (e.kind === "pose") turn = Math.sin(f * Math.PI) * 0.9;
       else turn = Math.sin(f * Math.PI * 2) * 0.3;
-    });
+    }
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
     player.seat ??= { position: new THREE.Vector3(), yaw: 0 };
     player.seat.position.set(0, RUNWAY.height, at.z);

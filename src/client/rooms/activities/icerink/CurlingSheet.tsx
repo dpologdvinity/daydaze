@@ -14,12 +14,13 @@ import * as THREE from "three";
 import {
   BUTTON_X,
   HACK_X,
+  type Slide,
   STONES,
 } from "../../../../game/minigames/curling.ts";
 import { useReducedMotion } from "../../../motion.ts";
 import { cameraHold } from "../../../world/cameraHold.ts";
 import { placePlayer, type Player } from "../../../world/PlayerController.tsx";
-import { curling, stoneNow, tick } from "./curling.ts";
+import { curling, tick } from "./curling.ts";
 
 /** The height of the ice surface the sheet is laid on, meters. */
 const ICE_Y = 0.07;
@@ -53,6 +54,7 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
   const look = useMemo(() => new THREE.Vector3(), []);
   // true while this sheet owns the player's seat and the camera hold
   const holding = useRef(false);
+  const slide = useRef<Slide>({ x: 0, z: 0, speed: 0, stopped: false });
   const granite = useMemo(
     () => new THREE.MeshStandardMaterial({ color: "#5a5a66", roughness: 0.5 }),
     [],
@@ -68,7 +70,7 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
   );
   useFrame((_, dt) => {
     const now = performance.now();
-    tick(now);
+    const live = tick(now, slide.current);
     const s = curling.get();
     const inst = stones.current;
     if (inst) {
@@ -77,14 +79,11 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
         m.makeTranslation(st.x, ICE_Y + 0.055, st.z);
         inst.setMatrixAt(i++, m);
       }
-      const live = stoneNow(now);
-      const at =
-        live ??
-        (s.phase === "aim" || s.phase === "weight"
-          ? { x: HACK_X, z: 0 }
-          : null);
-      if (at) {
-        m.makeTranslation(at.x, ICE_Y + 0.055, at.z);
+      if (live) {
+        m.makeTranslation(live.x, ICE_Y + 0.055, live.z);
+        inst.setMatrixAt(i++, m);
+      } else if (s.phase === "aim" || s.phase === "weight") {
+        m.makeTranslation(HACK_X + 0.6, ICE_Y + 0.055, 0);
         inst.setMatrixAt(i++, m);
       }
       for (; i <= STONES; i++) inst.setMatrixAt(i, hidden);
@@ -105,10 +104,9 @@ export function CurlingSheet({ player }: { player: Player }): JSX.Element {
     }
     holding.current = true;
     cameraHold.by = "curling";
-    const live = stoneNow(now);
     // at the hack to throw; then sweeping along just behind (0.9 m west of)
     // the stone and 0.35 m to its side
-    const px = live && !live.stopped ? live.x - 0.9 : HACK_X - 0.3;
+    const px = live ? live.x - 0.9 : HACK_X - 0.3;
     const pz = live ? live.z + 0.35 : 0;
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
     player.seat ??= { position: new THREE.Vector3(), yaw: 0 };

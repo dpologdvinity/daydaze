@@ -14,7 +14,7 @@ import type { DialogueContext } from "../../../../game/dialogue/types.ts";
 import {
   BAY_XS,
   FLOOR_BOUNDS,
-  rangeToRoom,
+  TEE,
   TEE_Z,
 } from "../../../../game/minigames/drivingRange.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
@@ -84,7 +84,8 @@ function Drives({ calm }: { calm: boolean }) {
     const balls = mesh.current;
     if (!balls) return;
     const t = clock.elapsedTime;
-    OTHER_BAYS.forEach((x, i) => {
+    for (let i = 0; i < OTHER_BAYS.length; i++) {
+      const x = OTHER_BAYS[i];
       const k = (t + i * 1.7) / EVERY;
       // calm (reduced motion): frozen on the tee
       const f = calm ? 0 : ((k % 1) * EVERY) / FLIGHT;
@@ -93,12 +94,13 @@ function Drives({ calm }: { calm: boolean }) {
       const drive = Math.floor(k) * 4 + i;
       const carry = 70 + ((drive * 37) % 110);
       const side = (((drive * 13) % 9) - 4) * 2;
-      const [rx, rz] = rangeToRoom([x + side * f, carry * Math.min(1, f)]);
+      const rx = TEE[0] + x + side * f;
+      const rz = TEE_Z - carry * Math.min(1, f);
       // a sine arc whose peak height is 16% of the carry
       const y = f > 1 ? 0.05 : 0.05 + Math.sin(f * Math.PI) * carry * 0.16;
       m.makeTranslation(f > 1.4 ? x : rx, y, f > 1.4 ? TEE_Z : rz);
       balls.setMatrixAt(i, m);
-    });
+    }
     balls.instanceMatrix.needsUpdate = true;
   });
   return (
@@ -164,7 +166,7 @@ export function RangeNpcs(): JSX.Element {
         <group
           key={x}
           position={[x - 0.5, 0, TEE_Z + 0.2]}
-          rotation-y={Math.PI / 2}
+          rotation-y={Math.PI}
         >
           <CrowdFigure look={GOLFERS[i]} seed={191 + i} />
         </group>

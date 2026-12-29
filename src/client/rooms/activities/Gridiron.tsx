@@ -1,10 +1,10 @@
 // The Gridiron football field: field texture, goalposts, scoreboard and the
 // field-goal kick animation with its follow camera. Goal and field coordinates
-// come from `src/game/minigames/gridiron.ts` and are mapped to room space with
-// `fieldToRoom`; kick physics and scoring are `src/game/minigames/fieldGoal.ts`
-// and the session `./gridiron/session.ts`. Frame: the end zone and goalposts
-// are at the north (-z); the goal line is at z -9 (`GOAL`), and field space has
-// its origin on the goal line's middle with kicks measured out toward +z.
+// come from `src/game/minigames/gridiron.ts`; kick physics and scoring are
+// `src/game/minigames/fieldGoal.ts` and the session `./gridiron/session.ts`.
+// Frame: the end zone and goalposts are at the north (-z); the goal line is at
+// z -9 (`GOAL`), and field space has its origin on the goal line's middle with
+// kicks measured out toward +z.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -16,14 +16,10 @@ import {
   UPRIGHT_TOP,
   UPRIGHT_X,
 } from "../../../game/minigames/fieldGoal.ts";
-import {
-  BENCH_X,
-  fieldToRoom,
-  GOAL,
-} from "../../../game/minigames/gridiron.ts";
+import { BENCH_X, FIELD, GOAL } from "../../../game/minigames/gridiron.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { BANKS, buildGridiron, SCOREBOARD_Z } from "./gridiron/build.ts";
 import { GridironNpcs } from "./gridiron/Npcs.tsx";
 import { current, fieldGoals, leave, tick } from "./gridiron/session.ts";
@@ -115,18 +111,20 @@ function fieldTexture() {
     // the field runs towards the goal at the top of the texture
     const goalZ = 10 * px;
     ctx.fillStyle = "#c2185b";
-    ctx.fillRect(0, 0, w, goalZ);
+    const left = w / 2 + FIELD.x0 * px;
+    const right = w / 2 + FIELD.x1 * px;
+    ctx.fillRect(left, 0, right - left, goalZ);
     ctx.fillStyle = "#ffffff";
-    ctx.font = `900 ${5 * px}px sans-serif`;
+    ctx.font = `900 ${3 * px}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText("DAYDAZE", w / 2, goalZ - 3 * px);
     ctx.strokeStyle = "#f4f4f0";
     ctx.lineWidth = 3;
-    // sidelines, 48.8 m apart, and a hash mark every yard
-    for (const sx of [-24.4, 24.4]) {
+    // The texture is one-to-one with the floor, so use the playable field edges.
+    for (const x of [left, right]) {
       ctx.beginPath();
-      ctx.moveTo(w / 2 + sx * px, goalZ);
-      ctx.lineTo(w / 2 + sx * px, h);
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
       ctx.stroke();
     }
     for (let yd = 1; yd < 60; yd++)
@@ -140,14 +138,14 @@ function fieldTexture() {
     for (let yd = 0; yd <= 60; yd += 5) {
       const z = goalZ + yd * 0.9144 * px;
       ctx.beginPath();
-      ctx.moveTo(0, z);
-      ctx.lineTo(w, z);
+      ctx.moveTo(left, z);
+      ctx.lineTo(right, z);
       ctx.stroke();
       if (yd && yd % 10 === 0) {
         ctx.fillStyle = "#f4f4f0";
         ctx.font = `800 ${3 * px}px sans-serif`;
-        ctx.fillText(String(yd), w * 0.18, z + px);
-        ctx.fillText(String(yd), w * 0.82, z + px);
+        ctx.fillText(String(yd), left + 2.5 * px, z + px);
+        ctx.fillText(String(yd), right - 2.5 * px, z + px);
       }
     }
   });
@@ -245,12 +243,11 @@ function Kick() {
     const now = performance.now();
     tick(now);
     const s = fieldGoals.get();
-    // note: this also clears `by` every frame while no series is on
-    cameraHold.by = s.phase !== "off" ? "gridiron" : null;
+    setCameraHold("gridiron", s.phase !== "off");
     const b = ball.current;
     const { distance } = current();
     // the tee for the current kick, `distance` meters out from the goal line
-    const [tx, tz] = fieldToRoom([0, distance]);
+    const tz = GOAL[1] + distance;
     if (b) {
       if (s.phase === "flying" && s.kick) {
         if (heard.current !== s.kick) {
@@ -263,11 +260,10 @@ function Kick() {
           Math.floor(((now - s.since) / 1000) * 30),
         );
         const [x, y, z] = s.kick.frames[i];
-        const [rx, rz] = fieldToRoom([x, z]);
-        b.position.set(rx, 0.2 + y, rz);
+        b.position.set(GOAL[0] + x, 0.2 + y, GOAL[1] + z);
         if (!calm) b.rotation.x -= dt * 12;
       } else {
-        b.position.set(tx, 0.2, tz);
+        b.position.set(GOAL[0], 0.2, tz);
         b.rotation.set(0.3, 0, 0);
       }
     }

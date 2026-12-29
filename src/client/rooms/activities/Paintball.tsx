@@ -56,8 +56,9 @@ export function Paintball({
   // leaving the room ends any running game
   useEffect(() => () => paintball.leave(), []);
   useFrame((_, dt) => {
-    // the dt cap keeps a stalled tab from simulating one huge step
-    paintball.you.at = [player.pos.x, player.pos.z];
+    // in place: no array per frame
+    paintball.you.at[0] = player.pos.x;
+    paintball.you.at[1] = player.pos.z;
     paintball.tick(Math.min(dt, 0.5));
   });
   return (

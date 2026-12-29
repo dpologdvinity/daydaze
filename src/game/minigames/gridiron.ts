@@ -6,10 +6,6 @@ import type { Vec2 } from "../core/walk.ts";
 /** The goal line's middle: field space's origin (fieldGoal.ts), in room
  * meters. */
 export const GOAL: Vec2 = [0, -9];
-/** Converts a point in field space (fieldGoal.ts) to room space. */
-export function fieldToRoom([x, z]: Vec2): Vec2 {
-  return [GOAL[0] + x, GOAL[1] + z];
-}
 /** The playable floor's bounds, room meters. */
 export const FIELD = { x0: -10, x1: 10, z0: -8.6, z1: 9 } as const;
 /** The bench along the east sideline, facing the field. */

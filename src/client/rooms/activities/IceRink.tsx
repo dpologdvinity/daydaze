@@ -235,15 +235,16 @@ function IceShow({ player }: { player: Player }) {
     // lasting 0.7 s: `lift` meters of hop and `turn` radians of extra spin
     let lift = 0;
     let turn = 0;
-    PROGRAM.forEach((e, i) => {
-      if (s.routine.marks[i] !== "stuck" || calm) return;
+    for (let i = 0; !calm && i < PROGRAM.length; i++) {
+      if (s.routine.marks[i] !== "stuck") continue;
+      const e = PROGRAM[i];
       const f = (t - (e.at - 0.35)) / 0.7;
-      if (f < 0 || f > 1) return;
+      if (f < 0 || f > 1) continue;
       if (e.kind === "jump") {
         lift = Math.sin(f * Math.PI) * 0.7;
         turn = f * Math.PI * 2 * (e.difficulty >= 0.3 ? 3 : 2);
       } else if (e.kind === "spin") turn = f * Math.PI * 6;
-    });
+    }
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
     player.seat ??= { position: new THREE.Vector3(), yaw: 0 };
     player.seat.position.set(x, 0.06 + lift, z);

@@ -47,3 +47,13 @@ test("rings score inside out, and an end is six stones", () => {
   assert.ok(endOver(e));
   assert.equal(endScore(e), 24);
 });
+
+test("the renderer can reuse a slide result while the stone moves and when it stops", () => {
+  const shot = { aim: 0.1, weight: 1 };
+  const out = { x: 0, z: 0, speed: 0, stopped: false };
+  for (const time of [0.5, 40]) {
+    assert.equal(slide(shot, [0.3], time, out), out);
+    assert.deepEqual(out, slide(shot, [0.3], time));
+  }
+  assert.ok(out.stopped);
+});

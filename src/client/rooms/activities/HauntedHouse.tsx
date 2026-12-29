@@ -1,6 +1,6 @@
 // The Haunted House room: a boardwalk walk-through haunt of black plywood
-// corridors with cheesecloth sheets, cobwebs, UV paint, a red glow and a
-// stuttering green strobe, drifting ghosts and the escape-room set. The walls, floor paint, signs and
+// corridors with cheesecloth sheets, cobwebs, UV paint, red and green light pools,
+// drifting ghosts and the escape-room set. The walls, floor paint, signs and
 // light pools are one merged Kit (./hauntedhouse/build.ts); the gothic bed,
 // cabinet, commode, statue, dead tree, rocking chair and lantern are Poly
 // Haven models. Positions come from `src/game/rooms.ts` (`HAUNTED_WALLS`), so
@@ -8,7 +8,7 @@
 // Frame: the house is 14 x 12 m (x +-7, z +-6, +z south); the route winds
 // between the inner walls.
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { HAUNTED_WALLS, ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
@@ -18,7 +18,8 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { EscapeSet } from "./haunted/EscapeSet.tsx";
 import { HauntedDecor } from "./haunted/MeshyDecor.tsx";
-import { Kit } from "../shops/food/real/kit.ts";
+import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
+import { hauntGreenIntensity } from "./roomLighting.ts";
 import { buildHaunt } from "./hauntedhouse/build.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { hdr } from "../shared/materials.ts";
@@ -97,6 +98,13 @@ export function HauntedHouse({
     ]);
     return kit.build();
   }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(room);
+      ghost.dispose();
+    },
+    [room, ghost],
+  );
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * (calm ? 0.3 : 1);
     const g = ghosts.current;
@@ -115,12 +123,7 @@ export function HauntedHouse({
       }
       g.instanceMatrix.needsUpdate = true;
     }
-    // the green strobe stutters: bright for a third of every 1/3 s step cycle
-    // (about three flashes a second); reduced motion holds it steady
-    if (strobe.current)
-      strobe.current.intensity = calm
-        ? 2.4
-        : 1.2 + (Math.floor(t * 9) % 3 === 0 ? 3.4 : 0);
+    if (strobe.current) strobe.current.intensity = hauntGreenIntensity(t, calm);
     // the candle gutters
     if (candle.current)
       candle.current.intensity =
