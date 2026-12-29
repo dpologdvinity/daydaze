@@ -7,8 +7,9 @@ import { readSessionToken } from "./cookies.ts";
 import { hashToken } from "./sessions.ts";
 import { startSession } from "./sessionStore.ts";
 
-test("starting a session deletes expired rows and preserves live ones", async () => {
-  using sqlite = new DatabaseSync(":memory:");
+test("starting a session deletes expired rows and preserves live ones", async (t) => {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
   const migrations = new URL("../migrations/", import.meta.url);
   for (const file of readdirSync(migrations)
     .filter((name) => name.endsWith(".sql"))
