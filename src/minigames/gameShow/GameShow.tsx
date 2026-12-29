@@ -17,7 +17,7 @@ import {
   wedgeLabel,
   type Show,
 } from "../../game/events/gameShow.ts";
-import { gradeFor } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, gradeFor } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { hostClosing, hostLine, wheelMoment, type HostMoment } from "./host.ts";
@@ -286,7 +286,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
             <strong>
               {payoutFor(gradeFor("game-show", total(show)))} coins
             </strong>
-            .
+            , plus {BEST_BONUS} for a new personal best.
           </p>
           <div className="gs-actions">
             <button

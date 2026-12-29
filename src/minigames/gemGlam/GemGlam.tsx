@@ -10,6 +10,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { BEST_BONUS } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -254,7 +255,8 @@ export function GemGlam({ onClose }: Props) {
           <p className="gg-grade">{result}</p>
           <p>
             {game.score} points against a target of {TARGET[level]}. The arcade
-            pays <strong>{payoutFor(result)} coins</strong>.
+            pays <strong>{payoutFor(result)} coins</strong>, plus {BEST_BONUS}{" "}
+            for a new personal best.
           </p>
           <div className="gg-actions">
             <button

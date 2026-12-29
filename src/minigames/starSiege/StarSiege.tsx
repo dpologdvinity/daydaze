@@ -4,6 +4,7 @@
 // on-screen pads, and the best grade of the visit, reported on close.
 
 import { useEffect, useRef, useState } from "react";
+import { BEST_BONUS } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { grade, H, newGame, SHIP_Y, step, W, type Game } from "./engine.ts";
@@ -213,7 +214,8 @@ export function StarSiege({ onClose }: Props) {
           <p className="ss-grade">{grade(result.score)}</p>
           <p>
             {result.score} points, to wave {result.wave}. The arcade pays{" "}
-            <strong>{payoutFor(grade(result.score))} coins</strong>.
+            <strong>{payoutFor(grade(result.score))} coins</strong>, plus{" "}
+            {BEST_BONUS} for a new personal best.
           </p>
           <div className="ss-actions">
             <button
