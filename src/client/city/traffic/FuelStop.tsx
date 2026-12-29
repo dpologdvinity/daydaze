@@ -2,7 +2,7 @@
 // car stopped (under 0.5 m/s) at a station and the tank not full, offers a full
 // fill-up for coins with start click, low pump motor loop, and shutoff click.
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import {
   createFuelPumpAudio,
   type FuelPumpAudio,
@@ -12,11 +12,13 @@ import {
   fillCost,
   stationAt,
 } from "../../../game/city/traffic/gasStations.ts";
+import type { CitySession } from "../../../game/speedway/session.ts";
 import { driving } from "../../world/driving.ts";
 
 type Stop = { name: string; cost: number };
 type FillState = {
   timer: number;
+  session: CitySession;
   startFuel: number;
   totalCost: number;
 };
@@ -39,6 +41,24 @@ function costForDelivered(
   );
 }
 
+/** Charges the originating session for delivered fuel, or reverts it on failure. */
+function settleFill(
+  state: FillState,
+  completed: boolean,
+  onSpend: (price: number) => boolean,
+): boolean {
+  const s = state.session;
+  const due = costForDelivered(state.startFuel, s.fuel, state.totalCost);
+  if (due <= 0) return true;
+  if (onSpend(due)) {
+    if (completed) s.fuel = 1;
+    return true;
+  }
+  // Revert uncharged fuel so a failed payment never grants free gas.
+  s.fuel = state.startFuel;
+  return false;
+}
+
 /** At a pump with the car stopped: fill the tank for coins. */
 export function FuelStop({
   coins,
@@ -55,35 +75,16 @@ export function FuelStop({
   const onSpendRef = useRef(onSpend);
   onSpendRef.current = onSpend;
 
-  const stopFill = (completed: boolean) => {
+  const stopFill = useCallback((completed: boolean) => {
     const state = fillRef.current;
     if (!state) return;
     fillRef.current = null;
     window.clearInterval(state.timer);
     setFueling(false);
 
-    const s = driving.session;
-    const paid =
-      s?.kind === "city"
-        ? (() => {
-            const due = costForDelivered(
-              state.startFuel,
-              s.fuel,
-              state.totalCost,
-            );
-            if (due <= 0) return true;
-            if (onSpendRef.current(due)) {
-              if (completed) s.fuel = 1;
-              return true;
-            }
-            // Revert uncharged fuel so a failed payment never grants free gas.
-            s.fuel = state.startFuel;
-            return false;
-          })()
-        : false;
-
+    const paid = settleFill(state, completed, onSpendRef.current);
     audioRef.current?.stop(completed && paid);
-  };
+  }, []);
 
   useEffect(() => {
     audioRef.current = createFuelPumpAudio();
@@ -92,6 +93,8 @@ export function FuelStop({
       if (state) {
         window.clearInterval(state.timer);
         fillRef.current = null;
+        // Settle or revert delivered fuel so unmounting never gives free gas.
+        settleFill(state, false, onSpendRef.current);
       }
       audioRef.current?.dispose();
       audioRef.current = null;
@@ -101,6 +104,10 @@ export function FuelStop({
   useEffect(() => {
     const id = window.setInterval(() => {
       const s = driving.session;
+      const active = fillRef.current;
+      if (active && s !== active.session) {
+        stopFill(false);
+      }
       const station =
         s?.kind === "city" &&
         Math.abs(s.car.speed) < 0.5 &&
@@ -116,7 +123,7 @@ export function FuelStop({
       });
     }, 200);
     return () => window.clearInterval(id);
-  }, []);
+  }, [stopFill]);
 
   if (!stop && !fueling) return null;
   const short = stop !== null && coins < stop.cost;
@@ -129,7 +136,6 @@ export function FuelStop({
     const s = driving.session;
     if (
       !stop ||
-      short ||
       s?.kind !== "city" ||
       Math.abs(s.car.speed) >= 0.5 ||
       s.fuel >= 0.995 ||
@@ -137,29 +143,28 @@ export function FuelStop({
     ) {
       return;
     }
+    // Recalculate cost from the live session at click time for both check and settlement.
+    const totalCost = fillCost(s.fuel);
+    if (coins < totalCost) return;
     const startFuel = s.fuel;
-    const totalCost = stop.cost;
     setFueling(true);
     audioRef.current?.start();
     const timer = window.setInterval(() => {
       const current = driving.session;
       if (
-        current?.kind !== "city" ||
-        Math.abs(current.car.speed) >= 0.5 ||
-        !stationAt(current.car.position)
+        current !== s ||
+        Math.abs(s.car.speed) >= 0.5 ||
+        !stationAt(s.car.position)
       ) {
         stopFill(false);
         return;
       }
-      current.fuel = Math.min(
-        1,
-        current.fuel + FUEL_RATE_PER_SEC * (TICK_MS / 1000),
-      );
-      if (current.fuel >= 1) {
+      s.fuel = Math.min(1, s.fuel + FUEL_RATE_PER_SEC * (TICK_MS / 1000));
+      if (s.fuel >= 1) {
         stopFill(true);
       }
     }, TICK_MS);
-    fillRef.current = { timer, startFuel, totalCost };
+    fillRef.current = { timer, session: s, startFuel, totalCost };
   };
 
   return (
