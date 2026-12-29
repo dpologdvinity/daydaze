@@ -1,0 +1,25 @@
+# MakeHuman Material definition
+
+name leahter_boots_matMaterial
+
+// Color shading attributes
+diffuseColor  0.3995 0.3995 0.3995
+specularColor  0.5 0.5 0.5
+shininess 0.1961
+opacity 1
+
+// Textures and properties
+diffuseTexture leather_boots_diff.png
+bumpTexture leather_boots_bump.png
+specularTexture leather_boots_spec.png
+
+// Shader programme
+shader data/shaders/glsl/phong
+
+// Configure built-in shader defines
+shaderConfig diffuse true
+shaderConfig bump true
+shaderConfig normal  false
+shaderConfig displacement  false
+shaderConfig spec  true
+shaderConfig vertexColors false
