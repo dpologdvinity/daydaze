@@ -1,7 +1,8 @@
 // The Marquise Rooftop's extras as a Midtown hotel pool deck, built into one
 // Kit on top of the deck, pool and loungers in ../HotelRooftop.tsx: towel
-// stacks on the loungers, "no diving" and pool-rules signs, a gas fire table,
-// an hotel-name script on the pool bar's fascia, planter boxes with brick
+// stacks on the loungers, "no diving" and pool-rules signs, a gas fire table
+// (cocktails at 18+, cola and water at 13+), an hotel-name script on the
+// pool bar's fascia, planter boxes with brick
 // coping and the pool's depth markers. The sky, sun and skyline are RoofSky.
 
 import {
@@ -17,8 +18,11 @@ import { hdr } from "../../shared/materials.ts";
 /** Where the fire table stands, by the cabanas' side of the pool. */
 export const FIRE_TABLE = [4.4, 3.4] as const;
 
-/** Adds the pool-deck extras to `kit`. */
-export function buildPoolDeck(kit: Kit) {
+/** Liquid colors of the drinks on the fire table: champagne and a spritz at 18+. */
+export const FIRE_TABLE_ADULT_DRINKS = ["#e8d890", "#e07a6a"] as const;
+
+/** Adds the pool-deck extras to `kit`; `adult` is ADULT_OK (18+ drinks). */
+export function buildPoolDeck(kit: Kit, adult: boolean) {
   // a folded white towel on every lounger's foot end
   for (const x of LOUNGERS) {
     kit.box("matte", "#f4f0e8", [x, 0.42, LOUNGER_Z + 0.78], [0.5, 0.06, 0.3]);
@@ -98,8 +102,15 @@ export function buildPoolDeck(kit: Kit) {
     [0.45, 0.7],
   ] as const)
     kit.cyl("matte", "#e8e0d4", [fx + dx, 0.2, fz + dz], 0.4, 0.4);
-  coupe(kit, [fx - 0.35, 0.61, fz + 0.2], "#e8d890");
-  tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], "#e07a6a");
+  if (adult) {
+    const [champagne, spritz] = FIRE_TABLE_ADULT_DRINKS;
+    coupe(kit, [fx - 0.35, 0.61, fz + 0.2], champagne);
+    tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], spritz);
+  } else {
+    // 13+: a cola and a glass of water instead of the cocktails
+    tumbler(kit, [fx - 0.35, 0.61, fz + 0.2], "#3a2418");
+    tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], "#cfe8f0");
+  }
   candle(kit, [fx, 0.62, fz - 0.3], "#d8c8a8");
 
   // the bar's script name, a white fascia plate (lit at night by the neon)
