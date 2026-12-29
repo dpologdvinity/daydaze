@@ -101,6 +101,7 @@ function Npc({
   // lines this NPC said lately, so taps rarely repeat
   const recent = useRef<RecentLines>([]);
   const timer = useRef(0);
+  const mounted = useRef(true);
   const key = npcKey(context.venue, name);
   const say = (when: DialogueSituation) => {
     // an NPC that knows the player by now calls them by name
@@ -113,6 +114,7 @@ function Npc({
     };
     // the line banks load lazily; a failed load is retried on the next tap
     loadDialogue().then(() => {
+      if (!mounted.current) return;
       const picked = pickLine({
         role,
         situation: when,
@@ -137,6 +139,7 @@ function Npc({
   // the NPC's memory key as of the mount: the greeting is a once-per-mount thing
   const mountKey = useRef(key);
   useEffect(() => {
+    mounted.current = true;
     const pending = timer;
     if (greets.current) {
       const memory = npcDesk.get().memories[mountKey.current];
@@ -147,7 +150,10 @@ function Npc({
       );
       metNpc(mountKey.current);
     }
-    return () => window.clearTimeout(pending.current);
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(pending.current);
+    };
   }, []);
   const tap = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();

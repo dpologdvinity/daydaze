@@ -1,4 +1,19 @@
-// Playwright end-to-end tests for the open city, transit, driving, shops and street life.
+// Playwright end-to-end tests for the open city: spawn and dock, zoom, driving
+// and parking, fueling, courier contracts, the city map and taxis, buses,
+// Uptown Park (field games, wildlife, dog park, band shell, farmers market),
+// street food and shop hours, car meets, city finds, audio that loads only
+// after a gesture, and street fights with police and injury. Client suite spec
+// (e2e/config/playwright.config.ts).
+//
+// The city's first shader compile is synchronous on the CPU SwiftShader
+// renderer, so timeouts are long and waits are on the canvas's `data-*`
+// attributes (`data-frames` reaching 10, `data-city-car`, `data-player-x`,
+// `data-taxi`, `data-bus-ride`, `data-heat`, ...), never waitForTimeout.
+// Tests that depend on time of day or shop hours use Playwright's fake clock
+// (`page.clock`) with `?time=`/`?date=` pins; those that must tick lazy
+// panels under a paused clock use the `pollText`, `pollCanvasAttr` and
+// `waitCityFrames` helpers below. Tests tagged `@city` in their title are
+// the smoke set scripts/select-tests.ts prefers for broad city changes.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BUS_STOPS } from "../src/game/city/traffic/transit.ts";
 import { STALLS } from "../src/game/city/events/nightMarket.ts";
@@ -31,13 +46,14 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
   await skipOnboarding(page);
 });
 
+// ?date= pins the calendar, so the winter-holidays dressing is deterministic.
 test("seasonal dressing follows the preview date", async ({ page }) => {
   test.setTimeout(330_000);
   await page.goto(`${STILL}&room=city&date=2026-12-20`);
@@ -542,7 +558,7 @@ test("walking into the Plaza's glowing door enters the Velvet Room @city", async
     "data-frames",
     /[3-9]|10/,
   );
-  // The spawn shot is fixed at 1280x800: this pixel is the floor at the
+  // The spawn shot is fixed at the config's 1280x800 viewport: this pixel is the floor at the
   // door's center (0, -6.3), inside the portal's 0.7 m radius.
   await page.mouse.click(613, 488);
   await expect(roomTitle(page)).toHaveText("The Velvet Room", {
@@ -1481,8 +1497,16 @@ test("city car meet checks in a nearby parked car once", async ({ page }) => {
   await expect(first).toHaveCount(0);
 });
 
+/** The mocked "now" for street-fight tests: noon, when the sidewalks are busy. */
 const FIGHT_EPOCH = new Date("2026-12-24T12:00:00Z");
 
+/**
+ * Finds a pedestrian (every fifth, so the choice is deterministic and cheap)
+ * who is out at noon on foot, is the only person within reach of a player
+ * standing 1 m south of them, whose spot and the player's spot are walkable,
+ * and for whom a foot officer can spawn. Returns the pedestrian's index and
+ * where the player should stand. Throws if none qualifies.
+ */
 function findStreetFighter(epochMs: number) {
   const time = epochMs / 1000;
   for (let i = 0; i < PEDESTRIANS.length; i++) {
@@ -1505,6 +1529,7 @@ function findStreetFighter(epochMs: number) {
   throw new Error("no eligible street fighter pedestrian at noon");
 }
 
+/** Ticks the paused fake clock in 16 ms steps until the canvas has drawn 10 frames. */
 async function waitCityFrames(page: Page) {
   await expect
     .poll(
@@ -1543,6 +1568,7 @@ async function pollText(
     .toContain(expected);
 }
 
+/** Presses Guard when the bout shows "Incoming!" and Guard is enabled; no-op once the bout is gone. */
 async function guardIfIncoming(bout: Locator, guard: Locator) {
   if ((await bout.count()) === 0) return;
   const text = (await bout.textContent()) ?? "";
@@ -1551,6 +1577,11 @@ async function guardIfIncoming(bout: Locator, guard: Locator) {
   }
 }
 
+/**
+ * Opens the city beside a chosen pedestrian with the fake clock paused at
+ * `epoch`, provokes them, and returns the fighter, the "Street fight" panel
+ * and the canvas once the bout has opened and the player's street heat is 20.
+ */
 async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
   const fighter = findStreetFighter(epoch.getTime());
   await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
@@ -1574,6 +1605,7 @@ async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
   return { fighter, bout, canvas };
 }
 
+/** Sets the dev player's walk target, as a tap on the street would (dev build: `__dd`). */
 async function walkPlayerTo(page: Page, [x, z]: readonly [number, number]) {
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
   await page.evaluate(
@@ -1850,6 +1882,9 @@ test("street fight opponent stays visible during a longer bout and exits when in
   const guard = bout.getByRole("button", { name: "3 Guard" });
   const encounter = page.getByRole("region", { name: "Street encounter" });
 
+  // Reads, in the page, the fight's opponent id, whether its walker is
+  // mounted and held for the fight, and whether a visible mesh stands at the
+  // walker's position (a positive rendering check).
   const inspectOpponent = (index: number) =>
     page.evaluate(async (idx) => {
       const stateSource = "/src/client/fight/state.ts";

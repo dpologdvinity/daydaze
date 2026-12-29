@@ -90,3 +90,34 @@ test("the karaoke band clicks the count-in, then voices bar, beat and offbeat di
   // 3/4: every beat is an oom-pah-pah stab
   assert.ok(sounds(3, 6) > 0);
 });
+
+/** Every frequency a track's step function sets on an oscillator over `steps` steps. */
+function oscillatorFrequencies(id: TrackId, steps: number): Set<number> {
+  const { ctx } = fresh();
+  const seen = new Set<number>();
+  const make = ctx.createOscillator.bind(ctx);
+  ctx.createOscillator = () => {
+    const osc = make();
+    const set = osc.frequency.setValueAtTime.bind(osc.frequency);
+    osc.frequency.setValueAtTime = (value, time) => {
+      seen.add(value);
+      return set(value, time);
+    };
+    return osc;
+  };
+  for (let step = 0; step < steps; step++)
+    TRACK_PROGRAMS[id].step(ctx, ctx.destination, step, 0);
+  return seen;
+}
+
+test("canopy-lofi walks all four chord roots, not just two", () => {
+  const seen = oscillatorFrequencies("canopy-lofi", 24);
+  for (const root of [220, 246.94, 196, 233.08])
+    assert.ok(seen.has(root), `root ${root} Hz never sounds`);
+});
+
+test("waterhole-twilight plays all six notes of its flute scale", () => {
+  const seen = oscillatorFrequencies("waterhole-twilight", 24);
+  for (const note of [392, 440, 523.25, 587.33, 659.25, 784])
+    assert.ok(seen.has(note), `flute note ${note} Hz never sounds`);
+});

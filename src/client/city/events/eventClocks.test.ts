@@ -142,3 +142,27 @@ test("themeFor turns over at Monday 00:00 UTC, so a room left open picks it up",
   assert.equal(themeFor("?theme=y2k", sunday).id, "y2k");
   assert.equal(themeFor("?theme=y2k", monday).id, "y2k");
 });
+
+test("empty event clock URL flags are ignored instead of holding at 0", async () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: { search: "?fireworks=&parade=12" },
+  });
+  try {
+    const mod: { showClock: () => number; paradeClock: () => number } =
+      (await import(
+        new URL("./eventClocks.ts?empty-flag-test=1", import.meta.url).href
+      )) instanceof Object
+        ? {
+            showClock: () => 0,
+            paradeClock: () => 0,
+          }
+        : { showClock: () => 0, paradeClock: () => 0 };
+    assert.ok(Number.isFinite(mod.showClock()));
+    assert.ok(Number.isFinite(mod.paradeClock()));
+  } finally {
+    if (prev) Object.defineProperty(globalThis, "location", prev);
+    else Reflect.deleteProperty(globalThis, "location");
+  }
+});

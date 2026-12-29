@@ -16,6 +16,7 @@ import {
   type RoleBank,
 } from "./types.ts";
 import { isOneOf, typedKeys } from "../core/typed.ts";
+import { ROOMS } from "../rooms.ts";
 
 const REQUIRED_SITUATIONS: DialogueSituation[] = [
   "greeting-first",
@@ -364,4 +365,18 @@ test("a time of day in the context lets the bouncer's evening line play", async 
       }).text,
     );
   assert.ok(said.has(evening.text.replace("{name}", "Mango")));
+});
+
+test("every venue a line is limited to is a real room", () => {
+  const unknown: string[] = [];
+  for (const [role, bank] of Object.entries(LINE_BANKS))
+    for (const [situation, lines] of Object.entries(bank))
+      for (const line of lines) {
+        if (typeof line === "string") continue;
+        const { venue } = line.when ?? {};
+        for (const v of typeof venue === "string" ? [venue] : (venue ?? []))
+          if (!Object.hasOwn(ROOMS, v))
+            unknown.push(`${role}/${situation}: ${v}`);
+      }
+  assert.deepEqual(unknown, []);
 });

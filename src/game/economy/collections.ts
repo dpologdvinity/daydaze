@@ -7,7 +7,7 @@
 import { gradeFor, PRIZE_GAMES, PRIZE_TABLES, type Bests } from "./prizes.ts";
 import type { PrizeGame } from "./prizes.ts";
 import { isRoomId, ROOMS, type RoomId } from "../rooms.ts";
-import type { PayGrade } from "./wallet.ts";
+import { earn, type PayGrade } from "./wallet.ts";
 
 /** Every place that gets a page in the album: all but the cells. */
 export const ALBUM_PLACES: readonly RoomId[] = Object.keys(ROOMS)
@@ -99,7 +99,11 @@ export function claimSet(
   if (save.sets.includes(id)) return { ok: false, reason: "claimed" };
   if (!setProgress(set, save.wardrobe).complete)
     return { ok: false, reason: "incomplete" };
-  return { ok: true, coins: save.coins + set.reward, sets: [...save.sets, id] };
+  return {
+    ok: true,
+    coins: earn(save.coins, set.reward),
+    sets: [...save.sets, id],
+  };
 }
 
 /** One page of the sticker book: a game and your best grade there, if any. */
@@ -124,19 +128,33 @@ export function stickers(bests: Bests): Sticker[] {
 /** Stored visited places: known album places only, each once. */
 export function cleanVisited(value: unknown): RoomId[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (v, i): v is RoomId =>
-      isRoomId(v) && ALBUM_PLACES.includes(v) && value.indexOf(v) === i,
-  );
+  const seen = new Set<RoomId>();
+  const out: RoomId[] = [];
+  for (const v of value) {
+    if (isRoomId(v) && ALBUM_PLACES.includes(v) && !seen.has(v)) {
+      seen.add(v);
+      out.push(v);
+      if (out.length >= ALBUM_PLACES.length) break;
+    }
+  }
+  return out;
 }
 
 /** Stored claimed sets: known set ids only, each once. */
 export function cleanSets(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (v, i): v is string =>
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const v of value) {
+    if (
       typeof v === "string" &&
       CLOSET_SETS.some((s) => s.id === v) &&
-      value.indexOf(v) === i,
-  );
+      !seen.has(v)
+    ) {
+      seen.add(v);
+      out.push(v);
+      if (out.length >= CLOSET_SETS.length) break;
+    }
+  }
+  return out;
 }

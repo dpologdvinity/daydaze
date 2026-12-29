@@ -290,6 +290,7 @@ export function ToonDoll({
   hold: _hold, // the 3D doll's alone
   joins: _joins, // the 3D doll's alone
   under: _under, // the 3D doll's alone
+  own: _own, // the 3D doll's alone
   boxing: _boxing,
   buzzed = false,
   walk,

@@ -1,4 +1,11 @@
-// Playwright end-to-end tests for low-tier draw call budgets.
+// Playwright end-to-end tests for low-tier draw call budgets (AGENTS.md: under
+// 250 draw calls on the low tier). Each test opens a room at `?quality=low
+// &still=1` and reads the canvas's `data-calls` once `data-frames` reaches 10.
+// Ten frames only prove the canvas rendered; streamed-in assets may still be
+// mounting, so a new budget test must also wait for its room's own markers. Waits are on those
+// canvas attributes (never waitForTimeout), with generous timeouts because
+// shaders compile on the CPU SwiftShader renderer. Covers every room in the
+// list below, Pulse (plus its Bassline minigame), and a furnished apartment.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   STILL,
@@ -9,7 +16,8 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts, read by
+// scripts/select-tests.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -30,6 +38,8 @@ test.describe("room low-tier draw call budgets", () => {
     budgetPage = undefined;
   });
 
+  // Rooms checked one by one; add a new room here when it ships. The names
+  // are `RoomId`s from src/game/rooms.ts (the `?room=` URL flag).
   for (const room of [
     "rooftop-bar",
     "sugar-rush",
@@ -107,8 +117,9 @@ test.describe("room low-tier draw call budgets", () => {
       const page = budgetPage;
       await page.goto(`${STILL}&room=${room}`);
       const canvas = canvasOf(page);
-      // the doll alone draws under 10 calls: wait for the room's own frame,
-      // which takes a while to compile on the CPU renderer
+      // the doll alone draws under 10 calls: wait for the room's own frame
+      // (more than 15 calls), which takes a while to compile on the CPU
+      // renderer
       await expect
         .poll(async () => Number(await canvas.getAttribute("data-calls")), {
           timeout: 120_000,
@@ -152,6 +163,8 @@ test("Pulse renders within the low-tier draw call budget and Bassline opens/clos
   await expect(roomTitle(page)).toHaveText("Pulse");
 });
 
+// 48 pieces from three furniture kinds (16 each, two variants) exercise
+// instancing: draw calls must grow with kinds, not with piece count.
 test("apartment: a fully furnished flat with repeated pieces stays within the low-tier draw call budget", async ({
   page,
 }) => {

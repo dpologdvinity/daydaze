@@ -101,8 +101,11 @@ export class RoomInstance extends DurableObject<Env> {
   private reportFailedAt: number | null = null;
   /** Which room copy this object hosts; set with `core`. */
   private room: RoomCopy | null = null;
-  /** An apartment copy's owner; apartments aren't listed in the Directory. */
+  /** The apartment owner, when this copy reports private apartment membership. */
   private home: string | null = null;
+  /** Restored visitors finish their ban check on the first client frame. */
+  private restoredApartmentIds: string[] = [];
+  private restoredApartmentCheck: Promise<void> | null = null;
   /** Active courier contracts watched in this city room copy. */
   private readonly couriers = new CourierTracker();
 
@@ -147,7 +150,10 @@ export class RoomInstance extends DurableObject<Env> {
       await this.applyBlocks(ids);
       await this.hydrateCouriers(ids);
       if (pending.length > 0) await this.flushCouriers(pending);
-      if (
+      if (this.home && ids.length > 0) {
+        this.restoredApartmentIds = ids;
+        void this.reportOccupancy();
+      } else if (
         shouldFlushRestoredRoom({
           isListed: this.home === null,
           restoredCount: ids.length,
@@ -192,7 +198,9 @@ export class RoomInstance extends DurableObject<Env> {
       (reason) => this.close(server, reason),
     );
     if (!result.ok) server.close(CLOSE_CODES[result.reason], result.reason);
-    await this.reportOccupancy();
+    if (result.ok && this.home)
+      await this.confirmApartmentAdmission([identity.id]);
+    else await this.reportOccupancy();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -210,6 +218,18 @@ export class RoomInstance extends DurableObject<Env> {
     const core = this.core;
     if (!attachment || !core) return;
     const id = attachment.identity.id;
+    if (this.restoredApartmentIds.length > 0) {
+      // Defer this check to a client frame so a ban RPC that wakes the room
+      // can count and close restored sockets itself.
+      this.restoredApartmentCheck ??= this.confirmApartmentAdmission(
+        this.restoredApartmentIds,
+      ).finally(() => {
+        this.restoredApartmentIds = [];
+        this.restoredApartmentCheck = null;
+      });
+      await this.restoredApartmentCheck;
+      if (ws.readyState !== WebSocket.OPEN) return;
+    }
     const before = core.occupancy();
     const venues = core.venueRevision();
     // Binary frames are not part of the protocol; "" counts as invalid.
@@ -506,6 +526,38 @@ export class RoomInstance extends DurableObject<Env> {
   }
 
   /**
+   * Registers apartment sockets before admitting them, then checks the bans
+   * written before registration. A later ban can find the sockets through the
+   * Directory. Waking a home also registers sockets from before this index.
+   */
+  private async confirmApartmentAdmission(ids: string[]): Promise<void> {
+    const core = this.core;
+    if (!core) return;
+    try {
+      await this.reportOccupancy();
+      if (this.reportFailedAt !== null)
+        throw new Error("Apartment membership unavailable");
+      const { results } = await this.env.DB.prepare(
+        `SELECT DISTINCT player_id FROM bans
+          WHERE player_id IN (SELECT value FROM json_each(?))`,
+      )
+        .bind(JSON.stringify(ids))
+        .all();
+      for (const { player_id } of results)
+        if (typeof player_id === "string") core.enforceBan(player_id);
+    } catch (error) {
+      // A socket whose ban status or membership couldn't be confirmed cannot
+      // be admitted. Closing it also prunes its membership through drop().
+      console.error("apartment admission failed", error);
+      for (const id of ids) {
+        core.leave(id);
+        for (const ws of this.ctx.getWebSockets(id))
+          ws.close(1011, "Apartment admission unavailable");
+      }
+    }
+  }
+
+  /**
    * Reports who is here and in which venue. One report is in flight at a
    * time and changes made during it fold into one fresh follow-up, so reports
    * land in order (an older one never overwrites a newer) and a player
@@ -526,17 +578,21 @@ export class RoomInstance extends DurableObject<Env> {
   private async drainReports(): Promise<void> {
     while (this.reportDirty) {
       this.reportDirty = false;
-      if (!this.core || !this.room || this.home) return;
+      if (!this.core || !this.room) return;
       const venueRevision = this.core.venueRevision();
       this.inFlightVenueRevision = venueRevision;
       try {
-        await this.env.DIRECTORY.getByName(DIRECTORY_NAME).report(
-          this.room.roomId,
-          this.room.copy,
-          this.core.occupancy(),
-          this.core.ids(),
-          this.core.venues(),
-        );
+        const directory = this.env.DIRECTORY.getByName(DIRECTORY_NAME);
+        if (this.home)
+          await directory.reportApartment(this.home, this.core.ids());
+        else
+          await directory.report(
+            this.room.roomId,
+            this.room.copy,
+            this.core.occupancy(),
+            this.core.ids(),
+            this.core.venues(),
+          );
         this.reportedVenueRevision = venueRevision;
         this.reportFailedAt = null;
       } catch (error) {

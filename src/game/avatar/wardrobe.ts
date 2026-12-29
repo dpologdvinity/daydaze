@@ -1989,9 +1989,13 @@ export function encodeWear(wear: Wear): string {
   }).join("+");
 }
 
+/** Longest wear code decodeWear accepts. The network look check
+ * (isLookShape) uses the same limit, so a look that validates also travels. */
+export const MAX_WEAR_CODE = 400;
+
 /** The wear a code describes; null when malformed or against the rules. */
 export function decodeWear(code: unknown): Wear | null {
-  if (typeof code !== "string" || code.length > 400) return null;
+  if (typeof code !== "string" || code.length > MAX_WEAR_CODE) return null;
   const wear: Wear = {};
   for (const part of code.split("+")) {
     const hash = part.indexOf("#");
