@@ -19,6 +19,10 @@ import {
 } from "../../shops/food/real/kit.ts";
 import { exitSign } from "../../real/bar.ts";
 
+/**
+ * Shell in meters: side walls at x = ±X, back wall at z = BACK, ceiling at
+ * CEILING_Y.
+ */
 export const X = 7.6;
 export const BACK = -7.2;
 export const CEILING_Y = 6;

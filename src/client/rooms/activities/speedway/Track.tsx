@@ -1,5 +1,5 @@
 // A Speedway race track mesh: asphalt road with painted lines, red and white
-// kerbs, barriers with neon tops, and tyre walls found by measuring how sharply
+// curbs, barriers with neon tops, and tire walls found by measuring how sharply
 // the centerline bends. Built once per track.
 
 import { useMemo } from "react";
@@ -21,9 +21,9 @@ const BARRIER_HEIGHT = 1.1;
 const ROAD = new THREE.Color("#3a3560");
 const PAINT = new THREE.Color("#e9e4ff");
 const KERB = 0.8;
-// Turn over five points, in radians, that counts as a corner for tyre walls.
+// Turn over five points, in radians, that counts as a corner for tire walls.
 const CORNER_TURN = 0.3;
-// Points between tyre stacks along a corner.
+// Points between tire stacks along a corner.
 const STACK_EVERY = 3;
 
 /** Heading change at point `i`, signed: positive bends towards the left normal. */
@@ -40,7 +40,7 @@ function turnAt(pts: readonly Vec2[], i: number): number {
 }
 
 /**
- * Tyre walls on the outside of each corner: a stack of two flat tyres just past
+ * Tire walls on the outside of each corner: a stack of two flat tires just past
  * the barrier, every few points round the bend.
  */
 function tyreWalls(track: Track): Tyre[] {
@@ -61,8 +61,8 @@ function tyreWalls(track: Track): Tyre[] {
 
 /**
  * A race track at `origin`: grained asphalt with white edge and dashed center
- * lines, kerbs striped in red and white, solid barriers with neon along their
- * tops, and tyre walls on the outside of the corners. Road and glow are one
+ * lines, curbs striped in red and white, solid barriers with neon along their
+ * tops, and tire walls on the outside of the corners. Road and glow are one
  * draw call each.
  */
 export function RaceTrack({ track, origin }: { track: Track; origin: Vec2 }) {
@@ -98,7 +98,7 @@ export function RaceTrack({ track, origin }: { track: Track; origin: Vec2 }) {
           colorOf: () => PAINT,
         },
       ]),
-      // kerbs on the ground and neon on the barrier tops share one glow draw
+      // curbs on the ground and neon on the barrier tops share one glow draw
       glow: ribbonGeometry([
         {
           quads: kerbs,

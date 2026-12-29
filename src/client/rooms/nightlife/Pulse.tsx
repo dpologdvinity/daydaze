@@ -18,6 +18,8 @@ import { PulseCrowd, PulseNpcs } from "./pulse/Npcs.tsx";
 import { DANCE } from "./pulse/layout.ts";
 import { drink } from "../../effects/drunk.ts";
 
+// Beam sources: world [x, y, z] metres, color, and a phase offset (radians-ish
+// seconds) so the cones do not sweep in lockstep.
 // sweeping cones from the moving heads on the middle and rear trusses
 const BEAMS: readonly Beam[] = [
   { position: [-3.2, 3.8, -1], color: "#ff2f9a", phase: 0 },
@@ -27,14 +29,14 @@ const BEAMS: readonly Beam[] = [
   { position: [3.2, 3.8, 2.6], color: "#ff2f9a", phase: 3 },
 ];
 
+// The bartender pours a free cocktail; the buzz system takes it from there.
+const orderCocktail = () => drink("cocktail");
+
 /**
  * Pulse, the main dance club on Nightlife Row. `onGame` opens a minigame
  * from a floor hotspot; `onDrink` is the hook the bartender's tap calls, for
  * the drink and buzz system to wire in.
  */
-// The bartender pours a free cocktail; the buzz system takes it from there.
-const orderCocktail = () => drink("cocktail");
-
 export function Pulse({
   onPick,
   onGame,

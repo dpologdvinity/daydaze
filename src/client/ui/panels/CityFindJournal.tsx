@@ -9,6 +9,8 @@ import {
 import { typedKeys } from "../../../game/core/typed.ts";
 import type { Neighborhood } from "../../../game/city/buildings/buildingTypes.ts";
 
+// `found` and `donations` are item ids from the save. Shows set totals, then
+// one district at a time; clues come from findClue() until an item is found.
 export function CityFindJournal({
   found,
   donations,

@@ -28,10 +28,10 @@ export const METAL_COLORS: Record<Metal, string> = {
   black: "#3b3a40",
 };
 
-/** Stone colors (sRGB); "none" is never drawn as a stone (see partTint). */
 /** A fabric hair piece with no color picked. */
 export const FABRIC_NONE = "#1b1a1f";
 
+/** Stone colors (sRGB); "none" is never drawn as a stone (see partTint). */
 export const STONE_COLORS: Record<Stone, string> = {
   none: "#ffffff",
   diamond: "#f4f9ff",

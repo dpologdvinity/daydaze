@@ -1,4 +1,6 @@
 // Original-density variants for Realistic quality. Distant dolls use the regular LOD files.
+// Garment file stems (no "-m", no ".glb") that ship a source-density "-hi"
+// twin next to the LOD file. Add a stem here only after its -hi.glb exists.
 const HIGH_DETAIL_MODELS: ReadonlySet<string> = new Set([
   "bottom-toigo-tiered-skirt",
   "bottom-elvs-pleated-plaid-mini-skirt",

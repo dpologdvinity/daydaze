@@ -29,6 +29,7 @@ export const streetHits: {
   chase: ChaseFrame | null;
 } = { walkers: new Map(), hit: null, alarms: 0, heist: null, chase: null };
 
+/** Reused scratch pose so the per-frame scan allocates nothing. */
 const livePose: StreetPose = {
   x: 0,
   z: 0,
@@ -63,6 +64,7 @@ export function walkerState(i: number): StreetState {
   return s;
 }
 
+/** Scaled street clock in seconds; 0 means not started yet. */
 let streetClock = 0;
 
 /**

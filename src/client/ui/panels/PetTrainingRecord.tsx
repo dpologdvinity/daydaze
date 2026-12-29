@@ -7,6 +7,8 @@ import {
   TRICK_LABEL,
 } from "../../../game/hobbies/petTraining.ts";
 
+// Bond (0-100), per-trick skill (0-10), shows entered and the best ribbon.
+// Read-only: training itself happens in src/game/hobbies/petTraining.ts.
 export function PetTrainingRecord({ pet }: { pet: PetSave }): JSX.Element {
   const { training } = pet;
   return (

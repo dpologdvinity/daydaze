@@ -11,6 +11,10 @@ import type { Player } from "../world/PlayerController.tsx";
 /** Check this often (seconds): a distance test per frame is wasteful. */
 const EVERY = 0.5;
 
+/**
+ * Preloads `urls` (once) when `player` is within `range` meters of the ground
+ * point `at` = [x, z]. Does nothing until the first frames have drawn.
+ */
 export function usePreloadNear(
   player: Player,
   at: readonly [number, number],

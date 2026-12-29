@@ -28,6 +28,10 @@ import {
 import { poster } from "../../shared/details.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
+/**
+ * Shell in meters: side walls at x = ±X, the open front at z = FRONT, ceiling
+ * at CEILING_Y. The window wall at the back is at WINDOW_Z.
+ */
 export const X = 8;
 export const FRONT = 7.2;
 export const CEILING_Y = 5.2;
@@ -36,6 +40,7 @@ const { onWall, sized } = frame;
 const SIDE = FRONT - WINDOW_Z;
 const ZC = (FRONT + WINDOW_Z) / 2;
 
+/** Accent colors (sRGB hex) for the lounge's strips and glow. */
 const COOL = "#6a8aff";
 const VIOLET = "#9b7bff";
 const PINK = "#ff4fb3";

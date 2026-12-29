@@ -6,6 +6,7 @@ import type { KindMeshes } from "../meshes.ts";
 import { EL_MATERIALS } from "../traffic/ElLine.tsx";
 import { groundDetailMaps, groundOcclusion } from "../worldTexture.ts";
 
+// Realistic-tier surface scans: [material kind, scan folder name] pairs.
 const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["road", "asphalt_02"],
   ["sidewalk", "concrete_pavement_02"],
@@ -26,12 +27,15 @@ const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["furniture", "painted_metal_shutter"],
 ];
 
+// Wall kinds that get the leak and water-stain weathering pass.
 const WALL_WEATHER_KINDS: readonly (keyof KindMeshes)[] = [
   "brick",
   "stucco",
   "concrete",
 ];
 
+// Shared uniforms (one set for every patched material) so a texture arriving
+// late updates all materials without recompiling them.
 const detailUniforms: Record<
   | "uRoadWear"
   | "uRoadDamage"
@@ -47,9 +51,13 @@ const detailUniforms: Record<
   uWallLeaking: { value: null },
 };
 
+// 1 once the detail textures are loaded and the quality tier wants them.
 const detailActive = { value: 0 };
+// Materials already patched with the detail shader, so each is patched once.
 const patched = new WeakSet<THREE.Material>();
 
+// Loads a tiling texture; `srgb` is true for color maps, false for data maps
+// (roughness, normal, damage masks). `onLoad` fires when it is ready.
 function loadRepeatTexture(path: string, srgb: boolean, onLoad: () => void) {
   const texture = new THREE.TextureLoader().load(path, onLoad);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;

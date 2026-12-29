@@ -30,6 +30,7 @@ export function dyeSourceHair(
   material: MeshStandardMaterial | MeshBasicMaterial,
   color: string,
 ) {
+  // 8x anisotropic filtering keeps thin strand cards sharp at grazing angles.
   if (material.map) material.map.anisotropy = 8;
   // MakeHuman's alpha-to-coverage cards keep their soft edge without sorting
   // every overlapping lock. Imported glTF materials keep their own alpha mode.
@@ -42,6 +43,9 @@ export function dyeSourceHair(
   }
   if (color === "original") return;
   const sourceLuminance: unknown = material.userData.hair_source_luminance;
+  // Mean luminance of the source texture (precomputed in the asset pipeline).
+  // Dividing by it re-centers the strand shading around the chosen dye color;
+  // the 0.001 floor avoids dividing by zero, and 1 is the no-data fallback.
   const mean =
     typeof sourceLuminance === "number" && Number.isFinite(sourceLuminance)
       ? Math.max(sourceLuminance, 0.001)
