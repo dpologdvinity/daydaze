@@ -1,19 +1,31 @@
 // Shared arc-length street loops: rounded corners, fixed dwell, pooled poses.
+// Used by transit.ts (the bus) and any other vehicle that cycles between
+// fixed stops on the street grid; a pure function of time.
 import type { Vec2 } from "../../core/walk.ts";
+/** A vehicle pose on the loop; `stop` is the stop index while dwelling, else -1. */
 export type StreetPose = {
   x: number;
   z: number;
   yaw: number;
   stop: number;
+  /** Index of the stop it is heading to (or leaving, while dwelling). */
   next: number;
 };
+/** A stop: `at` is the sidewalk spot, `road` the kerb point the vehicle halts at. */
 export type StreetStop = { name: string; at: Vec2; road: Vec2; yaw: number };
+/**
+ * Builds a looping timetable over `stops`. `corners[i]` lists the street
+ * corners between stop i and the next; `dwell` is seconds stopped, `speed` is
+ * meters per second. Returns the cycle length, a pose sampler and arrivals.
+ */
 export function streetLoop(
   stops: readonly StreetStop[],
   corners: readonly (readonly Vec2[])[],
   dwell: number,
   speed: number,
 ) {
+  // One leg: a polyline from stop i to the next with each corner rounded by a
+  // quadratic Bezier, plus cumulative distances for arc-length sampling.
   function leg(i: number) {
     const points: Vec2[] = [stops[i].road];
     const end = stops[(i + 1) % stops.length].road;
@@ -23,7 +35,7 @@ export function streetLoop(
       const start = k === 0 ? stops[i].road : corners[i][k - 1];
       const a = Math.hypot(corner[0] - start[0], corner[1] - start[1]);
       const b = Math.hypot(next[0] - corner[0], next[1] - corner[1]);
-      const r = 7;
+      const r = 7; // meters before/after the corner where the curve starts
       const before: Vec2 = [
         corner[0] + ((start[0] - corner[0]) * r) / a,
         corner[1] + ((start[1] - corner[1]) * r) / a,
@@ -34,6 +46,7 @@ export function streetLoop(
       ];
       points.push(before);
       for (let j = 1; j <= 16; j++) {
+        // 16 Bezier samples per corner.
         const t = j / 16,
           u = 1 - t;
         points.push([
@@ -58,6 +71,7 @@ export function streetLoop(
       seconds: distances[distances.length - 1] / speed,
     };
   }
+  // ARRIVALS[i] is when the vehicle reaches stop i within one cycle.
   const LEGS = stops.map((_, i) => leg(i));
   const ARRIVALS: number[] = [];
   let duration = 0;
@@ -93,6 +107,7 @@ export function streetLoop(
     const f = (d - l.distances[j - 1]) / (l.distances[j] - l.distances[j - 1]);
     out.x = a[0] + (b[0] - a[0]) * f;
     out.z = a[1] + (b[1] - a[1]) * f;
+    // Heading convention matches the stops' yaw values (z flipped).
     out.yaw = Math.atan2(a[1] - b[1], b[0] - a[0]);
   }
 

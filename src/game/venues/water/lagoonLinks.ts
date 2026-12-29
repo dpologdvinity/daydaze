@@ -14,6 +14,7 @@ export function holeToRoom(i: number, [x, z]: Vec2): Vec2 {
   return [HOLE_XS[i] + x, TEE_Z + z];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const FLOOR_BOUNDS = { x0: -10, x1: 9, z0: -7, z1: 9 } as const;
 
 /** A bench on the concourse facing the course, two seats. */
@@ -58,13 +59,17 @@ export const SCORE_CUP = {
   height: 0.42,
 } as const;
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.6];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.4];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const LINKS_DOOR = {
   position: [-128, 244.4] as const,
   landing: [-128, 247.6] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -74,6 +79,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,

@@ -1,7 +1,10 @@
 // The city's seasons and holidays follow the city's New York calendar date.
+// Pure date rules; src/client/city/weather/ decides what to dress from them.
 import { cityTime } from "./cityClock.ts";
 
+/** Meteorological-ish seasons, cut on fixed month/day boundaries. */
 export type Season = "winter" | "spring" | "summer" | "autumn";
+/** Decorative themes the city can wear; several can overlap. */
 export type Dressing =
   | "winter-holidays"
   | "halloween"
@@ -10,6 +13,7 @@ export type Dressing =
   | "lunar-new-year"
   | "pride";
 
+/** The season for a date. `day` is month*100+day, e.g. 1221 for Dec 21. */
 export function season(date: Date): Season {
   const t = cityTime(date);
   const day = t.month * 100 + t.day;
@@ -19,12 +23,15 @@ export function season(date: Date): Season {
   return "autumn";
 }
 
+// Formats a date in the Chinese lunar calendar (numeric month and day).
 const lunarCalendar = new Intl.DateTimeFormat("en-u-ca-chinese", {
   month: "numeric",
   day: "numeric",
   timeZone: "UTC",
 });
 
+/** The themes active on a date (inclusive month/day ranges). Lunar New Year
+ * runs through the lunar 15th (Lantern Festival). */
 export function dressings(date: Date): Dressing[] {
   const { year, month, day } = cityTime(date);
   const md = month * 100 + day;
@@ -44,6 +51,8 @@ export function dressings(date: Date): Dressing[] {
   return result;
 }
 
+/** Parses the `?date=YYYY-MM-DD` URL flag into a Date that lands on that
+ * calendar day on the city clock; null if absent or not a real date. */
 export function parseDateFlag(search: string): Date | null {
   const value = new URLSearchParams(search).get("date");
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");

@@ -2,6 +2,7 @@
 import type { Vec2 } from "../../core/walk.ts";
 import type { RoomId, Spawn } from "../../core/roomTypes.ts";
 
+/** City districts; each has its own building mix and dressing. */
 export type Neighborhood =
   | "downtown"
   | "nightlife-row"
@@ -13,7 +14,9 @@ export type Neighborhood =
   | "suburbia"
   | "fairground";
 
+/** A road graph vertex at a junction. */
 export type RoadNode = { id: string; position: Vec2 };
+/** A road between two nodes, by node id. */
 export type RoadEdge = {
   from: string;
   to: string;
@@ -25,6 +28,7 @@ export type RoadEdge = {
   speedLimit: number;
 };
 
+/** Facade/massing style; drives the models and colors used. */
 export type BuildingStyle =
   | "tower"
   | "glass"
@@ -37,6 +41,7 @@ export type BuildingStyle =
   | "velvet"
   | "gate";
 
+/** A walk-in door: trigger circle (radius in meters) and its room target. */
 export type Door = {
   position: Vec2;
   radius: number;
@@ -45,6 +50,7 @@ export type Door = {
   targetSpawn: Spawn;
 };
 
+/** A hand-placed building: footprint in city meters, height in meters. */
 export type Building = {
   id: string;
   neighborhood: Neighborhood;
@@ -61,10 +67,12 @@ export type Building = {
   front?: "zmin" | "zmax" | "xmin" | "xmax";
 };
 
+/** A flat ground polygon (road, sidewalk, square, boardwalk, sand, lawn). */
 export type Surface = {
   kind: "road" | "sidewalk" | "square" | "boardwalk" | "sand" | "lawn";
   polygon: readonly Vec2[];
 };
 
+/** Simple street props placed by position only. */
 export type PropKind = "lamp" | "palm" | "tree";
 export type Prop = { kind: PropKind; position: Vec2 };

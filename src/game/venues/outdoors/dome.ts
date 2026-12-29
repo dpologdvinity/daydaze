@@ -24,14 +24,18 @@ export const BENCH_SEATS: readonly Vec2[] = [2.6, 3.4, 4.2, 5].map(
  * stand side. */
 export const SCORER = { x0: -7.2, x1: -6.4, z0: 1.5, z1: 4.5 } as const;
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.5];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.4];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const DOME_DOOR = {
   position: [290, 240.5] as const,
   landing: [290, 243.6] as const,
 };
 export const DOME_LOT = { x0: 276, x1: 304, z0: 211, z1: 239 } as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -41,6 +45,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   COURT.x0,
   COURT.z0,
@@ -48,6 +53,7 @@ export const FLOOR: readonly Vec2[] = box(
   COURT.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the hoop's stanchion, behind the baseline
   box(HOOP[0] - 0.4, HOOP[1] - 1.8, HOOP[0] + 0.4, HOOP[1] - 1.2),

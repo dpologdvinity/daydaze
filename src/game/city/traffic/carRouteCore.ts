@@ -17,13 +17,16 @@ import { groundHeightAt } from "../buildings/ground.ts";
 import { CITY_AREA, ROAD_NODES } from "../layout.ts";
 import { shortest, snapToRoad } from "./taxi.ts";
 
+/** Static-solid list passed to the nearby query when only `solids` matter. */
 const EMPTY_SOLIDS: readonly SolidVolume[] = [];
+/** Scratch buffers reused across queries so routing allocates no per-step arrays. */
 const _nearby: SolidVolume[] = [];
 const _mtv = { x: 0, z: 0, depth: 0 };
 
 const nodeMap = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/** Whether a walker body at `p` overlaps a solid between knee and head height. */
 function hitsSolids(solids: readonly SolidVolume[], p: Vec2): boolean {
   const groundY = groundHeightAt(p[0], p[1]);
   const bandMin = groundY + KNEE_HEIGHT;
@@ -66,10 +69,16 @@ export function isDirectClearWith(
   return true;
 }
 
+/** Longest trip (meters) that tries the local A* before the road network. */
 const LOCAL_DETOUR_MAX_DIST = 28;
+/** Local grid cell size in meters. */
 const LOCAL_STEP = 0.75;
+/** Meters of grid margin around the from/to bounding box. */
 const LOCAL_PAD = 6;
+/** Cells this close to the goal always count as passable: the car itself
+ * is a solid, and the walker only needs to reach its side. */
 const TARGET_CLEAR_RADIUS = 2.8;
+/** 8-neighbor moves as [dx, dz, step cost]; diagonals cost sqrt(2). */
 const DIRS: readonly (readonly [number, number, number])[] = [
   [1, 0, 1],
   [-1, 0, 1],
@@ -81,6 +90,11 @@ const DIRS: readonly (readonly [number, number, number])[] = [
   [-1, -1, Math.SQRT2],
 ];
 
+/**
+ * A* over a small grid around the trip (octile moves, Euclidean heuristic),
+ * then line-of-sight smoothing. Null when the grid would exceed 4000 cells or
+ * no path exists, so the caller falls back to the road network.
+ */
 function localDetour(
   from: Vec2,
   to: Vec2,
@@ -118,6 +132,7 @@ function localDetour(
   );
 
   const start = toIdx(sCx, sCz);
+  // blocked: 0 unknown, 1 passable, -1 blocked (lazy, cached per cell).
   const blocked = new Int8Array(cols * rows);
   const gScore = new Float64Array(cols * rows).fill(Infinity);
   const parent = new Int32Array(cols * rows).fill(-1);
@@ -188,6 +203,7 @@ function localDetour(
   raw.reverse();
   if (raw.length === 0) return [to];
 
+  // String-pull: keep a cell only where the straight line onward is blocked.
   const out: Vec2[] = [];
   let anchor = from;
   for (let i = 0; i < raw.length; i++) {
@@ -219,6 +235,8 @@ export function carApproachRouteWith(
     if (detour) return detour;
   }
 
+  // Long or boxed-in trip: ride the road graph, trying both ends of the
+  // start and goal edges and keeping the shortest total.
   const snapA = snapToRoad(from);
   const snapB = snapToRoad(to);
 

@@ -5,7 +5,9 @@ import { portalAt } from "./portals.ts";
 import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
 import type { SolidVolume } from "./core/solids.ts";
+/** Seconds after standing up before the seat can auto-trigger again. */
 const SEAT_EXIT_GRACE = 0.65;
+/** Shared empty default, so a step without people allocates nothing. */
 const NO_NPCS: readonly NpcBody[] = [];
 import { WALK_SPEED, yawTowards, type Vec2 } from "./core/walk.ts";
 import { blocksNpcStep, type NpcBody } from "./core/npcBodies.ts";
@@ -53,6 +55,7 @@ export type Walker = {
   leaving: boolean;
 } & Walker3DFields;
 
+/** Inputs to a 3D step; `statics` and `dynamics` are the solids to collide with. */
 export type Step3DOptions = {
   statics: readonly SolidVolume[];
   dynamics?: readonly SolidVolume[];
@@ -62,6 +65,7 @@ export type Step3DOptions = {
   occupiedSeats?: ReadonlySet<string>;
 };
 
+/** What happened in one 3D step; the walker3d step reuses one object. */
 export type Step3DResult = {
   moved: boolean;
   portal: Portal | null;
@@ -71,6 +75,7 @@ export type Step3DResult = {
   landed: boolean;
 };
 
+/** A standing walker at the spawn, grounded and with no target. */
 export function createWalker(spawn: Spawn): Walker {
   return {
     pos: spawn.position,
@@ -156,6 +161,7 @@ export function turnBetween(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+/** Scratch point reused by `stepAroundPeople` to avoid allocating. */
 const personSlidePoint: [number, number] = [0, 0];
 
 /** Apply the same solid-person wall slide in rooms and 3D spaces. */

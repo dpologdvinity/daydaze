@@ -17,7 +17,9 @@ export const VIEW_RADIUS = 160;
 export const RELOAD_DISTANCE = 16;
 /** Real neon point lights per quality tier; the world's key light is extra. */
 export const POINT_LIGHTS = { low: 2, high: 4 } as const;
+/** Intensity of each real neon point light (three.js units). */
 export const LIGHT_INTENSITY = 6;
+/** Reach (m) of each neon point light before it falls to zero. */
 export const LIGHT_DISTANCE = 34;
 /** Simulation rate for walking, in steps per second. */
 export const SIM_HZ = 50;
@@ -33,6 +35,7 @@ export const PEDESTRIAN_DOLL_RADIUS = PED_DOLL_RADIUS.performance;
 /** People in sidewalk conversations drawn as dolls (game/city/crowd/chatGroups.ts),
  * per tier (performance defaults), and pick radius (m). */
 export const CHAT_DOLLS = CHAT_DOLL_COUNT.performance;
+/** Pick radius (m) for those chat-group dolls. */
 export const CHAT_RADIUS = CHAT_DOLL_RADIUS.performance;
 /** Beyond the dolls: the rest of the crowd within this far, as small people. */
 export const CROWD_RADIUS = CROWD_DRAW_RADIUS.balanced;

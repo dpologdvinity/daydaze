@@ -33,6 +33,7 @@ export const PULSE_FLOOR: readonly Vec2[] = [
   [-5.4, 5.6],
 ];
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],

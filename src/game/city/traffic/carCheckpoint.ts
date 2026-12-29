@@ -7,8 +7,11 @@ import { exitPoint, type ParkedCar } from "./drive.ts";
 
 /** Minimum milliseconds between periodic driving checkpoint writes. */
 export const CHECKPOINT_INTERVAL_MS = 2000;
+/** Meters moved that make a checkpoint worth writing. */
 const MIN_MOVE = 1.5;
+/** Radians turned that make a checkpoint worth writing. */
 const MIN_TURN = 0.15;
+/** Fuel or damage change (0..1 scale) that makes a checkpoint worth writing. */
 const MIN_DELTA = 0.02;
 
 /** Whether `next` should be persisted as a driving checkpoint given the last
@@ -28,6 +31,7 @@ export function shouldSaveCarCheckpoint(
   if (!last) return true;
   if (elapsedMs < CHECKPOINT_INTERVAL_MS) return false;
   const moved = Math.hypot(next.at[0] - last.at[0], next.at[1] - last.at[1]);
+  // Wrap the yaw difference into (-pi, pi] before comparing.
   const turned = Math.abs(
     Math.atan2(Math.sin(next.yaw - last.yaw), Math.cos(next.yaw - last.yaw)),
   );

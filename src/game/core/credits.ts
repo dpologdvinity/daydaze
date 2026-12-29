@@ -1,5 +1,6 @@
 // Third-party sources shown in-game; keep the asset ledger in docs/assets.md in sync.
 import { allows, type ContentTier } from "./age.ts";
+/** One third-party asset credit shown in the in-game credits screen. */
 export interface Credit {
   readonly title: string;
   readonly author: string;
@@ -9,6 +10,9 @@ export interface Credit {
   readonly adultOnly?: boolean;
 }
 
+/** All credits, grouped by section title (Audio, models, textures...). A test
+ * checks they match docs/assets.md. Entries with `adultOnly` show only at
+ * the adult tier (see `allows` in age.ts). */
 export const CREDITS: readonly {
   readonly title: string;
   readonly entries: readonly Credit[];

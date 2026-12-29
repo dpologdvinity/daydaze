@@ -501,6 +501,12 @@ export function parkedCost(
   return { drawCalls: draws > 0 ? draws + wheels + 1 : 0, triangles };
 }
 
+/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
+export function streetPropModel(prop: Prop): string {
+  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
+  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
+}
+
 /**
  * The Meshy street props within LOW_RANGE of `at` on the low tier (the client
  * draws each prop's twin there, or its model where it has none): one draw per
@@ -508,12 +514,6 @@ export function parkedCost(
  * spots are fixed. `props` are the layout's STREET_PROPS plus, in the client's
  * test, the facade-derived ones that live in src/client.
  */
-/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
-export function streetPropModel(prop: Prop): string {
-  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
-  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
-}
-
 export function meshyStreetCost(
   at: Vec2,
   props: readonly Prop[] = STREET_PROPS,
@@ -898,6 +898,9 @@ function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
   return { shellTris, proxyTris: (1 + props.length) * 12 };
 }
 
+/** The walk-in shells' cost, merged into WALK_IN_MERGED_CALLS draws; every
+ * shell counts, wherever the player stands (the `_at` and `_overview`
+ * parameters keep the signature in step with the other cost functions). */
 export function walkInShellsCost(
   _at: Vec2,
   _overview = false,
@@ -919,6 +922,8 @@ export function walkInShellsCost(
 const TREE_PIT_CAPACITY = 1024;
 const TREE_PIT_TRIS = 12 + 12 + 12 * 12;
 
+/** Cost of the tree pits for `treeCount` street trees: three instanced draws
+ * (soil, frame, guard) however many, capped at TREE_PIT_CAPACITY. */
 export function treePitsCost(treeCount: number): {
   drawCalls: number;
   triangles: number;

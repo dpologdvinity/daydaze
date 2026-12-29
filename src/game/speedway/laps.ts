@@ -28,6 +28,10 @@ export function initialLap(nowMs: number): LapState {
   };
 }
 
+/**
+ * True when the segment p-q strictly crosses the segment a-b (both endpoints
+ * of each lie on opposite sides of the other), via cross-product signs.
+ */
 function crosses(p: Vec2, q: Vec2, a: Vec2, b: Vec2): boolean {
   const side = (u: Vec2, v: Vec2, w: Vec2) =>
     (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);

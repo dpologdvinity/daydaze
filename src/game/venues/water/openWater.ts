@@ -12,8 +12,11 @@ export const SAND = { x0: -22, x1: 22, z0: SHORE_Z, z1: 13 } as const;
 /** The farthest the sea is walkable, and its half width. */
 export const SEA = { x: 30, far: -64 } as const;
 
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 10.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 12.3];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const WATER_DOOR = {
   position: [124, 244.4] as const,
   landing: [124, 247.6] as const,
@@ -33,6 +36,7 @@ export const LANE_BUOYS: readonly Vec2[] = [-18, -12, -6, 6, 12, 18].map(
   (x): Vec2 => [x, -16],
 );
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = [
   [-SEA.x, SEA.far],
   [SEA.x, SEA.far],

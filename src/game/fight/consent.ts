@@ -1,12 +1,17 @@
 // The room relay carries a challenge handshake and numbered fight moves.
 // Consent belongs to a particular player and fresh bout, never to the room.
+// Pure parsing and state transitions; the sockets live in src/net/ and the
+// fight rules in ./combat.ts.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import { isRecord } from "../core/typed.ts";
 import { isFightMove, type FightMove } from "./combat.ts";
 
+/** Local view of one pending or running challenge with a single peer. */
 export type Challenge = {
   peer: string;
+  /** Fresh id per challenge so stale messages from an old bout are ignored. */
   bout: string;
+  /** invited: they asked me; asked: I asked them; active: both agreed. */
   phase: "invited" | "asked" | "active";
 };
 
@@ -28,6 +33,10 @@ export type FightMessage =
       inRange: boolean;
     };
 
+/**
+ * Validate a raw relay payload. Returns null for anything oversized,
+ * malformed or out of range, since peers are untrusted.
+ */
 export function parseFightMessage(data: string): FightMessage | null {
   if (data.length > MAX_GAME_DATA) return null;
   let value: unknown;
@@ -56,6 +65,11 @@ export function parseFightMessage(data: string): FightMessage | null {
   return isFightMove(move) ? { k, bout, n, at, move, inRange } : null;
 }
 
+/**
+ * Challenge state after a message from `from`. `allowed` is the local consent
+ * policy (e.g. fighting enabled here); an invite is ignored while a challenge
+ * is already open.
+ */
 export function receiveChallenge(
   current: Challenge | null,
   from: string,
@@ -74,6 +88,7 @@ export function receiveChallenge(
   return current;
 }
 
+/** A move is accepted only from the active peer, in order (`n === next`). */
 export function acceptsFightMove(
   challenge: Challenge | null,
   from: string,
@@ -126,6 +141,7 @@ export function rebaseFightMoveTime(
 }
 
 /** Commit a proposed move only for the active peer and identical input. */
+// maxRebase: how far (ms) the peer's commit time may sit after our pending one.
 export function acceptsFightCommit(
   challenge: Challenge | null,
   from: string,

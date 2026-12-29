@@ -373,6 +373,7 @@ export function fastForwardFarm(farm: FarmSave, ms: number): FarmSave {
 // Room layout for Sunny Acres Farm: bounds, walkable floor, blockers, and portals.
 // ---------------------------------------------------------------------------
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -384,8 +385,11 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
 
 export type Rect = { x0: number; z0: number; x1: number; z1: number };
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -24, x1: 24, z0: -20, z1: 20 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 16.5];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 18.5];
 
 /** City gate connecting from Suburbia's western sidewalk out to Sunny Acres Farm. */
@@ -478,6 +482,7 @@ export const FARM_SPECIES: readonly FarmAnimalKind[] = [
   ...new Set(FARM_ANIMALS.map((a) => a.kind)),
 ];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,

@@ -45,6 +45,8 @@ export {
 /** Fame XP for being at a club on one of its nights; the server pays it too. */
 export const EVENT_NIGHT_XP = 75;
 
+/** Pays a legacy (pre-prize-card) minigame result: the grade's coins plus its
+ * grade XP, on Hustle for the bar game and Fame otherwise. */
 export function rewardLegacy(
   s: SaveV1,
   game: MinigameId,
@@ -57,6 +59,8 @@ export function rewardLegacy(
   );
 }
 
+/** Grades and commits a finished prize game in one step. Null when the score
+ * is impossible (see scorePrize); otherwise the card data plus the new save. */
 export function finishPrize(
   s: SaveV1,
   game: PrizeGame,
@@ -81,7 +85,9 @@ export function finishShift(
   if (w.shifts === s.shifts)
     return { ...w, night: false, promotion: null, save: s };
   const date = new Date(now);
+  // A bad clock reads as noon, so it never earns the night premium.
   const hour = Number.isFinite(date.getTime()) ? cityHourOf(date) : 12;
+  // Night shifts (22:00-06:00 city time) pay 25% more, before the rank raise.
   const night = hour >= 22 || hour < 6;
   const nightWage = night ? Math.floor(w.coins * 1.25) : w.coins;
   const wage = raised(nightWage, careerRank(s.shifts.worked, careerOf(job)));
@@ -97,6 +103,10 @@ export function finishShift(
   };
 }
 
+/** XP for walking into a room: 30 Street XP the first time it joins the album,
+ * plus Fame XP once per club night running in it. The night's claim stores the
+ * end time of the night, so a reload mid-night cannot repay it. Rooms the
+ * player may not enter (age gate) pay nothing. */
 export function rewardVisit(
   s: SaveV1,
   room: RoomId,

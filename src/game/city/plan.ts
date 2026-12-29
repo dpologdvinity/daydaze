@@ -59,6 +59,8 @@ export function isGardenAt(x: number, z: number): boolean {
   return x < -192 || (x > 198 && x < 306 && z > -322 && z < -260);
 }
 
+/** What the renderer draws for a set of cells: instance buckets per kind,
+ * plus trees, furniture and street pieces that the client draws as models. */
 export type CityPlan = {
   /** All active architecture, including its distant sculpted silhouettes. */
   dream: DreamSpot[];
@@ -77,6 +79,7 @@ export type CityPlan = {
 export const INFILL_RANGE = { low: 60, high: 160 } as const;
 /** The same pulled out to the overview, where the bays are gone. */
 export const OVERVIEW_INFILL_RANGE = { low: 100, high: 160 } as const;
+/** The yards' ground slabs, pulled out to the overview (meters, per tier). */
 export const OVERVIEW_GROUND_RANGE = { low: 110, high: 160 } as const;
 /** The yards' ground slabs, a touch farther: they are cheap and fill the view. */
 export const GROUND_RANGE = { low: 80, high: 160 } as const;
@@ -168,6 +171,7 @@ function overlap(a: Box, b: Box): Box | null {
   return box.x1 - box.x0 > 1e-6 && box.z1 - box.z0 > 1e-6 ? box : null;
 }
 
+/** A fresh, empty bucket per instance kind (new arrays each call). */
 export function emptyInstances(): Record<Kind, Instance[]> {
   return {
     road: [],

@@ -1,10 +1,19 @@
 // The active lane roster thins overnight, with changes outside the player bubble.
+// Keeps `traffic.cars` (what sim and drawing read) in step with the full fleet
+// built by traffic.ts without popping cars in or out near the player.
 import type { Vec2 } from "../../core/walk.ts";
 import { carPose, type Traffic, type TrafficCar } from "./traffic.ts";
 
+/** Scratch pose reused by every call so the roster update allocates nothing. */
 const pose = { x: 0, z: 0, yaw: 0 };
 
-/** Keep one roster for simulation and drawing. The reserve keeps stable IDs. */
+/**
+ * Keep one roster for simulation and drawing. The reserve keeps stable IDs.
+ * `fleet` is indexed by car id; `limit` is how many ids are active now. Heavy
+ * vehicles and taxis always stay. A car only joins or leaves when it is more
+ * than `range` meters from `at`. The roster stays sorted by id; the optional
+ * `cab` (the player's taxi) rides at the end and is re-appended each call.
+ */
 export function updateAmbientTraffic(
   traffic: Traffic,
   fleet: readonly TrafficCar[],
@@ -14,6 +23,7 @@ export function updateAmbientTraffic(
   cab: TrafficCar | null,
 ): void {
   const cars = traffic.cars;
+  // The previous call's cab sits last and is not in the fleet: drop it first.
   const last = cars.at(-1);
   if (last && fleet[last.id] !== last) cars.pop();
   if (cars.length === fleet.length && limit === fleet.length) {

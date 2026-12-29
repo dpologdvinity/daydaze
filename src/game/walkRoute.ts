@@ -5,6 +5,7 @@ import { isBlocked, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
 import { pointInPolygon, type Vec2 } from "./core/walk.ts";
 
+/** Euclidean distance between two floor points (m). */
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Intermediate points for a click, or an empty list for the normal walk. */

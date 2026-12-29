@@ -49,7 +49,9 @@ export const BENCH_SEATS: readonly Vec2[] = [-7.4, -6.6, -4.4, -3.6].map(
   (x): Vec2 => [x, BENCH_Z],
 );
 
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.2];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.6];
 /** The marina gate's door on Shore Boulevard, east of the pier (the gate
  * itself is one of the city's beach-front buildings). */
@@ -58,6 +60,7 @@ export const MARINA_DOOR = {
   landing: [40, 247.6] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -150,6 +153,7 @@ const gatePillars = (): Vec2[][] => {
   );
 };
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
   ...gatePillars(),

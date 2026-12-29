@@ -4,7 +4,9 @@ import { BLANKET_SEATS } from "./city/street/blankets.ts";
 import type { Seat } from "./seats.ts";
 import type { SolidVolume } from "./core/solids.ts";
 
+/** Picnic blankets are seats too, but must stay flat and walkable. */
 const BLANKET_SEAT_IDS = new Set(BLANKET_SEATS.map((b) => b.id));
+/** Half the footprint side (m) of a seat's solid trigger. */
 const SEAT_SOLID_HALF = 0.3;
 
 /**

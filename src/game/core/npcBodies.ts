@@ -4,12 +4,17 @@ import { BODY_RADIUS } from "./areaTypes.ts";
 import type { SolidVolume } from "./solids.ts";
 import type { Vec2 } from "./walk.ts";
 
+/** A person as a vertical cylinder from `baseY` to `topY` (meters). `shape`
+ * is mutable on purpose: owners move the body in place, via `NpcBodyGrid.move`
+ * when it is in a grid. */
 export type NpcBody = SolidVolume & {
   shape: { kind: "cylinder"; cx: number; cz: number; r: number };
   baseY: number;
   topY: number;
 };
 
+/** A standing-person body at floor point (`x`, `z`), feet at height `y`;
+ * `radius` and `height` are meters (defaults: player radius, 1.8 m). */
 export function createNpcBody(
   id: string,
   x: number,
@@ -71,7 +76,9 @@ export function blocksNpcStep(
   return false;
 }
 
+/** Side of a broad-phase grid cell, meters. */
 const CELL = 8;
+/** Packs integer cell coordinates into one Map key (distinct while |ix| < 1e6). */
 const cellKey = (x: number, z: number) => x * 1_000_003 + z;
 
 /** Reusable broad phase for city pedestrians. Moving a body updates its cell
@@ -79,10 +86,12 @@ const cellKey = (x: number, z: number) => x * 1_000_003 + z;
 export class NpcBodyGrid {
   private readonly cells = new Map<number, NpcBody[]>();
 
+  /** Empties every cell but keeps the arrays, so a per-frame rebuild does not allocate. */
   clear(): void {
     for (const bodies of this.cells.values()) bodies.length = 0;
   }
 
+  /** Files `body` under the cell holding its current position. */
   add(body: NpcBody): void {
     const key = cellKey(
       Math.floor(body.shape.cx / CELL),
@@ -93,6 +102,7 @@ export class NpcBodyGrid {
     else this.cells.set(key, [body]);
   }
 
+  /** Moves `body` to (`x`, `z`), rehoming it when it crosses into a new cell. */
   move(body: NpcBody, x: number, z: number): void {
     const before = cellKey(
       Math.floor(body.shape.cx / CELL),
@@ -110,6 +120,8 @@ export class NpcBodyGrid {
     this.add(body);
   }
 
+  /** Fills `out` (cleared first) with every body in the cells overlapping the
+   * square of half-width `radius` around (`x`, `z`): a superset, not an exact range test. */
   nearby(x: number, z: number, radius: number, out: NpcBody[]): void {
     out.length = 0;
     for (

@@ -5,6 +5,8 @@ import type { Vec2 } from "../../core/walk.ts";
 import { typedKeys } from "../../core/typed.ts";
 import { FIND_LOCATIONS } from "./findLocations.ts";
 
+/** The eight collectible sets, three named items each. A find's variant is
+ * its index within its district's location list, so order is saved data. */
 export const FIND_SETS = {
   pins: ["Sunburst pin", "Bicycle pin", "Moon pin"],
   postcards: ["Skyline postcard", "Street scene postcard", "Sunset postcard"],
@@ -22,6 +24,7 @@ export const FIND_SETS = {
 export type FindSet = keyof typeof FIND_SETS;
 export type FindName = (typeof FIND_SETS)[FindSet][number];
 
+/** Display name of each district, used in find titles. */
 export const FIND_DISTRICTS: Record<Neighborhood, string> = {
   downtown: "Downtown",
   "nightlife-row": "Nightlife Row",
@@ -33,6 +36,7 @@ export const FIND_DISTRICTS: Record<Neighborhood, string> = {
   suburbia: "Suburbia",
   fairground: "The Fairground",
 };
+/** One collectible lying on a sidewalk. `id` is `<district>-<n>` (1-based). */
 export type CityFind = {
   id: string;
   title: string;
@@ -41,9 +45,11 @@ export type CityFind = {
   district: Neighborhood;
   position: Vec2;
 };
+// Every (set, name) pair in catalog order; location index picks the variant.
 const variants = typedKeys(FIND_SETS).flatMap((set) =>
   FIND_SETS[set].map((name) => ({ set, name })),
 );
+/** Every find in the city; locations beyond the variant list get none. */
 export const CITY_FINDS: readonly CityFind[] = typedKeys(
   FIND_LOCATIONS,
 ).flatMap((district) =>
@@ -65,16 +71,20 @@ export const CITY_FINDS: readonly CityFind[] = typedKeys(
 );
 
 const byId = new Map(CITY_FINDS.map((item) => [item.id, item]));
+/** Looks up a find by its saved id. */
 export function findById(id: string): CityFind | undefined {
   return byId.get(id);
 }
 
 /** Keep collectible geometry just above the sidewalk surface (0.14 m). */
 export const FIND_GROUND_Y = 0.145;
+/** Meters within which a find can be picked up. */
 export const FIND_REACH = 2.2;
+/** Fame XP for a first-time pickup. */
 export const FIND_XP = 10;
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/** Validates saved ids: keeps known, unique strings only. */
 export function cleanFinds(raw: unknown): string[] {
   return Array.isArray(raw)
     ? [
@@ -87,6 +97,8 @@ export function cleanFinds(raw: unknown): string[] {
     : [];
 }
 
+/** Union of two saved lists (e.g. local and server), ignoring unknown ids.
+ * Returns `base` itself when nothing is new. */
 export function mergeFinds(
   base: readonly string[],
   incoming: readonly string[],
@@ -95,6 +107,7 @@ export function mergeFinds(
   return additions.length ? [...new Set([...base, ...additions])] : base;
 }
 
+/** The closest not-yet-found item within FIND_REACH, or null. */
 export function nearestFind(
   found: readonly string[],
   position: Vec2,
@@ -111,6 +124,7 @@ export function nearestFind(
   return closest;
 }
 
+/** Adds `id` to the found list if it is real, new and within reach. */
 export function collectFind(
   found: readonly string[],
   id: string,

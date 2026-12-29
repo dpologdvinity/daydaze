@@ -6,6 +6,7 @@
 import type { Vec2 } from "../../core/walk.ts";
 import { vec2 } from "../../core/typed.ts";
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const FLOOR_BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 5.6 } as const;
 
 /** The counter along the back wall, and its stools in front. */
@@ -33,6 +34,7 @@ export const COOK: Vec2 = [-0.5, -5.9];
 /** The servers' loop through the middle of the room. */
 export const LOOP = { x: 1.6, z: -0.6, rx: 3, rz: 1.8 } as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -42,6 +44,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -49,6 +52,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   ...BOOTHS.map(([x, z]) => box(x - 0.55, z - 0.4, x + 0.55, z + 0.4)),

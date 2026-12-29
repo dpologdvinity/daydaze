@@ -5,6 +5,7 @@
 // client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const FLOOR_BOUNDS = { x0: -11, x1: 11, z0: -8, z1: 7.6 } as const;
 /** The rink: an ellipse inside the rail. */
 export const RINK = { x: 0, z: -0.6, rx: 8.4, rz: 5 } as const;
@@ -24,8 +25,11 @@ export const LOCKERS = { x0: -11, x1: -10.5, z0: -6.8, z1: -1.4 } as const;
 export const ARCADE = { x0: 10.1, x1: 11, z0: -7.4, z1: -3 } as const;
 export const SNACK = { x0: 10.1, x1: 11, z0: 0.8, z1: 4.8 } as const;
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [-2, 7.2];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [-2, 6.1];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const RINK_DOOR = {
   position: [-422, 244.4] as const,
   landing: [-422, 247.6] as const,
@@ -34,6 +38,7 @@ export const RINK_LOT = { x0: -440, x1: -404, z0: 206, z1: 243 } as const;
 /** The skatepark's gate next door, on the same stretch of boulevard. */
 export const SKATEPARK_LOT = { x0: -398, x1: -344, z0: 206, z1: 243 } as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -43,6 +48,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -50,6 +56,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(DJ[0] - 1.2, FLOOR_BOUNDS.z0, DJ[0] + 1.2, DJ[1] + 0.5),

@@ -4,9 +4,13 @@
 
 import type { CarSpec, CarState } from "../driving/car.ts";
 
+/** Closest a leader can be, meters ahead, and still give a draft. */
 export const DRAFT_MIN_DIST = 1.5;
+/** Farthest ahead, meters, at which the wake has faded to nothing. */
 export const DRAFT_MAX_DIST = 22;
+/** Sideways offset, meters, beyond which the leader gives no draft. */
 export const DRAFT_LATERAL_TOLERANCE = 2.4;
+/** The trailer must go at least this fast (m/s); leaders need 70% of it. */
 export const DRAFT_MIN_SPEED = 12;
 
 /**

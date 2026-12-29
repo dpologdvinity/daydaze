@@ -2,9 +2,14 @@
 import { ROAD_CARS } from "../driving/roster.ts";
 import { STARTER } from "../venues/dining/garage.ts";
 
+/** A wager in flight: the garage minus the stake, and the two car ids. */
 export type PinkSlip = { garage: string[]; stake: string; prize: string };
 
-/** Removes the stake before a race begins; invalid wagers do nothing. */
+/**
+ * Removes the stake before a race begins. Returns null (no wager) when the
+ * stake is the starter car, not owned, or the prize is already owned, or
+ * either is not a road car.
+ */
 export function beginPinkSlip(
   garage: readonly string[],
   stake: string,

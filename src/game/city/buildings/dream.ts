@@ -5,6 +5,7 @@ import { BUILDINGS, type Building, type Neighborhood } from "../layout.ts";
 import { facingOf } from "../street/dressing.ts";
 import { hash } from "../hash.ts";
 
+/** Instanced model families, one mesh each. */
 export const DREAM_KINDS = [
   "observatory",
   "conservatory",
@@ -31,6 +32,7 @@ export const DREAM_LANDMARKS = [
   "shopfront",
 ] as const;
 export type DreamLandmark = (typeof DREAM_LANDMARKS)[number];
+/** Building id to the landmark that replaces its family mesh. */
 const DETAILED: Readonly<Record<string, DreamLandmark>> = {
   "vesper-hotel": "palace",
   "bus-shelter-block": "manor",
@@ -75,6 +77,7 @@ const FAMILIES: Record<Neighborhood, readonly DreamKind[]> = {
   fairground: ["lantern", "ribbon", "shell", "theater"],
 };
 
+/** Building id to the family used for the hand-picked landmark buildings. */
 const LANDMARKS: Readonly<Record<string, DreamKind>> = {
   "glass-tower": "observatory",
   "billboard-block": "lantern",

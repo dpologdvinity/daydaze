@@ -1,4 +1,6 @@
 // Shared, rotating car meets at existing drivable fuel forecourts.
+// Time-slotted from the wall clock so every player sees the same meet; also
+// owns the attendance journal saved with the player (see save merge rules).
 import { GAS_STATIONS, outX, type GasStation } from "./gasStations.ts";
 import type { ParkedCar } from "./drive.ts";
 import type { Vec2 } from "../../core/walk.ts";
@@ -6,8 +8,11 @@ import { addXp, type Progression } from "../../progression/progression.ts";
 import { earn } from "../../economy/wallet.ts";
 import { CAR_MEET_XP } from "../events/cityEventKinds.ts";
 import { isRecord } from "../../core/typed.ts";
+/** Length of one meet slot (15 minutes); the meet moves to the next station. */
 export const MEET_SLOT_MS = 15 * 60 * 1000;
+/** Themes cycle with the station index. */
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
+/** The meet running in a slot: where, which theme and when it ends (ms). */
 export type CarMeet = {
   slot: number;
   station: GasStation;
@@ -15,7 +20,9 @@ export type CarMeet = {
   at: Vec2;
   ends: number;
 };
+/** Saved attendance: last attended slot and the lifetime count (>= 1). */
 export type CarMeetJournal = { slot: number; attended: number };
+/** A meet for the schedule UI, with start time and attended flag. */
 export type UpcomingMeet = CarMeet & {
   starts: number;
   stationId: string;
@@ -23,6 +30,7 @@ export type UpcomingMeet = CarMeet & {
   attended: boolean;
 };
 
+/** The meet for the slot containing `now` (ms since epoch). */
 export function meetAt(now: number): CarMeet {
   const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
   const index = slot % GAS_STATIONS.length;
@@ -61,6 +69,7 @@ export function upcomingMeets(
   return meets;
 }
 
+/** Validates a journal read from storage or the network; undefined if bad. */
 export function cleanCarMeetJournal(
   value: unknown,
 ): CarMeetJournal | undefined {
@@ -78,6 +87,7 @@ export function cleanCarMeetJournal(
   return { slot: value.slot, attended: value.attended };
 }
 
+/** On foot, with your car within 5 m of the meet and you within 5 m of it. */
 export function canAttendMeet(
   meet: CarMeet,
   car: ParkedCar | null,
@@ -92,6 +102,11 @@ export function canAttendMeet(
   );
 }
 
+/**
+ * Records attendance, or null when not allowed or the slot is already taken.
+ * Signed-in (non-guest) saves get only the journal; guests also earn fame XP
+ * and coins, the reward being tied to the slot so it cannot repeat.
+ */
 export function recordCarMeet<
   T extends {
     car: ParkedCar | null;

@@ -28,9 +28,12 @@ export type Track = {
   pitBox?: PitBox;
 };
 
+/** Depth of the solid barrier slab outside each road edge, meters. */
 const BARRIER_THICKNESS = 3;
+/** Checkpoints per lap, spaced evenly by centerline index. */
 const CHECKPOINTS = 8;
 
+/** `steps` points on a circle arc from angle `from` to `to` (excludes the start point). */
 function arc(
   cx: number,
   cz: number,
@@ -47,6 +50,7 @@ function arc(
   return out;
 }
 
+/** Points from `a` to `b` about `spacing` meters apart (excludes `a`). */
 function line(a: Vec2, b: Vec2, spacing: number): Vec2[] {
   const n = Math.max(
     1,
@@ -85,6 +89,7 @@ function bump(x: number, start: number, end: number, ramp: number): number {
   return 1;
 }
 
+/** Unit direction of travel at point `i`, from its two loop neighbors. */
 function tangentAt(pts: readonly Vec2[], i: number): Vec2 {
   const n = pts.length;
   const a = pts[(i - 1 + n) % n];
@@ -99,6 +104,11 @@ function normalAt(pts: readonly Vec2[], i: number): Vec2 {
   return [-tz, tx];
 }
 
+/**
+ * Turns a closed centerline into a Track: eight checkpoint gates across the
+ * road (half-width plus 0.5 m so a wide car cannot slip past), and a six-slot
+ * grid in two staggered columns, rows 7 m apart, behind the start line.
+ */
 function build(
   id: string,
   name: string,
@@ -140,6 +150,7 @@ function build(
   return { id, name, centerline, width, checkpoints, checkpointForward, grid };
 }
 
+// The Neon Oval before the pit box and banking are added.
 const neonOvalBase = build(
   "neon-oval",
   "Neon Oval",
@@ -234,6 +245,7 @@ function bankGradient(
   return true;
 }
 
+// Shared output for bankGradient; keeps bankRoll and bankPitch allocation-free.
 const gradScratch = { gx: 0, gz: 0 };
 
 /**

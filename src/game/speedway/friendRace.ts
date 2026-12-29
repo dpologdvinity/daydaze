@@ -14,8 +14,10 @@ import type { Track } from "./track.ts";
 
 /** The tracks two friends can race, by Track id. */
 export const FRIEND_TRACKS = ["neon-oval", "boardwalk-loop"] as const;
+/** One of `FRIEND_TRACKS`. */
 export type FriendTrack = (typeof FRIEND_TRACKS)[number];
 
+/** Type guard for data from the relay. */
 const isFriendTrack = (v: unknown): v is FriendTrack =>
   FRIEND_TRACKS.some((t) => t === v);
 
@@ -24,6 +26,7 @@ export const LEAD_MS = 5000;
 /** A start further off than this means the two clocks disagree. */
 const MAX_WAIT_MS = 15_000;
 
+/** The relayed messages of the friend-race handshake (the `k` field tags). */
 export type RaceMessage =
   | { k: "race-ask"; track: FriendTrack }
   | { k: "race-yes" }
@@ -33,8 +36,10 @@ export type RaceMessage =
   /** Finished, in `ms` over all laps. */
   | { k: "race-done"; ms: number };
 
+/** Serializes a message for the `game` relay. */
 export const encodeRace = (m: RaceMessage) => JSON.stringify(m);
 
+/** A finite, non-negative number (rejects NaN and negatives from peers). */
 const positive = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0;
 

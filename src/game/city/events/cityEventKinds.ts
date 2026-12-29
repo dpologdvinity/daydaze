@@ -3,6 +3,7 @@
 // cleaning in progression.ts stays light. Add a kind here, in `CITY_EVENTS`
 // and in `cityEventAt`; a save's claims are keyed by it.
 
+/** Joinable event kinds; a save's claims are keyed by these strings. */
 export const CITY_EVENT_KINDS = [
   "heist",
   "chase",
@@ -16,6 +17,7 @@ export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 /** Progress claims include car meets, whose forecourts use a separate schedule. */
 export const CITY_ATTENDANCE_KINDS = [...CITY_EVENT_KINDS, "car-meet"] as const;
 export type CityAttendanceKind = (typeof CITY_ATTENDANCE_KINDS)[number];
+/** XP for a car meet (the forecourts run their own schedule). */
 export const CAR_MEET_XP = 20;
 
 /** XP for joining each kind (here, not with the titles, so the save's

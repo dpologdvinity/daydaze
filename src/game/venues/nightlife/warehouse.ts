@@ -36,7 +36,9 @@ export const DECKS_SPOT: Vec2 = [2.2, -3.8];
 
 /** The alley door, where you step in, and the exit pad. */
 export const EXIT: Vec2 = [0, 6];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.8];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const WAREHOUSE_DOOR = {
   position: [134.2, 60] as const,
   landing: [130.5, 60] as const,
@@ -45,6 +47,7 @@ export const WAREHOUSE_DOOR = {
 /** The alley between the club blocks, from the avenue's south sidewalk. */
 export const ALLEY = { x0: 127, x1: 135, z0: 14, z1: 92 } as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -54,6 +57,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -61,6 +65,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.back, BAR.z0, BAR.front, BAR.z1),
   // the crate benches, their fronts left clear by a body's width

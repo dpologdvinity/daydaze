@@ -116,6 +116,7 @@ export const PERGOLA_COLUMN_AT: readonly Vec2[] = PERGOLA_COLUMNS.map(
 /** The picnic table under the canopy, between the columns. */
 export const PICNIC_AT: Vec2 = [PERGOLA.at[0], PERGOLA.at[1] + 0.15];
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -125,8 +126,10 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(DECK.x0, DECK.z0, DECK.x1, DECK.z1);
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the sofa (its seat front left clear by a body's width, so the cushions
   // can be walked up to) and its fire pit

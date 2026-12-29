@@ -60,9 +60,12 @@ export type Race = {
 
 /** Length of the start countdown, in ms. */
 export const COUNTDOWN_MS = 3000;
+/** Milliseconds of race clock per fixed tick. */
 const TICK_MS = 1000 / TICK_HZ;
+/** No input: what a finished car does while it coasts to a stop. */
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0 };
 
+// Wall polygons per track, built once (tracks are immutable, so the key holds).
 const wallCache = new WeakMap<Track, readonly (readonly Vec2[])[]>();
 function wallsOf(track: Track): readonly (readonly Vec2[])[] {
   let walls = wallCache.get(track);
@@ -166,6 +169,10 @@ export function stepRace(
   return { ...race, cars, phase: playerDone ? "finished" : "racing" };
 }
 
+/**
+ * Sort key for a running car: [lap, checkpoints passed, -distance to the next
+ * checkpoint]; larger is further ahead.
+ */
 function progress(race: Race, car: RaceCar): [number, number, number] {
   const n = race.track.checkpoints.length;
   // nextCheckpoint 0 means every checkpoint of this lap is done.

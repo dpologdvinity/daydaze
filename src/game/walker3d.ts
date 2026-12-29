@@ -31,11 +31,16 @@ import {
   type Walker,
 } from "./walker.ts";
 
+/** Seconds a ledge climb lasts: shortest and longest, by height climbed. */
 const CLIMB_MIN_DURATION = 0.3;
 const CLIMB_MAX_DURATION = 0.45;
+/** Longest distance (m) one substep moves, so a fast mover cannot tunnel. */
 const SUBSTEP_MAX = 0.25;
+/** Cap on substeps per step, bounding the cost of a very long move. */
 const MAX_SUBSTEPS = 64;
+/** Passes resolving overlaps with several solids at once (corners). */
 const MTV_SOLVER_ITERS = 4;
+/** Shared empty default for the optional `dynamics` list. */
 const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 
 // Module-private scratch buffers to avoid per-step allocations.
@@ -54,6 +59,7 @@ const _stepResult: Step3DResult = {
   landed: false,
 };
 
+/** Fills and returns the shared result object (valid until the next step). */
 function setStepResult(
   moved: boolean,
   portal: Portal | null,
@@ -71,6 +77,7 @@ function setStepResult(
   return _stepResult;
 }
 
+/** Whether a solid with `solidId` still has a top within 0.15 m of `ty` at (tx, tz). */
 function hasClimbSupport(
   statics: readonly SolidVolume[],
   dynamics: readonly SolidVolume[],

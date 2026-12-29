@@ -12,19 +12,25 @@ export const PIT_STOP_MAX_SPEED = 2.0;
 /** Tire wear accumulation rate per meter traveled. */
 export const TIRE_WEAR_PER_METER = 0.00025;
 
+/** A circular service zone: center on the floor plane (x, z) and radius, m. */
 export type PitBox = {
   position: Vec2;
   radius: number;
 };
 
+/** Per-car pit progress; replaced (never mutated) each step. */
 export type PitState = {
+  /** Whether the car was inside the box on the last step. */
   inBox: boolean;
+  /** Continuous time spent slow in the box; resets on leaving or rolling. */
   stoppedMs: number;
+  /** Set once per visit when service completes; cleared on leaving the box. */
   serviced: boolean;
   stopsCompleted: number;
   tireWear: number; // 0..1, where 1 is fully worn
 };
 
+/** A car with fresh tires that has not yet entered the pit. */
 export function createPitState(): PitState {
   return {
     inBox: false,

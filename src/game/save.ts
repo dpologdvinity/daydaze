@@ -233,6 +233,7 @@ export type SaveV1 = {
   profileId?: string;
 };
 
+/** Profile ids are URL-safe tokens, at most 64 characters. */
 const PROFILE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Validates a local profile identity string, returning undefined if absent or invalid. */
@@ -256,6 +257,7 @@ export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
   return a.name === b.name;
 }
 
+/** A fresh random profile id, with a non-UUID fallback for old runtimes. */
 function defaultProfileId(): string {
   if (typeof crypto.randomUUID === "function") {
     return `p_${crypto.randomUUID()}`;
@@ -344,6 +346,7 @@ export function createDefaultSave(name: string): SaveV1 {
   };
 }
 
+/** The entries of a parsed JSON object; anything else yields no fields. */
 function fieldsOf(value: unknown): Map<string, unknown> {
   return new Map(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
@@ -569,6 +572,7 @@ export function isValidDisplayName(name: unknown): name is string {
   );
 }
 
+/** Word lists for random guest names, e.g. "Juicy Bloom". */
 const GUEST_ADJECTIVES = [
   "Mango",
   "Juicy",

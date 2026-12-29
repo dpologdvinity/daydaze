@@ -6,11 +6,14 @@ import type { Vec2 } from "../core/walk.ts";
 import { stepCar, type CarInput, type CarState } from "../driving/car.ts";
 import { BUMPER_CAR } from "../driving/roster.ts";
 
+/** Arena half extents and wall thickness, meters (24 m x 16 m floor). */
 const HALF_X = 12;
 const HALF_Z = 8;
 const THICK = 3;
+/** Bounciness of a car-to-car collision: 1 is perfectly elastic. */
 const RESTITUTION = 0.8;
 const HIT_SPEED = 0.5; // m/s of closing speed that counts as a bump
+/** Collision radius of a car, meters: half its width plus a little slack. */
 const RADIUS = BUMPER_CAR.width / 2 + 0.1;
 
 // shortcut: square corners, not rounded; round them if the scene wants softer corners.
@@ -58,6 +61,7 @@ export type Bumper = {
   impact?: { tick: number; x: number; z: number; speed: number };
 };
 
+/** Chase the nearest other car with a slow weave; `index` offsets the weave. */
 function botInput(
   self: Bumper,
   all: readonly Bumper[],
@@ -95,6 +99,7 @@ function botInput(
   };
 }
 
+/** Keeps a car's center far enough from the walls for its radius. */
 function clampInside(p: Vec2): Vec2 {
   return [
     Math.max(-HALF_X + RADIUS, Math.min(HALF_X - RADIUS, p[0])),

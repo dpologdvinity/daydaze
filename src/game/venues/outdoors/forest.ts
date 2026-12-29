@@ -11,6 +11,7 @@ import { rectFenceSpots, type Rect, type Spot } from "./zoo.ts";
 import type { LandKind } from "./creatures.ts";
 import { vec2 } from "../../core/typed.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -20,8 +21,11 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -28, x1: 28, z0: -50, z1: 22 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 18.5];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 20.5];
 
 /** The city gate at the east end of Park Avenue, mirroring Sunny Acres'. */
@@ -465,6 +469,7 @@ export const CREEK_STONES: readonly (Spot & { id: PlantId })[] = (() => {
   return out;
 })();
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,

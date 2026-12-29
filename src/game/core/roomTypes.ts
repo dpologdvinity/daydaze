@@ -1,6 +1,8 @@
 // Pure room definitions, types, spawn points and portals for all venues.
 import type { Vec2 } from "./walk.ts";
 
+/** Every room id, the single source for `RoomId`. Adding a room also needs
+ * ROOMS, rooms.test.ts, ROOM_HINTS and ROOM_SHOTS entries (see AGENTS.md). */
 export const ROOM_IDS = [
   "velvet-room",
   "pulse",

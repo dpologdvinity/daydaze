@@ -37,6 +37,7 @@ export const KINDS = [
   "puddle",
   "steam",
 ] as const;
+/** One of the instanced mesh kinds listed in KINDS above. */
 export type Kind = (typeof KINDS)[number];
 
 /** The materials a building's walls come in, one instanced mesh each. */
@@ -47,6 +48,7 @@ export const FACADE_KINDS = [
   "siding",
   "curtain",
 ] as const satisfies readonly Kind[];
+/** One of the wall materials in FACADE_KINDS. */
 export type FacadeKind = (typeof FACADE_KINDS)[number];
 
 /** A unit mesh placed and scaled; `rot` is Euler XYZ-order YXZ in radians. */
@@ -63,6 +65,8 @@ export type Instance = {
   uv?: readonly [number, number, number, number];
 };
 
+/** A neon point light the renderer may promote to a real light: world
+ * position and CSS color. */
 export type Light = { x: number; y: number; z: number; color: string };
 
 /** A street tree: the client draws one of the tree models here

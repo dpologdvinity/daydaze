@@ -17,6 +17,7 @@ import { nightsAt, type ClubNight } from "./events/events.ts";
 import { TRIVIA_HOSTS } from "./events/triviaNight.ts";
 import { GAME_SHOW_HOSTS } from "./events/gameShowNight.ts";
 
+/** Every 2D minigame a hotspot can open. */
 export const MINIGAME_IDS = [
   "bassline",
   "last-call",
@@ -27,8 +28,10 @@ export const MINIGAME_IDS = [
   "game-show",
 ] as const;
 
+/** One id from `MINIGAME_IDS`. */
 export type MinigameId = (typeof MINIGAME_IDS)[number];
 
+/** A floor spot in `room` (meters, room space) that opens `game`. */
 export type Hotspot = {
   id: string;
   room: RoomId;
@@ -36,11 +39,13 @@ export type Hotspot = {
   /** The keyboard button's label and the spot's tooltip. */
   label: string;
   position: Vec2;
+  /** How close (m) the player must stand to use the spot. */
   radius: number;
   /** The club night that has to be on in the room for the spot to exist. */
   night?: ClubNight["id"] | undefined;
 };
 
+/** Every hotspot; ids are unique, rooms and nights are checked by tests. */
 export const HOTSPOTS: readonly Hotspot[] = [
   {
     // Rewind Video's counter: movie-night trivia with the clerk

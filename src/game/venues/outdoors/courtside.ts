@@ -19,13 +19,17 @@ export const BENCH_SEATS: readonly Vec2[] = [5, 6, 7, 8].map((z): Vec2 => [
   z,
 ]);
 
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 15];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 16];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const COURTSIDE_DOOR = {
   position: [374, -266.4] as const,
   landing: [374, -263] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -35,6 +39,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,

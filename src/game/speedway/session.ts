@@ -27,8 +27,11 @@ import { type BotSkill } from "./bots.ts";
 import { createRace, standings, stepRace, type Race } from "./race.ts";
 import type { Track } from "./track.ts";
 
+/** Milliseconds per fixed tick. */
 const TICK_MS = 1000 / TICK_HZ;
+/** Laps in every Speedway race. */
 const RACE_LAPS = 3;
+/** Cars in a bumper game, the player included. */
 const BUMPER_CARS = 6;
 
 /** One time-trial race. `prev` is the tick before `race`, for interpolation. */
@@ -54,6 +57,7 @@ export type BumperSession = {
  * client each frame with route-vehicle and event-car obstacle points. */
 export type CitySession = {
   kind: "city";
+  /** The car as bought; `roadSpec` is this plus damage and weather. */
   spec: CarSpec;
   color: string;
   /** Rims, underglow and tint, as the car was parked with. */
@@ -61,40 +65,54 @@ export type CitySession = {
   car: CarState;
   prev: CarState;
   traffic: [number, number][];
+  /** Moving traffic to crash into; null when none is simulated. */
   fleet: Traffic | null;
   /** Set when the city traffic frame has already advanced this session. */
   trafficAlpha: number | null;
+  /** Accumulated body damage, 0..1; heavy damage slows and pulls the car. */
   damage: number;
+  /** Per-tick working copy of `spec` with damage and wetness applied. */
   roadSpec: CarSpec;
   /** Road wetness, 0..1, updated with the city's weather. */
   wetness: number;
+  /** Reused per-tick input after fuel and damage adjustments. */
   pedals: CarInput;
+  /** The car as a rigid body for traffic collisions (reused, mutated). */
   contact: CrashBody;
+  /** Reused scratch result of the last traffic collision. */
   report: CrashReport;
   parkedImpact: ParkedImpact;
   /** Strongest parked-car impact in joules since the client played its sound. */
   parkedCrashSound: number;
+  /** Whether that parked-car impact was a sideways scrape. */
   parkedCrashScrape: boolean;
   /** Strongest moving-vehicle impact since the previous rendered frame. */
   trafficCrashSound: number;
+  /** Sideways slide velocity from collisions, m/s (decays 6% per tick). */
   slideX: number;
   slideZ: number;
+  /** Wanted-level heat earned from at-fault crashes and fleeing the scene. */
   crashHeat: number;
+  /** Courier cargo damage accumulated while driving. */
   cargoDamage: number;
   roadImpact: CarImpact;
+  /** Set by an impact hard enough to hurt the driver (4500 J or more). */
   injuryImpact: boolean;
+  /** The at-fault crash scene being waited out, or null. */
   incident: {
     x: number;
     z: number;
     safeTicks: number;
     witnesses: number;
   } | null;
+  /** Storage `incident` points at, so a crash allocates nothing. */
   incidentBuffer: {
     x: number;
     z: number;
     safeTicks: number;
     witnesses: number;
   };
+  /** Two reusable position arrays swapped each tick (no per-tick allocation). */
   positions: [[number, number], [number, number]];
   /** The tank, 0..1; an empty tank won't take the gas pedal. */
   fuel: number;
@@ -212,6 +230,7 @@ export function startBumpers(): BumperSession {
   };
 }
 
+/** True when moving the body here hits no wall or parked car. */
 function playerSeparationFits(
   fromX: number,
   fromZ: number,
@@ -228,6 +247,7 @@ function playerSeparationFits(
   );
 }
 
+/** Books a parked-car impact: cargo and body damage, injury, crash sound. */
 function recordParkedImpact(
   s: CitySession,
   speed: number,
@@ -243,6 +263,10 @@ function recordParkedImpact(
   }
 }
 
+/**
+ * One city tick: apply damage, wetness and fuel to the pedals, drive, then
+ * resolve parked-car and traffic collisions and any crash scene.
+ */
 function stepCityCollision(s: CitySession, input: CarInput): void {
   const heavy = s.damage >= 0.65 ? s.damage : 0;
   s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
@@ -328,7 +352,11 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   stepCrashScene(s, car.position[0], car.position[1], Math.abs(car.speed) < 1);
 }
 
-/** The driver can stay or leave on foot as well as behind the wheel. */
+/**
+ * Ticks an at-fault crash scene. Staying within 24 m and stopped for 5 s
+ * clears it; driving off adds heat. Works on foot too (`x`, `z` and `stopped`
+ * describe the driver, not the car).
+ */
 export function stepCrashScene(
   s: CitySession,
   x: number,

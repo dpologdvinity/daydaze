@@ -8,6 +8,7 @@ import { prizeFor, type PrizeGame, type Bests } from "../economy/prizes.ts";
 import { earn, type PayGrade } from "../economy/wallet.ts";
 import { addXp, type Ladder, type Progression } from "./progression.ts";
 
+/** The slice of the save a prize touches, so these helpers need no full save. */
 type PrizeSave = {
   progression: Progression;
   coins: number;

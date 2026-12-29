@@ -37,13 +37,17 @@ export const COUNTER = { x0: 3.6, x1: 5.8, z0: 7.6, z1: 8.4 } as const;
  * BLOCKERS use the same footprint, so the two cannot drift apart. */
 export const TROPHY_DISPLAY = { x: 2.1, z: 9, half: 0.4 } as const;
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [-4.6, 9.6];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [-4.6, 8.4];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const BOWLING_DOOR = {
   position: [-282, -247.5] as const,
   landing: [-282, -251.5] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -53,6 +57,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -60,6 +65,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the benches: thin, so both sides stay a body's width clear to walk
   ...BENCH_XS.map((x) => box(x - 0.9, BENCH_Z - 0.1, x + 0.9, BENCH_Z + 0.1)),

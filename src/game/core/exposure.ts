@@ -2,6 +2,8 @@
 // luminance-to-exposure curve and adaptation speeds are unit-tested and shared
 // with the GPU post-processing pass.
 
+/** Tuning for the auto-exposure curve; `exposureForLuminance` and
+ * `adaptLuminance` read these, and the post-processing pass shares them. */
 export const EXPOSURE_DEFAULTS = {
   /** Middle-gray key value in linear luminance. */
   key: 0.18,

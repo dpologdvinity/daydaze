@@ -6,6 +6,7 @@
 // client's scene, which walks the animals round inside their habitats.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -15,9 +16,13 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -20, x1: 20, z0: -16, z1: 14 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 12.4];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 13.4];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const ZOO_DOOR = {
   position: [374, -245.5] as const,
   landing: [374, -249.5] as const,
@@ -98,6 +103,7 @@ export function loopAt(
   return { at, yaw: Math.atan2(dx, dz) };
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -108,6 +114,7 @@ export const FLOOR: readonly Vec2[] = box(
 /** Trophy pedestal beside the approach to the petting farm. */
 export const PET_SHOW_DISPLAY: Vec2 = [-6, 10.2];
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...Object.values(HABITATS).map((h) => box(h.x0, h.z0, h.x1, h.z1)),
   box(-6.5, 9.7, -5.5, 10.7),

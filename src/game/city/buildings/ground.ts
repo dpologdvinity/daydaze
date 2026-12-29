@@ -4,6 +4,7 @@ import { BOARDWALK, CITY_SURFACES, PARK, WATER_Z } from "../layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "../park/park.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Footstep surface kinds, chosen by `groundAt`. */
 export type Ground =
   "pavement" | "wood" | "sand" | "grass" | "gravel" | "puddle";
 
@@ -11,12 +12,15 @@ export type Ground =
 export const ROAD_HEIGHT = 0.04;
 export const SIDEWALK_HEIGHT = 0.14;
 
+/** Axis-aligned rectangle in city meters. */
 type Box = { x0: number; x1: number; z0: number; z1: number };
 type SurfaceBox = Box & { height: number };
 
+/** Inclusive point-in-rectangle test. */
 const inBox = (box: Box, x: number, z: number) =>
   x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
 
+/** Bounding box of a polygon; surfaces are treated as boxes for speed. */
 function polygonBounds(polygon: readonly Vec2[]): Box {
   let x0 = Infinity;
   let x1 = -Infinity;
@@ -40,6 +44,7 @@ const ROAD_BOXES: readonly Box[] = CITY_SURFACES.filter(
   (s) => s.kind === "road",
 ).map((s) => polygonBounds(s.polygon));
 
+/** Sidewalks, squares and boardwalk sit at curb height. */
 const RAISED_BOXES: readonly Box[] = CITY_SURFACES.filter(
   (s) => s.kind === "sidewalk" || s.kind === "square" || s.kind === "boardwalk",
 ).map((s) => polygonBounds(s.polygon));
@@ -62,7 +67,7 @@ export function surfaceHeightAt(x: number, z: number): number {
   for (const box of SURFACE_BOXES) {
     if (box.height > max && inBox(box, x, z)) {
       max = box.height;
-      if (max === SIDEWALK_HEIGHT) return max;
+      if (max === SIDEWALK_HEIGHT) return max; // tallest kind: stop early
     }
   }
   return max;
@@ -70,6 +75,7 @@ export function surfaceHeightAt(x: number, z: number): number {
 
 /** The ground at a city point (x, z in meters). */
 export function groundAt(x: number, z: number): Ground {
+  // Order matters: the shore bands win over the park, which wins over paving.
   if (z >= BOARDWALK.z0 && z <= BOARDWALK.z1) return "wood";
   if (z >= WATER_Z - 3 && z <= WATER_Z + 4) return "puddle";
   if (z > BOARDWALK.z1 && z < WATER_Z) return "sand";

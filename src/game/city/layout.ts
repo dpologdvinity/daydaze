@@ -1,7 +1,11 @@
-// The Downtown and Nightlife Row slice: 384 m square, road graph, sidewalks,
-// building footprints and street props. Pure data; the renderer and the
-// walk rules both read it. Axis-aligned throughout, so every surface is a
-// rectangle that the cell grid can clip.
+// The city's data: the road graph, sidewalks, building footprints, walkable
+// surfaces, blockers and street props for every neighborhood (Downtown and
+// Nightlife Row at the core; Little Manila, Chinatown and Koreatown, the Arts
+// District, Uptown, Suburbia and Beachside around it, CITY_BOUNDS in all).
+// Pure data; the renderer (plan.ts, src/client/city/) and the walk rules
+// (core/walk.ts via CITY_AREA) both read it. Axis-aligned throughout, so every
+// surface is a rectangle that the cell grid (cells.ts) can clip. Coordinates
+// are meters in the city's x (east) / z (south) plane.
 import { byTier } from "../core/age.ts";
 import type { WalkArea } from "../core/areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
@@ -149,13 +153,17 @@ export const WEST_EDGE = -448;
 export const MANILA_X = -320;
 /** Chinatown and Koreatown run east of Nightlife Row along the avenue. */
 export const EAST_EDGE = 448;
+/** Chinatown and Koreatown's cross street (x, m). */
 export const ASIA_X = 320;
 /** The Arts District runs north of Downtown to Gallery Row and beyond. */
 const NORTH_EDGE = -320;
+/** Gallery Row, the Arts District's east-west street (z, m). */
 export const GALLERY_Z = -256;
 /** Sidewalk width, outside the kerb. */
 export const SIDEWALK = 4;
 
+/** The city's outer rectangle, corner order NW, NE, SE, SW; cells.ts counts
+ * its grid from the first corner. */
 export const CITY_BOUNDS: readonly Vec2[] = [
   [WEST_EDGE, NORTH_EDGE],
   [EAST_EDGE, NORTH_EDGE],
@@ -185,17 +193,23 @@ export const COURIER_PHONES = [
     yaw: 0,
   },
 ] as const;
+/** Half the footprint (m) of a courier phone's blocker. */
 export const COURIER_PHONE_HALF = 0.65;
 // The Fairground, south-east between the avenue's old edge and Shore
 // Boulevard: its gates stand on a forecourt along the boulevard's north side.
+/** The forecourt's z (m): just north of Shore Boulevard's curb. */
 export const FAIR_FORECOURT_Z = 239;
+/** The boardwalk's z span (m), straight from the deck. */
 export const BOARDWALK = { z0: DECK.z0, z1: DECK.z1 };
+/** Where the water begins (z, m), south of the sand. */
 export const WATER_Z = 340;
 /** Downtown Plaza, the city square between the avenue and the arcade: a
  * tiered fountain in the middle, benches round it facing in, and a bus
  * stop on the avenue side whose board is the city map. */
 export const FOUNTAIN = { x: 0, z: 29, r: 3.6 } as const;
+/** Seat height (m) of the plaza benches. */
 export const SQUARE_BENCH_HEIGHT = 0.49;
+/** Six benches ringed round the fountain, each yawed to face it. */
 export const SQUARE_BENCHES: readonly { at: Vec2; yaw: number }[] = [
   0, 1, 2, 3, 4, 5,
 ].map((i) => {
@@ -208,6 +222,7 @@ export const SQUARE_BENCHES: readonly { at: Vec2; yaw: number }[] = [
     yaw: a + Math.PI,
   };
 });
+/** The plaza's bus stop on the avenue side (x, z in m). */
 export const SQUARE_BUS_STOP: Vec2 = [-30, 15.5];
 
 /** Things on the sand: bonfires ringed by log seats, a volleyball net. */
@@ -224,6 +239,7 @@ export const VOLLEYBALL = { x: 70, z: 312, half: 5, depth: 7 };
 export const PIER = { x: 24, half: 3, end: 378, head: 9 };
 export { PARK };
 
+/** Road graph junctions and ends (x, z in m); edges name them by id. */
 export const ROAD_NODES: readonly RoadNode[] = [
   { id: "west", position: [-192, 0] },
   { id: "a-mid", position: [-64, 0] },
@@ -259,7 +275,9 @@ export const ROAD_NODES: readonly RoadNode[] = [
   { id: "shore-e", position: [192, SHORE_Z] },
 ];
 
-/** Main Avenue runs east-west; two cross streets run north-south. */
+/** The road graph's segments between nodes: Main Avenue and its extensions
+ * run east-west, cross streets north-south. `width` is the road's width in
+ * meters, `lanes` the lane count and `speedLimit` m/s for traffic. */
 export const ROAD_EDGES: readonly RoadEdge[] = [
   { from: "west", to: "a-mid", width: 14, lanes: 2, speedLimit: 13 },
   { from: "a-mid", to: "b-mid", width: 14, lanes: 2, speedLimit: 13 },
@@ -316,6 +334,7 @@ export const ROAD_EDGES: readonly RoadEdge[] = [
   { from: "b-shore", to: "shore-e", width: 14, lanes: 2, speedLimit: 11 },
 ];
 
+/** The four corners of an axis-aligned rectangle, clockwise from (x0, z0). */
 export function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],

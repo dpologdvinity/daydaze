@@ -27,8 +27,11 @@ export const TABLE_SEATS: readonly Vec2[] = TABLES.flatMap(([x, z]) =>
   [-0.75, 0.75].map((dz): Vec2 => [x + 0.75, z + dz]),
 );
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.4];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.3];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const LA_NOCHE_DOOR = {
   position: [72.2, -40] as const,
   landing: [70, -40] as const,
@@ -36,6 +39,7 @@ export const LA_NOCHE_DOOR = {
 /** The club's building on the street: its west face is the front. */
 export const LA_NOCHE_LOT = { x0: 74, x1: 98, z0: -64, z1: -18 } as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -45,6 +49,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -81,6 +86,7 @@ function plinth(side: 1 | -1): Vec2[] {
 /** The proscenium's two plinths, on the stage and out of the walkable floor. */
 export const PLINTHS: readonly (readonly Vec2[])[] = [plinth(1), plinth(-1)];
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.front, BAR.z0, BAR.back, BAR.z1),
   ...PLINTHS,

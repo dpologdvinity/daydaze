@@ -11,7 +11,9 @@ import type { Track } from "./track.ts";
  */
 export type BotSkill = "easy" | "medium" | "hard";
 
+/** Pure-pursuit lookahead per skill, meters (grows with speed below). */
 const LOOKAHEAD: Record<BotSkill, number> = { easy: 6, medium: 9, hard: 12 };
+/** Share of the car's top speed a bot of each skill will use. */
 const SPEED_CAP: Record<BotSkill, number> = {
   easy: 0.7,
   medium: 0.85,
@@ -20,6 +22,7 @@ const SPEED_CAP: Record<BotSkill, number> = {
 /** Bots read this far ahead to slow for corners. */
 const CORNER_PREVIEW = 30;
 
+/** Index of the centerline point closest to `p`. */
 function nearestIndex(line: readonly Vec2[], p: Vec2): number {
   let best = 0;
   let bestSq = Infinity;
@@ -57,10 +60,12 @@ function pointAhead(
   return line[from];
 }
 
+/** Wraps an angle into (-pi, pi]. */
 function wrap(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
 }
 
+/** Heading from one point to another (0 is +z, matching the car yaw). */
 const yawOf = (from: Vec2, to: Vec2) =>
   Math.atan2(to[0] - from[0], to[1] - from[1]);
 
@@ -89,6 +94,7 @@ export function botInput(
   const far = pointAhead(line, i, CORNER_PREVIEW);
   const bend = Math.abs(wrap(yawOf(mid, far) - yawOf(near, mid))) + 1e-6;
   const radius = CORNER_PREVIEW / 2 / bend;
+  // Speed at which the car can hold that radius, with a 20% safety margin.
   const cornerSpeed = spec.turnRate * spec.grip * radius * 0.8;
   const desired = Math.min(spec.topSpeed * SPEED_CAP[skill], cornerSpeed);
 

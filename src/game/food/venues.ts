@@ -31,6 +31,7 @@ export type FoodVenue = {
   room?: RoomId;
 };
 
+/** A compact menu row: name, price, kind (default food), optional alcohol. */
 type Entry = readonly [
   name: string,
   price: number,
@@ -38,6 +39,8 @@ type Entry = readonly [
   alcohol?: Drink | undefined,
 ];
 
+/** Expands compact `Entry` rows into a `FoodVenue`; item ids are
+ * `<venue id>/<slugified name>`, so they stay unique across venues. */
 function venue(
   id: string,
   name: string,
@@ -64,6 +67,7 @@ function venue(
   };
 }
 
+// Neighborhood ids shared by the venue rows below.
 const DOWNTOWN = "downtown";
 const NIGHTLIFE = "nightlife-row";
 const MANILA = "little-manila";
@@ -74,6 +78,8 @@ const BEACHSIDE = "beachside";
 const UPTOWN = "uptown";
 const FAIRGROUND = "fairground";
 
+/** Builds every venue for a content tier; `pick` chooses the 18+ or 13+ text
+ * where a menu line differs by tier. */
 function buildVenues(tier: ContentTier): readonly FoodVenue[] {
   const pick = <T>(adult: T, teen: T): T => byTier(adult, teen, tier);
   const FOOD_STREET: readonly FoodVenue[] = [
@@ -1522,10 +1528,13 @@ function buildVenues(tier: ContentTier): readonly FoodVenue[] {
 /** Every venue as `tier` sees it: 18+ keeps the bars' alcohol, 13+ serves mocktails and soft drinks. */
 export const foodVenuesFor = buildVenues;
 
+/** Every venue for the tier active in this session. */
 export const FOOD_VENUES: readonly FoodVenue[] = buildVenues(activeTier());
 
+// Id lookup for `venueById`, built once at load.
 const VENUE_INDEX = new Map(FOOD_VENUES.map((v) => [v.id, v] as const));
 
+/** The venue with this id, or undefined. */
 export function venueById(id: string): FoodVenue | undefined {
   return VENUE_INDEX.get(id);
 }

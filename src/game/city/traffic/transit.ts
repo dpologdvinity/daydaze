@@ -4,8 +4,11 @@ import { hash2 } from "../hash.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Seconds the bus waits with doors open at each stop. */
 export const BUS_DWELL = 10;
+/** Cruise speed in meters per second. */
 const SPEED = 9;
+/** Line 1's stops in order; `at` is the sidewalk spot, `road` where the bus halts. */
 export const BUS_STOPS: readonly {
   name: string;
   at: Vec2;
@@ -39,6 +42,7 @@ export const TRANSIT_MACHINES: readonly {
   { kind: "fare-kiosk", at: [18.5, -265.5], yaw: 0 },
   { kind: "ticket-terminal", at: [-72.5, -96.5], yaw: Math.PI / 2 },
 ];
+/** Rotated footprint (4 corners) of each machine, for walking collision. */
 export const TRANSIT_MACHINE_BLOCKERS: readonly (readonly Vec2[])[] =
   TRANSIT_MACHINES.map(({ kind, at, yaw }) => {
     // Bounds match the normalized full-size models, rotated about their bases.
@@ -64,8 +68,11 @@ const corners: readonly Vec2[][] = [
   [[-67.7, 4.7]],
 ];
 const route = streetLoop(BUS_STOPS, corners, BUS_DWELL, SPEED);
+/** Seconds for one full loop, dwells included. */
 export const BUS_CYCLE = route.cycle;
+/** The bus pose type: x, z, yaw, current stop (-1 while moving) and next. */
 export type BusPose = StreetPose;
+/** Samples the bus pose at `seconds` into a pooled out object. */
 export const busAt = route.at;
 const phase = route.phase;
 const ARRIVALS = route.arrivals;
@@ -85,7 +92,7 @@ export function busRiderAt(
 ): boolean {
   const t = busStopPhase(seconds, stop);
   const s = BUS_STOPS[stop];
-  const walk = 4;
+  const walk = 4; // seconds a rider spends walking to or from the door
   let progress: number;
   if (leaving) {
     if (t >= walk) return false;
@@ -111,6 +118,7 @@ export function nextBusIn(seconds: number, stop: number): number {
   return (arrival - t + BUS_CYCLE) % BUS_CYCLE;
 }
 
+/** True when the bus is dwelling at `stop`, the seat is free and the player is within 4 m. */
 export function canBoard(
   bus: BusPose,
   stop: number,
@@ -125,6 +133,7 @@ export function canBoard(
     Math.hypot(at[0] - s.at[0], at[1] - s.at[1]) <= 4
   );
 }
+/** The player may step off only while the bus is stopped at a stop. */
 export function canGetOff(bus: BusPose): boolean {
   return bus.stop >= 0;
 }
@@ -136,6 +145,7 @@ export function busRiderScheduled(
   leaving: boolean,
   hour: number,
 ): boolean {
+  // Commuter peaks fill the work stops (0, 2); off-peak and small hours thin out.
   const morning = hour >= 7 && hour < 10;
   const evening = hour >= 16 && hour < 19;
   const workStop = stop === 0 || stop === 2;

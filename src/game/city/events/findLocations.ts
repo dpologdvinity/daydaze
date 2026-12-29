@@ -3,6 +3,7 @@
 import type { Neighborhood } from "../buildings/buildingTypes.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Sidewalk spots (world x, z in meters) per district; index = find variant. */
 export const FIND_LOCATIONS: Readonly<Record<Neighborhood, readonly Vec2[]>> = {
   downtown: [
     [-71, -42],

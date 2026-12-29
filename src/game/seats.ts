@@ -86,6 +86,7 @@ export type Seat = {
 const TABLE_IDLE = "sit-at-table";
 /** Typing at a desk (Mixamo Typing_Sitting-At-A-Computer-And-Typing). */
 const DESK_IDLE = "seat-typing";
+/** Gives every seat the hands-on-table sitting pose. */
 const atTable = (seats: readonly Seat[]): Seat[] =>
   seats.map((s) => ({ ...s, hold: TABLE_IDLE }));
 
@@ -117,6 +118,7 @@ export const FOOD_TABLES: readonly Vec2[] = [
   [0, 4.3],
   [2.5, 3.4],
 ];
+/** Cushion height (m) of the chairs in the three food rooms. */
 export const FOOD_CHAIR_HEIGHT = 0.5;
 /** Chairs a regular already sits in: one at the left table, one at the
  * right, so they aren't offered to the player. */
@@ -124,8 +126,10 @@ export const FOOD_DINERS: readonly { table: number; side: -1 | 1 }[] = [
   { table: 0, side: -1 },
   { table: 2, side: 1 },
 ];
+/** The rooms that share the `FOOD_TABLES` layout. */
 const FOOD_ROOMS: RoomId[] = ["filipino-joint", "boba-matcha", "ube-bakery"];
 
+/** Two chairs (left and right) at each table of every food room. */
 const foodSeats = FOOD_ROOMS.flatMap((room) =>
   FOOD_TABLES.flatMap(([x, z], t) =>
     ([-1, 1] as const)
@@ -403,6 +407,7 @@ const tikiSeats = [
   ),
 ];
 
+/** Seats of the back room: bar stools and booth benches. */
 const backRoomSeats = [
   ...BACK.STOOL_XS.map((x, i) =>
     seat(`back-stool-${i}`, "back-room", [x, BACK.STOOL_Z], 0.8, [
@@ -578,6 +583,7 @@ const hazeSeats = COUCH_SEATS.filter((s) => !s.taken).map((s) => ({
   hold: "sit-reclined",
 }));
 
+/** Every seat before the open-approach pass (`withOpenApproach`). */
 const RAW_SEATS: readonly Seat[] = [
   ...atTable(foodSeats),
   ...velvetStools,
@@ -664,6 +670,7 @@ const AISLE_APPROACHES = new Set([
   "lune-chair-4", // The adjacent table blocks the outside aisle.
 ]);
 
+/** All seats, each with a walk-up point that is open floor. */
 export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
   if (!AISLE_APPROACHES.has(s.id)) return s;
   const yaw = s.yaw - Math.PI / 2;
@@ -676,6 +683,7 @@ export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
   };
 });
 
+/** A folk NPC this close (m) to a seat counts as sitting on it. */
 const OCCUPIED_RADIUS = 0.45;
 
 /** True if a seated background NPC (venueFolk.ts) is already sitting on this seat. */
@@ -689,6 +697,7 @@ export function isSeatOccupiedByFolk(room: RoomId, at: Vec2): boolean {
   );
 }
 
+/** The seats in `room` that no background NPC already occupies. */
 export function seatsIn(room: RoomId): readonly Seat[] {
   return SEATS.filter(
     (s) => s.room === room && !isSeatOccupiedByFolk(room, s.at),
@@ -731,6 +740,7 @@ const SINGLE_SEAT_HEIGHT = { armchair: 0.5, stool: 0.6 } as const;
 const isBed = (id: Furniture["id"]): boolean =>
   id === "bed" || id === "bed-single";
 
+/** Seats for the apartment's furniture: sofas, beds, desk chairs and so on. */
 export function homeSeats(furniture: readonly Furniture[]): Seat[] {
   const out: Seat[] = [];
   const desks = furniture.filter((f) => f.id === "desk").map(centerOf);

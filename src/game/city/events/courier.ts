@@ -21,17 +21,25 @@ import {
 } from "../../wanted/wanted.ts";
 import { COURIER_OUTFIT } from "../../avatar/wardrobe.ts";
 
+/** Coins held in escrow at pickup; returned in full on a delivery. */
 export const COURIER_DEPOSIT = 50;
+/** Coins paid on delivery, scaled by the cargo's remaining health. */
 export const COURIER_REWARD = 250;
+/** Time allowed to deliver, in milliseconds (2.5 minutes). */
 export const COURIER_DURATION = 150_000;
+/** Meters from a pickup point within which a contract can be accepted. */
 export const PICKUP_REACH = 12;
+/** Meters from a drop point within which a delivery counts. */
 export const DROP_REACH = 8;
 
+/** A named street spot (world x, z in meters) for a pickup or a drop. */
 type Contact = { label: string; at: Vec2 };
+/** Where contracts start: one downtown contact plus the courier phones. */
 export const COURIER_PICKUPS: readonly Contact[] = [
   { label: "Downtown street contact", at: [-55, 4] },
   ...COURIER_PHONES.map(({ label, road }) => ({ label, at: road })),
 ];
+/** Where cargo is delivered; the save stores an index into this list. */
 export const COURIER_DROPS: readonly Contact[] = [
   { label: "Uptown", at: [ASIA_X + 50, GALLERY_Z + 3] },
   { label: "Little Manila", at: [MANILA_X - 60, 3] },
@@ -39,33 +47,42 @@ export const COURIER_DROPS: readonly Contact[] = [
   { label: "Nightlife Row", at: [174, 3] },
 ];
 
+/** An active contract. */
 export type CourierRun = {
+  /** Index into COURIER_DROPS. */
   drop: number;
+  /** Deadline as epoch milliseconds. */
   endsAt: number;
+  /** Cargo integrity, 0 to 100; payout scales with it. */
   health: number;
   /** Server-issued contract id used to settle Street XP for signed-in accounts. */
   claimId?: string;
 };
+/** Ways a run can end without payout. */
 type Failure = "expired" | "seized" | "abandoned";
 export type CourierResult = Failure | "delivered";
+/** Persisted courier state: the open run, the last outcome and street cred. */
 export type CourierSave = {
   run: CourierRun | null;
   result: CourierResult | null;
   /** Street cred from courier contracts, kept with the local wallet. */
   reputation: number;
 };
+/** The slice of the player save the courier rules read and write. */
 type CourierWallet = {
   coins: number;
   courier: CourierSave;
   wardrobe: string[];
   progression: Progression;
 };
+/** The save with no run, no result and no reputation. */
 export const NO_COURIER: CourierSave = {
   run: null,
   result: null,
   reputation: 0,
 };
 
+/** Type guard for a persisted result string. */
 export function isCourierResult(value: unknown): value is CourierResult {
   return (
     value === "delivered" ||
@@ -111,12 +128,15 @@ export function validCourierRoute(pickup: number, drop: number): boolean {
   return Math.hypot(to[0] - from[0], to[1] - from[1]) >= 150;
 }
 
+/** The pickup within PICKUP_REACH of `at`, if any. */
 export function nearCourierPickup(at: Vec2): Contact | undefined {
   return COURIER_PICKUPS.find(
     (p) => Math.hypot(at[0] - p.at[0], at[1] - p.at[1]) <= PICKUP_REACH,
   );
 }
 
+/** Starts a run: takes the deposit and picks a far drop. Returns `s`
+ * unchanged if a run is open, no pickup is near or the player can't pay. */
 export function acceptCourier<T extends CourierWallet>(
   s: T,
   at: Vec2,
@@ -157,6 +177,7 @@ export function cargoDamage(deltaV: number): number {
   return deltaV > 15 ? Math.min(25, 15 + Math.floor((deltaV - 15) / 5) * 5) : 0;
 }
 
+/** Subtracts impact damage from the cargo, never below zero. */
 export function damageCourier<T extends CourierWallet>(
   s: T,
   damage: number,
@@ -172,12 +193,15 @@ export function damageCourier<T extends CourierWallet>(
   };
 }
 
+/** Ends the open run with a failure; the deposit is forfeit. */
 export function failCourier<T extends CourierWallet>(s: T, result: Failure): T {
   return s.courier.run
     ? { ...s, courier: { ...s.courier, run: null, result } }
     : s;
 }
 
+/** Tries to deliver: needs the deadline unmet, the car nearly stopped (under
+ * 3 m/s) and a spot within DROP_REACH. Past the deadline the run fails. */
 export function finishCourier<T extends CourierWallet>(
   s: T,
   at: Vec2,
@@ -212,6 +236,7 @@ export function finishCourier<T extends CourierWallet>(
   };
 }
 
+/** Validates a save loaded from storage; anything malformed is dropped. */
 export function cleanCourier(value: unknown): CourierSave {
   if (!isRecord(value)) return NO_COURIER;
   const { run, result } = value;
@@ -248,12 +273,15 @@ export function cleanCourier(value: unknown): CourierSave {
   return { ...NO_COURIER, reputation };
 }
 
+/** Raises heat to at least the 2-star threshold while a run is open
+ * (stolen cargo keeps the police interested). */
 export function courierHeatFloor(wanted: WantedState): WantedState {
   return wanted.heat < STAR_HEAT[2]
     ? addHeat(wanted, STAR_HEAT[2] - wanted.heat)
     : wanted;
 }
 
+/** Heat after a delivery: cleared at 0-1 stars, else dropped one star. */
 export function courierDeliveryHeat(wanted: WantedState): WantedState {
   const stars = starsOf(wanted);
   return stars <= 1

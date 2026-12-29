@@ -38,13 +38,17 @@ export const PINBALL = { x0: -6, x1: -5, z0: -2.2, z1: 3.2 } as const;
 /** The air hockey table, on the floor left of center. */
 export const HOCKEY: Vec2 = [-2.6, 1.4];
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.2];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.2];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const ARCADE_DOOR = {
   position: [-132, -245.5] as const,
   landing: [-132, -249.5] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -54,6 +58,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -61,6 +66,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.front, BAR.z0, BAR.back, BAR.z1),
   box(PINBALL.x0, PINBALL.z0, PINBALL.x1, PINBALL.z1),

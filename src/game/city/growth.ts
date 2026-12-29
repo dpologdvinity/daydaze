@@ -130,6 +130,7 @@ export function duneGrowth(): Growth[] {
   return out;
 }
 
+/** Every undergrowth instance, concatenated once at load for CityPark.tsx. */
 export const ALL_GROWTH: readonly Growth[] = [
   ...parkGrowth(),
   ...lawnGrowth(),

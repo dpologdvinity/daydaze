@@ -8,11 +8,14 @@ import { CELL_SIZE } from "./tuning.ts";
 
 /** Cells across (x) and down (z); Beachside makes the city taller than wide. */
 export const CELLS_X = 14;
+/** Cells down (z); 14 x 11 cells of 64 m cover the whole city bounds. */
 export const CELLS_Z = 11;
 
 const ORIGIN = CITY_BOUNDS[0][0];
 const ORIGIN_Z = CITY_BOUNDS[0][1];
 
+/** One streaming cell: grid index (`cx`, `cz`), its square in meters (x0/z0
+ * inclusive south-west corner to x1/z1) and the neighborhood at its center. */
 export type Cell = {
   key: string;
   cx: number;
@@ -37,6 +40,7 @@ export function neighborhoodAt(p: Vec2): Neighborhood {
   return p[0] >= 64 ? "nightlife-row" : "downtown";
 }
 
+/** Builds the cell at grid index (cx, cz) from the city's south-west origin. */
 function cellOf(cx: number, cz: number): Cell {
   const x0 = ORIGIN + cx * CELL_SIZE;
   const z0 = ORIGIN_Z + cz * CELL_SIZE;
@@ -54,6 +58,7 @@ function cellOf(cx: number, cz: number): Cell {
   };
 }
 
+/** Every cell of the grid, row-major (x fastest); built once at load. */
 export const ALL_CELLS: readonly Cell[] = Array.from(
   { length: CELLS_X * CELLS_Z },
   (_, i) => cellOf(i % CELLS_X, Math.floor(i / CELLS_X)),

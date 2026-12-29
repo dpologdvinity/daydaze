@@ -16,8 +16,11 @@ export const SHELL_SPOTS: readonly Vec2[] = [-4.5, -1.5, 1.5, 4.5].map(
 export const LOG_SEATS: readonly Vec2[] = [-7.6, -6.8, 6.8, 7.6].map(
   (x): Vec2 => [x, 6.2],
 );
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.7];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const COVE_DOOR = {
   position: [172, 244.4] as const,
   landing: [172, 247.6] as const,
@@ -47,6 +50,7 @@ function footprint(
   ];
 }
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS = [
   footprint(COVE_DECOR.throne.at, 0.9, 0.72),
   footprint(COVE_DECOR.fountain.at, 1.04, 1.04),
@@ -56,6 +60,7 @@ export const BLOCKERS = [
   ...COVE_DECOR.lamps.map(({ at }) => footprint(at, 0.15, 0.11)),
 ];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = [
   [SAND.x0, SAND.z0],
   [SAND.x1, SAND.z0],
