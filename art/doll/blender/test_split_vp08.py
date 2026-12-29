@@ -1,5 +1,6 @@
 """Self-check that VP08 extraction keeps authored corner normals and smoothing.
 
+Checks split_vp08.subset only (the welding needs the downloaded scene).
 Run with:
   blender --background --factory-startup --python-exit-code 1 \
     --python art/doll/blender/test_split_vp08.py

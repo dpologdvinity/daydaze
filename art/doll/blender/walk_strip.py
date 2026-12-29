@@ -19,9 +19,10 @@ import mocap  # noqa: E402
 import walk_check as wc  # noqa: E402
 
 OUT = os.path.join(mocap.ROOT, "docs", "screenshots", "doll-walk.png")
-COLS = 8
+COLS = 8  # frames drawn per cycle
 SPACING = 0.9  # between figures, in leg lengths
-ROW_H = 2.3
+ROW_H = 2.3  # row pitch, in leg lengths
+# (from bone, to bone, side) segments of the stick figure; side picks the color.
 LIMBS = [
     ("Hips", "Spine2", None), ("Spine2", "Neck", None), ("Neck", "Head", None),
     ("Spine2", "LeftArm", None), ("LeftArm", "LeftForeArm", None), ("LeftForeArm", "LeftHand", None),
@@ -33,12 +34,15 @@ COLOR = {None: (0.45, 0.45, 0.5, 1), "L": (0.9, 0.15, 0.2, 1), "R": (0.15, 0.35,
 
 
 def material(key):
+    """A flat-colored material for a limb group (None, "L" or "R")."""
     m = bpy.data.materials.new(f"m{key}")
     m.diffuse_color = COLOR[key]
     return m
 
 
 def draw_row(row, label_rows, frames_pts, leg):
+    """Draws one row of stick figures as bevelled curves at height `row`
+    (`label_rows` is unused). Leg lengths set the scale, so rigs compare."""
     """frames_pts: per sampled frame {bone: Vector} in (fwd, up) meters."""
     mats = {k: material(k) for k in COLOR}
     for col, pts in enumerate(frames_pts):
@@ -86,6 +90,8 @@ def sample_cycle(arm, f0, f1):
 
 
 def main():
+    """Bakes each clip, samples source and baked cycles, draws all rows and
+    renders OUT in Workbench from a front orthographic camera."""
     ids = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["walk-normal", "walk-relaxed"]
     bpy.ops.wm.open_mainfile(filepath=mocap.RIG_BLEND)
     bpy.context.scene.render.fps = mocap.FPS

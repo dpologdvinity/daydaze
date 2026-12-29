@@ -27,7 +27,9 @@ it:
 The proxy's own texture becomes a grey detail map the chosen color tints;
 the few community proxies that ship without one are plain cloth.
 doll_outfits.build does the layering (snug weights, outerwear clearance and
-the body's tuck keys) the same way for these as for its own garments.
+the body's cover masks) the same way for these as for its own garments.
+Imported by doll_outfits.build (headless Blender); not run on its own. The
+downloads come from fetch_footwear.py (see src/README.md).
 """
 
 import json
@@ -39,6 +41,7 @@ import bpy
 
 import proxies
 
+# The garment catalog (see the module docstring for its fields).
 SOURCES = Path(__file__).parent / "src" / "garments.json"
 # metres: cloth this near the skin takes the skin's bone weights
 # (proxies.snug_weights). doll_outfits.SNUG's 3 cm leaves a roomy top's

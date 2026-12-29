@@ -4,7 +4,8 @@
 
 A community .mhclo names its own .obj and .mhmat, and an .mhmat its
 texture; those names decide where the downloads are written, so anything
-but a plain file name (a path, `..`) must be refused.
+but a plain file name (a path, `..`) must be refused. Plain Python (no
+Blender): pin_community.py has no bpy import.
 """
 
 import importlib

@@ -1,4 +1,8 @@
-"""Check source material selection and root color conversion without Blender."""
+"""Checks thumbnail_hair.py without Blender: source material selection and the
+sRGB-to-linear root color conversion.
+
+    cd art/doll/blender && python3 test_thumbnail_hair.py
+"""
 import unittest
 
 from thumbnail_hair import original, root_colour

@@ -12,7 +12,9 @@ commit that added it did; the client loads `/closet/<group>-<id>.webp`. Hair til
 face tiles are tight front views with only that preset's key on.
 
 The explicit `-- garments` mode imports the published meshopt garment GLBs
-with Blender 5.3 or newer and writes the final 192 px WebPs directly.
+with Blender 5.3 or newer and writes the final 192 px WebPs directly; so do
+`-- shoes`, `-- jewelry` and `-- glasses`. GARMENT_ONLY=id,id limits those modes.
+The flat script renders with Eevee (Cycles for the standalone-item modes).
 """
 
 import math
@@ -31,6 +33,9 @@ from thumbnail_hair import original, root_colour  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
+# NOTE (stale): look.ts moved to src/game/avatar/look.ts, so hair_styles() fails
+# on this path until it is updated; `-- garments` and the other item modes never
+# read it.
 LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "look.ts"
 
 
@@ -58,7 +63,7 @@ PRESETS = {
     "face": ["oval", "round", "heart", "square", "diamond"],
 }
 FIGURES = ["classic", "curvy", "slim", "athletic", "plus"]
-# outfit id -> (garment files, shoes, linear colour); ids match OUTFITS in
+# Outfit tiles: outfit id -> (garment files, shoes, linear colour); ids match OUTFITS in
 # src/game/avatar/look.ts, and the garments its OUTFIT_WEAR in src/game/avatar/wardrobe.ts
 OUTFITS = {
     "flares": (["top-sport-crop", "bottom-flares"], "sneakers", (0.02, 0.6, 0.55, 1)),
@@ -82,6 +87,8 @@ HAIR_COLOUR = (0.035, 0.014, 0.008, 1)  # linear: dark brown
 
 
 def reset():
+    """Starts a fresh scene: Eevee, 256 px transparent PNG output, a soft
+    purple-grey world and three area lights (key, fill, rim) aimed at the head."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     try:
@@ -110,6 +117,7 @@ def reset():
 
 
 def paint(ob, colour, roughness=0.5):
+    """A new flat Principled material of `colour` (linear RGBA) for object `ob`."""
     m = bpy.data.materials.new(ob.name + "_tile")
     m.use_nodes = True
     bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -118,6 +126,7 @@ def paint(ob, colour, roughness=0.5):
     return m
 
 
+# The tint worn garments take; main() sets it per outfit.
 CLOTH = (0.75, 0.2, 0.45, 1)
 
 
@@ -204,6 +213,9 @@ def load(*parts):
 
 
 def keys(values):
+    """Sets every shape key (except the Basis) to values[name], else 0. The
+    outfit tiles still pass tuck_<name> keys: doll_outfits.py now writes
+    cover_<name> masks instead, so those names match nothing."""
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.data.shape_keys:
             for kb in ob.data.shape_keys.key_blocks:
@@ -212,6 +224,7 @@ def keys(values):
 
 
 def camera(loc, aim, fov):
+    """Adds a perspective camera at `loc` aimed at `aim` with a `fov` (degrees)."""
     scene = bpy.context.scene
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     scene.collection.objects.link(cam)
@@ -222,6 +235,7 @@ def camera(loc, aim, fov):
 
 
 def render(name):
+    """Renders the current scene to DEST/<name>.png (convert to WebP afterward)."""
     os.makedirs(DEST, exist_ok=True)
     bpy.context.scene.render.filepath = os.path.join(DEST, name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -307,6 +321,7 @@ def garment_tiles(group="garment"):
 
 
 def main():
+    """Runs the groups named after `--` (all but garments when none)."""
     import sys
 
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []

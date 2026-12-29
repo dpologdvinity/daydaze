@@ -22,16 +22,19 @@ refit = importlib.import_module("refit_hair")
 
 
 def image(name):
+    """A 4x4 blank image."""
     return bpy.data.images.new(name, 4, 4)
 
 
 def material(name):
+    """A node material; returns (material, node tree, Principled BSDF)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     return m, m.node_tree, m.node_tree.nodes["Principled BSDF"]
 
 
 def tex(nt, img):
+    """Adds an image texture node showing `img`."""
     n = nt.nodes.new("ShaderNodeTexImage")
     n.image = img
     return n

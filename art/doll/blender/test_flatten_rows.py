@@ -5,6 +5,7 @@
 A hair texture with one light stripe (rows 20-30) and ragged, mostly empty
 tips (rows 50+) must come out with every covered row at the same average, the
 overall brightness unchanged, and the strand-to-strand detail inside a row kept.
+(Run in Blender only because proxies.py imports bpy at the top.)
 """
 
 import importlib

@@ -5,8 +5,11 @@
 # per model as refit_hair.py's STYLES and carried.py's BAGS name them. Needs the
 # Sketchfab token, so run it through the env wrapper:
 #   bash scripts/with-env.sh bash art/doll/blender/fetch_hair.sh
-# Models already on disk are skipped.
+# Models already on disk are skipped. Each model is a Sketchfab download, so
+# its license (CC-BY 4.0) and creator are in docs/assets.md; add a row there
+# (and to MODELS below) for any new model.
 set -euo pipefail
+# HAIR_DOWNLOADS moves the destination (refit_hair.py and carried.py read the same variable).
 OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid

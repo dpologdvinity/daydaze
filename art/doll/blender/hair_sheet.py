@@ -12,6 +12,8 @@ atlas times the root-to-tip vertex shading times look.hairColor).
 Keys: sexes=f,m (which heads), skins=light,medium,deep, views=front,side,back,close
 (or hfront,hside,hback: the hairline up close),
 res=256 (pixels per tile), samples=16, color=#6a3a24 (the hair color).
+DOLL_OUT moves the input folder. A flat script (module level, no main); the
+rendering is Cycles on the CPU, so a full sheet takes minutes.
 """
 
 import math
@@ -41,8 +43,10 @@ def linear(hex_color):
     return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c) + (1.0,)
 
 
+# The hair tint: a #rrggbb color, as linear RGBA in HAIR.
 HEX = keys.get("color", "#6a3a24")
 HAIR = linear(HEX)
+# Skin tone names -> sRGB colors painted on the body for each row.
 SKINS = {"light": "#e2b8a0", "medium": "#b8805a", "deep": "#5a3424"}
 # camera at, aim, lens angle: head and shoulders, close-up three-quarter
 VIEWS = {
@@ -108,6 +112,7 @@ def bake_rest(ob):
 
 
 def paint_skin(color):
+    """Sets the skin materials' base color and darkens lashes and brows."""
     for m in bpy.data.materials:
         bsdf = m.node_tree.nodes.get("Principled BSDF") if m.node_tree else None
         if bsdf and m.name.startswith("skin"):
@@ -162,6 +167,7 @@ def render(sc, view, path, lift=0.0):
 
 
 def save(name, strips):
+    """Stacks a style's rows (one per head and skin tone) into <dest>/<name>.png."""
     # Blender rows run bottom to top: the first strip goes on top
     sheet = np.concatenate(strips[::-1], axis=0)
     h, w = sheet.shape[:2]
