@@ -11,6 +11,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -635,8 +636,7 @@ export function Midway({ onClose }: Props) {
         grade: grade(booth, level, score),
       };
       setResult(r);
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      best.current = keepBest(best.current, r, (x) => [x.desk]);
       setPhase("done");
     },
     [booth, level],

@@ -6,6 +6,7 @@
 // question worth double, and puts its points on the room's team scoreboard.
 
 import { useEffect, useRef, useState } from "react";
+import { keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { reportRound } from "../../client/net/triviaNight.ts";
@@ -106,8 +107,7 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           reportRound(points(next));
         }
         const r = { score: correct(next), grade: grade(correct(next)) };
-        if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-          best.current = r;
+        best.current = keepBest(best.current, r, (x) => [x.score]);
       }
     }, REVEAL_MS);
   };

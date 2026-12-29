@@ -492,6 +492,25 @@ export function rescale(
   );
 }
 
+/**
+ * The best round of a visit: `next` replaces `held` only when it ranks
+ * strictly higher, comparing the `rank` numbers left to right, so a tie keeps
+ * the earlier round. Rank by the score the prize desk gets, not by grade: a
+ * higher score in the same grade is a better round.
+ */
+export function keepBest<T>(
+  held: T | null,
+  next: T,
+  rank: (round: T) => readonly number[],
+): T {
+  if (!held) return next;
+  const a = rank(next);
+  const b = rank(held);
+  for (let i = 0; i < a.length; i++)
+    if (a[i] !== b[i]) return a[i] > b[i] ? next : held;
+  return held;
+}
+
 export function beats(game: PrizeGame, score: number, best?: number): boolean {
   if (best === undefined) return true;
   return PRIZE_TABLES[game].lower ? score < best : score > best;

@@ -4,6 +4,7 @@
 // on-screen pads, and the best grade of the visit, reported on close.
 
 import { useEffect, useRef, useState } from "react";
+import { keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { grade, H, newGame, SHIP_Y, step, W, type Game } from "./engine.ts";
@@ -106,8 +107,7 @@ export function StarSiege({ onClose }: Props) {
       );
       if (next.over) {
         const r = { score: next.score, grade: grade(next.score) };
-        if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-          best.current = r;
+        best.current = keepBest(best.current, r, (x) => [x.score]);
         setPhase("done");
         return;
       }

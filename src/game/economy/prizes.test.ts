@@ -7,6 +7,7 @@ import {
   beats,
   cleanBests,
   gradeFor,
+  keepBest,
   PRIZE_GAMES,
   PRIZE_TABLES,
   prizeFor,
@@ -139,4 +140,16 @@ test("rescale maps one set of bars onto another and keeps every grade", () => {
       gradeFor("midway-whack", rescale(score, easy, medium)),
       score >= 220 ? "S" : score >= 160 ? "A" : score >= 90 ? "B" : "C",
     );
+});
+
+test("keepBest keeps the higher rank, then the earlier round on a tie", () => {
+  const rank = (r: { score: number; tips: number }) => [r.score, r.tips];
+  const a = { score: 5, tips: 1 };
+  assert.equal(keepBest(null, a, rank), a);
+  const higher = { score: 6, tips: 0 };
+  assert.equal(keepBest(a, higher, rank), higher);
+  assert.equal(keepBest(higher, a, rank), higher);
+  const tiebreak = { score: 6, tips: 3 };
+  assert.equal(keepBest(higher, tiebreak, rank), tiebreak);
+  assert.equal(keepBest(tiebreak, { ...tiebreak }, rank), tiebreak);
 });
