@@ -2,7 +2,8 @@
 // as a NetworkTransport that reconnects with jittered backoff after a drop.
 // Close codes in FINAL_CODES stop it for good; every close code is still passed
 // to onCloseCode so the session can react (for example, try another copy when
-// one is full).
+// one is full). Sits between OnlineSession.ts and the room protocol in
+// ../roomNetworkSync.ts; see ./backoff.ts for the retry delays.
 
 import { CLOSE_CODES } from "../networkProtocol.ts";
 import type { NetworkTransport } from "../roomNetworkSync.ts";
@@ -55,6 +56,7 @@ const FINAL_CODES: ReadonlySet<number> = new Set([
   CLOSE_CODES.replaced,
 ]);
 
+/** setTimeout-backed Schedule used outside tests. */
 const defaultSchedule: Schedule = (callback, delayMs) => {
   const handle = setTimeout(callback, delayMs);
   return () => clearTimeout(handle);
@@ -62,10 +64,14 @@ const defaultSchedule: Schedule = (callback, delayMs) => {
 
 /** A room socket that reconnects with backoff until the server says stop. */
 export class WebSocketTransport implements NetworkTransport {
+  /** Options with defaults filled in. */
   private readonly options: Required<WebSocketTransportOptions>;
+  /** The live socket; null between a drop and the next retry, and after close. */
   private socket: SocketLike | null = null;
   private state: TransportStatus = "connecting";
+  /** Consecutive failed reconnects, fed to nextDelay; reset by a successful open. */
   private attempt = 0;
+  /** Cancels the pending reconnect timer, if one is scheduled. */
   private cancelRetry: (() => void) | null = null;
   private messageHandler: (message: string) => void = () => {};
   private closeHandler: () => void = () => {};
@@ -81,12 +87,15 @@ export class WebSocketTransport implements NetworkTransport {
     this.connect();
   }
 
+  /** The current connection state. */
   status(): TransportStatus {
     return this.state;
   }
+  /** True only while the socket is open. */
   isConnected(): boolean {
     return this.state === "open";
   }
+  /** Sends a frame; silently dropped unless open (a game tick must never throw). */
   send(message: string): void {
     if (this.state !== "open") return;
     try {
@@ -95,6 +104,7 @@ export class WebSocketTransport implements NetworkTransport {
       // The close event that follows decides whether to reconnect.
     }
   }
+  /** Closes for good with the "left" code and fires onClose; idempotent. */
   close(): void {
     if (this.state === "closed") return;
     const socket = this.socket;
@@ -105,6 +115,7 @@ export class WebSocketTransport implements NetworkTransport {
     this.finish();
   }
 
+  /** Receives every text frame from the server. */
   onMessage(handler: (message: string) => void): void {
     this.messageHandler = handler;
   }
@@ -112,6 +123,7 @@ export class WebSocketTransport implements NetworkTransport {
   onClose(handler: () => void): void {
     this.closeHandler = handler;
   }
+  /** Called on each status change (never repeated for the same status). */
   onStatus(handler: (status: TransportStatus) => void): void {
     this.statusHandler = handler;
   }
@@ -120,6 +132,7 @@ export class WebSocketTransport implements NetworkTransport {
     this.closeCodeHandler = handler;
   }
 
+  /** Opens a socket and wires its events. */
   private connect(): void {
     const socket = new this.options.WebSocket(this.options.url);
     this.socket = socket;
@@ -142,6 +155,7 @@ export class WebSocketTransport implements NetworkTransport {
     });
   }
 
+  /** Schedules a reconnect after a jittered backoff delay. */
   private retry(): void {
     this.setStatus("reconnecting");
     const delay = nextDelay(this.attempt++, this.options.random);
@@ -151,6 +165,7 @@ export class WebSocketTransport implements NetworkTransport {
     }, delay);
   }
 
+  /** Ends the transport permanently and notifies onClose. */
   private finish(): void {
     this.setStatus("closed");
     this.closeHandler();
