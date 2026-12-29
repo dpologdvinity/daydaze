@@ -28,8 +28,17 @@ const CLOCK_MS = 1000;
  * courier brings it to wherever the doll is after a short timer. Native dialog,
  * so Tab stays inside it and Escape closes it.
  */
-export function DeliveryApp({ onClose }: { onClose: () => void }) {
+export function DeliveryApp({
+  onClose,
+  coins,
+  onSpend,
+}: {
+  onClose: () => void;
+  coins: number;
+  onSpend: (price: number) => boolean;
+}) {
   const [venue, setVenue] = useState<FoodVenue | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const food = useSyncExternalStore(onFoodChange, getFoodState);
   // Courier progress repaints once a second while the app is open.
   const [now, setNow] = useState(() => Date.now());
@@ -46,12 +55,21 @@ export function DeliveryApp({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       className="phone-app"
     >
+      <p className="phone-balance">{coins} coins</p>
+      {notice && (
+        <p className="phone-notice" role="alert">
+          {notice}
+        </p>
+      )}
       {venue ? (
         <section className="phone-menu" aria-label={`Menu for ${venue.name}`}>
           <button
             type="button"
             className="phone-back"
-            onClick={() => setVenue(null)}
+            onClick={() => {
+              setNotice(null);
+              setVenue(null);
+            }}
           >
             Back to venues
           </button>
@@ -64,7 +82,14 @@ export function DeliveryApp({ onClose }: { onClose: () => void }) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (orderItem(item.id, Date.now())) playPhoneCue("order");
+                    if (!onSpend(item.price)) {
+                      setNotice(`Not enough coins for ${item.name}.`);
+                      return;
+                    }
+                    if (orderItem(item.id, Date.now())) {
+                      setNotice(null);
+                      playPhoneCue("order");
+                    }
                   }}
                   aria-label={`Order ${item.name} from ${venue.name}`}
                 >

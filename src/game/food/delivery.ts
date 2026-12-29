@@ -1,9 +1,12 @@
 // Delivery orders: a menu item, a clock and a courier timer. Pure, so the
 // phone app and tests share one rule. The courier's arrival is the toast.
+import { spend } from "../economy/wallet.ts";
 import { menuItemById } from "./venues.ts";
 
 /** How long the courier takes, in seconds of real time. */
 export const DELIVERY_SECONDS = 20;
+
+let nextOrderSeq = 0;
 
 export type Order = {
   id: string;
@@ -12,14 +15,40 @@ export type Order = {
   dueAt: number;
 };
 
+export type OrderResult =
+  | { ok: true; order: Order; coins: number }
+  | { ok: false; reason: "unknown" | "funds" };
+
 /** Starts an order for `itemId`, or returns undefined for an unknown item. */
 export function placeOrder(itemId: string, now: number): Order | undefined {
   if (!menuItemById(itemId)) return undefined;
   return {
-    id: `${itemId}@${now}`,
+    id: `${itemId}@${now}-${nextOrderSeq++}`,
     itemId,
     placedAt: now,
     dueAt: now + DELIVERY_SECONDS * 1000,
+  };
+}
+
+/** Validates the item and debits its price from `coins` using the shared wallet rule. */
+export function orderWithWallet(
+  coins: number,
+  itemId: string,
+  now: number,
+): OrderResult {
+  const found = menuItemById(itemId);
+  if (!found) return { ok: false, reason: "unknown" };
+  const nextCoins = spend(coins, found.item.price);
+  if (nextCoins === null) return { ok: false, reason: "funds" };
+  return {
+    ok: true,
+    order: {
+      id: `${itemId}@${now}-${nextOrderSeq++}`,
+      itemId,
+      placedAt: now,
+      dueAt: now + DELIVERY_SECONDS * 1000,
+    },
+    coins: nextCoins,
   };
 }
 

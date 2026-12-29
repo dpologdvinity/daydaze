@@ -6,11 +6,13 @@ import {
   DELIVERY_SECONDS,
   deliveryProgress,
   isDelivered,
+  orderWithWallet,
   placeOrder,
 } from "./delivery.ts";
 import { FOOD_VENUES } from "./venues.ts";
 
-const item = FOOD_VENUES[0].menu[0].id;
+const dish = FOOD_VENUES[0].menu[0];
+const item = dish.id;
 
 test("an order needs a real menu item", () => {
   assert.equal(placeOrder("not-a-real-item", 0), undefined);
@@ -19,6 +21,36 @@ test("an order needs a real menu item", () => {
   assert.equal(order.itemId, item);
   assert.equal(order.placedAt, 1000);
   assert.equal(order.dueAt, 1000 + DELIVERY_SECONDS * 1000);
+});
+
+test("two orders in the same millisecond get unique ids", () => {
+  const first = placeOrder(item, 5000);
+  const second = placeOrder(item, 5000);
+  assert.ok(first && second);
+  assert.notEqual(first.id, second.id);
+});
+
+test("orderWithWallet charges the menu price and refuses unknown or unaffordable dishes", () => {
+  assert.deepEqual(orderWithWallet(100, "not-a-real-item", 0), {
+    ok: false,
+    reason: "unknown",
+  });
+  assert.deepEqual(orderWithWallet(dish.price - 1, dish.id, 0), {
+    ok: false,
+    reason: "funds",
+  });
+  const paid = orderWithWallet(dish.price + 10, dish.id, 1234);
+  assert.equal(paid.ok, true);
+  if (paid.ok) {
+    assert.equal(paid.coins, 10);
+    assert.equal(paid.order.itemId, dish.id);
+    assert.equal(paid.order.placedAt, 1234);
+  }
+  const second = orderWithWallet(dish.price, dish.id, 1234);
+  assert.equal(second.ok, true);
+  if (paid.ok && second.ok) {
+    assert.notEqual(paid.order.id, second.order.id);
+  }
 });
 
 test("a courier arrives after the timer and not before", () => {

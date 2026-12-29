@@ -644,7 +644,11 @@ export function Overlay({
 
       {phone && (
         <LazyPanel onContinue={() => setPhone(false)}>
-          <DeliveryApp onClose={() => setPhone(false)} />
+          <DeliveryApp
+            coins={coins}
+            onSpend={onSpend}
+            onClose={() => setPhone(false)}
+          />
         </LazyPanel>
       )}
       <LazyPanel>
