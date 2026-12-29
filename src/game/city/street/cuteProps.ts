@@ -32,7 +32,9 @@ export type CuteRow = {
   lawn?: boolean;
   /** Stand beside the building's door (needs one; buildings without it get none). */
   atDoor?: boolean;
-  /** Meters out from the wall (default 0.6 to 1.1); lawn ornaments go deeper. */
+  /** Turn its face to the street (forward is -z in the GLB) instead of a random yaw. */
+  faceStreet?: boolean;
+  /** Meters out from the wall (default 0.8 to 1.8, off the shop base and well inside the 4 m sidewalk); lawn ornaments go deeper. */
   depth?: readonly [number, number];
   /** Chance per eligible building that it stands there (0..1). */
   odds: number;
@@ -173,15 +175,6 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     tag: "findable",
   },
   {
-    file: "lambis_shell",
-    dir: "/models/water",
-    height: 0.18,
-    hoods: ["beachside"],
-    only: /^(beach-|boardwalk-shop-)/,
-    odds: 0.08,
-    tag: "findable",
-  },
-  {
     file: "rubber_duck_toy",
     dir: "/models/shops",
     height: 0.15,
@@ -212,9 +205,10 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     file: "marble_bust_01",
     dir: "/models/shops",
     height: 0.52,
-    hoods: ["beachside", "little-manila", "uptown"],
-    only: /^(galleria|museum|bookshop)$/,
+    hoods: ["little-manila", "uptown"],
+    only: /^(museum|bookshop)$/,
     atDoor: true,
+    faceStreet: true,
     odds: 1,
     tag: "findable",
   },
@@ -236,7 +230,7 @@ export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
       const { front: f, yaw } = facingOf(b);
       // same safe-front rule as the curb bags: only fronts facing the +z street
       if (yaw !== 0 || f.w < 6) return;
-      const [d0, d1] = row.depth ?? [0.6, 1.1];
+      const [d0, d1] = row.depth ?? [0.8, 1.8];
       const z = f.faceZ + f.out1 * (d0 + hash(i, 90 + r) * (d1 - d0));
       let x = f.cx + f.w * (hash(i, 70 + r) - 0.5) * 0.9;
       if (row.atDoor) {
@@ -254,7 +248,16 @@ export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
         )
       )
         return;
-      const spot: Spot = { x, y: 0, z, yaw: hash(i, 110 + r) * Math.PI * 2 };
+      const spot: Spot = {
+        x,
+        y: 0,
+        z,
+        yaw: row.faceStreet
+          ? f.out1 > 0
+            ? Math.PI
+            : 0
+          : hash(i, 110 + r) * Math.PI * 2,
+      };
       // a shell inside a treasure chest is no find: keep props apart
       if (taken.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < MIN_GAP))
         return;

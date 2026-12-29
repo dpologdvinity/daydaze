@@ -152,6 +152,6 @@ test("crates and bags only in infill back lots; props needing hands are dropped"
   for (const row of CUTE_ROWS) {
     if (/crate|trash-bag/.test(row.file))
       assert.equal(String(row.only), String(/^infill-/), row.file);
-    assert.notEqual(row.file, "megaphone");
+    assert.ok(!/megaphone|lambis|planter_box/.test(row.file), row.file);
   }
 });
