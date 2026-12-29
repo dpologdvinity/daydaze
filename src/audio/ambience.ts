@@ -5,6 +5,7 @@ import {
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  SKATE_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
@@ -125,6 +126,7 @@ export function soundsFor(
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "skatepark") sounds.push(...SKATE_SOUND_IDS);
   if (room === "city")
     sounds.push(
       ...CAR_DOOR_SOUND_IDS,

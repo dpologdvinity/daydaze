@@ -56,6 +56,13 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** Skatepark rolling loop, wheel spin, and ollie landing recordings. */
+export const SKATE_SOUND_IDS = [
+  "skate-roll",
+  "skate-wheels",
+  "skate-land",
+] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | FootstepId
@@ -65,6 +72,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof SKATE_SOUND_IDS)[number]
   | "horn"
   | "coin"
   | "shop-checkout"
