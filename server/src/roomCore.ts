@@ -208,7 +208,7 @@ export class RoomCore {
     this.walks,
     this.votes,
   ];
-  /** Players who left and when (ms): their buckets are forgotten after the grace. */
+  /** Departures in time order, so expired buckets can be pruned from the front. */
   private readonly departed = new Map<string, number>();
   /** Id for the next runway walk opened here. */
   private nextWalk = 1;
@@ -264,8 +264,9 @@ export class RoomCore {
     )
       return { ok: false, reason: "closed" };
 
-    this.occupants.set(player.id, occupant);
+    this.pruneDeparted(this.now());
     this.departed.delete(player.id);
+    this.occupants.set(player.id, occupant);
     // with no position yet the newcomer sees everyone; their first move trims
     const others = [...this.occupants.values()].filter(
       (other) => other !== occupant && this.visible(other, occupant),
@@ -371,13 +372,8 @@ export class RoomCore {
       this.off = [];
       this.closeVisitors();
     }
-    // keep the buckets so a quick reconnect cannot refill them; forget stale ones
+    this.pruneDeparted(now);
     this.departed.set(id, now);
-    for (const [gone, at] of this.departed) {
-      if (now - at <= RATE_LIMIT_GRACE_MS) continue;
-      this.departed.delete(gone);
-      for (const limiter of this.limiters) limiter.forget(gone);
-    }
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
     for (const other of this.occupants.values()) other.seen.delete(id);
     this.broadcastOccupancy();
@@ -397,6 +393,7 @@ export class RoomCore {
     }
     const now = this.now();
     this.pruneWalks(now);
+    this.pruneDeparted(now);
     switch (message.type) {
       case "join":
       case "update": {
@@ -637,6 +634,15 @@ export class RoomCore {
       case "leave":
         // A polite goodbye; the final case, so no fall-through.
         this.disconnect(occupant, "left");
+    }
+  }
+
+  /** Drops expired buckets on room activity without keeping a hibernating room awake. */
+  private pruneDeparted(now: number): void {
+    for (const [id, at] of this.departed) {
+      if (now - at < RATE_LIMIT_GRACE_MS) break;
+      this.departed.delete(id);
+      for (const limiter of this.limiters) limiter.forget(id);
     }
   }
 
