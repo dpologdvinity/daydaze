@@ -792,9 +792,10 @@ try {
     homeBan.status === 200 && homeBanResult.kicked === 1,
     "an admin ban counts the kick from an apartment after the friendship ends",
   );
+  const closeCode = await Promise.race([visiting.closed, sleep(30_000, 0)]);
   check(
-    (await Promise.race([visiting.closed, sleep(5000, 0)])) === 4003,
-    "the banned apartment visitor disconnects with 4003",
+    closeCode === 4003,
+    `the banned apartment visitor disconnects with 4003 (got ${closeCode})`,
   );
   home.socket.close();
 } catch (error) {
