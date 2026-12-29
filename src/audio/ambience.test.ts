@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { footstepsFor } from "./footstepIds.ts";
-import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
+import { ambienceFor, filesCover, hasMusicBed, soundsFor } from "./ambience.ts";
 import {
   APARTMENT_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
@@ -241,6 +241,34 @@ test("city preloads fuel pump cues and checkout receipt sound", () => {
   assert.ok(city.includes("fuel-pump-start"));
   assert.ok(city.includes("fuel-pump-stop"));
   assert.ok(city.includes("shop-checkout"));
+});
+
+test("recorded venue music is distinct and yields to an override", () => {
+  const venues = [
+    "aquarium",
+    "bookshop",
+    "boardwalk-arcade",
+    "galleria",
+    "hotel-rooftop",
+    "speedway",
+  ] as const;
+  for (const room of venues) {
+    const track = `music-${room}` as const;
+    const levels = ambienceFor(room, "downtown", 12);
+    assert.deepEqual(
+      Object.keys(levels).filter((id) => id.startsWith("music-")),
+      [track],
+    );
+    assert.equal(hasMusicBed(levels, new Set()), true);
+    assert.equal(hasMusicBed(levels, new Set([track])), false);
+    const overridden = ambienceFor(room, "downtown", 12, false, false, true);
+    assert.equal(hasMusicBed(overridden, new Set()), false);
+    const { [track]: music, ...physicalSounds } = levels;
+    assert.equal(music, 0.2);
+    assert.deepEqual(overridden, physicalSounds);
+    assert.ok(existsSync(`public/audio/music-${room}.ogg`));
+    assert.ok(existsSync(`public/audio/music-${room}.mp3`));
+  }
 });
 
 test("vending cues preload in rooms with vending machines", () => {
