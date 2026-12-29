@@ -5,6 +5,8 @@
 // seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** The walkable crescent of sand (room-local meters); the lagoon is beyond it
+ * toward -z. */
 export const SAND = { x0: -10, x1: 10, z0: 2, z1: 9 } as const;
 /** The lagoon's surface, just under the sand. */
 export const WATER_Y = -0.05;
@@ -26,7 +28,9 @@ export const COVE_DOOR = {
   landing: [172, 247.6] as const,
 };
 
-// The gate has a separate blocker for each foot so the exit stays walkable.
+/** The Meshy decor: where each model stands (`at` x, z; `yaw` and uniform
+ * `scale`). The gate has a separate blocker for each foot so the exit stays
+ * walkable. */
 export const COVE_DECOR = {
   gate: { at: [0, 8.5], yaw: Math.PI, scale: 0.78 },
   throne: { at: [-4.8, 5.1], yaw: 0.35, scale: 0.85 },
@@ -37,6 +41,7 @@ export const COVE_DECOR = {
   ],
 } as const;
 
+/** A rectangle polygon round `at` of the given half sizes (meters). */
 function footprint(
   [x, z]: Vec2,
   halfWidth: number,

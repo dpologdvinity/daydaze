@@ -28,10 +28,12 @@ export const ARCADE_DOOR = {
   landing: [96, 247.6] as const,
 };
 
-/** The Skee-Ball lanes: their centers along x, from the foul line back. */
+/** The Skee-Ball lanes: their centers along x; each is `LANE.width` wide and
+ * runs from `LANE.z0` (the back) to `LANE.z1` (the foul line). */
 export const LANES: readonly number[] = [-2.4, 0, 2.4];
 export const LANE = { width: 1.6, z0: -6.8, z1: -1.6 } as const;
-/** The claw machine, the pinball row and the prize counter. */
+/** The claw machine, the pinball row (x centers; each 0.9 m wide between
+ * PINBALL_Z.z0 and z1) and the prize counter. */
 export const CLAW = { x0: -8.6, x1: -7.2, z0: -3, z1: -1.6 } as const;
 export const PINBALLS: readonly number[] = [-6.4, -4.8];
 export const PINBALL_Z = { z0: 1.4, z1: 2.8 } as const;
@@ -40,8 +42,9 @@ export const COUNTER = { x0: 5.6, x1: 8.6, z0: 1.6, z1: 2.6 } as const;
  * lane end (`y` is the case's top). It sits inside COUNTER's footprint, which
  * BLOCKERS keep solid, so it needs no blocker of its own. */
 export const TROPHY_SPOT = { x: 6.05, z: 2.1, y: 1.2 } as const;
-/** The attendant stands behind the counter, the prize shelves behind her. */
+/** The attendant stands behind the counter. */
 export const ATTENDANT: Vec2 = [7.1, 1];
+/** The prize shelves behind the attendant (a box, room-local meters). */
 export const SHELVES = { x0: 5.6, x1: 8.6, z0: -0.3, z1: 0.2 } as const;
 
 /** The walkable floor polygon (room-local meters); walking clamps to it. */

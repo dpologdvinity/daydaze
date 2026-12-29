@@ -5,7 +5,8 @@
 // client's scene.
 import { HOLES, type Vec2 } from "../../minigames/minigolf.ts";
 
-/** Where each hole's origin (its tee) sits in the room: x, and z for all. */
+/** Where each hole's origin (its tee) sits in the room: x per hole, and one
+ * shared z (TEE_Z). Hole space is minigames/minigolf.ts's. */
 export const HOLE_XS: readonly number[] = [-7, -1.5, 5.5];
 export const TEE_Z = 3.5;
 
@@ -19,6 +20,7 @@ export const FLOOR_BOUNDS = { x0: -10, x1: 9, z0: -7, z1: 9 } as const;
 
 /** A bench on the concourse facing the course, two seats. */
 export const BENCH: Vec2 = [-6, 6.8];
+/** The bench's two seats, 1 m apart. */
 export const BENCH_SEATS: readonly Vec2[] = [
   [BENCH[0] - 0.5, BENCH[1]],
   [BENCH[0] + 0.5, BENCH[1]],
@@ -90,6 +92,8 @@ export const FLOOR: readonly Vec2[] = box(
 /** Each green, as boxes round its walls (the dogleg's two legs separately),
  * a little wide for the curbs; the bench's back; the hut. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // a hole with four walls is one box; any other (the dogleg) is two legs,
+  // listed here in hole space
   ...HOLES.flatMap((hole, i) => {
     const legs: Vec2[][] =
       hole.walls.length === 4
