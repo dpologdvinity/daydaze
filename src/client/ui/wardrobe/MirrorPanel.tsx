@@ -477,7 +477,7 @@ export function Mirror({
         <Group title="Lipstick">
           <ColorPicker
             label="Lipstick"
-            options={find("lip", LIPS, look.lips)}
+            options={find("lip", wearable(LIPS, wardrobe), look.lips)}
             value={look.lips}
             onPick={(lips) => setLook({ ...look, lips })}
           />
