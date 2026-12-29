@@ -34,6 +34,12 @@ export const AMBIENCE_IDS = [
   "underwater",
   "music-boardwalk",
   "music-lounge",
+  "music-aquarium",
+  "music-bookshop",
+  "music-boardwalk-arcade",
+  "music-galleria",
+  "music-hotel-rooftop",
+  "music-speedway",
 ] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
@@ -51,6 +57,26 @@ const LOUNGE_ROOMS: readonly RoomId[] = [
   "wine-bar",
 ];
 
+// Recorded scores with a unique assignment to a single venue.
+const VENUE_MUSIC: Partial<Record<RoomId, AmbienceId>> = {
+  aquarium: "music-aquarium",
+  bookshop: "music-bookshop",
+  "boardwalk-arcade": "music-boardwalk-arcade",
+  galleria: "music-galleria",
+  "hotel-rooftop": "music-hotel-rooftop",
+  speedway: "music-speedway",
+};
+
+/** Whether a recorded default can replace this room's procedural score. */
+export function hasMusicBed(
+  levels: Partial<Record<AmbienceId, number>>,
+  failed: ReadonlySet<AmbienceId>,
+): boolean {
+  return AMBIENCE_IDS.some(
+    (id) => !!levels[id] && isMusicBed(id) && !failed.has(id),
+  );
+}
+
 /** Ambience plus the quiet music bed (if any) for a place. */
 export function ambienceFor(
   room: RoomId,
@@ -58,6 +84,7 @@ export function ambienceFor(
   hour: number,
   inPark = false,
   submerged = false,
+  musicOverride = false,
 ): Partial<Record<AmbienceId, number>> {
   // under the water only the muffled loop is heard
   if (submerged) return { underwater: 0.4 };
@@ -70,12 +97,16 @@ export function ambienceFor(
     for (const k of ["city-day", "city-night"] as const)
       if (levels[k]) levels[k] = (levels[k] ?? 0) * 0.5;
   }
-  if (
-    BOARDWALK_ROOMS.includes(room) ||
-    (room === "city" && district === "beachside")
-  )
-    levels["music-boardwalk"] = BED;
-  if (LOUNGE_ROOMS.includes(room)) levels["music-lounge"] = BED;
+  if (!musicOverride) {
+    const track = VENUE_MUSIC[room];
+    if (track) levels[track] = BED;
+    else if (
+      BOARDWALK_ROOMS.includes(room) ||
+      (room === "city" && district === "beachside")
+    )
+      levels["music-boardwalk"] = BED;
+    else if (LOUNGE_ROOMS.includes(room)) levels["music-lounge"] = BED;
+  }
   // the boardwalk's crowd and gulls, on the planks and in its arcade
   if (
     room === "boardwalk-arcade" ||
