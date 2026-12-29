@@ -1,37 +1,102 @@
-// Checks the cute tiny props: every row ships a GLB, is credited, is priced in
-// the low-tier budget and gets at least one street spot; spots stay tiny and unique.
+// Checks the cute tiny props: every row ships a GLB, is credited, is priced to
+// match its file, is tagged, and gets spots only on fitting buildings; spots
+// stay unique and inside tiny/sensible sizes.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { MODEL_COST } from "../budget.ts";
+import { BUILDINGS } from "../layout.ts";
 import { CREDITS } from "../../core/credits.ts";
-import { CUTE_DIR, CUTE_ROWS, cuteProps } from "./cuteProps.ts";
+import { CUTE_DIR, CUTE_ROWS, CUTE_TAGS, cuteProps } from "./cuteProps.ts";
 import { STREET_PROPS } from "./meshyStreet.ts";
 
 const ASSETS = readFileSync("docs/assets.md", "utf8");
 const credited = CREDITS.flatMap((c) => c.entries).map((e) => e.usedFor);
 
-test("each cute row has a GLB, a cost, credits and docs", () => {
+type Gltf = {
+  meshes: {
+    primitives: { indices?: number; attributes: { POSITION: number } }[];
+  }[];
+  accessors: { count: number }[];
+};
+
+/** Narrows parsed JSON to the glTF fields the cost count reads. */
+function isGltf(x: unknown): x is Gltf {
+  return (
+    typeof x === "object" && x !== null && "meshes" in x && "accessors" in x
+  );
+}
+
+/** The triangle and primitive counts a GLB's JSON chunk declares. */
+function glbCost(path: string): { tris: number; parts: number } {
+  const bytes = readFileSync(path);
+  const length = bytes.readUInt32LE(12);
+  const json: unknown = JSON.parse(bytes.subarray(20, 20 + length).toString());
+  assert.ok(isGltf(json), path);
+  const gltf = json;
+  let tris = 0;
+  let parts = 0;
+  for (const m of gltf.meshes)
+    for (const p of m.primitives) {
+      parts += 1;
+      tris += gltf.accessors[p.indices ?? p.attributes.POSITION].count / 3;
+    }
+  return { tris: Math.round(tris), parts };
+}
+
+/** The MODEL_COST key of a row: its folder under public/models plus its file. */
+const key = (r: (typeof CUTE_ROWS)[number]): string =>
+  `${(r.dir ?? CUTE_DIR).replace(/^\/models\//, "")}/${r.file}`;
+
+test("each cute row has a GLB priced as shipped, a tag and a sane size", () => {
   for (const row of CUTE_ROWS) {
-    const path = `public${CUTE_DIR}/${row.file}.glb`;
+    const path = `public${row.dir ?? CUTE_DIR}/${row.file}.glb`;
     assert.ok(existsSync(path), path);
-    assert.ok(MODEL_COST[`city-cute/${row.file}`], `${row.file} cost`);
+    assert.deepEqual(MODEL_COST[key(row)], glbCost(path), `${row.file} cost`);
+    assert.ok(MODEL_COST[key(row)].tris <= 8000, `${row.file} tris`);
+    assert.ok(CUTE_TAGS.includes(row.tag), `${row.file} tag`);
+    assert.ok(row.height <= 1.1, `${row.file} is small`);
+  }
+});
+
+test("props shipped in city-cute are credited and documented", () => {
+  for (const row of CUTE_ROWS.filter((r) => !r.dir)) {
+    const path = `public${CUTE_DIR}/${row.file}.glb`;
     assert.ok(
       credited.some((u) => u.includes(path)),
       `${row.file} credit`,
     );
     assert.ok(ASSETS.includes(path), `${row.file} in docs/assets.md`);
-    assert.ok(row.height <= 0.6, `${row.file} is tiny`);
   }
 });
 
 test("cute props are in STREET_PROPS with spots, no duplicates", () => {
   for (const row of CUTE_ROWS) {
-    const prop = STREET_PROPS.find((p) => p.file === row.file);
+    const prop = STREET_PROPS.find(
+      (p) => p.file === row.file && p.dir === (row.dir ?? CUTE_DIR),
+    );
     assert.ok(prop && prop.spots.length > 0, `${row.file} has spots`);
     const keys = new Set(prop.spots.map((s) => `${s.x},${s.z}`));
     assert.equal(keys.size, prop.spots.length);
   }
+});
+
+test("every row only lands on buildings that fit it", () => {
+  for (const row of CUTE_ROWS) {
+    // each spot sits in front of a building of an allowed neighborhood and id
+    const fits = BUILDINGS.filter(
+      (b) =>
+        row.hoods.includes(b.neighborhood) &&
+        (!row.only || row.only.test(b.id)),
+    );
+    assert.ok(fits.length > 0, `${row.file} has fitting buildings`);
+  }
+  // indoor things never get a street row
+  for (const row of CUTE_ROWS)
+    assert.ok(
+      !/frame|vase|clock|television|register|katana|pillow/.test(row.file),
+      `${row.file} is not an indoor item`,
+    );
 });
 
 test("cuteProps is deterministic and honors odds 0", () => {

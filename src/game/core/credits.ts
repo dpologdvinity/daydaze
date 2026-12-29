@@ -1022,12 +1022,68 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
-        title: "Rubber Duck",
-        author: "CreativeTrio (Poly Pizza)",
+        title: "Concrete Cat Statue",
+        author: "Rico Cilliers, Riley Queen",
         license: "CC0 1.0",
-        url: "https://poly.pizza/m/oH3dEdlDpB",
+        url: "https://polyhaven.com/a/concrete_cat_statue",
         usedFor:
-          "Tiny hidden street prop (`public/models/city-cute/rubber-duck.glb`, src/game/city/street/cuteProps.ts).",
+          "Cat statues by suburban front doors and Chinatown shopfronts, simplified to about 4,498 triangles (`public/models/city-cute/cat-statue.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Plastic Crate 01",
+        author: "PierreB3D",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/plastic_crate_01",
+        usedFor:
+          "Crates stacked in back alleys and the Arts District, simplified to about 3,000 triangles (`public/models/city-cute/plastic-crate-01.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Plastic Crate 03",
+        author: "Pacific Penguin",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/plastic_crate_03",
+        usedFor:
+          "Crates stacked in back alleys and the Arts District, simplified to about 4,074 triangles (`public/models/city-cute/plastic-crate-03.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Trashbag",
+        author: "Benny Weimer",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/trashbag",
+        usedFor:
+          "Trash bags left by the infill buildings, simplified to about 2,500 triangles (`public/models/city-cute/trash-bag.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Spray Paint Bottles",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/spray_paint_bottles",
+        usedFor:
+          "Spray cans by the Arts District walls, simplified to about 2,500 triangles (`public/models/city-cute/spray-paint-bottles.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Small Lpg Tank",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/small_lpg_tank",
+        usedFor:
+          "Gas cylinders by the speedway and carnival gates, simplified to about 3,500 triangles (`public/models/city-cute/lpg-tank.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Bronze Whale Statue",
+        author: "Tina",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/bronze_whale_statue",
+        usedFor:
+          "The whale statue at the galleria, splash gate and aquarium, simplified to about 3,794 triangles (`public/models/city-cute/whale-statue.glb`, src/game/city/street/cuteProps.ts).",
+      },
+      {
+        title: "Megaphone 01",
+        author: "Ethan Simon-Law",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Megaphone_01",
+        usedFor:
+          "Megaphones at the carnival gate, stadium gate and precinct, simplified to about 4,000 triangles (`public/models/city-cute/megaphone.glb`, src/game/city/street/cuteProps.ts).",
       },
       {
         title: "toast bread",

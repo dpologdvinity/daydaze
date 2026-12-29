@@ -26,7 +26,14 @@ mesh; `src/game/city/buildings/dreamCosts.generated.ts` records their exported c
 ## 3D models
 
 | Title | Author | License | URL | Used for |
-| Rubber Duck | CreativeTrio (Poly Pizza) | CC0 1.0 | https://poly.pizza/m/oH3dEdlDpB | Tiny hidden street prop (`public/models/city-cute/rubber-duck.glb`, src/game/city/street/cuteProps.ts). |
+| Concrete Cat Statue | Rico Cilliers, Riley Queen | CC0 1.0 | https://polyhaven.com/a/concrete_cat_statue | Cat statues by suburban front doors and Chinatown shopfronts, simplified to about 4,498 triangles (`public/models/city-cute/cat-statue.glb`, src/game/city/street/cuteProps.ts). |
+| Plastic Crate 01 | PierreB3D | CC0 1.0 | https://polyhaven.com/a/plastic_crate_01 | Crates stacked in back alleys and the Arts District, simplified to about 3,000 triangles (`public/models/city-cute/plastic-crate-01.glb`, src/game/city/street/cuteProps.ts). |
+| Plastic Crate 03 | Pacific Penguin | CC0 1.0 | https://polyhaven.com/a/plastic_crate_03 | Crates stacked in back alleys and the Arts District, simplified to about 4,074 triangles (`public/models/city-cute/plastic-crate-03.glb`, src/game/city/street/cuteProps.ts). |
+| Trashbag | Benny Weimer | CC0 1.0 | https://polyhaven.com/a/trashbag | Trash bags left by the infill buildings, simplified to about 2,500 triangles (`public/models/city-cute/trash-bag.glb`, src/game/city/street/cuteProps.ts). |
+| Spray Paint Bottles | James Ray Cock | CC0 1.0 | https://polyhaven.com/a/spray_paint_bottles | Spray cans by the Arts District walls, simplified to about 2,500 triangles (`public/models/city-cute/spray-paint-bottles.glb`, src/game/city/street/cuteProps.ts). |
+| Small Lpg Tank | Ulan Cabanilla | CC0 1.0 | https://polyhaven.com/a/small_lpg_tank | Gas cylinders by the speedway and carnival gates, simplified to about 3,500 triangles (`public/models/city-cute/lpg-tank.glb`, src/game/city/street/cuteProps.ts). |
+| Bronze Whale Statue | Tina | CC0 1.0 | https://polyhaven.com/a/bronze_whale_statue | The whale statue at the galleria, splash gate and aquarium, simplified to about 3,794 triangles (`public/models/city-cute/whale-statue.glb`, src/game/city/street/cuteProps.ts). |
+| Megaphone 01 | Ethan Simon-Law | CC0 1.0 | https://polyhaven.com/a/Megaphone_01 | Megaphones at the carnival gate, stadium gate and precinct, simplified to about 4,000 triangles (`public/models/city-cute/megaphone.glb`, src/game/city/street/cuteProps.ts). |
 | toast bread | timmy | CC-BY 4.0 | https://sketchfab.com/3d-models/15be001f296046aeb1d8908b3fe298a8 | Home cooking plated practice display (three detail levels). |
 | Sage Glazed Dinner Plate - Free CC0 3D Model | Horrd | CC-BY 4.0 | https://sketchfab.com/3d-models/5a93416e37804018ba224b355a5edfda | Home cooking plated plate display (three detail levels). |
 | Caprese salad | Marco De Simone | CC-BY 4.0 | https://sketchfab.com/3d-models/1dd949d921744fe08f214b373f93bef1 | Home cooking plated tomato salad display (three detail levels). |
