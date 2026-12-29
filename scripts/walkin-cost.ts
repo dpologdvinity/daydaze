@@ -21,6 +21,7 @@ const RUNS = [
   { out: 0.5, bare: true },
 ] as const;
 
+/** One measurement: renderer draw calls and triangles, and the rooms mounted at the time. */
 interface Sample {
   calls: number;
   triangles: number;
@@ -37,6 +38,7 @@ async function mountedRooms(page: Page): Promise<string> {
   );
 }
 
+/** Pauses for `ms` milliseconds. */
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -98,6 +100,8 @@ async function sample(page: Page): Promise<Sample> {
   });
 }
 
+/** For each walk-in venue (or those named on the command line) and each standing point,
+ * loads the city, waits for the venue's room to mount and prints the settled cost. */
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   let port = 5199;
