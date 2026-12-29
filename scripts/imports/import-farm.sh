@@ -69,10 +69,13 @@ for name in "${!POLY_MODELS[@]}"; do
 done
 
 # copy_if_glb <src> <dest>: the fallback for a GLB gltf-transform cannot optimize.
-# Only a file with the glTF magic is copied, so a bad download never overwrites
-# a committed model.
+# Only a well-formed GLB is copied, so a bad download never overwrites a
+# committed model.
 copy_if_glb() {
-  if [ "$(head -c 4 "$1")" = "glTF" ]; then
+  # glTF magic plus a header length equal to the file size, so a truncated or
+  # non-GLB download is never copied
+  if [ "$(head -c 4 "$1")" = "glTF" ] &&
+    [ "$(od -An -t u4 -j 8 -N 4 "$1" | tr -d ' ')" = "$(stat -c %s "$1")" ]; then
     cp "$1" "$2"
   else
     echo "error: $(basename "$1") is not a GLB; leaving $2 unchanged" >&2
@@ -81,12 +84,17 @@ copy_if_glb() {
 }
 
 echo "=== Optimizing GLBs with gltf-transform ==="
+# Optimize into a staging directory and copy to $OUT only once every model
+# succeeded, so a failure on a later model leaves the committed ones untouched.
+STAGE="$TMP/staged"
+mkdir -p "$STAGE"
 for glb in "$TMP"/*.glb; do
   base="$(basename "$glb")"
   echo "Optimizing $base..."
-  npx -y @gltf-transform/cli@4.5.1 optimize "$glb" "$OUT/$base" \
-    --compress meshopt --texture-compress webp --texture-size 512 --simplify false > /dev/null 2>&1 || copy_if_glb "$glb" "$OUT/$base"
+  npx -y @gltf-transform/cli@4.5.1 optimize "$glb" "$STAGE/$base" \
+    --compress meshopt --texture-compress webp --texture-size 512 --simplify false > /dev/null 2>&1 || copy_if_glb "$glb" "$STAGE/$base"
 done
+cp "$STAGE"/*.glb "$OUT/"
 
 rm -rf "$TMP"
 echo "=== Done importing farm models ==="
