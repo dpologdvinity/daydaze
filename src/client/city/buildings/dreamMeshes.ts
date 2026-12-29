@@ -29,7 +29,7 @@ export function createDreamMesh(
   return mesh;
 }
 
-// Scratch objects reused by placeDreamMeshes so it allocates nothing.
+// Scratch objects reused by placeDreamMeshes for orientation and tint.
 const up = new THREE.Vector3(0, 1, 0);
 const tint = new THREE.Color();
 
