@@ -7,6 +7,8 @@ import {
   PHONE_SOUND_IDS,
   createPhoneAudioController,
   isNewToast,
+  playPhoneCue,
+  preloadPhoneSounds,
 } from "./phoneSounds.ts";
 
 describe("phoneSounds", () => {
@@ -174,5 +176,110 @@ describe("phoneSounds", () => {
     assert.equal(isNewToast("Order arrived", 4, 4), false);
     assert.equal(isNewToast("Order arrived", 3, 4), false);
     assert.equal(isNewToast("Order arrived", 5, 4), true);
+  });
+
+  it("resets cooldown and dedup state", () => {
+    const calls: string[] = [];
+    const play = async (id: string) => {
+      calls.push(id);
+    };
+    const ctrl = createPhoneAudioController();
+
+    assert.equal(
+      ctrl.playCue("message-received", {
+        dedupKey: "peer-1:hey",
+        play,
+        now: () => 1000,
+        isHidden: () => false,
+      }),
+      true,
+    );
+    assert.equal(
+      ctrl.playCue("message-received", {
+        dedupKey: "peer-1:hey",
+        play,
+        now: () => 1050,
+        isHidden: () => false,
+      }),
+      false,
+    );
+
+    ctrl.reset();
+
+    assert.equal(
+      ctrl.playCue("message-received", {
+        dedupKey: "peer-1:hey",
+        play,
+        now: () => 1050,
+        isHidden: () => false,
+      }),
+      true,
+    );
+    assert.equal(calls.length, 2);
+  });
+
+  it("routes shared playPhoneCue and preloadPhoneSounds helpers", () => {
+    const calls: Array<[string, number]> = [];
+    const play = async (id: string, gain = 1) => {
+      calls.push([id, gain]);
+    };
+    let loaded: readonly string[] = [];
+
+    preloadPhoneSounds((ids) => {
+      loaded = ids;
+    });
+    assert.deepEqual(loaded, PHONE_SOUND_IDS);
+
+    // Exercise default preload argument safely when no audio context exists.
+    preloadPhoneSounds();
+
+    const played = playPhoneCue("order", {
+      play,
+      now: () => 5000,
+      isHidden: () => false,
+    });
+    assert.equal(played, true);
+    assert.deepEqual(calls, [
+      ["phone-message-pop", PHONE_CUE_CONFIG.order.gain],
+    ]);
+
+    // Exercise default play, now, and isHidden fallbacks.
+    const fallbackPlayed = playPhoneCue("message-sent");
+    assert.equal(fallbackPlayed, true);
+  });
+
+  it("uses document.hidden as the default foreground check when document exists", () => {
+    const prev = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const ctrl = createPhoneAudioController();
+    const calls: string[] = [];
+    const play = async (id: string) => {
+      calls.push(id);
+    };
+    try {
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: { hidden: true },
+      });
+      assert.equal(
+        ctrl.playCue("notification", { play, now: () => 2000 }),
+        false,
+      );
+
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: { hidden: false },
+      });
+      assert.equal(
+        ctrl.playCue("notification", { play, now: () => 2000 }),
+        true,
+      );
+      assert.deepEqual(calls, ["phone-notification"]);
+    } finally {
+      if (prev) {
+        Object.defineProperty(globalThis, "document", prev);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
   });
 });
