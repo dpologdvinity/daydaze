@@ -1,8 +1,11 @@
-// Handwritten lines for the Speedway pit crew, keyed by situation (race ends,
-// drunk drivers, matching outfits). Read through `pickLine`, never directly.
+// Handwritten lines for the Speedway pit crew, keyed by situation (greetings,
+// tapped and idle chatter, weather, race end, a drunk visitor, matching
+// outfits, dancing nearby). Some lines are venue- or time-tagged. Read through
+// `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the pit-crew role.
 export const pitCrewBank: RoleBank = {
   "greeting-first": [
     "Pit lane's open! Mind the tires and keep your hands where I can see them.",

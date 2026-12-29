@@ -1,8 +1,12 @@
 // Handwritten lines for Amusement Park ride operators, keyed by situation (ride
-// ends, drunk riders, outfits). Read through `pickLine`, never directly.
+// ends, drunk riders, outfits, dancing). Registered as the `ride-operator` role
+// in index.ts. Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the ride-operator role. `event-ride-ended` plays when a ride run
+// finishes; tagged lines are limited to the fairground neighborhood or the
+// `amusement-park` venue.
 export const rideOperatorBank: RoleBank = {
   "greeting-first": [
     "Welcome to the ride line! Keep your hands inside the car, friend.",
