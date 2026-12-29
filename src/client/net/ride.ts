@@ -15,7 +15,8 @@ import {
   type RideMessage,
 } from "../../game/travel/passenger.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { placePlayer, type Player } from "../world/PlayerController.tsx";
+import type { Player } from "../world/PlayerController.tsx";
+import { placePlayer } from "../world/placePlayer.ts";
 import { driving } from "../world/driving.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";
@@ -70,7 +71,15 @@ async function onOffer(from: string) {
   }
   // rides are for friends: check against a fresh list
   await refreshFriends();
-  if (friendship(friends.get().list, from) !== "friend") {
+  // Recheck after the await in case the player started driving or riding meanwhile.
+  const latest = ride.get();
+  if (
+    friendship(friends.get().list, from) !== "friend" ||
+    peerCard.get().mutes.includes(from) ||
+    atTheWheel() ||
+    latest.driver ||
+    latest.passenger
+  ) {
     send(from, { k: "ride-stop" });
     return;
   }
