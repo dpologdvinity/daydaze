@@ -116,7 +116,8 @@ export function resolveCheckInDay(
 /**
  * Runs `checkIn` only when `day` passes `resolveCheckInDay`. When unsynced,
  * the baseline defaults to `save.last` (if any) so a large jump cannot advance
- * `save.last` more than one day past the last verified day.
+ * `save.last` more than one day past the last verified day; cross-session
+ * offline recovery uses a session-scoped baseline in `streakCheckIn.ts`.
  */
 export function checkInGuarded(
   save: StreakSave,

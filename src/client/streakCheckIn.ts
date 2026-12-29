@@ -12,32 +12,32 @@ import { checkInGuarded } from "../game/economy/streak.ts";
 import { postCheckIn } from "./ui/hud/Streak.tsx";
 
 let lastVerifiedDay: number | null = null;
+let sessionStartDay: number | null = null;
 
-/** Resets the in-session verified day (tests). */
+/** Resets the in-session verified day and baseline (tests). */
 export function resetStreakClock(): void {
   lastVerifiedDay = null;
+  sessionStartDay = null;
 }
 
 /** Counts today for the streak; a no-op when today is already counted or
- * when an unsynced device clock jumps forward by more than one day. */
+ * when an unsynced device clock jumps forward past the allowed step. */
 export function countToday(
   latest: MutableRefObject<SaveV1>,
   setSave: (update: (s: SaveV1) => SaveV1) => void,
 ) {
   const synced = clockSynced();
   const day = dayOf(synced ? wallSeconds() * 1000 : Date.now());
+  if (!synced && sessionStartDay === null) sessionStartDay = day;
+  const baseline = lastVerifiedDay ?? sessionStartDay;
   const r = checkInGuarded(latest.current.streak, day, {
     synced,
-    lastVerifiedDay,
+    lastVerifiedDay: baseline,
   });
-  if (!r.fresh) {
-    if (synced) lastVerifiedDay = day;
-    else if (lastVerifiedDay === null && latest.current.streak.last > 0)
-      lastVerifiedDay = latest.current.streak.last;
-    return;
-  }
-  lastVerifiedDay = r.save.last;
-  // the next check in this tab sees the new record even before a render
+  if (synced) lastVerifiedDay = day;
+  if (!r.fresh) return;
+  // Never advance lastVerifiedDay from an unsynced check-in: doing so would
+  // let repeated +1 day device-clock advances farm milestones in one session.
   latest.current = { ...latest.current, streak: r.save };
   setSave((s) => applyCheckIn(s, day));
   postCheckIn(r.reward, r.froze);
