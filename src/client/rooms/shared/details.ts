@@ -14,9 +14,10 @@ import { inFrame, type Frame } from "./place.ts";
 const POSTER_COLS = 4;
 const POSTER_ROWS = 2;
 
-// Eight poster designs in one atlas: gig bills, a sunset, a cocktail, a
-// palm, stripes, a star, a heart and a moon.
-function drawPosters(ctx: CanvasRenderingContext2D) {
+// Eight poster designs in one atlas: gig bills, a sunset, a soda cup (no
+// alcohol imagery: every room shares this atlas at every age), a palm,
+// stripes, a star, a heart and a moon. Exported so a test can inspect it.
+export function drawPosters(ctx: CanvasRenderingContext2D) {
   const W = 128;
   const H = 128;
   const designs: ((x: number, y: number) => void)[] = [
@@ -52,18 +53,18 @@ function drawPosters(ctx: CanvasRenderingContext2D) {
       ctx.strokeStyle = "#7af0ff";
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(x + 34, y + 30);
-      ctx.lineTo(x + 94, y + 30);
-      ctx.lineTo(x + 64, y + 70);
+      ctx.moveTo(x + 36, y + 40);
+      ctx.lineTo(x + 92, y + 40);
+      ctx.lineTo(x + 84, y + 104);
+      ctx.lineTo(x + 44, y + 104);
       ctx.closePath();
-      ctx.moveTo(x + 64, y + 70);
-      ctx.lineTo(x + 64, y + 100);
-      ctx.moveTo(x + 46, y + 102);
-      ctx.lineTo(x + 82, y + 102);
+      ctx.moveTo(x + 72, y + 40);
+      ctx.lineTo(x + 80, y + 18);
+      ctx.lineTo(x + 94, y + 18);
       ctx.stroke();
       ctx.fillStyle = "#ff5aa8";
       ctx.beginPath();
-      ctx.arc(x + 82, y + 30, 8, 0, Math.PI * 2);
+      ctx.arc(x + 64, y + 74, 10, 0, Math.PI * 2);
       ctx.fill();
     },
     (x, y) => {
