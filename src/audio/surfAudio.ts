@@ -75,7 +75,10 @@ export function newSurfAudioState(): SurfAudioState {
   };
 }
 
-/** Writes the board-on-water hiss gain and bandpass frequency into `out`. */
+/** Writes the board-on-water hiss gain and bandpass frequency into `out`.
+ * Speed is normalized against MAX_REF_SPEED; riding in the wave pocket is
+ * louder (0.055..0.14) and brighter (1.1..2.6 kHz) than off it (0.032..0.08,
+ * 750..1650 Hz). */
 export function writeSurfHissMix(
   speed: number,
   inPocket: boolean,
@@ -168,6 +171,9 @@ export class SurfHissLoop implements SurfHissPlayer {
   private noiseBuffer: AudioBuffer | null = null;
   private activeCtx: AudioContext | null = null;
 
+  /** Builds the noise > band-pass > gain graph on first use (and again if the
+   * shared context was replaced); false while audio is unavailable. The
+   * source starts silent (gain 0) and `update` brings it up. */
   private ensure(): boolean {
     const bus = getSharedAudioBus();
     const ctx = bus.getContext();

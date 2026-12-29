@@ -1,6 +1,7 @@
-// Cold sound effects: real recorded OGG clips played via playCachedSound once
-// decoded, with procedural Web Audio synthesis fallback before load or in
-// headless/test environments. Routes through the shared SFX bus.
+// Cold sound effects: real recorded OGG clips, played at once if already
+// decoded, else after loading. Procedural Web Audio synthesis is the fallback
+// when a clip fails to load or play, and the only path with no `window`
+// (headless/test). Routes through the shared SFX bus.
 
 import { coldRoll } from "../game/health/cold.ts";
 import {
@@ -70,7 +71,8 @@ function playRecorded(
 }
 
 /** Gain multiplier for a listener `distance` meters away: 1 at 0, then
- * 1 / (1 + 0.4 d), a gentle falloff so a cough across a room is still heard. */
+ * 1 / (1 + 0.4 d), a gentle falloff so a cough across a room is still heard.
+ * Callers skip a cue below 0.05 (about 47 m away). */
 function distanceScale(distance: number): number {
   if (!Number.isFinite(distance) || distance <= 0) return 1;
   return Math.max(0, 1 / (1 + distance * 0.4));

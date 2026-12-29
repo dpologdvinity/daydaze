@@ -193,8 +193,11 @@ export class BonfireCrackleLoop {
   private gain: GainNode | null = null;
   private popBuffer: AudioBuffer | null = null;
   private readonly activePops = new Set<ActivePop>();
+  /** Seconds until the next wood pop; counts down by `dt` in `update`. */
   private nextPopIn = 0;
+  /** Last gain target applied, so tiny changes skip a scheduler call. */
   private lastLevel = 0;
+  /** Random source for pop timing and pitch; injectable for tests. */
   private readonly rand: () => number;
 
   constructor(rand: () => number = Math.random) {
@@ -207,6 +210,7 @@ export class BonfireCrackleLoop {
     return this.source !== null;
   }
 
+  /** Picks the next pop delay uniformly between the min and max. */
   private scheduleNextPop(): void {
     const span = BONFIRE_POP_MAX_SECONDS - BONFIRE_POP_MIN_SECONDS;
     this.nextPopIn = BONFIRE_POP_MIN_SECONDS + this.rand() * span;
@@ -255,6 +259,8 @@ export class BonfireCrackleLoop {
     return true;
   }
 
+  /** One short band-passed noise pop, louder with `level` (capped at 1.4x the
+   * peak bed gain), freeing its nodes when it ends. */
   private playPop(ctx: AudioContext, dest: AudioNode, level: number): void {
     const buffer = this.popBuffer;
     if (!buffer) return;

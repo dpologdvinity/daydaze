@@ -116,8 +116,12 @@ export type ShorelineTracker = {
  * per frame inside `useFrame`.
  */
 export function createShorelineTracker(): ShorelineTracker {
+  // water state last frame; null until the first observation (and after a
+  // reset or dive), so the first frame never fires a transition cue
   let prevWet: WaterState | null = null;
+  // meters swum since the last stroke cue
   let strokeDist = 0;
+  // flips each stroke to alternate the two pitches
   let alternateStroke = false;
 
   return {

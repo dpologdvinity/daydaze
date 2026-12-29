@@ -62,13 +62,14 @@ export const APARTMENT_SOUND_IDS = [
   "apartment-oven",
 ] as const;
 
-/** New city transit recordings. Loop files load only within audible range. */
+/** Transit door and air-brake one-shots (the bus loops are STREET_LOOP_IDS). */
 export const TRANSIT_SOUND_IDS = [
   "transit-door-open",
   "transit-door-close",
   "transit-air-brake",
 ] as const;
-/** Looping city-bus recordings (streetAudio.ts sets their levels). */
+/** Looping street recordings: city bus, ice cream truck jingle, grill and
+ * night market. Levels come from streetAudio.ts and the vendor players. */
 export const STREET_LOOP_IDS = [
   "bus-idle-recording",
   "bus-moving-recording",

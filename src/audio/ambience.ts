@@ -1,4 +1,5 @@
-// Pure selection of the ambience appropriate to a place and its daylight.
+// Pure selection of the ambience appropriate to a place and its daylight, and
+// of the one-shot sounds worth preloading for a room.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
@@ -62,7 +63,7 @@ export function isMusicBed(id: AmbienceId): boolean {
   return id.startsWith("music-");
 }
 
-/** Gain (0..1) of a room's music bed or interior hum under foreground sound. */
+/** Gain (0..1) of a venue's recorded music bed, kept under foreground sound. */
 const BED = 0.2;
 /** Rooms that share the boardwalk's surf-and-crowd bed. */
 const BOARDWALK_ROOMS: readonly RoomId[] = ["surf-shack", "tiki-bar"];
@@ -102,7 +103,10 @@ export function hasMusicBed(
   );
 }
 
-/** Ambience plus the quiet music bed (if any) for a place. */
+/** Ambience plus the quiet music bed (if any) for a place: loop name to gain
+ * (0..1). `submerged` replaces everything with the underwater loop; `inPark`
+ * adds park loops in Uptown and halves traffic; `musicOverride` omits the
+ * music bed (a jukebox or club track is already playing). */
 export function ambienceFor(
   room: RoomId,
   district: Neighborhood,
@@ -141,9 +145,10 @@ export function ambienceFor(
   return levels;
 }
 
-/** The room's own bed before overlays: outdoors follows the district and
- * daylight (day and night city beds crossfade on the neon level), interiors
- * use their venue bed. */
+/** The place's own loop before overlays and music: the city follows the
+ * district and daylight (day and night beds crossfade on the neon level);
+ * a few rooms (stadium, marina, forest, plaza, gyms) have a fixed loop; the
+ * rest are silent here. */
 function ambienceBase(
   room: RoomId,
   district: Neighborhood,

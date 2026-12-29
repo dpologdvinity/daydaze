@@ -28,9 +28,13 @@ export type TennisCue = {
 /** Input snapshot passed once per frame to {@link stepTennisAudio}. */
 export type TennisAudioSnapshot = {
   phase: TennisPhase;
+  /** Start time (ms, same clock as `now`) of the current ball flight. */
   since: number;
+  /** Time (ms) an incoming ball reaches the player. */
   arrives: number;
+  /** The session clock (ms). */
   now: number;
+  /** Returns so far in this point; 0 means the next incoming ball is a serve. */
   rally: number;
   lastSwing: Swing | null;
   lastOutcome: Outcome | null;
@@ -38,8 +42,12 @@ export type TennisAudioSnapshot = {
 
 /** Mutable state owned by the caller so `useFrame` allocates nothing. */
 export type TennisAudioState = {
+  /** Phase seen last frame, to detect transitions. */
   prevPhase: TennisPhase;
+  /** `since` seen last frame; a change means a new flight began. */
   lastSince: number;
+  /** `since` of the flight whose bounce already played (-1 none), so each
+   * flight bounces once. */
   bouncedSince: number;
   /** Pre-allocated cue buffer; read entries `0 .. cueCount - 1`. */
   cues: TennisCue[];

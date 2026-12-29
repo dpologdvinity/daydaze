@@ -36,7 +36,7 @@ export function espressoIngredientCue(
 }
 
 /** Cue played when handing over an order at the espresso counter: `over`
- * (overflowed cup) is the checkout ding, `right` a ceramic clink, else a
+ * (this serve ended the shift) is the checkout ding, `right` a ceramic clink, else a
  * dull wrong-order clink. */
 export function espressoServeCue(result: {
   right: boolean;

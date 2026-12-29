@@ -142,6 +142,8 @@ export function createGolfRollLoop(): GolfRollLoop {
     gain: GainNode;
   } | null = null;
 
+  // A hidden tab stops the loop and a revealed one waits for the next
+  // setSpeed call to restart it, so nothing rolls unheard in the background.
   const onVisibilityChange = (): void => {
     if (typeof document !== "undefined" && document.hidden) stop();
   };
@@ -183,6 +185,7 @@ export function createGolfRollLoop(): GolfRollLoop {
   return {
     setSpeed(speed: number): void {
       const s = Number.isFinite(speed) ? Math.max(0, speed) : 0;
+      // below the threshold fade to near-silence but keep the nodes for reuse
       if (s < MIN_ROLL_SPEED) {
         if (active) {
           active.gain.gain.setTargetAtTime(
@@ -227,6 +230,7 @@ export function createGolfRollLoop(): GolfRollLoop {
         }
       }
 
+      // 6 m/s counts as full speed: gain 0.012..0.087, cutoff 320..740 Hz
       const norm = clamp(s / 6, 0, 1);
       const now = active.ctx.currentTime;
       active.gain.gain.setTargetAtTime(0.012 + norm * 0.075, now, 0.035);

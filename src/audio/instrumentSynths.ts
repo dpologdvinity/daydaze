@@ -176,6 +176,11 @@ function playFloorPiano(ctx: AudioContext, dest: AudioNode, frequency: number) {
   saw.stop(now + 0.5);
 }
 
+/* Drum pads. Each plays one hit at the current audio time and self-stops.
+ * Kick: sine falling 150 to 40 Hz. Snare: band-passed noise plus a 180 Hz
+ * body. Hi-hat / open hat / crash: high-passed noise of 0.05 / 0.2 / 0.5 s.
+ * Bongo: sine drooping to 70% of its pitch (220 Hz low, 330 Hz high).
+ * Clave: a 1.2 kHz sine tick. */
 function playKick(ctx: AudioContext, dest: AudioNode) {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();

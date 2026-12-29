@@ -10,8 +10,8 @@ import { getAudioContextClass } from "./audioContextClass.ts";
 import { createAcidFilter, type AcidFilter } from "./acidFilter.ts";
 import { createHighFilter, type HighFilter } from "./highFilter.ts";
 
-/** The routing graph: music and SFX gains feed a master gain, then the acid
- * filter, then the speakers. Every method is safe on a bus with no context
+/** The routing graph: music (through the high filter) and SFX gains feed a
+ * master gain, then the acid filter, then the speakers. Every method is safe on a bus with no context
  * (Node, blocked audio): getters return null and setters do nothing. */
 export interface AudioBus {
   /** Underlying AudioContext, or null if Web Audio is unavailable. */

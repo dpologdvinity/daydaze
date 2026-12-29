@@ -2,8 +2,9 @@
 // the arrangement in src/game/city/bandTunes.ts. `dueEvents` is the pure
 // scheduler (which events fall in the next slice of the tune); `ParkBand`
 // plays them through the shared SFX bus, louder the nearer you stand to the
-// shell. Brass is a pair of detuned saws through a low-pass; the tuba a
-// triangle; stabs short saws; the kick a falling sine; the snare filtered noise.
+// shell. The lead is a saw and a square, detuned against each other, through a
+// low-pass; the bass (tuba) a single triangle; chord stabs single saws; the
+// kick a falling sine; the snare high-passed noise.
 
 import type { BandEvent } from "../game/city/events/bandTunes.ts";
 import { bandGain, type BandNow } from "../game/city/events/bandShell.ts";
@@ -140,8 +141,11 @@ export function playBandEvent(
  * the player leaves the city.
  */
 export class ParkBand {
+  /** Gain node carrying the band's distance volume; made on first sound. */
   private master: GainNode | null = null;
+  /** `setStart:index` of the tune being played; a change restarts the cursor. */
   private key = "";
+  /** Index into the tune's sorted events of the next one to schedule. */
   private cursor = 0;
 
   private ensure(): { ctx: AudioContext; master: GainNode } | null {

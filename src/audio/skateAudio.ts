@@ -92,7 +92,8 @@ export function pipeSpeedAt(t: number): number {
   return Math.sin((into / PASS) * Math.PI);
 }
 
-/** Writes the `skate-roll` loop mix for normalized speed (0..1) into `out`. */
+/** Writes the `skate-roll` loop mix for normalized speed (0..1) into `out`:
+ * silent at or below 0.02, else level 0.08..0.42 and rate 0.78..1.22. */
 export function writeSkateRollMix(
   speed: number,
   out: SkateRollMix,

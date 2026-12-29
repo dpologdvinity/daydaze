@@ -65,6 +65,7 @@ Each file voices one place or activity through the shared bus (recorded clips vi
 | `skateAudio.ts`, `tennisAudio.ts`        | Skatepark roll and landing mix; tennis serve, hit and bounce cues, both allocation-free per frame. |
 | `minigolfAudio.ts`, `volleyballAudio.ts` | Procedural putter, bumper, cup and roll sounds; beach and pool volleyball contacts.                |
 | `espressoSound.ts`, `cozyLoopsSound.ts`  | Barista station cues with cancellation; Marina Derby horn, sale chime and garden chores.           |
+| `petSounds.ts`                           | Species-specific pet interaction clips (cat meow and purr, dog) with cooldowns and cancellation.   |
 | `coldSounds.ts`                          | Sneezes, coughs and sniffles: recorded clips with a synthesized fallback.                          |
 
 ### Test support

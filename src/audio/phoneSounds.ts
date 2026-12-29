@@ -63,7 +63,7 @@ export type PhoneCueOptions = {
 };
 
 /** `playCue` returns true if the cue played; `preload` warms the clips;
- * `reset` forgets cooldown and dedup history (tests, sign-out). */
+ * `reset` forgets cooldown and dedup history (used by tests). */
 export type PhoneAudioController = {
   playCue: (cue: PhoneCue, options?: PhoneCueOptions) => boolean;
   preload: (preloadFn?: typeof preloadSounds) => void;
@@ -94,6 +94,8 @@ export function createPhoneAudioController(): PhoneAudioController {
       // Incoming notifications stay silent when the tab is backgrounded.
       if (cfg.incoming && hidden) return false;
 
+      // forget expired dedup keys; the key is recorded below even if the
+      // cooldown then rejects the cue, so a burst of the same event stays quiet
       pruneKeys(nowMs);
       if (options.dedupKey !== undefined) {
         const scopedKey = `${cue}:${options.dedupKey}`;
