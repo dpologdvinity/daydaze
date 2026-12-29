@@ -25,6 +25,14 @@ export const CREDITS: readonly {
           "Successful hospital treatment; faded and encoded to mono Opus.",
       },
       {
+        title: "Fuel pump",
+        author: "Nomracer",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nomracer/sounds/750486/",
+        usedFor:
+          "Gas station refueling start click, motor loop and shutoff click; trimmed, normalized and encoded to mono Opus.",
+      },
+      {
         title: "Cash Register",
         author: "sidequesting",
         license: "CC0 1.0",
