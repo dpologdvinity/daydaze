@@ -84,6 +84,13 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** Animal-specific pet interaction one-shots (public/audio/<id>.ogg). */
+export const PET_SOUND_IDS = [
+  "pet-dog",
+  "pet-cat-meow",
+  "pet-cat-purr",
+] as const;
+
 /** Shoreline entry and swim-stroke recordings, preloaded at Open Water. */
 export const SHORELINE_SOUND_IDS = [
   "shoreline-entry",
@@ -112,6 +119,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof PET_SOUND_IDS)[number]
   | (typeof SHORELINE_SOUND_IDS)[number]
   | (typeof PHONE_SOUND_IDS)[number]
   | (typeof SKATE_SOUND_IDS)[number]
