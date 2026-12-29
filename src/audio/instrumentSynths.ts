@@ -50,6 +50,7 @@ export const INSTRUMENT_LABELS: Record<InstrumentType, string> = {
   floor_piano: "Floor Piano",
 };
 
+/** Notes are an eight-step scale, indexes 0..7. */
 function isValidNoteIndex(noteIndex: number): boolean {
   return Number.isInteger(noteIndex) && noteIndex >= 0 && noteIndex <= 7;
 }
@@ -65,8 +66,11 @@ export function noteFrequency(
   return PENTATONIC_FREQUENCIES[noteIndex];
 }
 
+/** Fallback context when the shared bus has none; created on first use. */
 let sharedCtx: AudioContext | null = null;
 
+/** The context to play on: an explicit one, the shared bus's, else the
+ * fallback `sharedCtx`; null where Web Audio is unavailable. */
 function resolveContext(ctx?: AudioContext | null): AudioContext | null {
   if (ctx) return ctx;
   const busCtx = getSharedAudioBus().getContext();
@@ -88,6 +92,7 @@ function resolveSfxDestination(audioCtx: AudioContext): AudioNode {
   return audioCtx.destination;
 }
 
+/** `seconds` of white noise (uniform -1..1), fresh each call. */
 function whiteNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
   const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -171,6 +176,11 @@ function playFloorPiano(ctx: AudioContext, dest: AudioNode, frequency: number) {
   saw.stop(now + 0.5);
 }
 
+/* Drum pads. Each plays one hit at the current audio time and self-stops.
+ * Kick: sine falling 150 to 40 Hz. Snare: band-passed noise plus a 180 Hz
+ * body. Hi-hat / open hat / crash: high-passed noise of 0.05 / 0.2 / 0.5 s.
+ * Bongo: sine drooping to 70% of its pitch (220 Hz low, 330 Hz high).
+ * Clave: a 1.2 kHz sine tick. */
 function playKick(ctx: AudioContext, dest: AudioNode) {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
@@ -296,6 +306,7 @@ function playOpenHat(ctx: AudioContext, dest: AudioNode) {
   noise.start(now);
 }
 
+/** Synth per drum pad, in the same order as the pad labels above. */
 const DRUM_PLAYERS: ReadonlyArray<
   (ctx: AudioContext, dest: AudioNode) => void
 > = [
