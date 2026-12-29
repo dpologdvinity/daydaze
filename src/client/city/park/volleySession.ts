@@ -13,7 +13,26 @@ import {
 import { gradeSwing, type Swing } from "../../../game/minigames/tennis.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
 import { award } from "../../ui/state/prizeDesk.ts";
+import {
+  playVolleyContact,
+  type VolleyContact,
+} from "../../../audio/volleyballAudio.ts";
 import { createStore } from "../../rooms/shared/store.ts";
+
+export type VolleyCueListener = (kind: VolleyContact, level: number) => void;
+
+let cueListener: VolleyCueListener = playVolleyContact;
+/** Flight number whose net-impact cue has already fired. */
+let netCued = -1;
+
+/** Override the contact audio callback (for tests); restores default when omitted. */
+export function setVolleyAudio(listener?: VolleyCueListener): void {
+  cueListener = listener ?? playVolleyContact;
+}
+
+function cue(kind: VolleyContact, level: number) {
+  cueListener(kind, level);
+}
 
 /** Beach volleyball at the city net (volleyball.ts): the ball comes over,
  * you dig it as it reaches you, then spike the set at its top. */
@@ -66,7 +85,7 @@ function fly(shot: Shot, now: number, seconds: number, lane: number) {
   volley.set({ flight: { shot, lane, at: now, seconds, n } });
 }
 
-function feed(now: number, match: Rally) {
+function feed(now: number, match: Rally, isServe = false) {
   const seconds = ballSeconds(match);
   volley.set({
     phase: "incoming",
@@ -81,14 +100,21 @@ function feed(now: number, match: Rally) {
       ? Math.random() * 2 - 1
       : (volley.get().flight?.lane ?? 0);
   fly(match.touch === "dig" ? "attack" : "set", now, seconds, lane);
+  // Cue the serve on a fresh point, or their attack return after a rally dig.
+  if (isServe) cue("serve", 0.95);
+  else if (match.touch === "dig") cue("hit", 0.75);
 }
 
 export function start(now: number, prize: PrizeGame = volley.get().prize) {
+  netCued = -1;
   volley.set({ ...OFF, prize });
-  feed(now, NEW_RALLY);
+  feed(now, NEW_RALLY, true);
 }
 
-export const leave = () => volley.set(OFF);
+export const leave = () => {
+  netCued = -1;
+  volley.set(OFF);
+};
 
 function hit(now: number, s: Swing) {
   const before = volley.get();
@@ -98,15 +124,25 @@ function hit(now: number, s: Swing) {
   const lane = before.flight?.lane ?? 0;
   if (outcome === "dug") {
     // your setter puts it up for the spike
+    cue("hit", 0.7);
     volley.set({ last });
     feed(now, match);
   } else if (outcome === "rally") {
+    cue("hit", 0.85);
     volley.set({ phase: "away", match, since: now, last });
     fly("their-dig", now, AWAY, lane);
   } else {
     volley.set({ phase: "between", match, since: now, last });
-    if (outcome === "kill") fly("kill", now, 0.55, lane);
-    else fly(touch === "dig" ? "miss" : "net", now, 0.6, lane);
+    if (outcome === "kill") {
+      cue("hit", 1);
+      fly("kill", now, 0.55, lane);
+    } else if (touch === "dig") {
+      cue("miss", 0.8);
+      fly("miss", now, 0.6, lane);
+    } else {
+      // Cue fires from tick() when the ball actually reaches the net.
+      fly("net", now, 0.6, lane);
+    }
   }
 }
 
@@ -122,6 +158,16 @@ export function press(now: number, seen?: Phase) {
  * spike comes back, and the next point is served. */
 export function tick(now: number) {
   const s = volley.get();
+  // Fire the net thud when a net-bound spike actually reaches the net.
+  if (
+    s.phase === "between" &&
+    s.flight?.shot === "net" &&
+    netCued !== s.flight.n &&
+    now - s.flight.at >= s.flight.seconds * 1000
+  ) {
+    netCued = s.flight.n;
+    cue("net", 0.85);
+  }
   if (s.phase === "incoming" && now - s.arrives > 400) hit(now, "late");
   else if (s.phase === "away" && now - s.since >= AWAY * 1000)
     feed(now, s.match);
@@ -129,6 +175,6 @@ export function tick(now: number) {
     if (matchOver(s.match)) {
       award(s.prize, s.match.you);
       volley.set({ phase: "over", since: now });
-    } else feed(now, s.match);
+    } else feed(now, s.match, true);
   }
 }
