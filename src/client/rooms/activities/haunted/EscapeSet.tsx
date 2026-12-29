@@ -6,7 +6,9 @@
 // scare right there (a doll's head turns, the candles go out, a sheet
 // slides off a chair, a rocking chair rocks, a portrait's eyes light, a
 // music box opens) with a stinger. Reduced motion softens every scare. The
-// session (escapeSession.ts) keeps the run.
+// session (escapeSession.ts) keeps the run. Room meters; +x east, +z south: the
+// doors are in the wall at z = 1.22 and the doll stands south of it, facing
+// north, with the camera behind her.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -22,10 +24,13 @@ import { hdr } from "../../shared/materials.ts";
 import { Prop as Model } from "../../shared/Prop.tsx";
 import { escape, SCARE, THROUGH, WALK } from "./escapeSession.ts";
 
-/** The wall the doors are in, the doors' x, and where she stands. */
+/** The z of the wall the doors are in. */
 const WALL_Z = 1.22;
+/** The three doors' x: left, ahead, right (the index is the door number). */
 const DOOR_X = [-1.6, 0.8, 3.2] as const;
+/** Where the player stands between doors (x, y, z), facing the wall. */
 const CENTER: Vec3 = [0.8, 0, 3.6];
+/** A door's opening width and height in meters. */
 const DOOR_W = 1;
 const DOOR_H = 2.1;
 
@@ -100,7 +105,7 @@ type Prop =
   | "altar"
   | "plants";
 
-/** Where each piece stands in the hall: [x, z, w, h, d]. */
+/** Each piece's [x, z, w, h, d] in meters. Only the size (w, h, d) is used: `SLOTS` decides where a set's pieces stand. */
 const PLACES: Record<Prop, [number, number, number, number, number]> = {
   sofa: [-4.8, 3.2, 0.9, 0.8, 2],
   table: [5.2, 3.6, 1, 0.75, 1],
@@ -119,7 +124,7 @@ const PLACES: Record<Prop, [number, number, number, number, number]> = {
   plants: [-5.6, 3.6, 0.8, 1.6, 0.8],
 };
 
-/** The scare props, the same in every set. */
+/** The scare props, the same in every set: positions in room meters [x, y, z]. */
 const DOLL: Vec3 = [-0.4, 1.25, WALL_Z + 0.25];
 const CANDLES: readonly Vec3[] = [
   [-2.5, 1.6, WALL_Z + 0.15],
@@ -152,7 +157,7 @@ const MODELS: Partial<Record<Prop, { model: string; yaw?: number }>> = {
 };
 /** Everything wears the same dust: warm gray, dim, so the colors read as old. */
 const DUST = "#8c8076";
-/** Each set's curtain tint: its drape color, lifted so the model's cloth reads. */
+/** Each set's curtain tint (a hex string by set name): its drape color, lifted so the model's cloth reads. */
 const DRAPES = Object.fromEntries(
   Object.entries(SETS).map(([k, v]) => [
     k,
@@ -160,24 +165,25 @@ const DRAPES = Object.fromEntries(
   ]),
 );
 
-/** Where a set's furniture stands, in view: [x, z] for its 1st..3rd piece. */
+/** Where a set's furniture stands, in view: [x, z] for its 1st and 2nd piece. A set's third piece (parlor, nursery, library, attic) has no slot and is not drawn. */
 const SLOTS: readonly [number, number][] = [
   [-3.2, 1.75],
   [4.7, 1.8],
 ];
 
+/** The candle flames' HDR color, the portrait's lit-eye color, and its dim one. */
 const FLAME = hdr("#ffb24a", 2.6);
 const EYES = hdr("#ff3f5a", 3);
 const DIM = new THREE.Color("#2a2028");
 
-/** 0..1 through a scare of `kind` that's playing; -1 when another is. */
+/** 0..1 through a scare of `kind` that's playing; -1 when another (or none) is. `now` is a `performance.now()` time. */
 function scareProgress(kind: string, now: number): number {
   const s = escape.get();
   if (s.phase !== "scare" || s.scare?.kind !== kind) return -1;
   return Math.min(1, (now - s.since) / 1000 / SCARE);
 }
 
-/** The three doors: frames with a dim glow, slabs that swing open. */
+/** The three doors: frames with a dim glow, slabs hinged at their left edge that swing open toward the player (the chosen one, from 60% of the walk on). */
 function Doors() {
   const slabs = useRef<(THREE.Group | null)[]>([]);
   const calm = useReducedMotion();
@@ -251,7 +257,7 @@ function Doors() {
   );
 }
 
-/** The set's rug, drapes and furniture, in its palette. */
+/** The set's rug, drapes and furniture, in its palette (a piece with no model is drawn as a box). */
 function Dressing({ set }: { set: RoomSet }) {
   const look = SETS[set];
   return (
@@ -318,7 +324,7 @@ function Dressing({ set }: { set: RoomSet }) {
   );
 }
 
-/** The scare props and what each does when its scare plays. */
+/** The scare props (doll, candles, dust-sheeted chair, rocker, portrait, music box) and what each does when its scare plays; also plays the stinger as each scare starts. */
 function Scares() {
   const calm = useReducedMotion();
   const head = useRef<THREE.Group>(null);
@@ -505,7 +511,7 @@ function Scares() {
   );
 }
 
-/** A black veil between the camera and the hall while it changes rooms. */
+/** A black veil 0.6 m in front of the camera (`eye`) while the hall changes rooms: fades out going through, back in as the next choice begins. */
 function Fade({ eye }: { eye: Vec3 }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
@@ -534,7 +540,7 @@ function Fade({ eye }: { eye: Vec3 }) {
   );
 }
 
-/** The escape set in the house's front hall, while a run is on. */
+/** The escape set in the house's front hall, while a run is on (nothing when off): the room dressing, doors, scares and fade, and the player's walk to the chosen door and back. */
 export function EscapeSet({ player }: { player: Player }) {
   const s = escape.use();
   const on = s.phase !== "off";
@@ -544,7 +550,7 @@ export function EscapeSet({ player }: { player: Player }) {
   const eye = useMemo<Vec3>(() => [0.8, 2.6, 5.85], []);
   const target = useMemo<Vec3>(() => [0.8, 1.15, 1.2], []);
   useGameShot("haunted", on, eye, target);
-  // her walk: to the chosen door, then back to the middle
+  // her walk: to the chosen door (at 2.2 m/s), then back to the middle
   const took = useRef<GameSeat | null>(null);
   useEffect(
     () => () => {

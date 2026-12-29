@@ -20,9 +20,14 @@ import { createStore } from "../../shared/store.ts";
 import { doWork } from "../../shared/game3d/workClip.ts";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";
 
+/** A farm and the coin balance saved with it. */
 type FarmCoins = { farm: FarmSave; coins: number };
 
-/** The saved farm and coins, and the way to change them. */
+/**
+ * The saved farm and coins (mirrored in by App), and `commit`, which App
+ * installs to write a new farm and coin change back into the save (null until
+ * it does, so actions before then update only this store).
+ */
 export const farmDesk = createStore<{
   farm: FarmSave;
   coins: number;
@@ -33,7 +38,13 @@ export const farmDesk = createStore<{
   commit: null,
 });
 
-/** Hook providing the latest FarmSave, coin balance, and mutating farm actions. */
+/**
+ * Hook providing the latest FarmSave, coin balance, and the farm actions
+ * (re-rendering once a second so growth timers stay current). `plant`,
+ * `water`, `harvest` and `feed` return whether they worked; `sell` returns
+ * the coins earned or null. `harvest` reads the desk fresh; the others use
+ * the farm and coins of the render they were created in.
+ */
 export function useFarmState() {
   const desk = farmDesk.use();
   // a tick every second keeps growth timers lively
@@ -44,6 +55,7 @@ export function useFarmState() {
   }, []);
 
   const { farm, coins } = desk;
+  // `previousCoins` is the balance the coin change is measured from
   const commit = (next: FarmCoins, previousCoins = coins) => {
     // show it at once; the app's save follows
     farmDesk.set(next);
@@ -80,6 +92,7 @@ export function useFarmState() {
     return { crop: res.crop, yieldCount: res.yieldCount, rare: res.rare };
   };
 
+  /** Sells `count` of a harvested crop for its coins; the coins earned, or null. */
   const sell = (crop: CropId, count: number): number | null => {
     const res = sellProduce(farm, crop, count);
     if (!res) return null;
@@ -87,13 +100,14 @@ export function useFarmState() {
     return res.coinsEarned;
   };
 
+  /** Feeds a pasture animal; true when it earned a heart. */
   const feed = (animalId: string): boolean => {
     const res = feedAnimal(farm, animalId, Date.now());
     commit({ coins, farm: res.farm });
     return res.heart;
   };
 
-  /** Debug only: fast-forward every plot. */
+  /** Debug only (the panel shows it with `?debug=1`): fast-forward every plot by `seconds`. */
   const skipTime = (seconds: number) =>
     commit({ coins, farm: fastForwardFarm(farm, seconds * 1000) });
 

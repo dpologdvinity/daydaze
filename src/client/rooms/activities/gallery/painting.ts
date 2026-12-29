@@ -11,6 +11,7 @@ import {
 } from "../../../../game/minigames/painting.ts";
 import { createStore } from "../../shared/store.ts";
 
+/** The saved painting from localStorage, validated by `cleanPainting`; null when there is none, it is invalid, or storage is unavailable. */
 function load(): string | null {
   try {
     return cleanPainting(localStorage.getItem(PAINTING_KEY));
@@ -37,7 +38,8 @@ export function hang(url: string): boolean {
 }
 
 /** The hung painting as a texture, or null while there's none (or it's
- * still decoding). */
+ * still decoding). The texture is disposed when the painting changes or the
+ * hook unmounts; `live` stops a late decode from setting state after that. */
 export function usePaintingTexture(): THREE.Texture | null {
   const { url } = painting.use();
   const [tex, setTex] = useState<THREE.Texture | null>(null);

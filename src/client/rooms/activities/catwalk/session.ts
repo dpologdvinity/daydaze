@@ -19,7 +19,11 @@ import { ownLook } from "../../../ui/state/ownLook.ts";
 import { createRoutineSession } from "../../shared/routineSession.ts";
 import { createStore } from "../../shared/store.ts";
 
-/** What a finished walk scored beyond the judges' timing. */
+/**
+ * What a finished walk scored beyond the judges' timing: the judges' score,
+ * the crowd's verdict, the 0 to 1 theme match, the fit-check score and whether
+ * Runway night doubled the prize.
+ */
 export type WalkResult = {
   judges: number;
   verdict: Verdict;
@@ -37,7 +41,11 @@ export const walk = createStore<{
   result: WalkResult | null;
 }>({ theme: null, match: 0, runwayNight: false, result: null });
 
-/** Runway Walk: press as each cue's ring closes. */
+/**
+ * Runway Walk: press as each cue's ring closes. The judges' score is
+ * awarded as "runway" by the shared routine; `onStart` fixes the theme and
+ * outfit match for this walk, and `onOver` adds the "fit-check" award.
+ */
 export const runway = createRoutineSession(PROGRAM, PROGRAM_SECONDS, "runway", {
   onStart() {
     const theme = themeNow();

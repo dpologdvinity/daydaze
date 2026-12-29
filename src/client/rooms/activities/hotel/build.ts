@@ -1,8 +1,9 @@
 // The Marquise Rooftop's extras as a Midtown hotel pool deck, built into one
 // Kit on top of the deck, pool and loungers in ../HotelRooftop.tsx: towel
-// stacks on the loungers, "no diving" and pool-rules signs, a gas fire table,
-// an hotel-name script on the pool bar's fascia, planter boxes with brick
-// coping and the pool's depth markers. The sky, sun and skyline are RoofSky.
+// stacks on the loungers and by the bar, "no diving" and pool-rules signs, a
+// gas fire table with a coupe, a tumbler and a candle, and a white fascia
+// plate (and a teak footing) along the pool bar. The sky, sun and skyline are
+// RoofSky. Room meters; +x east, +z south.
 
 import {
   BAR,
@@ -14,10 +15,10 @@ import { BOX, FACE, Kit, PRINT, sign } from "../../shops/food/real/kit.ts";
 import { boardSign, candle, coupe, tumbler } from "../../real/bar.ts";
 import { hdr } from "../../shared/materials.ts";
 
-/** Where the fire table stands, by the cabanas' side of the pool. */
+/** Where the fire table stands (x, z in meters), by the cabanas' side of the pool. */
 export const FIRE_TABLE = [4.4, 3.4] as const;
 
-/** Adds the pool-deck extras to `kit`. */
+/** Adds the pool-deck extras to `kit` (the caller builds it). */
 export function buildPoolDeck(kit: Kit) {
   // a folded white towel on every lounger's foot end
   for (const x of LOUNGERS) {
@@ -102,7 +103,8 @@ export function buildPoolDeck(kit: Kit) {
   tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], "#e07a6a");
   candle(kit, [fx, 0.62, fz - 0.3], "#d8c8a8");
 
-  // the bar's script name, a white fascia plate (lit at night by the neon)
+  // the bar's fascia: a white plate on its east face, and a teak footing under it
+  // (lit at night by the neon)
   kit.box("matte", "#f0ece4", [BAR.x1 + 0.02, 0.9, 1.0], [0.04, 0.3, 3.2]);
   kit.piece(
     "matte",
