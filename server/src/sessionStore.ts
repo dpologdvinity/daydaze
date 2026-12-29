@@ -2,14 +2,19 @@
 // client IP addresses) are deleted as new sessions start, so the table cannot
 // grow without bound. Used by the Worker's `startSession`.
 
-import type { Db } from "./progressStore.ts";
+/** The slice of D1 this module uses (a full `Db` fits it); keeps tests small. */
+export type RunDb = {
+  prepare(sql: string): {
+    bind(...values: (string | number)[]): { run(): Promise<unknown> };
+  };
+};
 
 /** Most expired rows one call deletes: new sessions add one each, so this keeps pace. */
 export const PURGE_BATCH = 100;
 
 /** Deletes up to PURGE_BATCH sessions that expired before `now` (ms). */
 export async function purgeExpiredSessions(
-  db: Pick<Db, "prepare">,
+  db: RunDb,
   now: number,
 ): Promise<void> {
   await db
