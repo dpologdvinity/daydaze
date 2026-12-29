@@ -6,10 +6,12 @@ import { activeTier, allows } from "../core/age.ts";
 import { isColor } from "../core/color.ts";
 import { fabric } from "./fabrics.ts";
 
+/** The courier job's uniform outfit id (the Night runner); not sold, worn on shifts. */
 export const COURIER_OUTFIT = "night-runner";
 
 /** The whole outfits: closet presets and shop items, each a set of
- * garments (OUTFIT_WEAR) in one color. */
+ * garments (OUTFIT_WEAR) in one color. `thumbnail: false` marks outfits with
+ * no rendered picker tile. */
 export const OUTFITS = [
   { id: "flares", label: "Crop and flares" },
   { id: "mini", label: "Slip mini" },
@@ -53,10 +55,15 @@ export const SLOTS = [
   "scarf",
   "glove",
 ] as const;
+/** One wardrobe slot id. */
 export type Slot = (typeof SLOTS)[number];
 
-/** Every garment: its slot, and the old outfit it was split from (whose shop
- * price unlocks it); `from: null` is free to everyone. */
+/**
+ * Every garment: its slot, and the old outfit it was split from (whose shop
+ * price unlocks it); `from: null` is free to everyone. `adultOnly` garments
+ * exist only at the adult tier (see `garmentAvailable`). The id is also the
+ * model name (`<slot>-<id>.glb`), so renaming one means renaming its asset.
+ */
 export const GARMENTS = [
   { id: "sport-crop", slot: "top", label: "Sport crop top", from: "flares" },
   { id: "bandeau", slot: "top", label: "Satin bandeau", from: "mini" },
@@ -1861,7 +1868,9 @@ export const GARMENTS = [
   adultOnly?: true;
 }[];
 
+/** One catalog row. */
 export type Garment = (typeof GARMENTS)[number];
+/** One garment id from `GARMENTS`. */
 export type GarmentId = Garment["id"];
 
 /** Garments repainted onto another's cloth (garments.json "fit"): the same
@@ -1991,6 +2000,8 @@ export function encodeWear(wear: Wear): string {
 
 /** The wear a code describes; null when malformed or against the rules. */
 export function decodeWear(code: unknown): Wear | null {
+  // 400 characters bounds the work on untrusted network input (ten slots'
+  // worth of the longest garment id, a color and a fabric fit well inside it)
   if (typeof code !== "string" || code.length > 400) return null;
   const wear: Wear = {};
   for (const part of code.split("+")) {
@@ -2014,8 +2025,8 @@ export function wearOf(look: {
   return decodeWear(look.wear) ?? outfitWear(look.outfit, look.outfitColor);
 }
 
-/** Wear with a garment put on in `color` (and `fabricId`, if it is one). A one-piece takes off the top and
- * bottom; a top or bottom takes off a one-piece, and the half it leaves bare
+/** Wear with a garment put on in `color` (and `fabricId`, if it is one). A
+ * one-piece takes off the top and bottom; a top or bottom takes off a one-piece, and the half it leaves bare
  * is filled from the house look in the one-piece's color. Unknown garments
  * or colors change nothing. */
 export function putOn(
@@ -2043,10 +2054,9 @@ export function putOn(
   return next;
 }
 
-/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag, a
- * belt, a scarf)
- * taken off. Tops, bottoms and one-pieces are only ever swapped, never left
- * bare. */
+/** Wear with a layer (outerwear, legwear, gloves) or an accessory (a hat, a
+ * bag, a belt, a scarf) taken off. Tops, bottoms and one-pieces are only ever
+ * swapped, never left bare. */
 export function takeOff(wear: Wear, slot: Slot): Wear {
   if (
     !["outer", "legwear", "hat", "bag", "belt", "scarf", "glove"].includes(slot)

@@ -5,21 +5,28 @@ import { cleanPot, type FiredPot } from "../minigames/pottery.ts";
 export const CONSIGN_SLOTS = 3;
 
 export type Consignment = {
+  /** The listed piece. */
   pot: FiredPot;
   /** Epoch ms when the piece was listed. Validated as finite non-negative integer; never clamped. */
   listedAt: number;
+  /** Asking price in coins. */
   price: number;
 };
 
 /** Plain object (never an array with extra properties) so JSON.stringify preserves the ledger. */
 export type ConsignedSave = {
+  /** Up to `CONSIGN_SLOTS` listed pieces. */
   pieces: Consignment[];
+  /** The daily collection ledger: the day it covers (a `dayOf` number)... */
   day: number;
+  /** ...and the amount collected on that day. */
   collected: number;
 };
 
+/** The empty record; `cleanConsigned` returns a copy with a fresh array. */
 const NO_CONSIGNED: ConsignedSave = { pieces: [], day: 0, collected: 0 };
 
+/** A whole number, zero or more. */
 function nonNegInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
