@@ -4,6 +4,11 @@
 // aim); a crosshair on the wall; each shot a beam of light, and a hit bursts
 // into sparks while the target spins away. Mouse and touch aim over the wall
 // and fire on a click or tap. The session (rangeSession.ts) keeps the drill.
+// Part of `activities/lasertag`, composed by `../LaserTag.tsx`; the panel is
+// `./RangePanel.tsx`.
+//
+// Room space: meters, +z south. The player stands on the firing line at
+// z = 4.6 facing north (-z, yaw PI) toward the wall rails at `RAIL_Z`.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -25,15 +30,18 @@ import { useGameClip } from "../../shared/game3d/gameClip.ts";
 import { useGameShot } from "../../shared/game3d/useGameShot.ts";
 import { aimAt, drillTime, fire, range } from "./rangeSession.ts";
 
-/** The firing line, and the muzzle's height and reach from her feet. */
+/** The firing line [x, y, z]: where she stands, 12 m south of the wall. */
 const LINE: Vec3 = [0, 0, 4.6];
+/** Muzzle height above the floor and distance out from her feet toward the aim, meters. */
 const MUZZLE_UP = 1.4;
 const MUZZLE_OUT = 0.55;
 /** How long a beam and a spinning-away target show, s. */
 const BEAM = 0.14;
 const SPIN = 0.8;
 
+/** The three target kinds (`Target.kind`), one instanced mesh each. */
 const KINDS = ["duck", "can", "star"] as const;
+/** Per-kind HDR glow colors (past 1.0 so they bloom); then the rails and beam. */
 const GLOW: Record<(typeof KINDS)[number], THREE.Color> = {
   duck: new THREE.Color("#4fd8ff").multiplyScalar(2),
   can: new THREE.Color("#b06bff").multiplyScalar(2),
@@ -42,6 +50,7 @@ const GLOW: Record<(typeof KINDS)[number], THREE.Color> = {
 const RAIL = new THREE.Color("#ff2f9a").multiplyScalar(1.6);
 const BEAM_COLOR = new THREE.Color("#ff5fc8").multiplyScalar(3);
 
+/** The flat target shape: a disc, a diamond (a 4-sided circle) or a 5-point star. */
 function shape(kind: (typeof KINDS)[number]) {
   if (kind === "duck") return new THREE.CircleGeometry(0.28, 24);
   if (kind === "can") return new THREE.CircleGeometry(0.3, 4);
@@ -55,13 +64,22 @@ function shape(kind: (typeof KINDS)[number]) {
   return new THREE.ShapeGeometry(s);
 }
 
+// Module-level scratch objects reused by every frame callback below, so
+// nothing is allocated per frame. They are shared: use each only within one
+// synchronous step.
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
 const v = new THREE.Vector3();
 const sc = new THREE.Vector3();
 
-/** One kind of target sliding along the rails; lit ones spin away. */
+/**
+ * One kind of target sliding along the rails, as one instanced mesh whose
+ * `count` is reset each frame to the live targets of this kind. Hidden unless
+ * a drill is playing. A lit target spins and shrinks away over `SPIN` s;
+ * `litAt` remembers (by target id) when each was lit, `calm` (reduced
+ * motion) skips the spin.
+ */
 function Targets({ kind }: { kind: (typeof KINDS)[number] }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => shape(kind), [kind]);
@@ -104,6 +122,13 @@ function Targets({ kind }: { kind: (typeof KINDS)[number] }) {
   );
 }
 
+/**
+ * Write the matrix for one target into the shared `m`: its position on the
+ * wall at drill time `t`, then either full size or the spin-and-shrink of a
+ * lit one (`k` runs 0..1 over `SPIN` s; past that, or a hit target with no
+ * recorded time, it is scaled to nothing). Forgets the lit time once the
+ * target is no longer hit (a new drill).
+ */
 function place(
   target: Target,
   t: number,
@@ -127,7 +152,7 @@ function place(
   m.compose(v, q, sc);
 }
 
-/** The crosshair on the wall. */
+/** The crosshair ring on the wall at the aim point, visible only while playing. */
 function Crosshair() {
   const mesh = useRef<THREE.Mesh>(null);
   useFrame(() => {
@@ -145,7 +170,12 @@ function Crosshair() {
   );
 }
 
-/** The beam from the muzzle to where the shot hit, and the spark burst. */
+/**
+ * The beam from the muzzle to where the shot hit, and the spark burst. Reacts
+ * to each new shot once (tracked by `shot.n`): sets the beam's transform,
+ * plays the zap, and on a hit the burst and a chime (a higher note for the
+ * rarer target kinds). The beam shows for `BEAM` seconds.
+ */
 function Beam() {
   const mesh = useRef<THREE.Mesh>(null);
   const burst = useRef<BurstHandle>(null);
@@ -197,7 +227,11 @@ function Beam() {
   );
 }
 
-/** The light gun: a short pistol or a long rifle, in front of her chest. */
+/**
+ * The light gun: a short pistol or a long rifle, in front of her chest,
+ * turned and tilted every frame to point at the aim (yaw from the aim's x,
+ * pitch from its height against the muzzle). Hidden unless playing.
+ */
 function Gun() {
   const group = useRef<THREE.Group>(null);
   const rifle = useRef<THREE.Mesh>(null);
@@ -240,7 +274,14 @@ function Gun() {
   );
 }
 
-/** The target range on the north wall: rails, targets, player, camera. */
+/**
+ * The target range on the north wall: rails, targets, crosshair, beam and gun,
+ * plus the player (seated at the firing line, turned to the aim, with the
+ * aiming clip) and a fixed behind-the-shoulder camera while a drill runs. An
+ * invisible plane on the wall turns pointer moves into aiming and clicks or
+ * taps (not drags) into shots. Exposes the shot count as
+ * `data-range-shots` on the canvas for tests.
+ */
 export function Range({ player }: { player: Player }) {
   const s = range.use();
   const playing = s.phase === "playing";
@@ -322,5 +363,5 @@ export function Range({ player }: { player: Player }) {
   );
 }
 
-/** The seat a game puts the player on. */
+/** The seat a game puts the player on (the shape `claimSeat` takes). */
 type GameSeat = NonNullable<Player["seat"]>;
