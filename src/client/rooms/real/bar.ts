@@ -319,7 +319,7 @@ export function exitSign(kit: Kit, [x, y, z]: V3, yaw = 0) {
   kit.box(
     "matte",
     "#cfd0cc",
-    [x, y, z - 0.012],
+    [x - Math.sin(yaw) * 0.012, y, z - Math.cos(yaw) * 0.012],
     [0.36, 0.17, 0.02],
     [0, yaw, 0],
   );
