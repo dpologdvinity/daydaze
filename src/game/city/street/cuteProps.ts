@@ -213,8 +213,13 @@ export const CUTE_ROWS: readonly CuteRow[] = [
   },
 ];
 
+/** Closest two cute props may stand, in meters. */
+export const MIN_GAP = 1.5;
+
 /** Street props for every cute row, spotted at the corner of a building front. */
 export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
+  /** Every spot placed so far, so no two props (of any row) stack on each other. */
+  const taken: Spot[] = [];
   return rows.map((row, r) => {
     const spots: Spot[] = [];
     BUILDINGS.forEach((b, i) => {
@@ -224,12 +229,17 @@ export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
       const { front: f, yaw } = facingOf(b);
       // same safe-front rule as the curb bags: only fronts facing the +z street
       if (yaw !== 0 || f.w < 6) return;
-      spots.push({
+      const spot: Spot = {
         x: f.cx + f.w * (hash(i, 70 + r) - 0.5) * 0.9,
         y: 0,
         z: f.faceZ + f.out1 * (0.6 + hash(i, 90 + r) * 0.5),
         yaw: hash(i, 110 + r) * Math.PI * 2,
-      });
+      };
+      // a shell inside a treasure chest is no find: keep props apart
+      if (taken.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < MIN_GAP))
+        return;
+      taken.push(spot);
+      spots.push(spot);
     });
     // low tier draws them only inside LOW_RANGE (meshyStreet.ts); few and tiny
     return {

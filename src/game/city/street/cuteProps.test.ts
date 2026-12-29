@@ -7,7 +7,13 @@ import test from "node:test";
 import { MODEL_COST } from "../budget.ts";
 import { BUILDINGS } from "../layout.ts";
 import { CREDITS } from "../../core/credits.ts";
-import { CUTE_DIR, CUTE_ROWS, CUTE_TAGS, cuteProps } from "./cuteProps.ts";
+import {
+  CUTE_DIR,
+  CUTE_ROWS,
+  CUTE_TAGS,
+  MIN_GAP,
+  cuteProps,
+} from "./cuteProps.ts";
 import { STREET_PROPS } from "./meshyStreet.ts";
 
 const ASSETS = readFileSync("docs/assets.md", "utf8");
@@ -103,4 +109,14 @@ test("cuteProps is deterministic and honors odds 0", () => {
   assert.deepEqual(cuteProps(), cuteProps());
   const none = cuteProps([{ ...CUTE_ROWS[0], odds: 0 }]);
   assert.equal(none[0].spots.length, 0);
+});
+
+test("no two cute props, of any row, stand within MIN_GAP", () => {
+  const all = cuteProps().flatMap((p) => p.spots);
+  for (let i = 0; i < all.length; i++)
+    for (let j = i + 1; j < all.length; j++)
+      assert.ok(
+        Math.hypot(all[i].x - all[j].x, all[i].z - all[j].z) >= MIN_GAP,
+        `spots ${i} and ${j} overlap`,
+      );
 });
