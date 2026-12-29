@@ -286,7 +286,12 @@ describe("SurfHissLoop with a running audio context", () => {
   /** A fake context whose nodes record what the loop does to them. */
   function installFake(state: string) {
     const previous: unknown = Reflect.get(globalThis, "AudioContext");
-    const log = { starts: 0, stops: 0, targets: [] as number[], buffers: 0 };
+    const log = {
+      starts: 0,
+      stops: 0,
+      targets: new Array<number>(),
+      buffers: 0,
+    };
     const param = () => ({
       value: 0,
       setValueAtTime() {},
