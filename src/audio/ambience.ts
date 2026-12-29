@@ -8,6 +8,7 @@ import {
   CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
+  VENDING_SOUND_IDS,
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -171,7 +172,14 @@ export function soundsFor(
       ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
       ...VEHICLE_IMPACT_IDS,
+      ...VENDING_SOUND_IDS,
     );
+  else if (
+    room === "market" ||
+    room === "arcade-bar" ||
+    room === "boardwalk-arcade"
+  )
+    sounds.push(...VENDING_SOUND_IDS);
   else if (room === "farm" || room === "garden") {
     sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
     if (room === "farm") sounds.push("splash");

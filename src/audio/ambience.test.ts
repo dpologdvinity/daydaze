@@ -262,3 +262,23 @@ test("recorded venue music is distinct and yields to an override", () => {
     assert.ok(existsSync(`public/audio/music-${room}.mp3`));
   }
 });
+
+test("vending cues preload in rooms with vending machines", () => {
+  for (const room of [
+    "city",
+    "market",
+    "arcade-bar",
+    "boardwalk-arcade",
+  ] as const) {
+    const sounds = soundsFor(room);
+    for (const id of [
+      "vending-button",
+      "vending-payment",
+      "vending-dispense",
+      "vending-error",
+    ] as const) {
+      assert.ok(sounds.includes(id), `${room} missing ${id}`);
+    }
+  }
+  assert.ok(!soundsFor("hospital").includes("vending-dispense"));
+});
