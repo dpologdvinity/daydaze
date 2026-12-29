@@ -1,9 +1,9 @@
-// Tests for the shared poster atlas (details.ts): design 2 is a soda cup, not
+// Tests for the shared poster atlas (posterArt.ts): design 2 is a soda cup, not
 // the martini glass it used to be, since every room shares the atlas at every
 // age (#1948).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { installFakeCanvas } from "../../testing/fakeCanvas.test.ts";
+import { drawPosters } from "./posterArt.ts";
 
 type Call = readonly [string, ...unknown[]];
 
@@ -30,10 +30,7 @@ function recordingCtx(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
   return { ctx: target, calls };
 }
 
-test("poster design 2 no longer draws the martini glass outline", async (t) => {
-  // details.ts paints its atlas textures at import, which needs a canvas.
-  installFakeCanvas(t);
-  const { drawPosters } = await import("./details.ts");
+test("poster design 2 no longer draws the martini glass outline", () => {
   const { ctx, calls } = recordingCtx();
   drawPosters(ctx);
   // Design 2 sits at x 256..384, y 0..128. The martini was a cyan triangle
