@@ -117,6 +117,7 @@ export type OneShotId =
   | "fight-bell"
   | "fight-cheer"
   | "street-coffee"
+  | "espresso-clink"
   | "street-popcorn"
   | "street-chop"
   | "street-ice"

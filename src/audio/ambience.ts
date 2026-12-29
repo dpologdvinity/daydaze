@@ -124,6 +124,15 @@ export function soundsFor(
   if (room === "apartment" && allows(tier, "drugs"))
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");
+  if (room === "espresso-lab")
+    sounds.push(
+      "espresso-clink",
+      "street-coffee",
+      "street-ice",
+      "street-pour",
+      "craft-ceramic",
+      "shop-checkout",
+    );
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
   if (room === "city")
     sounds.push(
