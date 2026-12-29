@@ -57,3 +57,14 @@ test("a body exactly at the limit passes; a larger Content-Length is refused unr
   });
   assert.equal(await readCappedText(declared, 100), null);
 });
+
+test("reads many empty and one-byte chunks without losing bytes at the limit", async () => {
+  const empty = new Uint8Array(0);
+  const byte = new Uint8Array([97]);
+  const chunks = Array.from({ length: 4096 }, () => [
+    empty,
+    empty,
+    byte,
+  ]).flat();
+  assert.equal(await readCappedText(chunked(chunks), 4096), "a".repeat(4096));
+});

@@ -56,10 +56,10 @@ export const PROGRESS_LIMIT: RateLimit = {
 /** Save uploads per player: a burst of 6, then one every 4 seconds (the
  * client debounces by 4 s and flushes on page hide). */
 export const SAVE_LIMIT: RateLimit = { capacity: 6, refillPerSecond: 1 / 4 };
-/** Save uploads per IP address, shared by everyone behind it. */
+/** Shared save budget, enough for four players uploading every four seconds. */
 export const SAVE_ADDRESS_LIMIT: RateLimit = {
   capacity: 30,
-  refillPerSecond: 1 / 2,
+  refillPerSecond: 1,
 };
 /** Progress writes per IP address, shared by everyone behind it. */
 export const PROGRESS_ADDRESS_LIMIT: RateLimit = {

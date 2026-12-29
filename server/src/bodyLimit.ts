@@ -13,27 +13,32 @@ export async function readCappedText(
   if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
   if (!request.body) return "";
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  // Keep one growing buffer so tiny chunks cannot add per-chunk memory.
+  let buffer = new Uint8Array(0);
   let size = 0;
-  for (;;) {
-    const result: ReadableStreamReadResult<unknown> = await reader.read();
-    if (result.done) break;
-    const value = result.value;
-    // a request body only ever yields bytes; anything else is refused
-    if (!(value instanceof Uint8Array)) return null;
-    size += value.byteLength;
-    if (size > limit) {
-      // stop the upload instead of buffering the rest
-      await reader.cancel();
-      return null;
+  try {
+    for (;;) {
+      const result: ReadableStreamReadResult<unknown> = await reader.read();
+      if (result.done) break;
+      const value = result.value;
+      if (!(value instanceof Uint8Array) || size + value.byteLength > limit) {
+        // Stop the upload as soon as the cap is passed.
+        await reader.cancel();
+        return null;
+      }
+      const nextSize = size + value.byteLength;
+      if (nextSize > buffer.byteLength) {
+        const grown = new Uint8Array(
+          Math.min(limit, Math.max(nextSize, 1024, buffer.byteLength * 2)),
+        );
+        grown.set(buffer);
+        buffer = grown;
+      }
+      buffer.set(value, size);
+      size = nextSize;
     }
-    chunks.push(value);
+  } finally {
+    reader.releaseLock();
   }
-  const bytes = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(buffer.subarray(0, size));
 }

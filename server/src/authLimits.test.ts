@@ -123,3 +123,14 @@ test("save uploads: a burst per player, then one every four seconds, with a wide
     assert.equal(limiter.take("save", "", 0, "address"), 0);
   assert.ok(limiter.take("save", "", 0, "address") >= 1);
 });
+
+test("four players sharing an address can each upload on the save cadence", () => {
+  const address = createAuthLimiter();
+  const players = Array.from({ length: 4 }, () => createAuthLimiter());
+  for (let now = 0; now < 4 * 60_000; now += 4000) {
+    for (const player of players) {
+      assert.equal(player.take("save", "", now, "player"), 0);
+      assert.equal(address.take("save", "", now, "address"), 0);
+    }
+  }
+});
