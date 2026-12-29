@@ -2,13 +2,18 @@
 // only what the grade pays, never the grade or the saved best.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { NO_CHALLENGES } from "../economy/challenges.ts";
-import { BEST_BONUS } from "../economy/prizes.ts";
+import { NO_CHALLENGES, type ChallengeSave } from "../economy/challenges.ts";
+import { BEST_BONUS, type Bests } from "../economy/prizes.ts";
 import { payoutFor } from "../economy/wallet.ts";
-import { freshProgression } from "./progression.ts";
+import { freshProgression, type Progression } from "./progression.ts";
 import { applyPrize, scorePrize } from "./prizeRewards.ts";
 
-const save = {
+const save: {
+  progression: Progression;
+  coins: number;
+  bests: Bests;
+  challenges: ChallengeSave;
+} = {
   progression: freshProgression(),
   coins: 0,
   bests: {},
