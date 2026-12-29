@@ -17,22 +17,28 @@ const panel = <K extends string>(
 const games = (...list: [label: string, Panel: ComponentType][]) =>
   function Games() {
     const [pick, setPick] = useState(0);
-    const Panel = list[pick]?.[1];
+    const picked = list[pick];
+    const label = picked?.[0];
+    const Panel = picked?.[1];
     return (
       <>
         <div className="game-tabs" role="group" aria-label="Games here">
-          {list.map(([label], i) => (
+          {list.map(([tabLabel], i) => (
             <Button
-              key={label}
+              key={tabLabel}
               type="button"
               aria-pressed={i === pick}
               onClick={() => setPick(i)}
             >
-              {label}
+              {tabLabel}
             </Button>
           ))}
         </div>
-        {Panel && <Panel />}
+        {Panel && (
+          <LazyPanel key={label}>
+            <Panel />
+          </LazyPanel>
+        )}
       </>
     );
   };
@@ -392,7 +398,7 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
 export function RoomPanel({ room }: { room: RoomId }) {
   const Panel = PANELS[room];
   return Panel ? (
-    <LazyPanel>
+    <LazyPanel key={room}>
       <Panel />
     </LazyPanel>
   ) : null;
