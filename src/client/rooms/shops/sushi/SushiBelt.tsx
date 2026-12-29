@@ -4,7 +4,7 @@
 // belt's ends slide under the covers SushiBar builds, so plates emerge and
 // vanish out of sight like a real loop.
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import { useFitted } from "../../shared/Prop.tsx";
 import * as THREE from "three";
 import {
@@ -70,6 +70,13 @@ function Belt(): JSX.Element {
         depthWrite: false,
       }),
     [],
+  );
+  useEffect(
+    () => () => {
+      dome.dispose();
+      cover.dispose();
+    },
+    [dome, cover],
   );
   useFrame(() => {
     const p = plates.current;
