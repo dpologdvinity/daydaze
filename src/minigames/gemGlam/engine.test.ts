@@ -2,10 +2,14 @@
 // swaps cost nothing, legal swaps score, and four in a row makes a sparkle gem.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { gradeFor } from "../../game/economy/prizes.ts";
 import {
   MOVES,
   SIZE,
   findRuns,
+  LEVELS,
+  TARGET,
+  deskScore,
   grade,
   hasMove,
   newGame,
@@ -114,4 +118,20 @@ test("grades follow the level's target", () => {
   assert.equal(grade("easy", 0), "C");
   assert.equal(grade("easy", 1500), "A");
   assert.equal(grade("easy", 2250), "S");
+});
+
+test("the prize desk grades a score the same on every level", () => {
+  for (const { id } of LEVELS)
+    for (const score of [
+      0,
+      TARGET[id] * 0.6 - 1,
+      TARGET[id] * 0.6,
+      TARGET[id],
+      TARGET[id] * 1.5,
+      9999,
+    ])
+      assert.equal(
+        gradeFor("gem-glam", deskScore(id, score)),
+        grade(id, score),
+      );
 });

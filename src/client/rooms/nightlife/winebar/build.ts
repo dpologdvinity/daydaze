@@ -1,8 +1,9 @@
 // Cellar 214 as a West Village wine bar, built into one Kit: whitewashed brick
 // over a dark green paneled dado, a black-and-white tile floor, a white-marble
 // bar on an oak front under hung stemware and glass-globe pendants, floor to
-// ceiling oak racks of bottles, a cheese board, a by-the-glass chalkboard and
-// stacked casks. The south side stays open for the camera. Models (stools,
+// ceiling oak racks of bottles, a cheese board, a by-the-glass chalkboard
+// (wines at 18+, juices at 13+) and stacked casks. The south side stays open
+// for the camera. Models (stools,
 // barrels, cheese box, chairs) are placed in ../WineBar.tsx.
 
 import * as THREE from "three";
@@ -10,7 +11,9 @@ import {
   BAR,
   BARRELS,
   BOUNDS,
+  glassBoard,
 } from "../../../../game/venues/nightlife/wineBar.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -186,20 +189,12 @@ export function buildCellar(kit: Kit) {
   }
 
   // ---- boards, sconces, the sign ----
+  const glass = glassBoard(activeTier());
   kit.mat(
-    boardSign(
-      "wb-glass",
-      "by the glass",
-      [
-        "Pinot Gris ...... 14",
-        "Grenache ........ 15",
-        "Cab. Franc ..... 16",
-        "Orange wine .... 15",
-        "Sparkling ....... 13",
-        "Sherry (2oz) .... 9",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`wb-glass-${activeTier()}`, glass.title, glass.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("E", -4.4, 1.7, 0.03),
     [0.9, 1.12, 1],

@@ -22,12 +22,22 @@ export const CLIMB_REACH = 0.75;
 /** Minimum dot product with facing vector for climb target selection (~60° cone). */
 export const CLIMB_CONE_DOT = 0.5;
 
+/** Most (m) her feet may differ from a seat's base and still auto-sit on it. */
 const SEAT_VERTICAL_TOLERANCE = 0.3;
+/** Farthest (m) an unstick may push her; beyond it she is left where she is. */
 const UNSTICK_MAX_DISTANCE = 2;
+/** Push-out passes, so a corner between several solids settles. */
 const UNSTICK_MAX_ITERS = 8;
+/** Length tolerance (m) for degenerate directions and landing math. */
 const EPS = 1e-6;
+/** Squared-distance floor: below it a center counts as exactly on a point. */
 const DIST_SQ_EPS = 1e-12;
 
+/**
+ * A solid's footprint on the ground plane: an oriented box (`yaw` as in
+ * walk.ts, 0 faces +z), a polygon (a solid with a hole-free outline), or a
+ * vertical cylinder (people and round props). Sizes are meters.
+ */
 export type SolidShape =
   | {
       readonly kind: "obb";
@@ -45,8 +55,10 @@ export type SolidShape =
       readonly r: number;
     };
 
+/** What a solid is: scenery, an auto-sit seat trigger, or a person's body. */
 export type SolidRole = "solid" | "seat" | "person";
 
+/** A footprint with a vertical extent: the one collision primitive of the 3D walk. */
 export type SolidVolume = {
   readonly id: string;
   readonly shape: SolidShape;
@@ -84,13 +96,17 @@ export type ClimbCandidate = {
 
 // Static solids are bucketed on an 8 m grid, matching `src/game/area.ts`.
 const BUCKET = 8;
+/** The grid for one static list, built once and cached by list identity. */
 type SolidIndex = {
+  /** Bucket key to the indices of statics whose bounds touch that cell. */
   buckets: Map<number, number[]>;
+  /** Per-solid last-query stamp: a solid spanning cells is returned once. */
   stamps: Int32Array;
   stamp: number;
 };
 const indexes = new WeakMap<readonly SolidVolume[], SolidIndex>();
 
+/** Squared distance under which a point counts as on a polygon edge. */
 const EDGE_EPS_SQ = 1e-18;
 
 // Module-private scratch state so hot-path queries avoid allocations.
@@ -146,10 +162,12 @@ function nearestAndInsidePolygon(
   return inside || bestSq <= EDGE_EPS_SQ;
 }
 
+/** Packs a grid cell into one Map key (distinct for |cell| < ~1e6). */
 function bucketKey(ix: number, iz: number): number {
   return ix * 1_000_003 + iz;
 }
 
+/** Writes `shape`'s axis-aligned bounds into `_aabb`; false for an empty polygon. */
 function writeAabb(shape: SolidShape): boolean {
   if (shape.kind === "cylinder") {
     _aabb.minX = shape.cx - shape.r;
@@ -190,6 +208,7 @@ function writeAabb(shape: SolidShape): boolean {
   return true;
 }
 
+/** The cached bucket grid for a static list (it must not be mutated after first use). */
 function indexOf(statics: readonly SolidVolume[]): SolidIndex {
   const cached = indexes.get(statics);
   if (cached) return cached;
@@ -218,6 +237,7 @@ function indexOf(statics: readonly SolidVolume[]): SolidIndex {
   return index;
 }
 
+/** `v` limited to [lo, hi]. */
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
@@ -462,6 +482,7 @@ export function supportAt(
   return supportAtInto(statics, dynamics, x, z, feetY, groundY, radius, out);
 }
 
+/** A shape's center: its stored center, or a polygon's vertex average. */
 function shapeCenter(shape: SolidShape): readonly [number, number] {
   if (shape.kind === "obb" || shape.kind === "cylinder") {
     return [shape.cx, shape.cz];
@@ -477,6 +498,10 @@ function shapeCenter(shape: SolidShape): readonly [number, number] {
   return [sx / pts.length, sz / pts.length];
 }
 
+/**
+ * Where she lands on top of `solid` when climbing from (x, z): the point on
+ * its top nearest her, pulled in by half her radius so she is not on the edge.
+ */
 function computeLanding(
   solid: SolidVolume,
   x: number,
@@ -526,6 +551,7 @@ function computeLanding(
   ];
 }
 
+/** Whether a body-height column at the landing is clear of every other solid. */
 function hasHeadroom(
   statics: readonly SolidVolume[],
   dynamics: readonly SolidVolume[],

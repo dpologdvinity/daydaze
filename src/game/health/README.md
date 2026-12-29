@@ -6,4 +6,11 @@ each module as `*.test.ts`.
 
 ## Modules
 
-- `cold`, `coldArgs`, `coldReach` (plus `coldStages.test.ts`)
+- `cold.ts`: the cold model: infection chances from sneezes and coughs,
+  severity stages, recovery, masks and spread through a crowd.
+- `coldArgs.ts`: the branching argument after a sneeze between the player and
+  an NPC (handwritten lines, calm, walk-off or hit outcomes).
+- `coldReach.ts`: measures distance and infection chances between the player
+  and nearby characters, for the dev panel (a zero-allocation variant for the
+  render loop).
+- `coldStages.test.ts`: tests of the stage rules in `cold.ts`.

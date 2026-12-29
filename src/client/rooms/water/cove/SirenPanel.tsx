@@ -18,7 +18,7 @@ export function SirenPanel(): JSX.Element {
   useEffect(() => {
     if (s.phase !== "sing") return;
     const key = (e: KeyboardEvent) => {
-      if (typing(e.target)) return;
+      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const n = Number(e.key) - 1;
       if (n >= 0 && n < SHELLS) singShell(performance.now(), n);
       else if (e.code === "Escape") leave();

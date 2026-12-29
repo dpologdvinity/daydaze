@@ -122,6 +122,21 @@ if (IN_ONLINE_CHILD) {
     }
   });
 
+  test("logging in stops and sets a note when the final save fails", async () => {
+    reset();
+    account.set({ cloudReady: true, signupPending: true });
+    storeResults = [{ ok: false, status: 500, error: "boom" }];
+    await signIn("login", "Mango", "pw", withXp(0), () =>
+      assert.fail("no update"),
+    );
+    assert.deepEqual(calls, ["store"]);
+    assert.match(account.get().note, /didn't save/);
+    assert.equal(account.get().busy, false);
+    assert.equal(account.get().signupPending, false);
+    assert.equal(account.get().cloudReady, true);
+    assert.equal(current?.id, "g1");
+  });
+
   test("logging in loads the account's save instead of uploading", async () => {
     reset();
     account.set({ cloudReady: true });

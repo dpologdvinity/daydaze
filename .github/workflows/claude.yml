@@ -5,6 +5,15 @@ name: Claude
 # The repo is public, so the first gate is the sender: only the owner starts a
 # run. The action also refuses anyone without write access, and it skips PRs
 # from forks (allow_fork_prs). Setup steps: docs/agents/TOOLS.md.
+#
+# Required check: no. It never reports on a PR it did not start.
+# Concurrency: one run per issue or PR number, queued rather than cancelled (set on
+#   the job below so the `if:` gate skips unrelated events first).
+# Secrets: CLAUDE_CODE_OAUTH_TOKEN. Nothing from the comment, title or branch name
+#   is interpolated into a shell command here; the text only reaches the action as
+#   the model's prompt, and only when the sender is the owner.
+# Note: the Claude bot leaves a branch and the main session opens the PR (the action
+#   cannot open PRs). See docs/agents/README.md.
 on:
   issue_comment:
     types: [created]
@@ -25,6 +34,8 @@ permissions:
   actions: read
 jobs:
   claude:
+    # Owner gate first (a public repo lets anyone comment), then the @claude mention
+    # in whichever field the triggering event carries.
     if: |
       github.event.sender.login == 'dpologdvinity' && (
         (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
@@ -55,6 +66,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allow_fork_prs: "false"
+          # --allowedTools limits Bash to the repo's own lint, format and test scripts;
+          # the system prompt mirrors the checks ci.yml's lint and test jobs run so
+          # Claude's branches arrive green. Playwright and the build are left to CI.
           claude_args: |
             --allowedTools "Bash(npm run lint),Bash(npm run lint:md),Bash(npm run lint:dead),Bash(npm run lint:headers),Bash(npm run lint:deps),Bash(npm run lint:spelling),Bash(npm run lint:*),Bash(npm run typecheck:*),Bash(npm test:*),Bash(npm run test:coverage),Bash(npm run format:check),Bash(npm run format:*),Bash(npx prettier:*),Bash(node --test:*),Bash(node --experimental-strip-types:*)"
             --append-system-prompt "Follow AGENTS.md. Use Conventional Commits for every commit message and pull request title, for example fix(net): stop dropping the first packet. Work on a branch and never push to main. Dependencies are installed: before every push run every check CI's lint and test jobs run: npm run lint, npm run lint:md, npm run lint:dead, npm run lint:headers, npm run lint:deps, npm run lint:spelling, npm run typecheck, npm run test:coverage (the whole suite plus the coverage thresholds CI enforces; plain npm test skips them) and npm run format:check. Fix every failure and push only when all of them pass. Do not run Playwright or npm run build."

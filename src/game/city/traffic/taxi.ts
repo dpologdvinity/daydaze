@@ -5,7 +5,8 @@
 import type { Vec2 } from "../../core/walk.ts";
 import { ROAD_EDGES, ROAD_NODES } from "../layout.ts";
 
-/** Coins: the flag drop, one more per stretch driven, and a ceiling. */
+/** Coins: the flag drop, then one more per TAXI_STRETCH meters driven (60),
+ * up to a ceiling. */
 export const TAXI_BASE_FARE = 6;
 export const TAXI_STRETCH = 60;
 export const TAXI_MAX_FARE = 30;
@@ -19,15 +20,19 @@ export function fareFor(meters: number): number {
   );
 }
 
+/** Road node id to its [x, z] position. */
 const nodeAt = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+/** Road node id to the ids it connects to (every edge goes both ways here). */
 const NEIGHBORS = new Map<string, string[]>();
 for (const e of ROAD_EDGES) {
   NEIGHBORS.set(e.from, [...(NEIGHBORS.get(e.from) ?? []), e.to]);
   NEIGHBORS.set(e.to, [...(NEIGHBORS.get(e.to) ?? []), e.from]);
 }
 
+/** Straight-line meters between two points. */
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/** A point projected onto the road graph: where, and the edge's two node ids. */
 export type Snap = { point: Vec2; from: string; to: string };
 
 /** The point on a road center line nearest `p`, and that edge's ends. */
@@ -57,7 +62,9 @@ export function snapToRoad(p: Vec2): Snap {
   return best;
 }
 
-/** Shortest node path from `a` to `b` (Dijkstra; the graph is tiny). */
+/** Shortest node path from node id `a` to `b` (Dijkstra; the graph is tiny):
+ * the ids in order and the length in meters, or no ids and Infinity when `b`
+ * is unreachable. */
 export function shortest(
   a: string,
   b: string,
@@ -103,7 +110,9 @@ export function shortest(
 
 /**
  * The road points a cab drives from the road beside `from` to the road
- * beside `to`. Always at least one point.
+ * beside `to`, as [x, z] points: the pickup's snap point, the road nodes on
+ * the shortest way, then the destination's snap point (two points when both
+ * sit on one edge). Throws if no road connects them.
  */
 export function planRoute(from: Vec2, to: Vec2): Vec2[] {
   const a = snapToRoad(from);
@@ -140,7 +149,8 @@ export function routeLength(route: readonly Vec2[]): number {
 }
 
 /** Where a cab is `d` meters along the route, facing the way it goes (yaw 0
- * faces +x, the same convention as the bus); clamped to the ends. */
+ * faces +x and PI/2 faces north (-z), the same convention as the bus);
+ * clamped to the ends. */
 export function routePose(
   route: readonly Vec2[],
   d: number,
@@ -166,7 +176,7 @@ export function routePose(
   return { x: only[0], z: only[1], yaw };
 }
 
-/** The road point beside `p` where a cab pulls up. */
+/** The road point beside `p` where a cab pulls up (on the road's center line). */
 export function curbPoint(p: Vec2): Vec2 {
   return snapToRoad(p).point;
 }

@@ -4,7 +4,11 @@
 // curb, then head off after them; some the police box the car in and the
 // robbers are walked to the squad cars. One heist in every 40-minute slot, at
 // a different minute each time. Pure and deterministic on the clock, so every
-// player sees the same heist.
+// player sees the same heist. Each car and robber follows a scripted "part"
+// (a list of timed legs along polylines); heistFrame samples every part at a
+// clock time into a reusable HeistFrame, which the client draws and
+// cityEvents.ts uses to announce the event. Coordinates are world meters,
+// x east and z south (so Main Avenue's north sidewalk is at negative z).
 import type { Vec2 } from "../../core/walk.ts";
 import { secondsSince } from "../../core/clock.ts";
 import { WEST_EDGE } from "../layout.ts";
@@ -19,15 +23,18 @@ export const BANK_DOOR: Vec2 = [-165, -16];
 /** Cars park with two wheels up on the avenue's north sidewalk, clear of
  * both traffic lanes; squad cars drive the center line, between them. */
 export const CURB_Z = -8.5;
-/** Where the cars come from and go to along Main Avenue. */
+/** World x where the cars enter and leave Main Avenue: just past the east end
+ * of the scene, and 6 m inside the city's west edge. */
 const EAST_END = 60;
 const WEST_END = WEST_EDGE + 6;
 
+/** Whether the crew gets away or the police box them in. */
 export type HeistOutcome = "escape" | "caught";
 
 /** Where one car or robber is: `yaw` in the traffic convention (0 faces +x,
  * the heading is (cos yaw, -sin yaw)), `speed` in m/s. */
 export type HeistActor = {
+  /** False outside the part's first-to-last leg window; then the rest is stale. */
   visible: boolean;
   x: number;
   z: number;
@@ -35,6 +42,7 @@ export type HeistActor = {
   speed: number;
 };
 
+/** Everything the client draws for one instant of the heist. */
 export type HeistFrame = {
   outcome: HeistOutcome;
   /** The bank's alarm bell is ringing. */
@@ -52,18 +60,23 @@ export type HeistFrame = {
   robbers: HeistActor[];
 };
 
+/** Speed profile of a leg: constant, accelerating from rest ("in"), or braking to rest ("out"). */
 type Ease = "linear" | "in" | "out";
 /** One move along a path, from `t0` to `t1` seconds into the heist. */
 type Leg = { t0: number; t1: number; path: readonly Vec2[]; ease: Ease };
 /** Someone's whole part: shown from the first leg's start to the last's end. */
 type Part = readonly Leg[];
 
+/** Squad cars and robbers in every heist (the caught script's fourth cop is the blocker). */
 export const COPS = 4;
 export const ROBBERS = 3;
 
-/** Seconds a car takes to straighten up as it pulls away from where it stood. */
+/** Seconds a car takes to swing from its parked heading to its driving heading as it pulls away. */
 const STRAIGHTEN = 1.2;
 
+// Four drive-in/drive-out legs between the avenue's center line (z 0) and the
+// curb spot at world x `x`: a 12 m run-up along the line, then a turn to the
+// curb. "Arrive" brakes to a stop ("out" ease); "leave" accelerates ("in").
 const arriveFromEast = (x: number, t0: number, t1: number): Leg => ({
   t0,
   t1,
@@ -105,9 +118,10 @@ const leaveEast = (x: number, t0: number, t1: number): Leg => ({
   ease: "in",
 });
 
-/** The getaway car waits at the curb west of the door. */
+/** World x of the getaway car, waiting at the curb 21 m west of the door. */
 const GETAWAY_X = -186;
-/** Robbers come out of the door one after another and run to the car. */
+/** Robber `k` comes out of the door (0.6 s after the one before) and runs
+ * to the car in 4 s, ending beside it at a spot staggered by `k`. */
 const robberRun = (k: number): Leg => ({
   t0: 4 + k * 0.6,
   t1: 8 + k * 0.6,
@@ -126,10 +140,13 @@ const stay = (at: Vec2, t0: number, t1: number): Leg => ({
   path: [at, at],
   ease: "linear",
 });
+/** Where a leg finishes. */
 const end = (leg: Leg): Vec2 => leg.path[leg.path.length - 1];
 
+/** World x where each squad car parks, for an escape and a bust. */
 const ESCAPE_COPS = [-150, -162, -174, -140];
 const CAUGHT_COPS = [-152, -164, -176];
+/** World x where the squad car that boxes the getaway in parks (west of it). */
 const CAUGHT_BLOCKER = -196;
 
 /** Every part of an escape: the car pulls away before the police arrive,
@@ -184,11 +201,14 @@ const CAUGHT: { cops: Part[]; getaway: Part; robbers: Part[] } = {
   }),
 };
 
+/** Seconds into the heist when the alarm bell stops, per outcome. */
 const ALARM_ENDS: Record<HeistOutcome, number> = { escape: 90, caught: 60 };
-/** From the robbers stopping at the boxed-in car to their walk away. */
+/** Seconds into a bust from the robbers stopping at the boxed-in car (hands
+ * up) to the squad cars walking them away. */
 const CAUGHT_FROM = 10;
 const CAUGHT_UNTIL = 50;
 
+/** The slot's hash noise for start times. */
 function rand(n: number): number {
   return hash(n, 7.31);
 }
@@ -209,7 +229,8 @@ export function heistOutcome(slot: number): HeistOutcome {
   return hash(slot, 2.17) < 0.5 ? "escape" : "caught";
 }
 
-/** The first slot from `from` whose heist ends `outcome`. */
+/** The first slot from `from` whose heist ends `outcome` (for tests and
+ * previews; throws if none turns up within 200 slots). */
 export function heistSlotWith(outcome: HeistOutcome, from = 1000): number {
   for (let s = from; s < from + 200; s++) {
     if (heistOutcome(s) === outcome) return s;
@@ -232,6 +253,7 @@ export function nextHeistIn(t: number): number {
   return heistStart(slot + 1) - t;
 }
 
+/** A hidden actor at the origin. */
 const actor = (): HeistActor => ({
   visible: false,
   x: 0,
@@ -255,13 +277,15 @@ export function blankHeist(): HeistFrame {
   };
 }
 
-/** Eased progress 0..1 at `u` (0..1), and its rate of change. */
+/** Eased progress 0..1 at leg fraction `u` (0..1), and its rate of change
+ * (the derivative with respect to `u`, 1 for linear). */
 function eased(ease: Ease, u: number): [number, number] {
   if (ease === "in") return [u * u, 2 * u];
   if (ease === "out") return [1 - (1 - u) * (1 - u), 2 * (1 - u)];
   return [u, 1];
 }
 
+/** Total meters along a polyline. */
 function pathLength(path: readonly Vec2[]): number {
   let length = 0;
   for (let i = 1; i < path.length; i++)
@@ -272,8 +296,9 @@ function pathLength(path: readonly Vec2[]): number {
   return length;
 }
 
-/** Puts `out` at distance `d` along `path`, heading down the segment it is
- * on; the heading is NaN when the path has no length (standing still). */
+/** Puts `out` at distance `d` meters along `path`, heading down the segment
+ * it is on (yaw per the traffic convention above); the heading is NaN when
+ * the path has no length (standing still). Past the end it stays at the end. */
 function place(path: readonly Vec2[], d: number, out: HeistActor): void {
   let left = d;
   for (let i = 1; i < path.length; i++) {
@@ -303,7 +328,8 @@ function restingYaw(part: Part, i: number, scratch: HeistActor): number {
     place(leg.path, pathLength(leg.path), scratch);
     if (!Number.isNaN(scratch.yaw)) return scratch.yaw;
   }
-  // a part that never moves faces down the first leg's own path, or west
+  // a part that never moves has no heading of its own: face west (yaw PI,
+  // since yaw 0 faces +x east)
   return Math.PI;
 }
 
@@ -313,9 +339,12 @@ function turn(a: number, b: number, f: number): number {
   return a + d * f;
 }
 
+/** Throwaway actor for restingYaw, so `act` allocates nothing. */
 const scratch = actor();
 
-/** Places `out` for `part` at `into` seconds; hides it outside its legs. */
+/** Places `out` for `part` at `into` seconds; hides it outside its legs.
+ * Also sets `out.speed` (m/s) and, for a standing leg, keeps the heading of
+ * the one before. */
 function act(part: Part, into: number, out: HeistActor): void {
   const first = part[0];
   const last = part[part.length - 1];
@@ -342,7 +371,9 @@ function act(part: Part, into: number, out: HeistActor): void {
 
 /**
  * Fills `out` with the heist at clock time `t` and returns true, or hides
- * everyone and returns false between heists. Allocates nothing.
+ * everyone and returns false between heists. Allocates nothing. `lit[k]` is
+ * squad car k's light bar (on until it drives off); `siren` is on while any
+ * squad car is still arriving.
  */
 export function heistFrame(t: number, out: HeistFrame): boolean {
   const slot = Math.floor(t / HEIST_SLOT);

@@ -7,6 +7,7 @@
 
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 
+/** The four teams, in tie-break order; `color` is the scoreboard swatch. */
 export const TEAMS = [
   { id: "flip", name: "The Flip Phones", color: "#e0489a" },
   { id: "dialup", name: "Dial-Up Dreamers", color: "#3a86d8" },
@@ -19,6 +20,7 @@ export const MAX_POINTS = 11;
 
 /** The team a player is on: a stable hash of their id. */
 export function teamOf(playerId: string): (typeof TEAMS)[number] {
+  // FNV-1a over the id's UTF-16 units (offset basis 2166136261, prime 16777619)
   let h = 2166136261;
   for (const ch of playerId) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return TEAMS[(h >>> 0) % TEAMS.length] ?? TEAMS[0];
@@ -52,9 +54,12 @@ export function keep(board: Board, wanted: (id: string) => boolean): Board {
   return next;
 }
 
+/** One scoreboard row. */
 export type Standing = {
   team: (typeof TEAMS)[number];
+  /** Sum of its players' best rounds. */
   total: number;
+  /** How many of its players have scored. */
   players: number;
   /** Their best player, when anyone has played. */
   star: Entry | null;
@@ -83,6 +88,7 @@ export function standings(board: Board): Standing[] {
  * everyone to send theirs again (for someone who just came in). */
 export type TriviaMessage = { k: "tv-score"; points: number } | { k: "tv-hi" };
 
+/** Serializes a message for the game relay. */
 export const encodeTrivia = (m: TriviaMessage) => JSON.stringify(m);
 
 /** A relayed message, if it's one of ours and well formed. */

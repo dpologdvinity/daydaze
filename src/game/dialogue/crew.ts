@@ -1,8 +1,11 @@
 // Handwritten lines for the Starlight yacht's crew members: deck crew and
-// bar crew. Venue-tagged to "yacht"; read through `pickLine`, never directly.
+// bar crew. Venue-tagged to "yacht"; registered as the `crew` role in index.ts
+// (the captain is in captain.ts). Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the crew role. Every line carries `venue: "yacht"`, and the drinks
+// are mocktails only (the yacht cruise is open to the 13+ tier).
 export const crewBank: RoleBank = {
   "greeting-first": [
     {

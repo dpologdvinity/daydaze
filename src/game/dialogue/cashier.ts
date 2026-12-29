@@ -1,9 +1,16 @@
 // Handwritten lines for shop cashiers, keyed by situation, including the
-// shoplifting catch and the post-jail greeting. Read through `pickLine`, never
-// directly.
+// shoplifting catch and the post-jail greeting. Registered as the `cashier`
+// role in index.ts and reused by street-food-vendor.ts. Read through
+// `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the cashier role. Greeting tiers: first, regular, returning. The
+// `action-leaving-without-paying` and `state-caught-shoplifting` lines are
+// gentle, never threatening. Lines may use {name} and {item}; mall and
+// neighborhood lines are tagged inline.
+// Street-food-vendor.ts selects lines from this bank by array index, so
+// reordering or inserting entries changes that role's lines.
 export const cashierBank: RoleBank = {
   "greeting-first": [
     "Hi! Find everything okay? Shout if you need a size.",
@@ -17,10 +24,6 @@ export const cashierBank: RoleBank = {
     "Hi! Take your time. I'm not going anywhere, I promise.",
     "Welcome, welcome! The cute accessories are right up front.",
     "Hi there! New in town? I'll tell you the best deals.",
-    {
-      text: "Welcome to the mall! The fountain is free to look at, shopping is extra.",
-      when: { venue: "malls" },
-    },
   ],
   "greeting-regular": [
     "Hey, {name}! Back for more? I saved the good hangers for you.",

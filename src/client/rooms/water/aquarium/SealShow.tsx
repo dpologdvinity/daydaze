@@ -78,7 +78,8 @@ export function SealShow() {
     // the trick under way, if its cue was stuck: 0..1 through it
     let trick: Trick | null = null;
     let f = 0;
-    for (const [i, e] of SHOW.entries()) {
+    for (let i = 0; i < SHOW.length; i++) {
+      const e = SHOW[i];
       if (s.routine.marks[i] !== "stuck" || calm) continue;
       const k = (t - (e.at - 0.2)) / 1.2;
       if (k >= 0 && k <= 1) {

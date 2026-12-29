@@ -6,6 +6,7 @@
 
 import type { Figure, Look } from "../avatar/look.ts";
 
+/** The nine baked looks; ids are the file-name prefixes of public/models/crowd/. */
 export const CROWD_LOOKS = [
   "female-a",
   "female-b",
@@ -19,6 +20,7 @@ export const CROWD_LOOKS = [
 ] as const;
 export type CrowdLook = (typeof CROWD_LOOKS)[number];
 
+/** The poses baked per look (not every look has every pose: see CROWD_BAKES). */
 export const CROWD_POSES = [
   "idle",
   "cheer",

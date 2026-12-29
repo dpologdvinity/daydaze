@@ -171,8 +171,14 @@ export class ParkBand {
     }
     const audio = this.ensure();
     if (!audio) return;
-    if (audio.ctx.state === "suspended")
-      void audio.ctx.resume().catch(() => {});
+    if (audio.ctx.state !== "running") {
+      // The audio clock is frozen (autoplay policy, or "interrupted" on iOS):
+      // events scheduled now would pile up at the same time and all fire on
+      // resume. Ask for a resume and schedule nothing; the cursor stays put and
+      // dueEvents skips whatever went late meanwhile.
+      if (audio.ctx.state !== "closed") void audio.ctx.resume().catch(() => {});
+      return;
+    }
     audio.master.gain.value = gain;
     const key = `${now.setStart}:${now.index}`;
     if (key !== this.key) {

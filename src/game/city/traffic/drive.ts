@@ -1,5 +1,11 @@
 // Driving your own car on the city's streets. The car keeps to the asphalt:
-// a step that would cross a curb slides along it, or stops. Legacy route vehicles and events still act as solid obstacles. Pure and deterministic.
+// a step that would cross a curb slides along it, or stops. Legacy route
+// vehicles and events still act as solid obstacles. Pure and deterministic.
+// Also holds the saved parked-car record (with validation) and the garage's
+// paint and custom-shop options. World coordinates are meters, x east and z
+// south. Your car's yaw (CarState, ParkedCar) uses the walker convention: 0
+// faces +z and the heading is (sin yaw, cos yaw); the scenery's parked cars
+// (PARKED_CARS) use the traffic convention, 0 facing +x.
 import {
   stepCar,
   type CarImpact,
@@ -21,6 +27,9 @@ import {
 
 export { HOME_PARKING };
 
+/** The scenery's parked cars as oriented footprints (yaw turned a quarter
+ * circle from the traffic convention to the box convention; the half width
+ * is the wheel half-track plus a 0.17 m fender pad). */
 const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
   x: car.x,
   z: car.z,
@@ -40,8 +49,10 @@ const previousFootprint: CarFootprint = {
 };
 const nextFootprint: CarFootprint = { ...previousFootprint };
 
-/** Parked cars are solid, including their bumpers. A legacy save already
- * intersecting scenery may still move out of it. */
+/** Whether the move from `from` to `to` clears every parked car: false if it
+ * would hit one (and then `normal`, when given, holds the contact normal of
+ * the hit). Parked cars are solid, including their bumpers. A legacy save
+ * already intersecting scenery may still move out of it. */
 export function parkedMoveFits(
   spec: Pick<CarSpec, "width" | "length">,
   from: CarState,
@@ -169,6 +180,7 @@ function driveRects(halfWidth: number): Vec2[][] {
 /** The pump islands a car can't drive through. */
 const ISLANDS: readonly Vec2[][] = GAS_STATIONS.flatMap(islandsOf);
 
+/** Drivable rectangles per car half width, built on first use. */
 const rectsFor = new Map<number, Vec2[][]>();
 
 /** Whether a car `halfWidth` wide centered at `p` is on the road. */
@@ -182,7 +194,8 @@ export function onRoad(p: Vec2, halfWidth: number): boolean {
   return false;
 }
 
-/** Whether an off-axis collision move fits within the same road and pump walls. */
+/** Whether an off-axis collision move fits within the same road and pump
+ * walls: `p` is the car's new center and `radius` how far it reaches. */
 export function collisionMoveFits(p: Vec2, radius: number): boolean {
   if (!onRoad(p, radius)) return false;
   for (const island of ISLANDS) {
@@ -205,12 +218,18 @@ export function collisionMoveFits(p: Vec2, radius: number): boolean {
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
-/** Reusable output for the speed into a parked car's contact normal. */
+/** Reusable output for a parked-car hit: the contact normal (x, z) and the
+ * speed in m/s the car was carrying into it (0 when there was no hit). */
 export type ParkedImpact = { x: number; z: number; speed: number };
 
 /**
  * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
- * Off the asphalt, the move slides along the curb or stops dead.
+ * Off the asphalt, the move slides along the curb (keeping 70% of its speed)
+ * or stops dead. A traffic point within a car's half width plus 2.2 m shoves
+ * the car back out and rebounds it at a quarter of its speed. A parked car in
+ * the way cancels the move: the car stays put at speed 0, and `impact` (when
+ * given) reports the speed it hit at. `roadImpact` accumulates the speed lost
+ * (deltaV, m/s).
  */
 export function stepCityCar(
   spec: CarSpec,
@@ -263,13 +282,15 @@ export function stepCityCar(
   return out;
 }
 
-/** Where you step out: a couple of meters off the car's left side. */
+/** Where you step out: 2.2 m off the car's left side. */
 export function exitPoint(state: CarState): Vec2 {
   const [x, z] = state.position;
   // left of heading (sin yaw, cos yaw) is (cos yaw, -sin yaw)
   return [x + Math.cos(state.yaw) * 2.2, z - Math.sin(state.yaw) * 2.2];
 }
 
+/** Your car as saved: which model, its paint (CSS hex), where it stands
+ * ([x, z] meters) and its yaw (walker convention, radians). */
 export type ParkedCar = {
   id: string;
   color: string;
@@ -287,10 +308,14 @@ export type ParkedCar = {
   wrap?: string;
 };
 
+/** Type guard: a finite number. */
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
-/** A saved parked car, or null to park at home. Saves are untrusted. */
+/** A saved parked car, or null to park at home. Saves are untrusted: the id
+ * must pass `known`, the color must be "#rrggbb", the position finite and
+ * on the asphalt, fuel is clamped to 0..1 (missing means full) and damage to
+ * 0..1; an unknown custom-shop part is dropped. */
 export function cleanParkedCar(
   value: unknown,
   known: (id: string) => boolean,
@@ -329,7 +354,8 @@ export function cleanParkedCar(
   return car;
 }
 
-/** Restore damage only for cars in the validated garage. */
+/** Restore damage (0..1, keyed by car id) only for cars in the validated
+ * `garage`; zero, non-numeric or unknown entries are dropped. */
 export function cleanGarageDamage(
   value: unknown,
   garage: readonly string[],
@@ -357,7 +383,7 @@ export function parkedOrHome(car: ParkedCar | null): ParkedCar {
   );
 }
 
-/** Paint colors on offer for your car. */
+/** Paint colors on offer for your car (`id` is the CSS hex color). */
 export const CAR_PAINTS: readonly { id: string; label: string }[] = [
   { id: "#ff4fb3", label: "Bubblegum pink" },
   { id: "#141018", label: "Midnight black" },
@@ -411,7 +437,7 @@ export const WRAPS = [
   { id: "two-tone", label: "Two-tone", color: "#141018" },
 ] as const;
 
-/** Window tint, as how dark the glass is; the first is stock. */
+/** Window tint, as how dark the glass is (`shade` 0 clear to 1 black); the first is stock. */
 export const TINTS = [
   { id: "clear", label: "Clear windows", shade: 0 },
   { id: "smoke", label: "Smoked windows", shade: 0.55 },

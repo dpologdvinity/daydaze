@@ -30,11 +30,16 @@ export const INITIAL_JS_BUDGET = 690 * 1024;
 /** The same-origin scripts index.html loads up front, relative to dist/. */
 export function initialScripts(html: string): string[] {
   const tags = html.match(
-    /<script[^>]*\ssrc="\/[^"]+"|<link[^>]*rel="modulepreload"[^>]*href="\/[^"]+"/g,
+    /<script[^>]*\ssrc="\.?\/[^"]+"|<link[^>]*rel="modulepreload"[^>]*href="\.?\/[^"]+"/g,
   );
   return (tags ?? []).map(
-    (tag) => (/(?:src|href)="\/([^"]+)"/.exec(tag) ?? [])[1] ?? "",
+    (tag) => (/(?:src|href)="\.?\/([^"]+)"/.exec(tag) ?? [])[1] ?? "",
   );
+}
+
+/** True when index.html has a same-origin `<script src>`, the entry module. */
+export function hasEntryScript(html: string): boolean {
+  return /<script[^>]*\ssrc="\.?\//.test(html);
 }
 
 /** Cloudflare Workers rejects any static asset of 25 MiB or more. */
@@ -74,9 +79,14 @@ export const overBudgetMessage = (budget: number) =>
 
 if (import.meta.main) {
   const dist = "dist";
-  const scripts = initialScripts(
-    readFileSync(join(dist, "index.html"), "utf8"),
-  );
+  const html = readFileSync(join(dist, "index.html"), "utf8");
+  const scripts = initialScripts(html);
+  // An empty list would sum to 0 and pass any bundle size, and preloads alone do
+  // not prove the entry script was found: require a real <script src> as well.
+  if (!scripts.length || !hasEntryScript(html)) {
+    console.error("No initial scripts found in dist/index.html.");
+    process.exit(1);
+  }
   const initial = scripts.reduce(
     (sum, s) => sum + gzipSync(readFileSync(join(dist, s))).length,
     0,

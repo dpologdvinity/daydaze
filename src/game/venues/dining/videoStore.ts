@@ -5,6 +5,7 @@
 // and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -14,9 +15,13 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -8, x1: 8, z0: -6, z1: 6 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.6];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const REWIND_DOOR = {
   position: [-216, -265.2] as const,
   landing: [-216, -262.5] as const,
@@ -28,12 +33,16 @@ export const SHELVES: readonly { x: number; z0: number; z1: number }[] = [
   { x: -2, z0: -4.4, z1: 1.4 },
   { x: 1, z0: -4.4, z1: 1.4 },
 ];
+/** The rental counter, and the clerk behind it (room-local meters). */
 export const COUNTER = { x0: 3.8, x1: 7.2, z0: -0.4, z1: 0.6 } as const;
 export const CLERK: Vec2 = [5.5, -0.9];
 /** Where you stand to play Throwback Trivia at the counter. */
 export const TRIVIA_SPOT: Vec2 = [5.5, 1.5];
 
-/** Wall shelving: along the back wall and down the west wall, 0.4 deep. */
+/** Wall shelving: along the back wall and down the west wall, WALL_SHELF
+ * (0.4 m) deep. The back shelf runs from the west wall to x = BACK_SHELF_END
+ * and the west shelf from the back wall to z = WEST_SHELF_END, leaving the
+ * rest of each wall clear. */
 export const WALL_SHELF = 0.4;
 export const BACK_SHELF_END = 3.4;
 export const WEST_SHELF_END = 4.6;
@@ -62,6 +71,7 @@ export const MOON_DISPLAY_BLOCKERS: readonly (readonly Vec2[])[] = (() => {
   ];
 })();
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -69,7 +79,9 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // each tape shelf is 0.9 m wide across x
   ...SHELVES.map((s) => box(s.x - 0.45, s.z0, s.x + 0.45, s.z1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(BOUNDS.x0, BOUNDS.z0, BACK_SHELF_END, BOUNDS.z0 + WALL_SHELF),

@@ -1,7 +1,9 @@
 // Gem Glam, the arcade's match-three: pick a difficulty, swap neighboring gems
 // until the moves run out, and get graded on score. The board rules live in
 // engine.ts, which mutates the Game in place (hence the redraw counter). The
-// best grade of the visit is reported on close.
+// best grade of the visit is reported on close; Minigames.tsx then sends the
+// score to the prize desk (`src/game/economy/prizes.ts`), which pays by its own
+// level-blind "gem-glam" bars. The frame is `../Dialog.tsx`.
 
 import {
   useEffect,
@@ -10,12 +12,14 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
   LEVELS,
   SIZE,
   TARGET,
+  deskScore,
   grade,
   newGame,
   over,
@@ -27,12 +31,21 @@ import {
 } from "./engine.ts";
 import "./GemGlam.css";
 
-type Result = { grade: PayGrade; score: number; level: Level };
+/** What a visit reports: the best round's grade, score, desk score and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
+  /** Accepted for parity with the other games; this view has no motion option. */
   reducedMotion?: boolean;
 };
 
+/** Screen-reader name per gem color, in the order of `GemArt`'s shapes. */
 const NAMES = [
   "Pink heart",
   "Gold star",
@@ -42,6 +55,7 @@ const NAMES = [
   "Coral bow",
 ];
 
+/** One gem's SVG: a shape per color plus a sparkle cross or disco ring overlay. */
 function GemArt({ gem }: { gem: Gem }) {
   const shapes = [
     <path key="h" d="M20 34 6 20a8 8 0 0 1 14-10 8 8 0 0 1 14 10z" />,
@@ -70,6 +84,12 @@ function GemArt({ gem }: { gem: Gem }) {
   );
 }
 
+/**
+ * The 8x8 board as absolutely positioned buttons (so CSS can animate falls).
+ * Click or press Enter on one gem, then on a neighbor, to swap; arrows move
+ * focus (roving tabindex). A swap of non-neighbors is passed on and rejected
+ * by the engine.
+ */
 function Board({
   game,
   onSwap,
@@ -77,14 +97,18 @@ function Board({
   game: Game;
   onSwap: (a: Cell, b: Cell) => void;
 }) {
+  /** The first gem of a pending swap. */
   const [picked, setPicked] = useState<Cell | null>(null);
+  /** The cell with the roving tabindex and keyboard focus. */
   const [focus, setFocus] = useState<Cell>([0, 0]);
+  /** Buttons by "row,col", to move DOM focus when `focus` changes. */
   const refs = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
     refs.current.get(`${focus[0]},${focus[1]}`)?.focus({ preventScroll: true });
   }, [focus]);
 
+  /** Click on a cell: pick it, unpick it, or swap it with the picked one. */
   const choose = (cell: Cell) => {
     if (!picked) return setPicked(cell);
     if (picked[0] === cell[0] && picked[1] === cell[1]) return setPicked(null);
@@ -92,6 +116,7 @@ function Board({
     setPicked(null);
   };
 
+  /** Arrow keys move focus within the board (clamped at the edges). */
   const onKey = (e: KeyboardEvent, [r, c]: Cell) => {
     const move: Record<string, Cell> = {
       ArrowUp: [Math.max(0, r - 1), c],
@@ -153,8 +178,11 @@ export function GemGlam({ onClose }: Props) {
   const [phase, setPhase] = useState<"intro" | "play" | "done">("intro");
   const [level, setLevel] = useState<Level>("easy");
   const [game, setGame] = useState<Game | null>(null);
+  // The engine mutates `game` in place, so bump this to re-render after a play.
   const [, redraw] = useState(0);
   const [note, setNote] = useState("");
+  /** The round kept for the close report: the highest score on the prize
+   * desk's bars (`desk`), so levels compare; ties keep the earlier round. */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -164,12 +192,14 @@ export function GemGlam({ onClose }: Props) {
     if (phase === "done") againRef.current?.focus();
   }, [phase]);
 
+  /** Deals a new game at the chosen level. */
   const start = () => {
     setGame(newGame(level, Math.floor(Math.random() * 1e9)));
     setNote("Swap two neighboring gems to make a line of three.");
     setPhase("play");
   };
 
+  /** Plays a swap, narrates the points, and files the result when moves run out. */
   const swap = (a: Cell, b: Cell) => {
     if (!game) return;
     const steps = play(game, a, b);
@@ -185,11 +215,11 @@ export function GemGlam({ onClose }: Props) {
     if (over(game)) {
       const r: Result = {
         score: game.score,
+        desk: deskScore(level, game.score),
         level,
         grade: grade(level, game.score),
       };
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      best.current = keepBest(best.current, r, (x) => [x.desk]);
       setPhase("done");
     }
   };
@@ -254,7 +284,8 @@ export function GemGlam({ onClose }: Props) {
           <p className="gg-grade">{result}</p>
           <p>
             {game.score} points against a target of {TARGET[level]}. The arcade
-            pays <strong>{payoutFor(result)} coins</strong>.
+            pays <strong>{payoutFor(result)} coins</strong>, plus {BEST_BONUS}{" "}
+            for a new personal best.
           </p>
           <div className="gg-actions">
             <button

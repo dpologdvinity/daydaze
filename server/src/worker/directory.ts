@@ -1,5 +1,6 @@
 // The Directory Durable Object: a SQLite headcount per room copy plus a
 // presence table, so the lobby lists copies and friends can see who is where.
+// Apartment membership is stored separately for admin-ban enforcement.
 // Room hosts (roomInstance.ts) push reports here; the Worker (index.ts) reads
 // listings and presence. Counting and picking rules are in ../directoryCore.ts.
 // Reports come from room objects, not browsers, but are still validated.
@@ -14,7 +15,7 @@ import {
 } from "../directoryCore.ts";
 import { ROOM_CAPACITY } from "../roomCore.ts";
 import { parseCopy } from "../routes.ts";
-import { roomObjectName } from "./roomInstance.ts";
+import { homeObjectName, roomObjectName } from "./roomInstance.ts";
 
 /** One per world: the headcount of every copy of every room, and who is
  * where, for friends' presence. */
@@ -39,6 +40,16 @@ export class Directory extends DurableObject<Env> {
         copy INTEGER NOT NULL,
         venue TEXT
       )`,
+    );
+    ctx.storage.sql.exec(
+      `CREATE TABLE IF NOT EXISTS apartment_presence (
+        owner_id TEXT NOT NULL,
+        player_id TEXT NOT NULL,
+        PRIMARY KEY (owner_id, player_id)
+      )`,
+    );
+    ctx.storage.sql.exec(
+      "CREATE INDEX IF NOT EXISTS apartment_presence_player ON apartment_presence (player_id)",
     );
     // presence rows from before venues existed lack the column (#668)
     const columns = ctx.storage.sql
@@ -96,6 +107,21 @@ export class Directory extends DurableObject<Env> {
         );
   }
 
+  /** Replaces one apartment's membership without publishing it in the lobby. */
+  reportApartment(ownerId: string, ids: string[]): void {
+    if (!isNetworkId(ownerId)) return;
+    const sql = this.ctx.storage.sql;
+    sql.exec("DELETE FROM apartment_presence WHERE owner_id = ?", ownerId);
+    for (const id of new Set(ids.slice(0, ROOM_CAPACITY))) {
+      if (isNetworkId(id))
+        sql.exec(
+          "INSERT INTO apartment_presence (owner_id, player_id) VALUES (?, ?)",
+          ownerId,
+          id,
+        );
+    }
+  }
+
   /** Where each of these players is, if they're in a room. */
   where(
     ids: string[],
@@ -124,21 +150,38 @@ export class Directory extends DurableObject<Env> {
       );
   }
 
-  /** Tells every occupied room copy to drop a banned player; returns how many had them. */
+  /** Drops a banned player from public copies and apartments, counting the kicks. */
   async kickEverywhere(targetId: string): Promise<number> {
-    const copies = this.ctx.storage.sql
+    const sql = this.ctx.storage.sql;
+    const copies = sql
       .exec("SELECT room_id, copy FROM copies WHERE count > 0")
-      .toArray();
-    const results = await Promise.all(
-      copies.map(({ room_id, copy }) =>
+      .toArray()
+      .flatMap(({ room_id, copy }) =>
         typeof room_id === "string" && typeof copy === "number"
-          ? this.env.ROOMS.getByName(roomObjectName(room_id, copy)).enforceBan(
-              targetId,
-            )
-          : false,
+          ? [roomObjectName(room_id, copy)]
+          : [],
+      );
+    const apartments = sql
+      .exec(
+        "SELECT owner_id FROM apartment_presence WHERE player_id = ?",
+        targetId,
+      )
+      .toArray()
+      .flatMap(({ owner_id }) =>
+        typeof owner_id === "string" ? [homeObjectName(owner_id)] : [],
+      );
+    const results = await Promise.allSettled(
+      [...copies, ...apartments].map(async (name) =>
+        this.env.ROOMS.getByName(name).enforceBan(targetId),
       ),
     );
-    return results.filter(Boolean).length;
+    // Finish the other kicks even if one host fails. Let the gateway report
+    // incomplete enforcement as an error so the admin can retry the ban.
+    if (results.some((result) => result.status === "rejected"))
+      throw new Error("One or more rooms could not enforce the ban");
+    return results.filter(
+      (result) => result.status === "fulfilled" && result.value,
+    ).length;
   }
 
   /** The copies of a room with headcounts, the pick, and walk-in venue counts. */

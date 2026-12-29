@@ -10,6 +10,7 @@
 
 import { nearestPointOnPolygon, pointInPolygon, type Vec2 } from "./walk.ts";
 
+/** A 3D point or offset, [x, y, z] in meters (y is up). */
 export type Vec3 = readonly [number, number, number];
 
 /** Heights on the doll (meters above her feet) the zoom closes in on. */
@@ -222,6 +223,7 @@ export function swingToFront(
   ];
 }
 
+/** Optional overrides for a follow shot (the `?dist=`, `?height=`, `?pitch=` and `?relCam=` style URL knobs); null or non-finite values are ignored. */
 export type FollowCameraParams = {
   /** Distance from player in meters (scales horizontal offset). */
   dist?: number | null | undefined;
@@ -233,11 +235,13 @@ export type FollowCameraParams = {
   relCam?: readonly [number, number, number] | null | undefined;
 };
 
+/** A follow shot: the eye's offset from her feet in her local frame, and the height (m) the camera looks at. */
 export type FollowCameraShot = {
   off: Vec3;
   look: number;
 };
 
+/** The stock follow shots: a full-body view from front-right, and a face close-up. */
 export const DEFAULT_CLOSE_SHOTS: Record<"full" | "face", FollowCameraShot> = {
   full: { off: [0.6, 1.2, 4.1], look: 0.9 },
   face: { off: [0.12, 1.6, 0.85], look: 1.53 },

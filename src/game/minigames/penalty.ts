@@ -4,13 +4,17 @@
 // Goal space: x across the goal line (posts at ±POST_X), y up, z out from
 // the line towards the spot at SPOT_Z. Meters and seconds.
 
+/** A point in goal space: x across, y up, z out from the line. */
 export type Vec3 = readonly [x: number, y: number, z: number];
 
+/** Half the goal's width (7.32 m), the crossbar's height and the penalty
+ * spot's distance from the line, meters; and the kicks in a shootout. */
 export const POST_X = 3.66;
 export const BAR_Y = 2.44;
 export const SPOT_Z = 11;
 export const KICKS = 5;
 
+/** Her kick: where she aims and how hard. */
 export type Kick = {
   /** -1 the left post's outside, 1 the right's; the sweep runs past both. */
   direction: number;
@@ -18,8 +22,11 @@ export type Kick = {
   power: number;
 };
 
+/** How a kick ended. */
 export type Outcome = "goal" | "saved" | "wide" | "over" | "post";
 
+/** A kick's result: what happened, where, how the keeper dived and the ball's
+ * path for the client to animate. */
 export type KickResult = {
   outcome: Outcome;
   /** Where it crosses the line (or would have). */
@@ -42,9 +49,13 @@ export function seeded(seed: number): () => number {
   };
 }
 
+// Non-finite input (NaN, Infinity) counts as 0.
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
-/** Takes kick number `n` of a shootout seeded with `seed`. */
+/** Takes kick number `n` of a shootout seeded with `seed`. The ball is wide
+ * past the posts by more than 0.12 m, over above the bar by more than 0.12 m,
+ * a post within 0.12 m of a post or the bar, else saved when the keeper's dive reaches it (less far the harder it is
+ * hit) or a goal. Aim past the posts to miss on purpose. */
 export function kick(seed: number, n: number, input: Kick): KickResult {
   const dir = Math.max(-1.2, Math.min(1.2, finite(input.direction)));
   const power = Math.max(0, Math.min(1, finite(input.power)));
@@ -106,18 +117,23 @@ export function kick(seed: number, n: number, input: Kick): KickResult {
   return { outcome, target: [x, y, 0], dive, frames };
 }
 
+/** A shootout in progress: the outcome of each kick taken. */
 export type Shootout = { results: readonly Outcome[] };
 
+/** A shootout not yet started. */
 export const NEW_SHOOTOUT: Shootout = { results: [] };
 
+/** Goals scored so far. */
 export function goals(game: Shootout): number {
   return game.results.filter((r) => r === "goal").length;
 }
 
+/** Whether all KICKS have been taken. */
 export function shootoutOver(game: Shootout): boolean {
   return game.results.length >= KICKS;
 }
 
+/** Records a kick's outcome; a finished shootout is unchanged. */
 export function scoreKick(game: Shootout, result: KickResult): Shootout {
   if (shootoutOver(game)) return game;
   return { results: [...game.results, result.outcome] };

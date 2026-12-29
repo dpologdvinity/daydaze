@@ -1,10 +1,11 @@
 // The doll's look: every closet catalog (skin, hair, makeup, shoes, face,
-// cspell:ignore sagerfrogs
 // piercings, swimsuits; the outfits and their garments are in wardrobe.ts),
-// the Look type, its validator, and the short codes that pack a face, makeup, piercings and swimsuit into strings. Looks go
-// over the network as flat maps of short strings, so new parts are optional
-// fields with codes that older looks can omit. Catalog ids double as shop item
-// ids (shop.ts).
+// the Look type, its validator, and the short codes that pack a face, makeup,
+// piercings, limbs and swimsuit into strings. Looks go over the network as
+// flat maps of short strings, so new parts are optional fields with codes
+// that older looks can omit. Catalog ids double as shop item ids (shop.ts).
+// Codes are positional: add new catalog entries and parts only at the end.
+// cspell:ignore sagerfrogs
 
 import { isGait } from "./gaits.ts";
 import {
@@ -62,7 +63,8 @@ export const SKINS = [
 
 /**
  * Hair styles; each id names a doll hair model. Salon styles are locked until
- * bought.
+ * bought. `sourceColor` marks a model that carries its own original color, so
+ * the closet offers "original" for it (see `hasOriginalHairColor`).
  */
 export const HAIR_STYLES = [
   { id: "waves", sourceColor: true, label: "Glossy waves" },
@@ -1347,7 +1349,10 @@ export const HEARING_AIDS = [
   { id: "teal", label: "Teal" },
 ] as const;
 
-/** The makeup bag's choices, one id per catalog. */
+/**
+ * The makeup bag's choices, one id per catalog. `blush`, `highlight`,
+ * `linerColor` and `lashColor` may instead hold a custom `#rrggbb` color.
+ */
 export type Makeup = {
   liner: IdOf<typeof LINERS>;
   gloss: IdOf<typeof GLOSSES>;
@@ -1688,11 +1693,15 @@ export type Look = {
   /** A SKINS tone, or any RGB color a player picked (#1669). */
   skin: string;
   hairStyle: HairStyle;
+  /** `#rrggbb`, or "original" for a model that keeps its own color. */
   hairColor: string;
+  /** A LIPS id, or a custom RGB color. */
   lips: string;
   brows: IdOf<typeof BROWS>;
   outfit: Outfit;
+  /** `#rrggbb` tint for the outfit. */
   outfitColor: string;
+  /** Eyeshadow color, `#rrggbb`. */
   shadow: string;
   /** encodeFace's code for the face sliders, body shape and eye color;
    * looks from before the 3D doll have none and wear DEFAULT_FACE. */
@@ -1756,6 +1765,7 @@ export const bodyOf = (look: Look): Body => look.body ?? "feminine";
 export const modelSuffix = (look: Look): "" | "-m" =>
   bodyOf(look) === "masculine" ? "-m" : "";
 
+/** The short cuts, which the closet and shop group together. */
 export const SHORT_CUTS: readonly HairStyle[] = [
   "crop",
   "textured",
@@ -1787,6 +1797,8 @@ export const PRONOUNS: readonly string[] = [
   "ask me",
 ];
 
+/** The catalogs `validateLook` checks the required fields against (the
+ * optional code fields are validated by their decoders instead). */
 const LOOK_CATALOGS: {
   [
     K in Exclude<
@@ -1822,6 +1834,7 @@ const LOOK_CATALOGS: {
   shadow: EYESHADOWS,
 };
 
+/** Whether `value` is the id of an entry in `catalog`. */
 function isId(catalog: readonly Option[], value: unknown): boolean {
   return catalog.some((option) => option.id === value);
 }
@@ -1964,7 +1977,10 @@ export const DEFAULT_LOOK: Look = {
   shadow: "#8a5a3c",
 };
 
-// Velvet Room regulars from the prototype; `at` is [x, y, z] in meters.
+/**
+ * Velvet Room regulars from the prototype: each look, idle mood, position
+ * (`at` is [x, y, z] in meters, y the feet) and facing `rot` (radians).
+ */
 export const NPC_LOOKS: readonly {
   look: Look;
   mood: Mood;

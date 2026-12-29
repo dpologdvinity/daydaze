@@ -23,6 +23,7 @@ export const TRAFFIC_ERA = 180;
 /** Ticks one `advanceReference` call may run (about 5 ms), so a join never
  * hitches a frame. */
 export const CATCH_UP_TICKS = 150;
+/** Seconds per sim tick (TICK_HZ is 50, so 20 ms). */
 const DT = 1 / TICK_HZ;
 /** A car this close (m) to its reference spot, on the same lane, is in step. */
 const IN_STEP = 0.5;
@@ -31,7 +32,10 @@ const IN_STEP = 0.5;
  * Catch-up tick budget for one frame that took `elapsedSeconds`. Keeps fast
  * 60 fps frames at `CATCH_UP_TICKS` (~5 ms) so joining never hitches, while
  * scaling with slower frames (such as CPU SwiftShader) so `advanceReference`
- * still overtakes wall time instead of falling behind it.
+ * still overtakes wall time instead of falling behind it. The budget grows
+ * by 1500 ticks per elapsed second (ten times the per-second baseline of a
+ * 150-tick frame) and is capped at one whole era's ticks. A non-finite or
+ * non-positive time gets the baseline.
  */
 export function catchUpBudget(elapsedSeconds: number): number {
   if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0)
@@ -88,6 +92,7 @@ export function advanceReference(
   return ref.ticks >= due;
 }
 
+/** Scratch poses for reconcileTraffic: the local car's and its twin's. */
 const here = { x: 0, z: 0, yaw: 0 };
 const there = { x: 0, z: 0, yaw: 0 };
 

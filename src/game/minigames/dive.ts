@@ -11,7 +11,9 @@ export const AIR_SECONDS = 210;
 /** Below this many seconds left the gauge warns; at 0 she must go up. */
 export const LOW_AIR = 45;
 
-/** Meters of water over the reef floor at a point: it deepens going out. */
+/** Meters of water over the reef floor at a point: it deepens going out (to
+ * -z, away from the spawn), never under 4. The x is unused: depth depends only
+ * on how far out she is. */
 export function depthAt(_x: number, z: number): number {
   return Math.max(4, 5 + (SPAWN[1] - z) * 0.22);
 }
@@ -26,8 +28,10 @@ export function stepAir(air: number, depth: number, dt: number): number {
   return Math.max(0, air - drainPerSecond(depth) * dt);
 }
 
+/** The air gauge's reading. */
 export type Gauge = "ok" | "low" | "out";
 
+/** The gauge for `air` seconds left: `out` at 0, `low` at LOW_AIR or less. */
 export function gaugeOf(air: number): Gauge {
   return air <= 0 ? "out" : air <= LOW_AIR ? "low" : "ok";
 }
@@ -38,9 +42,11 @@ export const airShare = (air: number): number =>
 
 // ----------------------------------------------------------------- the reef
 
+/** Where she enters the water. */
 export const SPAWN: Vec2 = [0, 3.2];
 /** The ladder up to the dive buoy. */
 export const LADDER: Vec2 = [0, 5.2];
+/** The reef's swimmable floor plan, as a polygon. */
 export const FLOOR: readonly Vec2[] = [
   [-24, -48],
   [24, -48],
@@ -75,6 +81,7 @@ export const SPECIES = [
 ] as const;
 export type SpeciesId = (typeof SPECIES)[number]["id"];
 
+/** A species' display name. */
 export const speciesLabel = (id: SpeciesId): string =>
   SPECIES.find((s) => s.id === id)?.label ?? id;
 
@@ -91,6 +98,7 @@ export type Life = {
   turn: number;
 };
 
+/** Every group of creatures on the reef, near to far. */
 export const LIFE: readonly Life[] = [
   {
     species: "cute-clownfish",
@@ -253,7 +261,8 @@ export const LIFE_COUNT = LIFE.reduce((n, l) => n + l.count, 0);
 /** Where member `i` of a life is at time `t`, and which way it faces: round
  * the life's home point, a school staggered round the ring, each drifting in
  * and out a little. `above` is meters over the seabed. Pure, so the scene's
- * creatures and the spotter agree on where everything is. */
+ * creatures and the spotter agree on where everything is. Pass `out` to reuse
+ * one object per frame (the default allocates). */
 export function lifePose(
   life: Life,
   i: number,
@@ -281,6 +290,7 @@ export function lifePose(
   return out;
 }
 
+// A seeded generator (mulberry32) returning numbers in [0, 1).
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -302,7 +312,9 @@ export type Placed = {
   lift?: number;
 };
 
+// Smoothstep of `t` in [0, 1].
 const smooth = (t: number) => t * t * (3 - 2 * t);
+// A round hill of height `h` centered at (cx, cz); `r2` is its spread squared.
 const bump = (
   x: number,
   z: number,
@@ -394,7 +406,8 @@ export function reefPlan(seed = 7): ReefPlan {
     }
     return out;
   };
-  // the light coral sets (2, 4, 6) are cheap to draw: they get most places
+  // the light coral sets (the 2nd, 4th and 6th: kinds 1, 3 and 5) are cheap to
+  // draw: they get most places
   const coralKinds = [0, 1, 1, 1, 2, 3, 3, 3, 4, 5, 5, 5];
   const rocks = [
     ...scatter(
@@ -472,6 +485,7 @@ export function reefPlan(seed = 7): ReefPlan {
 /** What a diver has seen this dive. */
 export type Log = { seen: readonly SpeciesId[]; wreck: boolean };
 
+/** A diver who has seen nothing yet. */
 export const NEW_LOG: Log = { seen: [], wreck: false };
 
 /** The log with `id` added (once). */
@@ -497,6 +511,7 @@ export const scoreOf = (log: Log): number =>
 
 /** How far, and how wide a view, counts as spotting something. */
 export const SPOT_RANGE = 9;
+/** Half the view cone's width, radians (about 57 degrees). */
 export const SPOT_HALF_ANGLE = 1.0;
 
 /**
@@ -523,7 +538,8 @@ export function canSee(
 /** What the shut buoy says to a swimmer without gear. */
 export const DIVE_NOTICE = "Rent scuba gear at the dive shack before you dive.";
 
-/** Whether a dive may start: gear is rented, and the room is the reef. */
+/** Whether she may be in `room`: always outside the reef; in the reef
+ * (`reef-dive`) only with rented gear. */
 export function mayDive(room: string, gear: boolean): boolean {
   return room !== "reef-dive" || gear;
 }

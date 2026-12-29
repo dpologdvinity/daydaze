@@ -4,6 +4,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the piercer role (Ink & Needle). Greeting tiers: first, regular, returning; the Arts District and `piercing` venue lines are tagged inline. `outfit-new-item` lines use the {item} placeholder.
 export const piercerBank: RoleBank = {
   "greeting-first": [
     "Welcome to Ink & Needle! Hop up in the chair and let's check placement.",

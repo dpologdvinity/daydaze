@@ -30,6 +30,7 @@ export const DISPLAY_TREADS = [
   { y: 0.99, z: -0.14 },
 ] as const;
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -39,7 +40,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
-/** The display is solid; the tables, chairs and counter keep the shared plan. */
+/** The display is solid (the only blocker this module adds); the tables, chairs and counter keep the shared plan. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(
     WINDOW_DISPLAY.x - WINDOW_DISPLAY.halfX,

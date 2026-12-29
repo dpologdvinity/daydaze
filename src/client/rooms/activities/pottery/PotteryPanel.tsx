@@ -154,6 +154,7 @@ export function PotteryPanel() {
               max="7"
               step="1"
               value={band}
+              aria-valuetext={`band ${band + 1} of 8`}
               onChange={(e) => setBand(e.currentTarget.valueAsNumber)}
             />
           </label>

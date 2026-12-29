@@ -13,8 +13,9 @@ export const FLASHMOB_SLOT = 3000;
 export const FLASHMOB_LENGTH = 90;
 /** Dancers in the mob. */
 export const FLASHMOB_DANCERS = 16;
-/** Where the mob can form: open paving in the plaza (x -50..50, z 11..44),
- * clear of the fountain's ring of benches (z 22..36 round x 0). */
+/** Where the mob can form, as [x, z] meters: open paving in the plaza
+ * (x -50..50, z 11..44), clear of the fountain's ring of benches (z 22..36
+ * round x 0): west, south-middle and east of it. */
 export const FLASHMOB_SPOTS: readonly Vec2[] = [
   [-26, 30],
   [0, 40],

@@ -33,9 +33,10 @@ export const STARTER_STASH: Readonly<Stash> = {
 };
 
 /**
- * A stash from a save: known pieces with whole counts, capped at MAX_LOADED,
- * then raised to what is already placed so no saved home loses a piece. A save
- * with no stash gets the starter set.
+ * A stash from a save: known pieces with whole counts, raised to what is
+ * already placed so no saved home loses a piece, then capped at MAX_LOADED.
+ * Anything that is not an object (a save with no stash) gets the starter set.
+ * Zero counts are omitted.
  */
 export function validateStash(
   value: unknown,

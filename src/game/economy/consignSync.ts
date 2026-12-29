@@ -1,6 +1,13 @@
 // Compact codec and bounded peer state for showing consigned pots to other
 // players in Gallery 44 over the room's `game` relay (MAX_GAME_DATA = 200).
 // Every incoming payload is strictly validated and its score recalculated.
+//
+// Wire format (JSON, short keys to fit MAX_GAME_DATA): `k` "gp" is the message
+// kind, `s` the slot (0 to CONSIGN_SLOTS - 1). A clear has only those two. A
+// piece also has `t` target (b/v/m), `g` glaze index into GLAZES, `h` height
+// in whole cm, `l` and `r` the left and right profile radii in whole cm (one
+// per clay band), `p` price and `a` listedAt (epoch ms). Lengths travel in
+// centimeters so the payload stays small and integer-only.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import { cleanPot, GLAZES, type PotTarget } from "../minigames/pottery.ts";
 import { CONSIGN_SLOTS, type Consignment } from "./consign.ts";
@@ -12,24 +19,29 @@ export const MAX_POT_PRICE = 10_000;
 /** Latest epoch ms a JS Date represents, matching networkProtocol.ts. */
 export const MAX_LISTED_AT = 8.64e15;
 
+/** Accepted ranges (cm) for a pot's profile radius and height. */
 const MIN_RADIUS_CM = 15;
 const MAX_RADIUS_CM = 95;
 const MIN_HEIGHT_CM = 40;
 const MAX_HEIGHT_CM = 150;
+/** Radii per side: the clay profile's height bands. */
 const CLAY_BANDS = 8;
 
+/** Wire code for each pot target. */
 const TARGET_CODES: Record<PotTarget, "b" | "v" | "m"> = {
   bowl: "b",
   vase: "v",
   mug: "m",
 };
 
+/** The inverse of TARGET_CODES; a Map so any unknown value is simply absent. */
 const CODE_TARGETS = new Map<unknown, PotTarget>([
   ["b", "bowl"],
   ["v", "vase"],
   ["m", "mug"],
 ]);
 
+/** The exact key sets of a clear message and of a piece message; extras are rejected. */
 const CLEAR_KEYS = new Set(["k", "s"]);
 const PIECE_KEYS = new Set(["k", "s", "t", "g", "h", "l", "r", "p", "a"]);
 
@@ -39,11 +51,14 @@ export type GalleryPotMessage =
 
 /** A peer pot chosen for display on one of Gallery 44's plinths. */
 export type PeerDisplayPot = {
+  /** The sending player's id. */
   peerId: string;
+  /** Which of the sender's slots (0 to CONSIGN_SLOTS - 1). */
   slot: number;
   piece: Consignment;
 };
 
+/** An integer from `min` to `max`, inclusive. */
 function isIntInRange(
   value: unknown,
   min: number,
@@ -57,6 +72,7 @@ function isIntInRange(
   );
 }
 
+/** A plain object (not an array, class instance or exotic prototype). */
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
@@ -65,6 +81,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+/** Exactly one in-range integer radius per clay band. */
 function isRadiusList(value: unknown): value is number[] {
   return (
     Array.isArray(value) &&
@@ -73,6 +90,7 @@ function isRadiusList(value: unknown): value is number[] {
   );
 }
 
+/** Meters to whole centimeters. */
 function toCm(value: number): number {
   return Math.round(value * 100);
 }

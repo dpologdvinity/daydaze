@@ -7,7 +7,7 @@ export const MAX_COINS = 999_999;
 /** Balance a new save starts with. */
 export const STARTING_COINS = 100;
 
-/** Coins paid for a minigame grade. Both games grade S to C, so one scale fits. */
+/** Coins paid for a minigame grade. Every graded minigame uses S to C, so one scale fits. */
 const GRADE_PAY = { S: 40, A: 25, B: 12, C: 5 } as const;
 
 /** A minigame grade, S (best) to C. */

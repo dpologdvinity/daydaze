@@ -104,8 +104,24 @@ export function listenForRaces(): () => void {
     }),
     session.on("leave", (id) => {
       const s = raceFriend.get();
-      if (s.ask?.id === id) raceFriend.set({ ask: null });
-      if (s.asked?.id === id) raceFriend.set({ asked: null });
+      const next: Partial<ReturnType<typeof raceFriend.get>> = {};
+      if (s.ask?.id === id) next.ask = null;
+      if (s.asked?.id === id) {
+        next.asked = null;
+        asking = null;
+      }
+      if (accepted === id) {
+        accepted = null;
+        if (!s.rival) next.note = "";
+      }
+      if (s.rival?.id === id) {
+        driving.friendRace = null;
+        next.rival = null;
+        next.mine = null;
+        next.theirs = null;
+        next.note = `${s.rival.name} left the race.`;
+      }
+      if (Object.keys(next).length > 0) raceFriend.set(next);
     }),
   ];
   return () => offs.forEach((off) => off());

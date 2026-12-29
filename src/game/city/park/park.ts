@@ -10,6 +10,7 @@ import type { Vec2 } from "../../core/walk.ts";
 import { hash } from "../hash.ts";
 import type { FurnitureSpot } from "../street/furniture.ts";
 
+/** An axis-aligned rectangle in city meters: (x0, z0) is the north-west corner. */
 export type ParkBox = { x0: number; z0: number; x1: number; z1: number };
 
 /** Uptown's Park and Gardens: a lawn north of Park Avenue. */
@@ -38,6 +39,7 @@ export const POND = { x: 228, z: -304, r: 9 } as const;
  * crest (`POND_CREST`) and the lawn rolls down to ground level beyond.
  */
 export const POND_LEVEL = GROUND + 0.03;
+/** The bank's crest height (m), a hand above the water. */
 export const POND_CREST = GROUND + 0.1;
 /** The fountain basin's rim height (m): its stone coping, with the water a hand below. */
 export const BASIN_RIM = 0.5;
@@ -52,6 +54,7 @@ export const BAND_SHELL = { x: 230, z: -270.5, hw: 4.8, hd: 2.7 } as const;
 /** The lawn the audience sits on, in front of the shell. */
 export const AUDIENCE: ParkBox = { x0: 214, x1: 246, z0: -286, z1: -274 };
 
+/** Tolerance (m) below which a cut-out counts as missing the box. */
 const PAD = 1e-6;
 
 /** The pieces of `box` left when `hole` is cut out (up to four rectangles). */
@@ -91,6 +94,7 @@ export const PARK_LAWNS: readonly ParkBox[] = [
 /** The paved paths, drawn as sidewalk (and walked by the park's strollers). */
 export const PARK_PATHS: readonly ParkBox[] = [PATH_EW, PATH_NS];
 
+/** Whether (x, z) is strictly inside `b` grown by `pad` meters (negative shrinks it). */
 const inBox = (b: ParkBox, x: number, z: number, pad = 0) =>
   x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad;
 
@@ -105,6 +109,7 @@ function onLawn(x: number, z: number, pad: number): boolean {
   );
 }
 
+/** A regular octagon of circumradius `r` about (cx, cz), as a blocker. */
 const octagon = (cx: number, cz: number, r: number): Vec2[] =>
   Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i / 8) * Math.PI * 2;
@@ -181,6 +186,7 @@ export const BLANKETS: readonly Vec2[] = [
   [284, -277],
 ];
 
+/** A furniture spot at (x, z) turned `yaw` (0 faces +z) at height `y` (default the park's ground). */
 const spot = (
   kind: FurnitureSpot["kind"],
   x: number,
@@ -335,6 +341,7 @@ const BORDER_SHRUBS = [
   "juniper",
   "laurel",
 ] as const satisfies readonly GrowthKind[];
+/** A border shrub kind chosen by a hash of where it stands. */
 const borderShrub = (a: number, seed: number): GrowthKind =>
   BORDER_SHRUBS[Math.floor(hash(a, seed, 44) * BORDER_SHRUBS.length)] ?? "bush";
 
@@ -493,7 +500,8 @@ export function parkWear(): WearPatch[] {
 export function parkLilyPads(): { x: number; z: number; r: number }[] {
   const out: { x: number; z: number; r: number }[] = [];
   for (let c = 0; c < 4; c++) {
-    // a drift of pads in each of four coves along the west and north shores
+    // a drift of pads in each of four coves round the pond's south-west, west,
+    // north-west and north shores (angles in the x-z plane, +z south)
     const base = Math.PI * (0.55 + c * 0.38);
     for (let i = 0; i < 7; i++) {
       const a = base + (hash(c, i, 80) - 0.5) * 0.55;

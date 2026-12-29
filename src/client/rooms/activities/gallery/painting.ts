@@ -23,17 +23,24 @@ function load(): string | null {
  * easel is open. */
 export const painting = createStore({ url: load(), easel: false });
 
-/** Keeps the painting; false when storage refuses it (full, or private). */
-export function hang(url: string): boolean {
+export type HangOutcome = "ok" | "invalid" | "storage";
+
+/** Keeps the painting and reports why it failed when it could not be hung. */
+export function hangResult(url: string): HangOutcome {
   const clean = cleanPainting(url);
-  if (!clean) return false;
+  if (!clean) return "invalid";
   try {
     localStorage.setItem(PAINTING_KEY, clean);
   } catch {
-    return false;
+    return "storage";
   }
   painting.set({ url: clean });
-  return true;
+  return "ok";
+}
+
+/** Keeps the painting; false when rejected or storage refuses it. */
+export function hang(url: string): boolean {
+  return hangResult(url) === "ok";
 }
 
 /** The hung painting as a texture, or null while there's none (or it's

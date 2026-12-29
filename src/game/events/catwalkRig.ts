@@ -11,6 +11,7 @@ export type Spot = { x: number; y: number; z: number; ry: number; rz?: number };
 export const TRUSS_Y = 5.6;
 /** One truss segment is 1.25 m long and 0.29 m square. */
 export const SEG = 1.25;
+/** Truss cross-section (a square), meters. */
 export const TRUSS_SIZE = 0.29;
 /** The rig's two rails run down the runway at this distance either side of it. */
 export const RAIL_X = 2.5;
@@ -45,6 +46,8 @@ export const LIGHT_SPOTS: readonly Spot[] = [-1, 1].flatMap((side) =>
 /** Hollywood bulbs around each vanity's oval mirror, in the vanity's own
  * frame (its front is +z): center, radii and how many. */
 export const BULBS = 14;
+/** The oval mirror's height above the floor, its offset toward the wall (z),
+ * and its half-width and half-height, meters. */
 export const MIRROR = { y: 1.19, z: -0.03, rx: 0.3, ry: 0.35 } as const;
 export const BULB_SPOTS: readonly Spot[] = VANITIES.flatMap((p) =>
   Array.from({ length: BULBS }, (_, k): Spot => {
@@ -70,6 +73,7 @@ export const SHIRT_COLORS = [
   "#fff2b3",
   "#ffd0b3",
 ] as const;
+/** One hanger per shirt: five along each rail, alternately turned. */
 export const HANGER_SPOTS: readonly (Spot & { color: string })[] =
   RAILS.flatMap((p, r) =>
     [-0.52, -0.26, 0, 0.26, 0.52].map((dz, i) => ({

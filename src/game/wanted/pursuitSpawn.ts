@@ -1,10 +1,16 @@
-// The responding unit needs a clear spawn and a walkable approach to an arrest.
+// The responding unit needs a clear spawn and a walkable approach to an arrest:
+// where a police unit appears around the player (x, z meters), and when a
+// stuck foot officer is sent in again. Pure; the city traffic and patrol code in
+// src/client/ call these.
 import { clampToArea, type WalkArea } from "../area.ts";
 import type { Vec2 } from "../core/walk.ts";
 import { hasPoliceSight } from "./wanted.ts";
 
+/** How close (m) an officer walks up before stopping at the target. */
 export const OFFICER_STOP_DISTANCE = 2.4;
 
+// Whether `clear` holds at points about 0.15 m apart along the straight walk
+// from `from` to just short of `target`.
 function approachClear(
   from: Vec2,
   target: Vec2,
@@ -22,8 +28,14 @@ function approachClear(
   return true;
 }
 
-/** Cruisers retain their sight-line dispatch; foot patrols need body clearance
- * along their approach so a nearby prop cannot stop them short of the arrest. */
+/** A spawn point for the responding unit: at 17, then 12, then 8 m from the
+ * target, trying eight bearings 45 degrees apart starting from directly
+ * behind `heading` (yaw, 0 faces +z; the spawn lies on the opposite side from
+ * where she faces). It must be 7 m or more away after clamping to the walk
+ * area, have an unblocked sight line, and, when `clear` is given, a clear
+ * approach. Null when none qualifies. Cruisers retain their sight-line
+ * dispatch; foot patrols need body clearance along their approach so a nearby
+ * prop cannot stop them short of the arrest. */
 export function findPursuitSpawn(
   area: WalkArea,
   target: Vec2,
@@ -49,7 +61,7 @@ export function findPursuitSpawn(
 }
 
 /** A foot officer that sees the player but makes almost no progress this long
- * is stuck on a prop, so the unit is re-dispatched from a clear approach. */
+ * (ms) is stuck on a prop, so the unit is re-dispatched from a clear approach. */
 export const STALL_REDISPATCH_MS = 2000;
 
 /** Stall time after one tick: grows while the officer wanted to move `step`

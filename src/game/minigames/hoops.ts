@@ -8,11 +8,15 @@
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type Vec2 = readonly [x: number, z: number];
 
+/** Rim height, rim radius and ball radius, meters. */
 export const RIM_Y = 3.05;
 export const RIM_RADIUS = 0.23;
 export const BALL_RADIUS = 0.12;
 /** The board's face, behind the rim. */
 export const BOARD = { z: -0.38, x: 0.9, y0: 2.9, y1: 3.95 } as const;
+// Where the ball leaves the hand (height, m), the fixed 52 degree launch angle
+// (power only sets the speed), gravity (m/s^2), the simulation step (s), the
+// recorded frame rate (Hz) and the longest flight simulated (s).
 const RELEASE_Y = 2.15;
 const LAUNCH = (52 * Math.PI) / 180;
 const G = 9.81;
@@ -31,9 +35,11 @@ export const SPOTS: readonly { at: Vec2; points: number }[] = [
   { at: [0, 6.75], points: 3 },
 ];
 
+/** The widest sideways aim error, radians, and the game's length, seconds. */
 export const AIM_LIMIT = 0.08;
 export const GAME_SECONDS = 60;
 
+/** A shot's input. */
 export type Shot = {
   /** Sideways error off the line to the rim, radians. */
   aim: number;
@@ -41,14 +47,18 @@ export type Shot = {
   power: number;
 };
 
+/** How a shot ended: through clean, in off the rim, in off the board, out off
+ * the rim, or a miss. */
 export type ShotKind = "swish" | "rim-in" | "bank" | "rim-out" | "miss";
 
+/** A shot's result and the ball's path (30 frames a second) to animate. */
 export type ShotResult = {
   made: boolean;
   kind: ShotKind;
   frames: readonly Vec3[];
 };
 
+// Non-finite input (NaN, Infinity) counts as 0.
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
 /** The launch speed that drops the ball through the rim's center. */
@@ -59,7 +69,9 @@ export function idealSpeed(from: Vec2): number {
   return Math.sqrt((G * d * d) / (2 * c * c * (d * Math.tan(LAUNCH) - h)));
 }
 
-/** Throws one shot from `from`. */
+/** Throws one shot from `from`: integrates the flight, bounces it off the
+ * board and rim, and judges it as it comes down through the rim's height. Power
+ * 0.5 is the ideal speed; it scales the speed by 0.9 to 1.1. */
 export function shoot(from: Vec2, input: Shot): ShotResult {
   const aim = Math.max(-AIM_LIMIT, Math.min(AIM_LIMIT, finite(input.aim)));
   const power = Math.max(0, Math.min(1, finite(input.power)));
@@ -139,6 +151,7 @@ export function shoot(from: Vec2, input: Shot): ShotResult {
 
 // --- a game ------------------------------------------------------------------
 
+/** A game in progress. */
 export type Shootout = {
   /** Shots taken; the next is from SPOTS[shots % SPOTS.length]. */
   shots: number;
@@ -146,12 +159,15 @@ export type Shootout = {
   points: number;
 };
 
+/** A game not yet started. */
 export const NEW_SHOOTOUT: Shootout = { shots: 0, made: 0, points: 0 };
 
+/** The spot the next shot is taken from. */
 export function spotFor(game: Shootout): (typeof SPOTS)[number] {
   return SPOTS[game.shots % SPOTS.length];
 }
 
+/** Records a shot: counts it, and a make is worth its spot's points. */
 export function scoreShot(game: Shootout, result: ShotResult): Shootout {
   const spot = spotFor(game);
   return {

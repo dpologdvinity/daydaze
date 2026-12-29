@@ -14,6 +14,7 @@ import {
   SPAWN,
   SURFACE_LANDING,
   depthAt,
+  dolphinHeight,
   paceIn,
   waterState,
 } from "./openWater.ts";
@@ -54,4 +55,14 @@ test("the dive buoy is in water deep enough to swim, off the beach life", () => 
 test("the wildlife stays inside the low-tier creature budget", () => {
   const fish = SCHOOLS.reduce((n, s) => n + s.count, 0);
   assert.ok(fish + DOLPHINS.length + GULLS.length + CRABS.length <= 30);
+});
+
+test("dolphinHeight is continuous at the leap threshold (0.2)", () => {
+  const eps = 1e-6;
+  const below = dolphinHeight(0.2 - eps);
+  const at = dolphinHeight(0.2);
+  const above = dolphinHeight(0.2 + eps);
+  assert.equal(at, -0.5);
+  assert.ok(Math.abs(below - at) < 1e-4, `below=${below} at=${at}`);
+  assert.ok(Math.abs(above - at) < 1e-4, `above=${above} at=${at}`);
 });

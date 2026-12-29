@@ -4,6 +4,7 @@ import type { CarSpec } from "../../driving/car.ts";
 import { ROAD_CARS } from "../../driving/roster.ts";
 import { spend } from "../../economy/wallet.ts";
 
+/** The free starter car every garage holds; it is not sold at the dealership. */
 export const STARTER = "quill-lite";
 
 /** Coins at the dealership: the roster's sticker price scaled to a game
@@ -21,6 +22,7 @@ export function cleanGarage(value: unknown): string[] {
   return [...new Set([STARTER, ...ids])];
 }
 
+/** Result of `buyCar`: the new balance and garage, or why it was refused. */
 export type Purchase =
   | { ok: true; coins: number; garage: string[] }
   | { ok: false; reason: "owned" | "unknown" | "coins" };
@@ -39,7 +41,7 @@ export function buyCar(
   return { ok: true, coins: left, garage: [...garage, id] };
 }
 
-/** Repair the active car at the dealership. Cost increases with accumulated damage. */
+/** Repair bill in coins for the active car: 200 per unit of `damage`, rounded up. */
 export function repairPrice(damage: number): number {
   return Math.ceil(damage * 200);
 }

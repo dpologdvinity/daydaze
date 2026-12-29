@@ -2,6 +2,15 @@
 # client, the Worker and the scripts) and for the workflow files themselves,
 # on every push and pull request to main and once a week, so new queries catch
 # old code. Findings land in the repo's Security tab, not as failed checks.
+#
+# Required check: no (the matrix jobs `analyze (javascript-typescript)` and
+#   `analyze (actions)` are not in branch protection, and the PR trigger is path
+#   filtered, so they could not be required).
+# Concurrency: a newer push to the same ref cancels the run in progress.
+# Permissions: contents read; `security-events: write` on the job uploads the SARIF
+#   results. No secrets.
+# Related: gitleaks.yml (secrets), dependency-review.yml (advisories),
+#   docs/guides/security.md for the threat model.
 name: codeql
 
 on:
@@ -22,6 +31,7 @@ on:
   # PRs only where code handles untrusted input or runs in CI (workflows,
   # actions and the automation scripts they call); main and the
   # weekly scan still cover everything
+  # (a PR that touches none of these gets no CodeQL run, and none is required)
   pull_request:
     branches: [main]
     paths:
@@ -54,8 +64,10 @@ jobs:
       contents: read
       security-events: write
     strategy:
+      # one language failing must not hide the other's findings
       fail-fast: false
       matrix:
+        # `actions` scans the workflow files themselves (injection, permissions)
         language: [javascript-typescript, actions]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

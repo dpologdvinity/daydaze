@@ -14,8 +14,10 @@ import { ADULT_ROOMS } from "../core/age.ts";
 import { walkInFor } from "./buildings/walkIns.ts";
 import { FIELD_GATE } from "./park/parkGames.ts";
 
+/** A fast-travel spot for the city map: one per neighborhood. */
 export type Place = { id: Neighborhood; label: string; spawn: Spawn };
 
+/** One sidewalk landing per neighborhood, in map order. */
 export const CITY_PLACES: readonly Place[] = [
   { id: "downtown", label: "Downtown", spawn: CITY_SPAWN },
   {
@@ -83,6 +85,7 @@ export const OUTDOOR_SPOTS: readonly {
   },
 ];
 
+/** A venue's entry in the map directory. */
 export type VenuePlace = {
   room: RoomId;
   label: string;

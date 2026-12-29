@@ -1,4 +1,6 @@
-// Home-grown flower arrangements consume the garden's available produce.
+// Home-grown flower arrangements consume the garden's available produce: each
+// garden stem in a bouquet uses up one of its crop, and a bouquet shown in the
+// apartment sits in a placed vase or on the window sill. Pure.
 import { FURNITURE_CATALOG, type Furniture } from "../home/decor.ts";
 import { centerOf } from "../seats.ts";
 import {
@@ -8,19 +10,26 @@ import {
 } from "../venues/dining/florist.ts";
 import type { GardenCropId, GardenSave } from "../venues/outdoors/garden.ts";
 
+/** Which garden crop each bouquet stem is grown from (basil is the garden's "herb"). */
 export const GARDEN_STEMS = {
   sunflower: "sunflower",
   rose: "rose",
   daisy: "daisy",
   basil: "herb",
 } as const satisfies Partial<Record<Stem, GardenCropId>>;
+/** How an arrangement attempt ended: stored, kept only for now, or refused. */
 export type ArrangementOutcome = "saved" | "temporary" | "rejected";
+/** A stem that can come from the garden. */
 export type GardenStem = keyof typeof GARDEN_STEMS;
 
+/** A display position [x, y, z] in meters in the apartment. */
 export type BouquetSpot = readonly [number, number, number];
+/** Where and how big to draw a displayed bouquet. */
 export type BouquetDisplaySpot = {
   position: BouquetSpot;
+  /** 1 in a furniture vase, 0.9 for the built-in vase on the sill. */
   scale: number;
+  /** True when it stands in a placed `vase` piece rather than at the default spot. */
   inFurnitureVase: boolean;
 };
 
@@ -33,7 +42,8 @@ const PLACED_VASE_RIM_OFFSET = 0.34;
 /**
  * Picks where to display a saved bouquet in the apartment: inside the first
  * placed `vase` furniture piece on the grid, or at `defaultSpot` (the window
- * sill) when no vase is placed.
+ * sill) when no vase is placed. In a vase the bouquet's y is the vase's height
+ * minus PLACED_VASE_RIM_OFFSET (0.11 m), rounded to 4 decimals.
  */
 export function bouquetDisplaySpot(
   items: readonly Furniture[],
@@ -54,6 +64,10 @@ export function bouquetDisplaySpot(
   };
 }
 
+/**
+ * Named recipes, richest first: the first one whose stems are all in the
+ * bouquet names it in bouquetPairingNote.
+ */
 export const GARDEN_PAIRINGS = [
   {
     id: "showcase",
@@ -92,7 +106,11 @@ export const GARDEN_PAIRINGS = [
   note: string;
 }[];
 
-/** A short recipe pairing note for the player's current garden draft. */
+/**
+ * A short recipe pairing note for the player's current garden draft: the first
+ * matching recipe, else a nudge to add more (two or more distinct stems) or to
+ * start mixing.
+ */
 export function bouquetPairingNote(bouquet: Bouquet): string {
   const present = new Set<Stem>(bouquet.stems);
   for (const pairing of GARDEN_PAIRINGS) {
@@ -106,10 +124,15 @@ export function bouquetPairingNote(bouquet: Bouquet): string {
   return "Mix sunflowers, roses, daisies, and basil for higher harmony.";
 }
 
+/** Type guard: whether a stem comes from the garden (own keys only). */
 function isGardenStem(stem: Stem): stem is GardenStem {
   return Object.hasOwn(GARDEN_STEMS, stem);
 }
 
+/**
+ * The garden crops a bouquet uses up, by crop id with a count each; null when
+ * the bouquet is invalid or holds a stem the garden cannot supply.
+ */
 export function gardenBouquetNeeds(
   bouquet: Bouquet,
 ): Partial<Record<GardenCropId, number>> | null {
@@ -123,6 +146,11 @@ export function gardenBouquetNeeds(
   return needed;
 }
 
+/**
+ * Arranges a bouquet from the garden: takes the stems out of the garden's
+ * produce and stores a copy as the saved bouquet. Null when the bouquet is not
+ * garden-only or any crop is short. Returns a new save.
+ */
 export function arrangeGardenBouquet<
   T extends { garden: GardenSave; bouquet: Bouquet | null },
 >(save: T, bouquet: Bouquet): T | null {

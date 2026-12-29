@@ -2,7 +2,11 @@
 // by three squad cars with sirens screaming and light bars flashing, ending
 // in a crash and box-in. One chase in every 40-minute slot, at a different
 // minute each time, timed so it never clashes with the bank heist. Pure and
-// deterministic on the clock.
+// deterministic on the clock. A chase follows one of a few fixed routes over
+// the road graph (taxi.ts supplies the route math); chaseFrame samples every
+// car at a clock time into a reusable ChaseFrame, and events/cityEvents.ts
+// announces it. Coordinates are world meters (x east, z south); yaw uses the
+// traffic convention (0 faces +x, PI/2 faces north).
 import type { Vec2 } from "../../core/walk.ts";
 import { secondsSince } from "../../core/clock.ts";
 import { hash } from "../hash.ts";
@@ -21,6 +25,7 @@ export const CHASE_SPEED = 24;
 /** Trailing distance in meters between cars during pursuit. */
 export const COP_TRAIL = 12;
 
+/** One car's place: hidden (`visible` false) or at [x, z] with a yaw and a speed in m/s. */
 export type ChaseActor = {
   visible: boolean;
   x: number;
@@ -29,34 +34,52 @@ export type ChaseActor = {
   speed: number;
 };
 
+/** A fixed chase route over the road graph, with where it ends in a crash. */
 export type ChaseRoute = {
   id: string;
   name: string;
+  /** ROAD_NODES ids the fleeing car drives through, in order. */
   nodes: readonly string[];
+  /** The nodes' positions. */
   points: readonly Vec2[];
+  /** Meters along the whole route. */
   length: number;
+  /** Seconds into the chase when the fleeing car reaches the end and crashes. */
   crashTime: number;
+  /** Where the fleeing car ends up after the crash. */
   crashPos: Vec2;
+  /** Its heading there, in radians. */
   crashYaw: number;
 };
 
+/** The chase at one instant; filled by chaseFrame and reused every frame. */
 export type ChaseFrame = {
+  /** Slot number (the occurrence, for claims) of the chase in this frame. */
   slot: number;
+  /** Seconds since the chase started, or -1 when none is under way. */
   into: number;
   active: boolean;
+  /** The fleeing car has crashed and the squad cars have boxed it in. */
   crashed: boolean;
+  /** The active route's crash time and position (shared with the route: do not mutate). */
   crashTime: number;
   crashPos: Vec2;
+  /** Sirens are sounding. */
   siren: boolean;
+  /** Some squad car has its light bar going. */
   lights: boolean;
+  /** Each squad car's light bar. */
   lit: boolean[];
   fleeing: ChaseActor;
+  /** Paint color of the fleeing car, CSS hex. */
   fleeingColor: string;
   cops: ChaseActor[];
 };
 
+/** Road node id to its [x, z] position. */
 const nodeMap = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
 
+/** Builds a route from node ids (throws on an unknown id) and works out its crash spot. */
 function buildRoute(
   id: string,
   name: string,
@@ -70,7 +93,9 @@ function buildRoute(
   const length = routeLength(points);
   const crashTime = length / CHASE_SPEED;
   const endPose = routePose(points, length);
-  // Skid slightly off-center into the curb with angle
+  // Skid slightly off-center into the curb with angle: 2.5 m past the route's
+  // end along its heading and 2 m to the left of it, turned 0.45 rad (about
+  // 26 degrees) toward the left.
   const crashPos: Vec2 = [
     endPose.x + Math.cos(endPose.yaw) * 2.5 - Math.sin(endPose.yaw) * 2,
     endPose.z - Math.sin(endPose.yaw) * 2.5 - Math.cos(endPose.yaw) * 2,
@@ -88,6 +113,7 @@ function buildRoute(
   };
 }
 
+/** The chase routes (node ids come from ROAD_NODES in layout.ts); a slot picks one. */
 export const CHASE_ROUTES: readonly ChaseRoute[] = [
   buildRoute("main-ave-arts", "Main Ave to Arts District", [
     "west",
@@ -122,6 +148,7 @@ export const CHASE_ROUTES: readonly ChaseRoute[] = [
   ]),
 ];
 
+/** Paint colors (CSS hex) the fleeing car can wear. */
 export const FLEEING_COLORS = [
   "#d62828",
   "#1a1a24",
@@ -130,12 +157,16 @@ export const FLEEING_COLORS = [
   "#5a189a",
 ] as const;
 
-/** Seconds into slot `slot` that its chase starts. */
+/** Seconds into slot `slot` that its chase starts. The heist shares the slot
+ * length, so the chase takes the other half of the slot: a heist in the
+ * first half (before 1200 s, ending by 1330 s) pushes the chase to start
+ * between 1400 s and the end of the slot; a later heist lets it start in the
+ * first 825 s (so it is over before 900 s). They never overlap. */
 export function chaseOffset(slot: number): number {
   const hOffset = heistOffset(slot);
   const half = CHASE_SLOT / 2; // 1200
   if (hOffset < half) {
-    const startWindow = 1400;
+    const startWindow = 1400; // earliest start, seconds into the slot
     const windowSpan = CHASE_SLOT - CHASE_LENGTH - startWindow;
     return Math.floor(startWindow + hash(slot, 9.43) * windowSpan);
   }
@@ -176,6 +207,7 @@ export function fleeingColorFor(slot: number): string {
   return FLEEING_COLORS[idx] ?? FLEEING_COLORS[0];
 }
 
+/** A hidden actor at the origin. */
 const actor = (): ChaseActor => ({
   visible: false,
   x: 0,
@@ -202,11 +234,15 @@ export function blankChase(): ChaseFrame {
   };
 }
 
+/** Extra yaw (radians) each squad car parks at when boxing the crash in, so they sit at different angles. */
 const COP_BOX_OFFSETS = [0.25, -0.25, 0.1] as const;
 
 /**
  * Fills `out` with the chase at clock time `t` and returns true, or hides
- * all cars and returns false outside chase times. Allocates nothing.
+ * all cars and returns false outside chase times. Allocates nothing. The
+ * fleeing car drives the route at CHASE_SPEED until `crashTime`, then sits at
+ * the crash spot; squad car k trails it by (k + 1) * COP_TRAIL meters and
+ * stops 6, 16 and 26 m short of the route's end to box it in.
  */
 export function chaseFrame(t: number, out: ChaseFrame): boolean {
   const slot = Math.floor(t / CHASE_SLOT);

@@ -1,16 +1,35 @@
 name: Tests
 # The browser suites (Playwright on SwiftShader). ci.yml already runs lint,
 # tests, typecheck and the build on the same triggers, so this file does not
-# repeat them. The repo is public, so Actions minutes are free. A newer run on
-# the same ref cancels the old one.
+# repeat them. The repo is public, so Actions minutes are free.
+#
+# Runner budget (docs/agents/README.md, "Runner budget"). The suites run:
+# - on a pull request only when the PR opts in: it carries the `run-browser`
+#   label (adding it starts a run), or it touches test infrastructure
+#   (scripts/ci/browser-infra.ts). Then scripts/select-tests.ts still picks
+#   only the tests the change reaches. Otherwise the plan job's summary and a
+#   sticky PR comment say the PR skipped them and why, and main's post-merge
+#   run covers the change. None of these jobs is a required check;
+# - on every push to main, in one concurrency group that never cancels: at most
+#   one run executes and one waits, and GitHub drops older waiting runs, so a
+#   burst of merges costs two full runs and the last one tests main's head.
+# online-test.yml and sw-test.yml follow the same rule: on a PR this workflow's
+# `online` and `sw` jobs call them (workflow_call) when the PR opts in and
+# touches what they exercise; their own triggers are push to main and manual.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    # labeled: adding `run-browser` starts the suites on the PR
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+# pull requests: a newer push cancels the old run. main: never cancel, so one run
+# executes and one waits (GitHub drops older waiting runs).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # a label other than run-browser gets its own group, so it cannot cancel a
+  # running suite (its run skips every job)
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-browser' && '-other-label' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
@@ -19,17 +38,22 @@ jobs:
   # Computes one test selection and duration-map snapshot for all shards so
   # every shard uses the exact same assignment plan.
   plan:
+    # a label other than run-browser changes nothing here: no runner
+    if: github.event.action != 'labeled' || github.event.label.name == 'run-browser'
     timeout-minutes: 5
     runs-on: ubuntu-24.04
     # the PR's files (scripts/pr-files.sh: the pulls API, as gh pr diff
-    # refuses PRs over 300 files) and gh run download (main's test map)
+    # refuses PRs over 300 files), gh run download (main's test map) and the
+    # sticky comment that says why the suites were skipped
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
       actions: read
     outputs:
       run: ${{ steps.scope.outputs.run }}
       run_minigames: ${{ steps.scope.outputs.run_minigames }}
+      run_online: ${{ steps.scope.outputs.run_online }}
+      run_sw: ${{ steps.scope.outputs.run_sw }}
       shards: ${{ steps.scope.outputs.shards }}
       total_shards: ${{ steps.scope.outputs.total_shards }}
       pw_grep: ${{ steps.scope.outputs.pw_grep }}
@@ -52,28 +76,62 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_USER: ${{ github.event.pull_request.user.login }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           run=true
           run_minigames=true
+          run_online=false
+          run_sw=false
           has_map=false
+          opt_in=push
+          # what the sticky comment says: skipped (no opt-in), running, or none
+          opt_in_state=none
+          # The run's summary must say plainly when a PR skipped the suites and
+          # why: a green check with no browser run reads as a pass otherwise.
+          skip_note() {
+            echo "$2"
+            {
+              echo "### $1 skipped for this PR"
+              echo "$2"
+              echo "Main runs the full suite after the merge (workflow \`Tests\`, push to main: one run executes, one waits, older waiting runs are dropped)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
           if [ -n "$PR" ]; then
             # its own command, so under bash -e a failed listing fails the step
             bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
+            # A PR runs the suites only when it opts in: the run-browser label
+            # or a change to the test infrastructure (scripts/ci/browser-infra.ts).
+            if [ "$(jq -r 'index("run-browser") != null' <<< "$LABELS")" = true ]; then
+              opt_in=label
+            elif [ "$(node --experimental-strip-types scripts/ci/browser-infra.ts infra < /tmp/changed.txt)" = true ]; then
+              opt_in=infra
+            else
+              opt_in=no
+            fi
             if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
               run=false
               run_minigames=false
-              echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
+              skip_note "Browser tests" "Dependabot PR: the browser tests are skipped on the PR branch."
             elif [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               run_minigames=false
-              echo "Docs-only change: skipping the browser tests."
+              skip_note "Browser tests" "Docs-only change (scripts/ci/docs-only.ts): no browser test can be affected."
+            elif [ "$opt_in" = no ]; then
+              run=false
+              run_minigames=false
+              opt_in_state=skipped
+              skip_note "Browser suites" "Browser suites run on main after merge; add the \`run-browser\` label to run them here. (A PR also runs them when it touches test infrastructure: e2e/, the browser suites' workflows, the shard and selection scripts.)"
             else
+              opt_in_state=running
+              # the two-player and service-worker suites: only when what they exercise changed
+              [ "$(node --experimental-strip-types scripts/ci/browser-infra.ts online < /tmp/changed.txt)" = true ] && run_online=true
+              [ "$(node --experimental-strip-types scripts/ci/browser-infra.ts sw < /tmp/changed.txt)" = true ] && run_sw=true
               if [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
                 run_minigames=false
-                echo "Dependency-only change: skipping the minigames suite; main's full run covers it."
+                skip_note "Minigames suite" "Dependency-only change: the minigames suite is skipped (the \`minigames\` check reports as skipped)."
               elif [ "$(node --experimental-strip-types scripts/minigames-paths.ts < /tmp/changed.txt)" = false ]; then
                 run_minigames=false
-                echo "No minigames file changed: skipping the minigames suite; main's full run covers it."
+                skip_note "Minigames suite" "No minigames file changed (scripts/minigames-paths.ts): the minigames suite is skipped (the \`minigames\` check reports as skipped)."
               fi
               map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
@@ -88,7 +146,7 @@ jobs:
                 { echo '### Browser test selection'; echo '```'; cat /tmp/why.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
               fi
               case "$pick" in
-                none) run=false; echo "No browser test loads the changed files." ;;
+                none) run=false; skip_note "Browser tests" "No browser test loads the changed files (scripts/select-tests.ts, see the selection above)." ;;
                 all) ;;
                 *) { echo 'pw_grep<<PW_GREP_END'; echo "$pick"; echo 'PW_GREP_END'; } >> "$GITHUB_OUTPUT" ;;
               esac
@@ -128,10 +186,44 @@ jobs:
           {
             echo "run=$run"
             echo "run_minigames=$run_minigames"
+            echo "run_online=$run_online"
+            echo "run_sw=$run_sw"
+            echo "opt_in_state=$opt_in_state"
             echo "total_shards=$total_shards"
             echo "shards=$shards"
             echo "has_map=$has_map"
           } >> "$GITHUB_OUTPUT"
+      # One comment per PR, edited in place, so a skipped PR is told why where
+      # it will be read. Best effort: a fork's read-only token just skips it.
+      - name: Say whether the browser suites run here
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.scope.outputs.opt_in_state != 'none'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          STATE: ${{ steps.scope.outputs.opt_in_state }}
+        run: |
+          marker='<!-- browser-opt-in -->'
+          id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"$marker\")) | .id" | head -1)
+          if [ "$STATE" = skipped ]; then
+            body="$marker
+          Browser suites run on main after merge; add the \`run-browser\` label to run them here. (They also run on a PR that touches test infrastructure.)"
+          elif [ -n "$id" ]; then
+            body="$marker
+          Browser suites are running on this PR (the \`run-browser\` label, or a change to test infrastructure). A new push re-runs the selection."
+          else
+            exit 0
+          fi
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
       # The main this run tested the PR against (the test-merge commit's first
       # parent): the merge train reads it to know what a later catch-up merge
       # added on top.
@@ -226,7 +318,11 @@ jobs:
   # Single required check aggregating plan and the dynamic browser shard matrix.
   browser-tests:
     needs: [plan, browser]
-    if: ${{ !cancelled() }}
+    # When plan decided nothing runs, there is nothing to aggregate: skip
+    # without a runner (a skipped job reports success to the required check).
+    # A failed plan or any shard still reports here.
+    # (a skipped plan is a label other than run-browser: nothing to report)
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' && (needs.plan.result != 'success' || needs.plan.outputs.run == 'true') }}
     timeout-minutes: 5
     runs-on: ubuntu-24.04
     permissions:
@@ -249,7 +345,8 @@ jobs:
           fi
   minigames:
     needs: plan
-    if: ${{ !cancelled() && (needs.plan.result != 'success' || needs.plan.outputs.run_minigames == 'true') }}
+    # (a skipped plan is a label other than run-browser: nothing to run)
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' && (needs.plan.result != 'success' || needs.plan.outputs.run_minigames == 'true') }}
     timeout-minutes: 20
     runs-on: ubuntu-24.04
     permissions:
@@ -278,3 +375,18 @@ jobs:
           name: playwright-report-minigames
           path: test-results/
           retention-days: 14
+  # The two-player and service-worker suites on a PR that opted in and touched
+  # what they exercise (scripts/ci/browser-infra.ts). On main they run from
+  # their own workflows' push triggers.
+  online:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.run_online == 'true' }}
+    uses: ./.github/workflows/online-test.yml
+    permissions:
+      contents: read
+  sw:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.run_sw == 'true' }}
+    uses: ./.github/workflows/sw-test.yml
+    permissions:
+      contents: read
