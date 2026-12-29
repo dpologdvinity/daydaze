@@ -5,7 +5,10 @@
 # not be up to date, so green PRs merge in parallel. This waits for that merge, then removes the worktree and the
 # local and remote branch. No local verify: the owner's machine stays free.
 set -o pipefail
-b=$1; w=$2; msg=$3; M=${DAYDAZE_MAIN:-$HOME/git/daydaze}; d=$M/.worktrees/$w
+b=$1; w=$2; msg=$3
+# Canonical path (pwd -P), like prune-worktrees.sh: both hash the worktree path for the
+# shared lock below, and git worktree list reports resolved paths, not symlinks.
+M=$(cd "${DAYDAZE_MAIN:-$HOME/git/daydaze}" && pwd -P) || exit 1; d=$M/.worktrees/$w
 # Coordinate with prune-worktrees.sh; keep the checkout reserved until landing ends.
 cleanup_dir=$(git -C "$M" rev-parse --path-format=absolute --git-common-dir)
 cleanup_key=$(printf '%s' "$d" | sha256sum | cut -c1-16)
