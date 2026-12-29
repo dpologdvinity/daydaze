@@ -17,10 +17,6 @@ export const cashierBank: RoleBank = {
     "Hi! Take your time. I'm not going anywhere, I promise.",
     "Welcome, welcome! The cute accessories are right up front.",
     "Hi there! New in town? I'll tell you the best deals.",
-    {
-      text: "Welcome to the mall! The fountain is free to look at, shopping is extra.",
-      when: { venue: "malls" },
-    },
   ],
   "greeting-regular": [
     "Hey, {name}! Back for more? I saved the good hangers for you.",
