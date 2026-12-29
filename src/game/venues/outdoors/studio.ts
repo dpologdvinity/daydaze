@@ -41,13 +41,17 @@ export const STATIONS: Record<
   },
 };
 
+// The studio scans these every frame, so collect the station IDs once.
+const STATION_IDS = Object.keys(STATIONS).filter(isStation);
+
 /** The station you're standing at, within 1.6 m of where it's played. */
 export function stationNear(p: Vec2): Station | null {
   let best: Station | null = null;
   let bestD = 1.6;
-  for (const [id, s] of Object.entries(STATIONS)) {
-    const d = Math.hypot(p[0] - s.player[0], p[1] - s.player[1]);
-    if (d <= bestD && isStation(id)) {
+  for (const id of STATION_IDS) {
+    const [x, z] = STATIONS[id].player;
+    const d = Math.hypot(p[0] - x, p[1] - z);
+    if (d <= bestD) {
       best = id;
       bestD = d;
     }
