@@ -3,12 +3,15 @@
 // bowls, a tip jar, a chopstick holder and a rack of tickets. Everything is
 // vertex-colored and merged by the Kit, so a room full of them is a few draw
 // calls. Lit parts use the "glow" finish (past 1.0, so the bloom pass picks
-// them up) and carry no real light.
+// them up) and carry no real light. Used by the ramen, sushi, bistro and
+// patisserie rooms and borrowed by the skate diner and espresso lab (see
+// ../../README.md for the shops rooms; ../real/kit.ts for `Kit`).
 
 import * as THREE from "three";
 import { canvasTex } from "../../../shared/materials.ts";
 import { CONE, CYL, DOWN, type Kit } from "../real/kit.ts";
 
+/** An (x, y, z) triple in meters. */
 type V3 = readonly [number, number, number];
 
 /** A unit-diameter disc facing down: the lit underside of a shade. */
@@ -108,7 +111,11 @@ export function tipJar(kit: Kit, [x, y, z]: V3) {
   kit.box("matte", "#f2eddc", [x, y + 0.09, z + 0.061], [0.08, 0.04, 0.004]);
 }
 
-/** A chopstick caddy: a lacquered box with `n` pairs standing in it. */
+/**
+ * A chopstick caddy at (x, y, z) (its base): a lacquered box with `n` pairs
+ * standing in it, fanned along its length and turned by `yaw` radians.
+ * `n` must be 2 or more (a single pair would divide by zero when spacing).
+ */
 export function chopsticks(kit: Kit, [x, y, z]: V3, n = 6, yaw = 0) {
   kit.box("gloss", "#2a1a14", [x, y + 0.04, z], [0.2, 0.08, 0.07], [0, yaw, 0]);
   const c = Math.cos(yaw);
@@ -151,7 +158,7 @@ export function ticketRail(
   }
 }
 
-/** A flat strip of light (a fluorescent tube in a kitchen), facing down. */
+/** A flat strip of light (a fluorescent tube in a kitchen) of size (w, d) under a hood at (x, y, z), facing down. */
 export function tube(
   kit: Kit,
   [x, y, z]: V3,
@@ -162,6 +169,7 @@ export function tube(
   kit.piece("glow", DOWN, color, [x, y - 0.002, z], [w, 1, d]);
 }
 
+/** The lazily created shared steam material. */
 let steamMat: THREE.MeshBasicMaterial | undefined;
 /**
  * A soft white wisp for steam standing over a pot: a radial fade, drawn once
