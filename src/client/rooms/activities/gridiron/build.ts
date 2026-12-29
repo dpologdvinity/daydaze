@@ -33,6 +33,13 @@ export const BANKS: readonly Bank[] = [
   { at: [0, GOAL[1] - 8], yaw: 0, length: 26, rows: 9 },
 ];
 
+/** Scoreboard face z: clear of the north bank's front barrier (GOAL[1] - 8). */
+export const SCOREBOARD_Z = GOAL[1] - 7;
+/** Scoreboard support post x offsets and z (0.2 m behind the board face). */
+export const SCOREBOARD_POST_XS = [-2.6, 2.6] as const;
+export const SCOREBOARD_POST_Z = SCOREBOARD_Z - 0.2;
+export const SCOREBOARD_POST_RADIUS = 0.15;
+
 /** The floodlight lenses' HDR color (a warm white pushed past 1 so bloom picks it up). */
 const FLOOD = hdr("#fff1de", 2.6);
 /** The bench canopy's underside, one shared material for the module. */
@@ -133,8 +140,18 @@ export function buildGridiron(): THREE.Group {
     );
   kit.mat(CANOPY, DOWN, [BENCH_X + 0.4, 2.5, 0.5], [1.1, 1, 5.2]);
 
-  // the scoreboard's two posts, behind the end zone
-  for (const sx of [-2.6, 2.6])
-    kit.piece("metal", CYL, "#6a6f78", [sx, 6, GOAL[1] - 14.2], [0.3, 12, 0.3]);
+  addScoreboardPosts(kit);
   return kit.build();
+}
+
+/** The scoreboard's two posts, in front of the north stands. */
+export function addScoreboardPosts(kit: Kit): void {
+  for (const sx of SCOREBOARD_POST_XS)
+    kit.piece(
+      "metal",
+      CYL,
+      "#6a6f78",
+      [sx, 6, SCOREBOARD_POST_Z],
+      [SCOREBOARD_POST_RADIUS * 2, 12, SCOREBOARD_POST_RADIUS * 2],
+    );
 }
