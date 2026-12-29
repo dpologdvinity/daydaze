@@ -329,6 +329,22 @@ export const CREDITS: readonly {
         usedFor: "Diving pool entry. Trimmed and encoded to mono Opus.",
       },
       {
+        title: "Big Water Splash",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/442773/",
+        usedFor:
+          "Open Water deep entry splash. Trimmed, level-adjusted, and encoded to mono Opus.",
+      },
+      {
+        title: "bubbles",
+        author: "locontrario23",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/locontrario23/sounds/395914/",
+        usedFor:
+          "Open Water surface swim stroke. Trimmed, faded, and encoded to mono Opus.",
+      },
+      {
         title: "WaterSplash",
         author: "Ryanz-Official",
         license: "CC0 1.0",

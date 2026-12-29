@@ -56,6 +56,12 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** Shoreline entry and swim-stroke recordings, preloaded at Open Water. */
+export const SHORELINE_SOUND_IDS = [
+  "shoreline-entry",
+  "shoreline-bubbles",
+] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | FootstepId
@@ -65,6 +71,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof SHORELINE_SOUND_IDS)[number]
   | "horn"
   | "coin"
   | "shop-checkout"

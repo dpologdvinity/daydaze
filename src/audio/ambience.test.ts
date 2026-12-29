@@ -178,3 +178,20 @@ test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(soundsFor("hospital").includes("hospital-treatment"));
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
 });
+
+test("open-water preloads shoreline entry, swim bubbles, and sand/puddle footsteps", () => {
+  const sounds = soundsFor("open-water");
+  for (const id of [
+    "footstep-sand",
+    "footstep-sand-alt",
+    "footstep-puddle",
+    "footstep-puddle-alt",
+    "splash",
+    "waterpark-splash",
+    "shoreline-entry",
+    "shoreline-bubbles",
+  ] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(existsSync(`public/audio/${id}.ogg`), `${id}.ogg`);
+  }
+});

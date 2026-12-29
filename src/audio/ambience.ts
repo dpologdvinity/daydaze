@@ -5,6 +5,7 @@ import {
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  SHORELINE_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
@@ -152,6 +153,16 @@ export function soundsFor(
       "waterpark-dive",
       "waterpark-splash",
       "waterpark-jet",
+    );
+  else if (room === "open-water")
+    sounds.push(
+      "footstep-sand",
+      "footstep-sand-alt",
+      "footstep-puddle",
+      "footstep-puddle-alt",
+      "splash",
+      "waterpark-splash",
+      ...SHORELINE_SOUND_IDS,
     );
   else if (
     room === "marina" ||
