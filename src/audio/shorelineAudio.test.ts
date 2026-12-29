@@ -73,11 +73,17 @@ test("createShorelineTracker emits transitions once and pulses swim bubbles only
   // Standing still in any state never repeats a splash.
   assert.equal(tracker.step("dry", false, 0, false), null);
   // Entering shallow water plays enter-wade once.
-  assert.equal(tracker.step("wade", true, 0.2, false)?.id, "waterpark-splash");
+  assert.equal(
+    tracker.step("wade", true, 0.2, false),
+    shorelineCueFor("enter-wade"),
+  );
   assert.equal(tracker.step("wade", false, 0, false), null);
   assert.equal(tracker.step("wade", true, 1.0, false), null);
   // Crossing into deep water plays shoreline-entry once.
-  assert.equal(tracker.step("swim", true, 0.2, false)?.id, "shoreline-entry");
+  assert.equal(
+    tracker.step("swim", true, 0.2, false),
+    shorelineCueFor("enter-swim"),
+  );
   // Standing/treading still at the surface produces no swim-stroke bubbles.
   assert.equal(tracker.step("swim", false, 0, false), null);
   assert.equal(tracker.step("swim", false, 5, false), null);
@@ -87,12 +93,18 @@ test("createShorelineTracker emits transitions once and pulses swim bubbles only
     null,
   );
   const strokeA = tracker.step("swim", true, SWIM_STROKE_METRES * 0.6, false);
-  assert.deepEqual(strokeA, swimStrokeCue(false));
+  assert.equal(strokeA, swimStrokeCue(false));
   const strokeB = tracker.step("swim", true, SWIM_STROKE_METRES, false);
-  assert.deepEqual(strokeB, swimStrokeCue(true));
+  assert.equal(strokeB, swimStrokeCue(true));
   // Exiting swim -> wade -> dry plays exit cues once each.
-  assert.equal(tracker.step("wade", true, 0.3, false)?.id, "splash");
-  assert.equal(tracker.step("dry", true, 0.3, false)?.id, "splash");
+  assert.equal(
+    tracker.step("wade", true, 0.3, false),
+    shorelineCueFor("exit-swim"),
+  );
+  assert.equal(
+    tracker.step("dry", true, 0.3, false),
+    shorelineCueFor("exit-wade"),
+  );
   assert.equal(tracker.step("dry", false, 0, false), null);
 });
 

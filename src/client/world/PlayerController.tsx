@@ -773,7 +773,7 @@ export function PlayerController({
     let moving = false;
     let justJumped = false;
     let quick = 1;
-    let wet: WaterState = "dry";
+    let wet: WaterState = stateIn(water, player.walk.pos);
     // Clear step damping and queued jumps after any external placePlayer call,
     // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {

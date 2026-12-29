@@ -14,11 +14,42 @@ export type ShorelineTransition =
 
 /** A recorded one-shot cue played through the shared SFX bus. */
 export type ShorelineCue = {
-  id: OneShotId;
-  gain: number;
-  rate: number;
+  readonly id: OneShotId;
+  readonly gain: number;
+  readonly rate: number;
   /** Optional synthesized splash size if the clip is not yet decoded. */
-  fallbackSplash?: number;
+  readonly fallbackSplash?: number;
+};
+
+/** Pre-allocated cues keyed by transition so `useFrame` never allocates. */
+const SHORELINE_CUES: Record<ShorelineTransition, ShorelineCue> = {
+  "enter-wade": {
+    id: "waterpark-splash",
+    gain: 0.38,
+    rate: 1.08,
+    fallbackSplash: 0.35,
+  },
+  "enter-swim": {
+    id: "shoreline-entry",
+    gain: 0.62,
+    rate: 0.96,
+    fallbackSplash: 0.75,
+  },
+  "exit-swim": { id: "splash", gain: 0.34, rate: 1.12, fallbackSplash: 0.3 },
+  "exit-wade": { id: "splash", gain: 0.22, rate: 1.22, fallbackSplash: 0.2 },
+};
+
+/** Pre-allocated swim-stroke cues so alternating pitch allocates nothing. */
+const SWIM_STROKE_CUE_PRIMARY: ShorelineCue = {
+  id: "shoreline-bubbles",
+  gain: 0.42,
+  rate: 0.95,
+};
+
+const SWIM_STROKE_CUE_ALTERNATE: ShorelineCue = {
+  id: "shoreline-bubbles",
+  gain: 0.42,
+  rate: 1.05,
 };
 
 /** Distance (meters) between surface swim-stroke bubble cues while moving. */
@@ -41,35 +72,12 @@ export function shorelineTransition(
 
 /** Maps a shoreline transition to its recorded cue on the shared SFX bus. */
 export function shorelineCueFor(transition: ShorelineTransition): ShorelineCue {
-  switch (transition) {
-    case "enter-wade":
-      return {
-        id: "waterpark-splash",
-        gain: 0.38,
-        rate: 1.08,
-        fallbackSplash: 0.35,
-      };
-    case "enter-swim":
-      return {
-        id: "shoreline-entry",
-        gain: 0.62,
-        rate: 0.96,
-        fallbackSplash: 0.75,
-      };
-    case "exit-swim":
-      return { id: "splash", gain: 0.34, rate: 1.12, fallbackSplash: 0.3 };
-    case "exit-wade":
-      return { id: "splash", gain: 0.22, rate: 1.22, fallbackSplash: 0.2 };
-  }
+  return SHORELINE_CUES[transition];
 }
 
 /** Surface cue for moving swim strokes; alternates pitch so strokes vary. */
 export function swimStrokeCue(alternate: boolean): ShorelineCue {
-  return {
-    id: "shoreline-bubbles",
-    gain: 0.42,
-    rate: alternate ? 1.05 : 0.95,
-  };
+  return alternate ? SWIM_STROKE_CUE_ALTERNATE : SWIM_STROKE_CUE_PRIMARY;
 }
 
 /**
@@ -87,8 +95,8 @@ export function shorelineSurface(
 
 export type ShorelineTracker = {
   /**
-   * Advances tracker for one frame. Returns at most one transition cue and/or
-   * swim-stroke cue to play; allocates nothing in steady state.
+   * Advances tracker for one frame. Returns at most one pre-allocated
+   * transition or swim-stroke cue to play; allocates nothing.
    */
   step: (
     wet: WaterState,
