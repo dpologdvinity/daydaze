@@ -2,7 +2,13 @@
 // missing or malformed fields load with safe defaults.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_HOME, toggleLock, validateHome } from "./home.ts";
+import type { Bouquet } from "../venues/dining/florist.ts";
+import {
+  DEFAULT_HOME,
+  shareBouquet,
+  toggleLock,
+  validateHome,
+} from "./home.ts";
 
 test("a new apartment door starts locked", () => {
   assert.equal(DEFAULT_HOME.locked, true);
@@ -54,4 +60,26 @@ test("guests may use things by default; a saved look-only setting survives and a
   );
   assert.equal(validateHome({ locked: false, guests: 3 }).guests, "use");
   assert.equal(validateHome("home").guests, "use");
+});
+
+test("a shared bouquet is validated, copied, and removable", () => {
+  const bouquet: Bouquet = {
+    stems: ["rose", "rose", "rose"],
+    wrap: "kraft",
+    ribbon: "pink",
+    vaseStyle: "glass",
+  };
+  const loaded = validateHome({
+    locked: false,
+    furniture: [],
+    sharedBouquet: bouquet,
+  });
+  assert.deepEqual(loaded.sharedBouquet, bouquet);
+  assert.notEqual(loaded.sharedBouquet?.stems, bouquet.stems);
+  const bad = validateHome({ furniture: [], sharedBouquet: { stems: [] } });
+  assert.equal("sharedBouquet" in bad, false);
+  const shared = shareBouquet(DEFAULT_HOME, bouquet);
+  assert.deepEqual(shared.sharedBouquet, bouquet);
+  assert.equal("sharedBouquet" in shareBouquet(shared, null), false);
+  assert.equal("sharedBouquet" in DEFAULT_HOME, false);
 });
