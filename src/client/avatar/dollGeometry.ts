@@ -1,5 +1,10 @@
 // Doll geometry helpers: the sculpted head outline, lathe and lumpy-blob
 // builders, and hair shapes, all merged into few meshes to keep draw calls low.
+// Geometry for the procedural toon doll (`Doll.tsx`, `dollParts.ts`); the 3D
+// doll in `human/` has its own Blender-built meshes. All units are meters, in
+// the doll's head-local space: x right, y up from the ear line (about the
+// widest point of the head), z forward. Everything is built once at import or
+// on first use and shared.
 import * as THREE from "three";
 import {
   mergeGeometries,
@@ -9,9 +14,13 @@ import { FACE_H, FACE_W, FACE_X0, FACE_Y0 } from "./faceTexture.ts";
 import type { HairStyle } from "../../game/avatar/look.ts";
 
 // Head is sculpted directly from the template outline: 1 template px = S m.
+/** Meters per pixel of the face template (see `faceTexture.ts`). */
 export const S = 0.00084;
+/** The template row (in px from its top) of the head's widest line, which is y = 0. */
 const TY0 = 430;
 
+/** The head's half-width in template px at template row `ty`: a superellipse
+ * profile, rounder above `TY0` (the skull, 360 px tall) than below (the jaw, 332 px). */
 function halfWidthPx(ty: number) {
   if (ty <= TY0) {
     const u = Math.min(1, (TY0 - ty) / 360);
@@ -20,10 +29,13 @@ function halfWidthPx(ty: number) {
   const u = Math.min(1, (ty - TY0) / 332);
   return 252 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.1)), 0.68);
 }
+/** How far (m) the lower face is pushed forward, growing to 3 cm at the chin. */
 const chinShift = (ty: number) =>
   ty > TY0 ? 0.03 * Math.min(1, (ty - TY0) / 332) : 0;
 
-/** Point on (or `pad` fraction outside) the head surface at angle `a` from front. */
+/** Point on (or `pad` fraction outside) the head surface at height `y` and angle
+ * `a` (radians; 0 faces front, positive toward +x). The face side is flatter
+ * (0.8 of the width) than the back (0.95). Hair is laid along these points. */
 export function headPoint(a: number, y: number, pad = 0) {
   const ty = TY0 - y / S;
   const h = halfWidthPx(ty) * S * (1 + pad);
@@ -35,6 +47,8 @@ export function headPoint(a: number, y: number, pad = 0) {
   );
 }
 
+/** A unit sphere reshaped into the head by `headPoint`, vertices welded and
+ * normals recomputed; `widthSegs` by `heightSegs` is its detail. UVs are added by `faceUv`. */
 function sculptHead(widthSegs: number, heightSegs: number) {
   const g = new THREE.SphereGeometry(1, widthSegs, heightSegs);
   g.deleteAttribute("uv");
@@ -56,10 +70,12 @@ function sculptHead(widthSegs: number, heightSegs: number) {
   return merged;
 }
 
+// Near and far heads share one silhouette; only the tessellation differs.
 const headBase = sculptHead(72, 56);
 // The far LOD head: the same silhouette on a coarse sphere, still face-UV'd.
 const headBaseFar = sculptHead(24, 18);
 
+/** Gives `g` UVs that map its x/y onto the face template's `FACE_*` rectangle (front projection). */
 function faceUv(g: THREE.BufferGeometry) {
   const p = g.attributes.position;
   const uv = new Float32Array(p.count * 2);
@@ -73,11 +89,15 @@ function faceUv(g: THREE.BufferGeometry) {
   return g;
 }
 
+/** The near head, with face UVs. */
 export const headGeometry = faceUv(headBase.clone());
 const headGeometryFar = faceUv(headBaseFar.clone());
 
+/** The y of the top of the head (m above the ear line). */
 export const HEAD_TOP = (TY0 - 70) * S;
 
+/** A surface of revolution: `profile` is [y, radius] pairs from bottom to top
+ * (a radius of 0 is nudged to 0.0001 so the lathe stays valid), turned through `segments`. */
 export function lathe(profile: [number, number][], segments = 28) {
   return new THREE.LatheGeometry(
     profile.map(([y, r]) => new THREE.Vector2(Math.max(r, 0.0001), y)),
@@ -85,7 +105,9 @@ export function lathe(profile: [number, number][], segments = 28) {
   );
 }
 
-/** Displace along normals with layered sines: cheap faux fur / ruffles. */
+/** Displace along normals with layered sines: cheap faux fur / ruffles. `amp`
+ * is the displacement in meters, `freq` the lumps' spatial frequency; mutates
+ * and returns `g` (needs a normal attribute). */
 export function lumpy(g: THREE.BufferGeometry, amp: number, freq: number) {
   const p = g.attributes.position;
   const n = g.attributes.normal;
@@ -110,6 +132,8 @@ export function lumpy(g: THREE.BufferGeometry, amp: number, freq: number) {
 
 // ---------------------------------------------------------------- hair
 
+/** A small deterministic random source (a Lehmer generator): the same seed gives
+ * the same hair every load. Returns numbers in 0..1. */
 function rng(seed: number) {
   return () => {
     seed = (seed * 16807) % 2147483647;
@@ -117,6 +141,9 @@ function rng(seed: number) {
   };
 }
 
+/** Adds the `strandDir` attribute the hair shader's highlight reads: `fn(position,
+ * normal)` returns the strand's direction at each vertex, which is made
+ * perpendicular to the normal and normalized. Mutates and returns `g`. */
 function withStrand(
   g: THREE.BufferGeometry,
   fn: (p: THREE.Vector3, n: THREE.Vector3) => THREE.Vector3,
@@ -137,7 +164,10 @@ function withStrand(
   return g;
 }
 
-/** Tapered, ribbon-flattened tube along `pts`. */
+/** Tapered, ribbon-flattened tube along `pts`: radius `r0` at the root to `r1`
+ * at the tip (fuller in the middle), flattened toward the head by `flat`
+ * (1 is round). `k` scales the tessellation (1 near, 0.45 far). Carries a
+ * `strandDir` along the curve. */
 function lock(
   pts: THREE.Vector3[],
   r0: number,
@@ -177,6 +207,9 @@ function lock(
   return g;
 }
 
+/** The hair "scalp shell": a copy of the head `src`, grown 4.5% to 7.5%, keeping only
+ * the triangles above a boundary (a hairline `frontY` high at the front that
+ * falls to the nape by `sideFall`), with strands flowing as `flow` says. */
 function cap(
   frontY: number,
   sideFall: number,
@@ -220,13 +253,18 @@ function cap(
   return withStrand(g, flow);
 }
 
+/** Strand flow for a center-parted style: away from the part, down the sides. */
 const partFlow = (p: THREE.Vector3) =>
   new THREE.Vector3(p.x === 0 ? 0.01 : p.x, p.y - HEAD_TOP - 0.05, 0);
 
+/** A point on the loose hair's fall: angle `a` round the head at height `y` and radius `R` (a bit flatter front to back). */
 function fallPoint(a: number, y: number, R: number) {
   return new THREE.Vector3(Math.sin(a) * R, y, Math.cos(a) * R * 0.92);
 }
 
+/** One long lock from the crown at angle `a` (radians round the head) falling `len` m
+ * with a sideways wave of `waveAmp` (phase `phase`); `pad` pushes it off the
+ * scalp, `r0` is its root radius. */
 function wavyLock(
   a: number,
   len: number,
@@ -252,6 +290,7 @@ function wavyLock(
   return lock(pts, r0, 0.006, 0.55, k);
 }
 
+/** A side-swept fringe on side `s` (1 or -1) falling past the cheek, with a wave of phase `phase`. */
 function curtainBang(s: number, phase: number, k = 1) {
   const pts = [
     headPoint(s * 0.1, 0.29, 0.05),
@@ -273,6 +312,7 @@ function curtainBang(s: number, phase: number, k = 1) {
   return lock(pts, 0.055, 0.006, 0.5, k);
 }
 
+/** A short strand `len` m long hanging in front of the ear on side `s` (1 or -1). */
 function tendril(s: number, len: number, k = 1) {
   const pts = [
     headPoint(s * 0.95, 0.14, 0.06),
@@ -291,6 +331,7 @@ function tendril(s: number, len: number, k = 1) {
   return lock(pts, 0.016, 0.004, 0.8, k);
 }
 
+/** A bun on side `s` (1 or -1): a ball plus three winding rings; returns its parts. */
 function bun(s: number) {
   const c = new THREE.Vector3(s * 0.135, 0.265, -0.01);
   const parts: THREE.BufferGeometry[] = [];
@@ -336,10 +377,13 @@ function plait(s: number, phase: number, twist: number, k = 1) {
   return lock(pts, 0.024, 0.014, 0.85, k);
 }
 
+/** Center of the afro's puff (the strands radiate from it). */
 const PUFF_C = new THREE.Vector3(0, 0.27, -0.03);
 
+/** Where the ponytail's tie sits (back of the head); the doll's `pony` joint pivots here. */
 export const PONY_ROOT = new THREE.Vector3(0, 0.255, -0.175);
 
+/** Keeps only the attributes hair meshes share (so they can merge) and makes the geometry indexed. */
 function strip(g: THREE.BufferGeometry) {
   const keep = ["position", "normal", "uv", "strandDir"];
   for (const k of Object.keys(g.attributes))
@@ -347,28 +391,38 @@ function strip(g: THREE.BufferGeometry) {
   return g.index ? g : mergeVertices(g);
 }
 
+/** Merges hair parts into one geometry (one draw call); throws if their attributes differ. */
 function merge(parts: THREE.BufferGeometry[]) {
   const merged = mergeGeometries(parts);
   if (!merged) throw new Error("Hair parts have mismatched attributes.");
   return merged;
 }
 
+/** A built hairstyle: the `main` mesh, and for a ponytail the separate swaying
+ * `pony` mesh and the `tie` point it hangs from. */
 export type HairGeo = {
   main: THREE.BufferGeometry;
   pony?: THREE.BufferGeometry;
   tie?: THREE.Vector3;
 };
 
+// Built styles by name (the near version; the far twin is found by `farGeometry`).
 const hairCache = new Map<HairStyle, HairGeo>();
 
 // Far LOD: each hair mesh's coarse twin, swapped in by Doll beyond its range.
 const farHair = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** The coarse twin of a near head or hair geometry, or `g` itself when it has none. */
 export const farGeometry = (g: THREE.BufferGeometry) => farHair.get(g) ?? g;
 farHair.set(headGeometry, headGeometryFar);
 
+/** Tessellation scale for `buildHair`: full for the near hair, 0.45 for the far twin. */
 const NEAR = 1;
 const FAR = 0.45;
 
+/** Builds one toon style at tessellation `k` over head `src`. Styles are
+ * composed from the helpers above; an unknown name falls through to the buns
+ * style. The random source is seeded from the style's name length, so a style
+ * is identical every load. */
 function buildHair(style: HairStyle, k: number, src: THREE.BufferGeometry) {
   const r = rng(style.length * 977 + 13);
   const deg = Math.PI / 180;
@@ -506,6 +560,7 @@ const TOON_HAIR: Partial<Record<HairStyle, HairStyle>> = {
   turban: "buns",
 };
 
+/** The toon hair for `asked`; 3D-only styles use their nearest toon shape (`TOON_HAIR`). Built once, cached. */
 export function hairGeometry(asked: HairStyle): HairGeo {
   const style = TOON_HAIR[asked] ?? asked;
   const hit = hairCache.get(style);
