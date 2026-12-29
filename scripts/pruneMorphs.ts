@@ -10,8 +10,9 @@
 // simply skipped. Tuck keys stay even when still: every body ships every
 // garment's tuck key (bodyAssets.test.ts), whether or not it moves that body.
 //
-// It also drops the normals of the tuck keys (tuck_<garment>: skin sinking
-// out of sight under a garment): nobody sees how that skin is shaded, and the
+// It also drops the normals of the tuck keys (tuck_ and cover_<garment>: a
+// mask of the skin a garment covers, which the client hides and never moves):
+// nobody sees how that skin is shaded, and the
 // normals were half of each key's bytes. (three.js stands the base normal in
 // for a missing one, which only rescales a normal along itself.)
 //
