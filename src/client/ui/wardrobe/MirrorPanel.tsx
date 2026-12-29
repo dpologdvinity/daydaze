@@ -1032,7 +1032,10 @@ export function Mirror({
             })}
             value={look.outfit}
             onPick={(outfit) => {
-              if (outfit === look.outfit || !ownsOutfit(outfit, wardrobe))
+              if (
+                (outfit === look.outfit && !look.wear) ||
+                !ownsOutfit(outfit, wardrobe)
+              )
                 return;
               // a whole outfit goes on over any mix
               const { wear: _mixed, ...rest } = look;
