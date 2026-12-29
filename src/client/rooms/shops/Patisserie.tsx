@@ -533,7 +533,7 @@ function buildKit(): THREE.Group {
     kit.cyl(
       "gloss",
       "#faf6ea",
-      [2.9 + i * 0.12, 1.4 + (i % 2 ? 0 : 0), z0 + 0.3],
+      [2.9 + i * 0.12, 1.4 + (i % 2 ? 0.04 : 0), z0 + 0.3],
       0.07,
       0.05,
     );

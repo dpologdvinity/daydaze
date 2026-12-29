@@ -477,7 +477,7 @@ export function Mirror({
         <Group title="Lipstick">
           <ColorPicker
             label="Lipstick"
-            options={find("lip", LIPS, look.lips)}
+            options={find("lip", wearable(LIPS, wardrobe), look.lips)}
             value={look.lips}
             onPick={(lips) => setLook({ ...look, lips })}
           />
@@ -1139,15 +1139,34 @@ export function Mirror({
         </a>
       )}
       <div className="mirror-tabs" role="tablist" aria-label="Closet">
-        {MIRROR_TABS.map((t) => (
+        {MIRROR_TABS.map((t, idx) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             id={`mirror-tab-${t.id}`}
             aria-selected={tab === t.id}
+            tabIndex={tab === t.id ? 0 : -1}
             aria-controls="mirror-panel"
             onClick={() => setTab(t.id)}
+            onKeyDown={(e) => {
+              let next = -1;
+              if (e.key === "ArrowRight") next = (idx + 1) % MIRROR_TABS.length;
+              else if (e.key === "ArrowLeft")
+                next = (idx - 1 + MIRROR_TABS.length) % MIRROR_TABS.length;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = MIRROR_TABS.length - 1;
+              if (next < 0) return;
+              e.preventDefault();
+              const target = MIRROR_TABS[next];
+              if (!target) return;
+              setTab(target.id);
+              const buttons =
+                e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                  '[role="tab"]',
+                );
+              buttons?.[next]?.focus();
+            }}
           >
             {t.label}
           </button>

@@ -1,3 +1,5 @@
+# Codacy static analysis: paths it skips. Docs, assets, build output, generated
+# files and tests are not analyzed; only shipped source counts.
 exclude_paths:
   - "docs/**"
   - "art/**"

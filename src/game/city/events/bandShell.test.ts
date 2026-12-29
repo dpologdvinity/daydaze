@@ -164,3 +164,25 @@ test("the band, blankets and chairs sit on the lawn, clear of the shell", () => 
     assert.ok(!PARK_BLOCKERS.some((b) => inside(b, s.at[0], s.at[1])));
   }
 });
+
+test("the band faces north into the audience and the audience faces south toward the stage", () => {
+  // With the (sin yaw, cos yaw) convention, yaw 0 faces +z (south) and PI faces -z (north).
+  for (const m of BAND) {
+    assert.ok(
+      Math.cos(m.yaw) < 0,
+      `band ${m.instrument} should face north (-z), got yaw ${m.yaw}`,
+    );
+  }
+  for (const c of CHAIRS) {
+    assert.ok(
+      Math.cos(c.yaw) > 0,
+      `chair at ${c.at} should face south (+z), got yaw ${c.yaw}`,
+    );
+  }
+  for (const p of CROWD) {
+    assert.ok(
+      Math.cos(p.yaw) > 0,
+      `crowd (${p.pose}) at ${p.at} should face south (+z), got yaw ${p.yaw}`,
+    );
+  }
+});

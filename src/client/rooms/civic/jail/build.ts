@@ -381,7 +381,7 @@ export function buildJail(kit: Kit) {
   hoop(kit);
   deskGear(kit, 4.6, 1.6, 0.95);
   // signs: the block name over the cells, rules and phone plate on the west wall
-  kit.mat(BLOCK_C, FACE, onWall("N", 0, 3.02, 0.03), [3.4, 0.5, 1]);
+  kit.mat(BLOCK_C, FACE, onWall("N", 0, 2.95, 0.03), [3.4, 0.5, 1]);
   placard(kit, frame, "W", -2.9, 1.9, [0.5, 0.64], RULES);
   placard(kit, frame, "W", -1.6, 1.45, [0.5, 0.21], PHONE_PLATE, 0.03);
   wallClock(kit, onWall("N", 5.2, 2.5, 0), 0.38);

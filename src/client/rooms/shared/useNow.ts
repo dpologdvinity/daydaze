@@ -18,10 +18,13 @@ export function useNow(running: boolean): number {
   return now;
 }
 
-/** Keys that shouldn't drive a game while typing in chat. */
+/** Keys that shouldn't drive a game while typing or picking in a control. */
 export function typing(target: EventTarget | null): boolean {
   return (
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
   );
 }
 

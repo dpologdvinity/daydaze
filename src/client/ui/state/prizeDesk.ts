@@ -5,6 +5,14 @@ import { createStore } from "../../rooms/shared/store.ts";
 
 const NO_BESTS: Bests = {};
 
+/** A score waiting to be graded; `coinMultiplier` (default 1) scales only
+ * the coins its prize pays, such as Runway night's double. */
+type PendingScore = {
+  game: PrizeGame;
+  score: number;
+  coinMultiplier?: number;
+};
+
 /** A prize card waiting for its turn on screen. */
 type PostedCard = {
   prize: Prize;
@@ -20,10 +28,10 @@ type PostedCard = {
  * show.
  */
 export const prizeDesk = createStore<{
-  pending: { game: PrizeGame; score: number } | null;
+  pending: PendingScore | null;
   /** Scores handed in while another is being paid (the Runway Walk hands in
    * two at once); each is paid in turn, at once, never held for a card. */
-  queue: { game: PrizeGame; score: number }[];
+  queue: PendingScore[];
   shown: Prize | null;
   /** Cards posted while another is still up; each shows when the one before
    * it is dismissed. Their coins are already paid. */
@@ -54,10 +62,12 @@ export const prizeDesk = createStore<{
 });
 
 /** Hand in a finished game's score; queued if another is still being paid. */
-export function award(game: PrizeGame, score: number) {
+export function award(game: PrizeGame, score: number, coinMultiplier = 1) {
   const { pending, queue } = prizeDesk.get();
-  if (pending) prizeDesk.set({ queue: [...queue, { game, score }] });
-  else prizeDesk.set({ pending: { game, score } });
+  const entry: PendingScore =
+    coinMultiplier === 1 ? { game, score } : { game, score, coinMultiplier };
+  if (pending) prizeDesk.set({ queue: [...queue, entry] });
+  else prizeDesk.set({ pending: entry });
 }
 
 /** The pending score is done (paid, or it earned nothing): the next one goes. */
