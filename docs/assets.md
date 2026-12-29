@@ -1353,3 +1353,9 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav | ShangusBurger  | CC0 1.0 | https://freesound.org/people/ShangusBurger/sounds/763988/  | Fight bystanders gasp.                |
 | Boxing Bell/Trip Gong                                                           | friendlyjoe    | CC0 1.0 | https://freesound.org/people/friendlyjoe/sounds/871008/    | Sparring start and finish bell.       |
 | Voice_Crowd_Small_Expression_Cheer_Stereo                                       | Nox_Sound      | CC0 1.0 | https://freesound.org/people/Nox_Sound/sounds/752708/      | Fight bystanders cheer.               |
+
+### Amusement park ride recordings
+
+| Title                    | Author     | License | URL                                                   | Used for                                                                                     |
+| ------------------------ | ---------- | ------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| SCB005_Rollercoaster.wav | tec_studio | CC0 1.0 | https://freesound.org/people/tec_studio/sounds/98181/ | Amusement park coaster track loop. Trimmed, normalized, crossfaded and encoded to mono Opus. |

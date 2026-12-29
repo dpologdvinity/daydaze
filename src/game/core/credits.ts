@@ -132,6 +132,14 @@ export const CREDITS: readonly {
         usedFor: "Fight bystanders cheer.",
       },
       {
+        title: "SCB005_Rollercoaster.wav",
+        author: "tec_studio",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/tec_studio/sounds/98181/",
+        usedFor:
+          "Amusement park coaster track loop. Trimmed, normalized, crossfaded and encoded to mono Opus.",
+      },
+      {
         title: "Bowlingball_Rolling.wav",
         author: "drewsimko",
         license: "CC0 1.0",

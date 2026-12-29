@@ -4,7 +4,12 @@
 // DRAWN meters; it faces the sea along the boardwalk.
 
 import { useAnimations, useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, type JSX } from "react";
+import { Suspense, useEffect, useRef, type JSX } from "react";
+import {
+  BOARDWALK_FERRIS_RANGE,
+  FerrisMotorLoop,
+  ferrisMotorParams,
+} from "../../../audio/rideAudio.ts";
 import { FERRIS } from "../../../game/city/buildings/boardwalk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cityFurniture } from "../street/CityFurniture.tsx";
@@ -43,7 +48,29 @@ function Wheel(): JSX.Element {
 
 export function BoardwalkFerris(): JSX.Element | null {
   const { at } = cityFurniture.use();
-  const near = Math.hypot(at[0] - FERRIS.x, at[1] - FERRIS.z) < DRAWN;
+  const reduced = useReducedMotion();
+  const distance = Math.hypot(at[0] - FERRIS.x, at[1] - FERRIS.z);
+  const near = distance < DRAWN;
+  const motor = useRef<FerrisMotorLoop | null>(null);
+
+  useEffect(() => {
+    const loop = (motor.current ??= new FerrisMotorLoop());
+    const { level, freq } = ferrisMotorParams(
+      distance,
+      BOARDWALK_FERRIS_RANGE,
+      false,
+      near && !reduced,
+      SPEED,
+    );
+    loop.update(level, freq);
+  }, [distance, near, reduced]);
+
+  useEffect(() => {
+    return () => {
+      motor.current?.stop();
+    };
+  }, []);
+
   // its own Suspense: the wheel's file never holds the rest of the city
   return near ? (
     <Suspense fallback={null}>
