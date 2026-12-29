@@ -22,6 +22,8 @@ import { createStore } from "../../rooms/shared/store.ts";
 export type VolleyCueListener = (kind: VolleyContact, level: number) => void;
 
 let cueListener: VolleyCueListener = playVolleyContact;
+/** Flight number whose net-impact cue has already fired. */
+let netCued = -1;
 
 /** Override the contact audio callback (for tests); restores default when omitted. */
 export function setVolleyAudio(listener?: VolleyCueListener): void {
@@ -104,11 +106,15 @@ function feed(now: number, match: Rally, isServe = false) {
 }
 
 export function start(now: number, prize: PrizeGame = volley.get().prize) {
+  netCued = -1;
   volley.set({ ...OFF, prize });
   feed(now, NEW_RALLY, true);
 }
 
-export const leave = () => volley.set(OFF);
+export const leave = () => {
+  netCued = -1;
+  volley.set(OFF);
+};
 
 function hit(now: number, s: Swing) {
   const before = volley.get();
@@ -134,7 +140,7 @@ function hit(now: number, s: Swing) {
       cue("miss", 0.8);
       fly("miss", now, 0.6, lane);
     } else {
-      cue("net", 0.85);
+      // Cue fires from tick() when the ball actually reaches the net.
       fly("net", now, 0.6, lane);
     }
   }
@@ -152,6 +158,16 @@ export function press(now: number, seen?: Phase) {
  * spike comes back, and the next point is served. */
 export function tick(now: number) {
   const s = volley.get();
+  // Fire the net thud when a net-bound spike actually reaches the net.
+  if (
+    s.phase === "between" &&
+    s.flight?.shot === "net" &&
+    netCued !== s.flight.n &&
+    now - s.flight.at >= s.flight.seconds * 1000
+  ) {
+    netCued = s.flight.n;
+    cue("net", 0.85);
+  }
   if (s.phase === "incoming" && now - s.arrives > 400) hit(now, "late");
   else if (s.phase === "away" && now - s.since >= AWAY * 1000)
     feed(now, s.match);

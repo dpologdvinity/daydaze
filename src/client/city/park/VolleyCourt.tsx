@@ -335,13 +335,26 @@ function Rally({
     }
     // landing: sand or water, and a cheer on a kill
     const t = (performance.now() - f.at) / 1000;
-    if (cur.hop && t >= cur.flight.duration && landed.current !== f.n) {
-      landed.current = f.n;
-      toWorld(spot, cur.end, here);
-      puff.current?.fire(here[0], spot.center[1] + 0.02, here[2], 1);
-      if (water) playSplash(0.35);
-      else playVolleyContact("sand", f.shot === "kill" ? 0.9 : 0.65);
-      if (f.shot === "kill") playCheer(0.45);
+    if (landed.current !== f.n) {
+      if (cur.hop && t >= cur.flight.duration) {
+        landed.current = f.n;
+        toWorld(spot, cur.end, here);
+        puff.current?.fire(here[0], spot.center[1] + 0.02, here[2], 1);
+        if (water) playSplash(0.35);
+        else playVolleyContact("sand", f.shot === "kill" ? 0.9 : 0.65);
+        if (f.shot === "kill") playCheer(0.45);
+      } else if (!cur.hop && t > cur.flight.duration) {
+        // Missed or net-bound flights without a bounce still drop to rest.
+        ballAt(cur.flight, t, local);
+        if (local[1] <= REST_Y) {
+          landed.current = f.n;
+          local[1] = REST_Y;
+          toWorld(spot, local, here);
+          puff.current?.fire(here[0], spot.center[1] + 0.02, here[2], 1);
+          if (water) playSplash(0.35);
+          else playVolleyContact("sand", 0.65);
+        }
+      }
     }
     // the player: to the dig spot for their attack, under the set for the
     // spike, back to base otherwise; facing the net

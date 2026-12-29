@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { VolleyContact } from "../../../audio/volleyballAudio.ts";
+import { prizeDesk } from "../../ui/state/prizeDesk.ts";
 import {
   leave,
   press,
@@ -16,8 +17,14 @@ import {
 
 describe("volleySession audio cues", () => {
   const cues: { kind: VolleyContact; level: number }[] = [];
+  let savedPending: ReturnType<typeof prizeDesk.get>["pending"] = null;
+  let savedQueue: ReturnType<typeof prizeDesk.get>["queue"] = [];
 
   beforeEach(() => {
+    const desk = prizeDesk.get();
+    savedPending = desk.pending;
+    savedQueue = desk.queue;
+    prizeDesk.set({ pending: null, queue: [] });
     cues.length = 0;
     setVolleyAudio((kind, level) => {
       cues.push({ kind, level });
@@ -28,6 +35,7 @@ describe("volleySession audio cues", () => {
   afterEach(() => {
     leave();
     setVolleyAudio();
+    prizeDesk.set({ pending: savedPending, queue: savedQueue });
   });
 
   it("cues a serve on start", () => {
@@ -97,15 +105,28 @@ describe("volleySession audio cues", () => {
     assert.deepEqual(cues, [{ kind: "miss", level: 0.8 }]);
   });
 
-  it("cues net contact on a mistimed spike", () => {
+  it("cues net contact when a mistimed spike reaches the net", () => {
     start(0, "volleyball");
     press(volley.get().arrives, "incoming"); // clean dig -> now spike
     cues.length = 0;
 
-    // Early spike -> into the net.
+    // Early spike -> into the net; cue waits until the flight hits the net.
     press(volley.get().since + 10, "incoming");
+    const flight = volley.get().flight;
     assert.equal(volley.get().phase, "between");
-    assert.equal(volley.get().flight?.shot, "net");
+    assert.equal(flight?.shot, "net");
+    assert.equal(cues.length, 0);
+
+    if (!flight) throw new Error("expected net flight");
+    const hitAt = flight.at + flight.seconds * 1000;
+    tick(hitAt - 1);
+    assert.equal(cues.length, 0);
+
+    tick(hitAt);
+    assert.deepEqual(cues, [{ kind: "net", level: 0.85 }]);
+
+    // Subsequent ticks during the same flight do not replay the net cue.
+    tick(hitAt + 100);
     assert.deepEqual(cues, [{ kind: "net", level: 0.85 }]);
   });
 
@@ -115,7 +136,7 @@ describe("volleySession audio cues", () => {
 
     // Stale `seen` phase is ignored.
     press(volley.get().arrives, "between");
-    assert.deepEqual(cues, []);
+    assert.equal(cues.length, 0);
 
     // Lose 7 points to reach match over.
     for (let i = 0; i < 7; i++) {

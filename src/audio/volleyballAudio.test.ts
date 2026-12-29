@@ -10,6 +10,8 @@ import { playVolleyContact, type VolleyContact } from "./volleyballAudio.ts";
 type ParamRecord = {
   set: { value: number; time: number }[];
   ramp: { value: number; time: number }[];
+  setValueAtTime(value: number, time: number): void;
+  exponentialRampToValueAtTime(value: number, time: number): void;
 };
 
 type FakeNode = {
