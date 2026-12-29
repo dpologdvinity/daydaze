@@ -26,8 +26,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib" / "blender"))
 import ref_match as rm
 
+# Millimeters per photo pixel along x (fret 10 to fret 22 over 399 px).
 MPP = 181.8 / 399
+# Row stretch that makes the vertical scale match MPP (the photo is about 5 percent too wide).
 RY = (52.4 / (533 - 412)) / MPP
+# Origin in stretched photo pixels: fret 17 line, board center line.
 ORIGIN = (985.0, 473.5 * RY)
 CUT_COL = 985  # neck pocket line (fret 17); the neck band beyond it is not body
 

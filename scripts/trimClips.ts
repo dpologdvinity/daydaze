@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 /** Bones whose translation really moves: the body travels with these. */
 const MOVING = new Set(["root", "pelvis"]);
 
+// Minimal glTF animation shapes; only what the trim reads or rewrites.
 interface Sampler {
   input: number;
   output: number;
@@ -70,6 +71,9 @@ function join(json: Gltf, rest: Buffer): Buffer {
   return Buffer.concat([head, body, rest]);
 }
 
+// Script body: keep rotations everywhere and every channel of the MOVING bones;
+// drop the rest, then renumber the samplers that remain. (Unused samplers'
+// accessors are left for gltf-transform's prune.)
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error("usage: trimClips.ts in.glb out.glb");
 const { json, rest } = split(readFileSync(input));

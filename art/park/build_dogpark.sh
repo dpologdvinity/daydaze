@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the dog park props. Needs the five Poly Pizza GLBs in $1 (default
 # /tmp/park2-dl: tunnels, ramp, seesaw, bowl2, ball; see docs/assets.md for the URLs).
+# Pipeline: art/park/build_dogpark.py (headless Blender) -> gltf-transform optimize
+# (meshopt, WebP) -> public/models/park/.
 set -euo pipefail
 src=${1:-/tmp/park2-dl}
 tmp=$(mktemp -d)

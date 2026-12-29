@@ -1,12 +1,17 @@
 // Converts the owner's collected CC0 copper into three shared roof textures.
 // Usage: node --experimental-strip-types scripts/prepare-city-copper.ts [source-dir]
 // Defaults to the main checkout's ignored local-assets, including in worktrees.
+// Reads ambientCG Metal058B (1K JPG color, normal, roughness, metalness) and writes
+// public/textures/city_copper/{diff,nor,surface}.webp (512 px; `surface` packs
+// roughness in G and metalness in B) plus source.json with credit and SHA-256s.
+// Uses headless Chromium's canvas for the image work.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 
+// Repo root, and the main checkout found through git's common dir (a worktree has none of local-assets).
 const root = resolve(import.meta.dirname, "..");
 const common = execFileSync("git", ["rev-parse", "--git-common-dir"], {
   cwd: root,
@@ -21,13 +26,16 @@ const source =
   );
 const out = join(root, "public/textures/city_copper");
 mkdirSync(out, { recursive: true });
+// SHA-256 of each source file, recorded in source.json.
 const hashes: Record<string, string> = {};
+/** Reads one map of the texture set and returns it as a data URL for the page, hashing the file. */
 function input(kind: string) {
   const name = `Metal058B_1K-JPG_${kind}.jpg`;
   const bytes = readFileSync(join(source, name));
   hashes[name] = createHash("sha256").update(bytes).digest("hex");
   return `data:image/jpeg;base64,${bytes.toString("base64")}`;
 }
+// The four source maps as data URLs, handed to the browser to decode and resize.
 const sources = {
   diff: input("Color"),
   nor: input("NormalGL"),
@@ -38,6 +46,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
   const maps = await page.evaluate(async (sources) => {
+    // Decodes an image into a 512 px canvas (all maps share one size).
     async function pixels(src: string) {
       const image = new Image();
       image.src = src;

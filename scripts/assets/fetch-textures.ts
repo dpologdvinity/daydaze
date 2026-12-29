@@ -15,6 +15,7 @@ const ROOT = join(import.meta.dirname, "../..");
 const CACHE = join(ROOT, "art", "textures", ".cache");
 const OUT = join(ROOT, "public", "textures");
 
+/** Where a set is downloaded from. */
 type Source = "polyhaven" | "ambientcg";
 /** Each set: its id here, where it comes from, and the source's own id. */
 const SETS: readonly (readonly [string, Source, string?])[] = [
@@ -139,6 +140,7 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["coast_sand_02", "polyhaven"],
 ];
 
+/** Downloads `url` to `to` unless the file is already cached; throws on a non-OK response. */
 async function download(url: string, to: string) {
   if (existsSync(to)) return;
   const res = await fetch(url);
@@ -194,6 +196,9 @@ async function fetchSet(id: string, from: Source, srcId = id) {
   return files;
 }
 
+// Main loop: optional set ids on the command line pick a subset. Each set is
+// resized to SIZE px and written as diff/nor/rough .webp; a failure logs and
+// moves on to the next set.
 const wanted = process.argv.slice(2);
 const sets = SETS.filter(([id]) => !wanted.length || wanted.includes(id));
 const browser = await chromium.launch();

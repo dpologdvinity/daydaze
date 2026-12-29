@@ -8,6 +8,7 @@
 # main's full browser run after the merge catches anything the combination
 # breaks.
 # Needs GH_TOKEN and GH_REPO (owner/name).
+# argument: the PR head commit SHA
 head=$1
 read -r p1 p2 < <(gh api "repos/$GH_REPO/commits/$head" -q '[.parents[].sha] | join(" ")')
 # not a merge commit

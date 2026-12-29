@@ -34,6 +34,7 @@ def check_material(mat: bpy.types.Material, procedural: bool = True) -> None:
 
 
 def t_wood() -> None:
+    """Three planks (oak, walnut, pine) with different finishes; bad species or finish must raise ValueError."""
     from blender.recipes import wood
 
     c.studio(cam_loc=(1.6, -2.4, 1.6), target=(0, 0, 0.03))
@@ -52,6 +53,7 @@ def t_wood() -> None:
 
 
 def t_metal() -> None:
+    """One sphere per metal kind (brushed, scratched, galvanized, rusted)."""
     from blender.recipes import metal
 
     c.studio(cam_loc=(0.5, -5.2, 2.2), target=(0, 0, 0.4))
@@ -63,6 +65,7 @@ def t_metal() -> None:
 
 
 def t_leather() -> None:
+    """Two leather and one fabric cushion in different colors."""
     from blender.recipes import leather
 
     c.studio(cam_loc=(0.4, -2.9, 1.7), target=(0, 0, 0.15))
@@ -75,6 +78,7 @@ def t_leather() -> None:
 
 
 def t_paint_glass() -> None:
+    """Car paint spheres (plain and pearl) and clear versus dirty glass tumblers in front of a checker backdrop."""
     from blender.recipes import paint_glass
 
     c.studio(cam_loc=(0.3, -2.2, 0.8), target=(0, 0, 0.22), key=500.0)
@@ -109,6 +113,7 @@ def t_paint_glass() -> None:
 
 
 def t_masonry() -> None:
+    """Concrete, brick and plaster walls with ground grime; an unknown concrete kind must raise ValueError."""
     from blender.recipes import masonry
 
     c.studio(cam_loc=(0.0, -7.5, 1.8), target=(0, 0, 0.9), key=900.0)
@@ -131,6 +136,7 @@ def t_masonry() -> None:
 
 
 def t_hardsurface() -> None:
+    """Grooved panel: triangle count and width in range, painted material valid."""
     from blender.recipes import hardsurface
 
     c.studio(cam_loc=(0.5, -1.6, 0.9), target=(0, 0, 0.25), key=250.0)
@@ -145,6 +151,7 @@ def t_hardsurface() -> None:
 
 
 def t_lighting() -> None:
+    """Softbox rig, depth-of-field camera and AgX color management over a wood floor; an unknown style must raise ValueError."""
     from blender.recipes import lighting, paint_glass, wood
 
     sc = bpy.context.scene
@@ -172,6 +179,7 @@ def t_lighting() -> None:
 
 
 def _solid(name: str, rgba: tuple[float, float, float, float], rough: float = 0.5, metallic: float = 0.0) -> bpy.types.Material:
+    """Flat Principled material with the given RGBA, roughness and metallic (for parts that need no recipe)."""
     m = c.new_material(name)
     b = c.principled(m)
     b.inputs["Base Color"].default_value = rgba
@@ -181,6 +189,7 @@ def _solid(name: str, rgba: tuple[float, float, float, float], rough: float = 0.
 
 
 def t_vehicle() -> None:
+    """Car body: polygon count, 4.2 x 1.8 m footprint, two material slots; impossible proportions must raise ValueError."""
     from blender.recipes import paint_glass, vehicle
 
     c.studio(cam_loc=(5.5, -6.5, 2.4), target=(0, 0, 0.7), key=1000.0)
@@ -204,6 +213,7 @@ def t_vehicle() -> None:
 
 
 def t_architecture() -> None:
+    """A townhouse and an office from footprints; a 2-point footprint must raise ValueError."""
     from blender.recipes import architecture, masonry
 
     c.studio(cam_loc=(14.0, -16.0, 7.0), target=(0, 0, 4.0), key=30000.0)
@@ -222,6 +232,7 @@ def t_architecture() -> None:
 
 
 def t_skin() -> None:
+    """Skin spheres in three tones with subsurface scattering."""
     from blender.recipes import skin
 
     c.studio(cam_loc=(0.2, -1.9, 0.6), target=(0, 0, 0.45), key=300.0, floor=False)
@@ -234,6 +245,7 @@ def t_skin() -> None:
 
 
 def t_organic() -> None:
+    """Two ribbed gourds under the 700-vertex cage budget; ribs below 3 must raise ValueError."""
     from blender.recipes import organic
 
     c.studio(cam_loc=(1.6, -2.2, 1.1), target=(0, 0, 0.35), key=300.0)

@@ -21,6 +21,7 @@ FAILS: list[str] = []
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
+    """Print PASS/FAIL for one check and remember failures for the exit code."""
     print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""))
     if not ok:
         FAILS.append(name)
@@ -40,7 +41,7 @@ def main() -> None:
     a, b, rms = rm.fit_scale([0, 100, 200], [10, 60, 110])
     check("fit_scale", abs(a - 0.5) < 1e-9 and abs(b - 10) < 1e-9 and rms < 1e-9)
 
-    # 2. silhouette from a grey-backdrop "photo" with a white hole and a thin stray string
+    # 2. silhouette from a gray-backdrop "photo" with a white hole and a thin stray string
     truth = ellipse(400, 300, 200, 120)  # 200 mm x 120 mm semi-axes at 0.5 mm/px
     photo = np.full((H, W, 3), 0.55, np.float32)
     photo[truth] = (0.6, 0.2, 0.1)

@@ -21,6 +21,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def make_obj(name: str):
+    """A cube with its own node-tree material; returns (object, node tree)."""
     bpy.ops.mesh.primitive_cube_add()
     ob = bpy.context.active_object
     ob.name = name
@@ -61,6 +62,7 @@ assert opt_path("/x/a") == "/x/a.opt.glb"
 
 # 4. ray-miss guard: a low plane under a high that bends away misses; a matched pair does not.
 def plane(name: str, size: float, subdiv: int, z_fn=None):
+    """A subdivided grid in the XY plane whose vertex heights come from z_fn(x) (flat when None)."""
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=subdiv, y_subdivisions=subdiv, size=size)
     ob = bpy.context.active_object
     ob.name = name

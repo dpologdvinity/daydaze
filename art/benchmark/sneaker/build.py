@@ -33,7 +33,9 @@ import bpy
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+# Traced landmarks in the reference photo's pixels (original orientation, toe left): toe tip x, heel back x, floor row y.
 X_TOE_PX, X_HEEL_PX, Y_FLOOR_PX = 97.0, 1785.0, 835.0  # photo pixels (original orientation, toe left)
+# Heel-to-toe length in meters (men's US 10); this fixes the photo scale S below.
 LENGTH_M = 0.290
 S = LENGTH_M / (X_HEEL_PX - X_TOE_PX)  # meters per photo pixel
 Array = np.ndarray
@@ -52,17 +54,21 @@ def _chain(pts: list[tuple[float, float]]) -> tuple[Array, Array]:
     return w[o, 0], w[o, 1]
 
 
+# Height profiles traced from the photo, each a (x, z) chain in meters: outsole bottom, midsole top and upper top.
 BOTTOM = _chain([(100, 650), (110, 672), (140, 712), (155, 730), (190, 756), (255, 800), (400, 818), (600, 825), (900, 830), (1100, 825), (1300, 815), (1500, 798), (1550, 790), (1650, 793), (1700, 785), (1750, 770), (1785, 745)])
 MID_TOP = _chain([(100, 592), (120, 590), (150, 605), (200, 615), (300, 626), (500, 640), (650, 647), (800, 652), (950, 635), (1100, 612), (1250, 622), (1400, 640), (1600, 632), (1700, 612), (1735, 625), (1785, 650)])
 UPPER_TOP = _chain([(110, 592), (125, 560), (150, 520), (190, 495), (250, 482), (350, 482), (440, 462), (525, 450), (550, 430), (600, 400), (650, 385), (700, 360), (750, 345), (840, 285), (900, 238), (950, 208), (1000, 190), (1050, 180), (1100, 162), (1150, 143), (1190, 141), (1225, 152), (1250, 180), (1270, 215), (1300, 255), (1350, 305), (1390, 350), (1415, 367), (1450, 350), (1480, 300), (1525, 255), (1570, 222), (1600, 220), (1630, 235), (1660, 262), (1685, 300), (1693, 360), (1695, 405), (1705, 450), (1730, 480), (1735, 550), (1730, 600), (1735, 625)])
+# Foot-plan half-width table: (x/L stations, half-width in meters).
 PLAN = (np.array([0, 0.1, 0.2, 0.35, 0.5, 0.62, 0.72, 0.82, 0.9, 1.0]), np.array([33, 36, 36, 34, 38, 47, 53, 54, 50, 38]) * 1e-3)  # half-width (m) vs x/L
 
+# Extent along x (m) of the collar opening, the tongue strip and the six eyelet pairs.
 X_OPEN = (0.016, 0.093)  # collar opening along x (m)
 X_TONGUE = (0.062, 0.195)  # tongue strip
 EYELET_X = np.linspace(0.108, 0.186, 6)  # six eyelet pairs along the slanted throat
 
 
 def prof(chain: tuple[Array, Array], x: Any) -> Any:
+    """Interpolate a (xs, ys) profile chain at x."""
     return np.interp(x, chain[0], chain[1])
 
 
@@ -76,6 +82,7 @@ def half_width(x: Any, flare: float = 0.0) -> Any:
 
 
 def sstep(a: float, b: float, x: Any) -> Any:
+    """Smoothstep from 0 at a to 1 at b, clamped."""
     t = np.clip((np.asarray(x) - a) / (b - a), 0.0, 1.0)
     return t * t * (3 - 2 * t)
 
@@ -88,6 +95,7 @@ def spacing(n: int, lo: float, hi: float) -> Array:
 
 # ------------------------------------------------------------------ mesh helpers
 def mesh_obj(name: str, verts: Array, faces: list[tuple[int, ...]], mats: list[bpy.types.Material], mat_idx: list[int] | None = None, smooth: bool = True) -> bpy.types.Object:
+    """Create a mesh object from numpy verts and faces with materials, optional per-face slots and smooth shading."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], [tuple(int(i) for i in f) for f in faces])
     me.update()
@@ -119,6 +127,7 @@ def fix_outward(ob: bpy.types.Object, closed: bool = True) -> None:
 
 
 def loft_faces(nx: int, nv: int, closed_v: bool, skip: set[tuple[int, int]] | None = None) -> tuple[list[tuple[int, ...]], list[tuple[int, int]]]:
+    """Quad faces and (i, j) grid indices for an nx by nv grid of vertices; closed_v wraps the v direction."""
     faces, ij = [], []
     nvf = nv if closed_v else nv - 1
     for i in range(nx - 1):
@@ -132,6 +141,7 @@ def loft_faces(nx: int, nv: int, closed_v: bool, skip: set[tuple[int, int]] | No
 
 
 def sole_sections(xs: Array, n_ring: int, zb: Array, zt: Array, hw: Array, p: float = 5.0) -> Array:
+    """Superelliptic ring sections (exponent p) along x between bottom zb and top zt with half-width hw."""
     th = np.linspace(0, 2 * math.pi, n_ring, endpoint=False)
     c, s = np.cos(th), np.sin(th)
     ey = hw[:, None] * (np.sign(c) * np.abs(c) ** (2 / p))[None, :]
@@ -165,6 +175,7 @@ def tube(path: Array, a: float, b: float, sides: int = 6, up: Array | None = Non
 
 
 def merge(parts: list[tuple[Array, list[tuple[int, ...]]]]) -> tuple[Array, list[tuple[int, ...]]]:
+    """Concatenate (verts, faces) parts into one, offsetting face indices."""
     vs, fs, off = [], [], 0
     for v, f in parts:
         vs.append(v)
@@ -174,6 +185,7 @@ def merge(parts: list[tuple[Array, list[tuple[int, ...]]]]) -> tuple[Array, list
 
 
 def apply_modifiers(ob: bpy.types.Object) -> None:
+    """Bake an object's modifier stack into its mesh."""
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
     old = ob.data
@@ -184,6 +196,7 @@ def apply_modifiers(ob: bpy.types.Object) -> None:
 
 # ------------------------------------------------------------------ materials (all Principled; they bake)
 def _mat(name: str, base: tuple[float, float, float], rough: float, **kw: float) -> tuple[bpy.types.Material, Any, Any]:
+    """New Principled material; returns (material, node tree, BSDF) with extra inputs set from kw."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -196,6 +209,7 @@ def _mat(name: str, base: tuple[float, float, float], rough: float, **kw: float)
 
 
 def _node(nt: Any, kind: str, **props: Any) -> Any:
+    """Add a shader node of kind and set properties from props."""
     n = nt.nodes.new(kind)
     for k, v in props.items():
         setattr(n, k, v)
@@ -203,6 +217,7 @@ def _node(nt: Any, kind: str, **props: Any) -> Any:
 
 
 def _bumped(nt: Any, bsdf: Any, height: Any, strength: float, dist: float) -> None:
+    """Wire a Bump node from height into the BSDF normal."""
     bp = _node(nt, "ShaderNodeBump")
     bp.inputs["Strength"].default_value = strength
     bp.inputs["Distance"].default_value = dist
@@ -211,6 +226,7 @@ def _bumped(nt: Any, bsdf: Any, height: Any, strength: float, dist: float) -> No
 
 
 def _ramp(nt: Any, fac: Any, stops: list[tuple[float, tuple[float, float, float]]]) -> Any:
+    """Color ramp driven by fac; stops are (position, rgb) pairs."""
     r = _node(nt, "ShaderNodeValToRGB")
     el = r.color_ramp.elements
     el[0].position, el[0].color = stops[0][0], (*stops[0][1], 1)
@@ -223,6 +239,7 @@ def _ramp(nt: Any, fac: Any, stops: list[tuple[float, tuple[float, float, float]
 
 
 def _objcoord(nt: Any) -> Any:
+    """Object-space texture coordinate output (texture sticks to the mesh)."""
     return _node(nt, "ShaderNodeTexCoord").outputs["Object"]
 
 
@@ -367,12 +384,14 @@ def mat_lace(color: tuple[float, float, float]) -> bpy.types.Material:
 
 
 def mat_thread(color: tuple[float, float, float]) -> bpy.types.Material:
+    """Stitch thread material of the given linear color."""
     m, _, _ = _mat("stitch_thread", color, 0.6)
     return m
 
 
 # ------------------------------------------------------------------ the shoe
 class Palette:
+    """Linear RGB palette for the materials, tuned against the reference photo."""
     mesh = (0.115, 0.098, 0.086)  # linear RGB of the photo's taupe mesh (tuned with appearance.py)
     dark = (0.003, 0.0035, 0.0045)
     lining = (0.33, 0.35, 0.37)
@@ -614,6 +633,7 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
 
 
 def clear() -> None:
+    """Remove every object, mesh and material from the scene."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     for blocks in (bpy.data.meshes, bpy.data.materials):

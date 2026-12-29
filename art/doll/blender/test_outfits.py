@@ -17,6 +17,11 @@ opposing arm normals under torso garments, or sheer garments; tuck() gives
 every garment that mask and never a key that moves the skin (#1182); and a
 closed shoe also masks a foot or ankle that pokes through its toe box or
 shaft, never skin above it or in an open shoe.
+
+Runs top to bottom as a script (plain asserts, no test framework) inside
+headless Blender, on tiny stand-in meshes (spheres, tubes, quad grids)
+instead of the shipped doll, so it needs no downloaded assets. Prints
+"test_outfits: ok" on success; a failed assert exits non-zero.
 """
 
 import importlib
@@ -101,7 +106,7 @@ assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"comb
 
 
 def ball(name, radius, keys=True):
-    """A sphere standing in for the body or a garment, centred at 1.2 m."""
+    """A sphere standing in for the body or a garment, centered at 1.2 m."""
     bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(0, 0, 1.2))
     ob = bpy.context.active_object
     bpy.ops.object.transform_apply(location=True)
@@ -259,6 +264,9 @@ assert not outfits.tucks_in(np.array([0.03, 0.04, 0.05])), "a wide leg was tucke
 # Straight jeans tucked into the knee boot must clear its shaft even when
 # a few vertices would otherwise fade out and the plus morph widens the denim.
 def tube(name, radius, height_range, plus):
+    """A leg-shaped cylinder centered on x = 0.2 (the left leg) over the given
+    heights, with a "plus" key that widens it by the fraction `plus`: stands
+    in for a boot shaft or trouser leg."""
     bpy.ops.mesh.primitive_cylinder_add(
         radius=radius, depth=height_range[1] - height_range[0],
         location=(0.2, 0, sum(height_range) / 2),
@@ -391,6 +399,9 @@ assert np.linalg.norm(step[0] - step[1]) < 0.002, f"the pull jumps {np.linalg.no
 # torso garments, emitting a neutral key for sheer garments, and delegating
 # from tuck() when garment["cover"] is truthy.
 def quad_grid(name, xs, zs, y=0.0, flip=False, keys=True):
+    """A vertical grid of quads in the xz plane at depth `y`, standing in for
+    skin or a garment panel; `flip` reverses the winding (an opposing
+    normal) and `keys` adds a Basis shape key."""
     verts = [(x, y, z) for z in zs for x in xs]
     nx = len(xs)
     faces = []
@@ -410,6 +421,7 @@ def quad_grid(name, xs, zs, y=0.0, flip=False, keys=True):
 
 
 def key_delta(ob, key_name):
+    """Per-vertex offset of shape key `key_name` from the Basis."""
     keys = ob.data.shape_keys.key_blocks
     basis = np.array([v.co[:] for v in keys["Basis"].data])
     target = np.array([v.co[:] for v in keys[key_name].data])

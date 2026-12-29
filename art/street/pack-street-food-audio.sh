@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Convert the newly sourced recordings from an original-assets
 # checkout into level-matched, mono, 48 kHz street vendor sound effects.
+# Usage: bash art/street/pack-street-food-audio.sh <ORIGINAL_ASSETS_DIR>  (needs ffmpeg)
+# Each clip is trimmed, loudness-normalized (loudnorm I=-22 LUFS, true peak -2 to -3 dB),
+# faded in and out to avoid clicks, and written as Ogg Opus (and MP3 where a fallback is
+# needed) into public/audio/. Source recordings are credited in docs/assets.md.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# Source clips are named by their Freesound id (<id>/original.*); see docs/assets.md for authors and licenses.
 SOURCE="$1/freesound"
 ffmpeg -v error -i "$SOURCE/792921/original.wav" \
   -af 'loudnorm=I=-22:TP=-3:LRA=11,volume=-3dB,afade=t=in:d=0.07,afade=t=out:st=9.93:d=0.07' \

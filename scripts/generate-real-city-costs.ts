@@ -1,6 +1,8 @@
 // Generates src/game/city/buildings/realCityCosts.generated.ts from the live
 // realFacade.ts chunk builder so pure budget logic in src/game/ can price
 // real-city facade chunks without importing three.js.
+// Run after changing city buildings or realFacade.ts:
+//   node --experimental-strip-types scripts/generate-real-city-costs.ts
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,12 +14,14 @@ import {
   chunkKey,
 } from "../src/client/city/buildings/realFacade.ts";
 
+// Repo root (this file's grandparent folder) and the generated file's path.
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const dest = resolve(
   root,
   "src/game/city/buildings/realCityCosts.generated.ts",
 );
 
+// Group buildings by the facade chunk they render in.
 const byChunk = new Map<string, Building[]>();
 for (const b of BUILDINGS) {
   const key = chunkKey(b);
@@ -26,6 +30,8 @@ for (const b of BUILDINGS) {
   byChunk.set(key, list);
 }
 
+// Per chunk: triangle count, draw calls (non-empty material groups) and the
+// XZ radius from the chunk center that encloses all its vertices.
 const rows = [...byChunk.entries()]
   .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   .map(([key, list]) => {
@@ -57,6 +63,7 @@ const rows = [...byChunk.entries()]
     };
   });
 
+// The generated module's text; the header there tells readers not to hand-edit it.
 const lines = [
   "// Exact geometry costs of each 64 m real-city chunk from realFacade.ts",
   "// (chunkGeometry with Attachments). Regenerate with:",

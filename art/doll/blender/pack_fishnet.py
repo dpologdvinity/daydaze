@@ -2,7 +2,15 @@
 # /// script
 # dependencies = ["pillow==12.2.0"]
 # ///
-"""Pack MakeHuman's CC0 fishnet textile into a full-length tights mask."""
+"""Packs MakeHuman's CC0 fishnet textile into a full-length tights mask.
+
+    uv run --script art/doll/blender/pack_fishnet.py
+
+Downloads the pinned source PNG (checksum-verified), crops its plain-netting
+middle band and writes public/models/doll/fishnet-mask.webp (720 px, lossless),
+the alpha mask the client and thumbs.py use for the fishnet tights. Plain
+Python (not Blender), so it declares its own Pillow dependency inline.
+"""
 
 from hashlib import sha256
 from io import BytesIO
@@ -17,6 +25,7 @@ OUT = Path(__file__).resolve().parents[3] / "public" / "models" / "doll" / "fish
 
 
 def main():
+    """Downloads, verifies, crops and saves the mask."""
     with urlopen(SOURCE, timeout=90) as response:
         source = response.read()
     if sha256(source).hexdigest() != SHA256:

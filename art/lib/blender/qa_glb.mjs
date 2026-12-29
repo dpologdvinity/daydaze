@@ -240,6 +240,7 @@ function checkNodes(nodes, fails) {
   }
 }
 
+/** Walk the loaded scene once, collect every metric, apply the budget checks, print the report and exit 0 (pass) or 1 (fail). */
 function analyze() {
 gltf.scene.updateMatrixWorld(true);
 

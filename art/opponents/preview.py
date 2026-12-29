@@ -5,7 +5,7 @@
 
 Imports art/opponents/.cache/out/<name>.glb (or OPP_DIR/<name>.glb), plays each
 `clip:frame` on its rig and writes workbench renders (front, side, back) of the
-pose into dir. Cloth pieces get a color by their vertex grey: team red jersey
+pose into dir. Cloth pieces get a color by their vertex gray: team red jersey
 and helmet, dark pants, black shoes; the vest is gold; skin shows its texture.
 """
 
@@ -33,7 +33,7 @@ for o in set(bpy.data.objects) - before:
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 cloth = next((o for o in meshes if o.name.startswith("Cloth")), None)
 if cloth:
-    # one material slot per piece, picked by the vertex grey
+    # one material slot per piece, picked by the vertex gray
     me = cloth.data
     attr = me.color_attributes.get("Color") or me.color_attributes[0]
     palette = {1.0: (0.9, 0.15, 0.15), 0.9: (0.9, 0.15, 0.15), 0.32: (0.1, 0.12, 0.3), 0.1: (0.02, 0.02, 0.02)}

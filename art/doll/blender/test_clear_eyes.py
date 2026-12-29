@@ -5,7 +5,9 @@
 For each CLEAR_EYES style on both dolls, no hair may lie between the visible
 part of either eye and a camera straight ahead or 40 degrees to either side.
 Rays run from the eye's surface toward the camera; a point the doll's own
-lids or nose already hide is skipped. Hair cards count whole, alpha or not.
+lids or nose already hide is skipped. Hair cards count whole, alpha or not. Needs the optimized models in
+public/models/doll (not the raw build); fails with a list of the styles and
+views that still have hair over an eye.
 """
 
 import math
@@ -19,16 +21,18 @@ from mathutils.bvhtree import BVHTree
 DOLL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "models", "doll")
 # doll_hair.CLEAR_EYES (that module needs a built doll to import)
 STYLES = ("long-straight", "mid-wavy")
-VIEWS = (0, 40, -40)
+VIEWS = (0, 40, -40)  # camera yaw in degrees: straight ahead and 40 degrees to each side
 
 
 def load(path):
+    """Imports a GLB and returns its mesh objects."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     return [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
 
 
 def tree(objects):
+    """A BVH of the objects' evaluated meshes, in world space."""
     dg = bpy.context.evaluated_depsgraph_get()
     verts, polys = [], []
     for ob in objects:

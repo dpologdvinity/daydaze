@@ -34,12 +34,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def load(name):
+    """Import a glTF and return its new mesh objects."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, name))
     return [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
 
 
 def select(objs):
+    """Select exactly objs and make the first one active."""
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
         o.select_set(True)

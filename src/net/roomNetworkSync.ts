@@ -3,7 +3,9 @@
 // updates. Clients join rooms, send moves, chat and emotes, and get snapshots,
 // deltas and occupancy back. Every outgoing message is validated with the
 // protocol decoders before it is sent. A loopback transport pair lets a client
-// and the server run in one process (tests and offline play).
+// and the server run in one process (tests and offline play). Message shapes
+// come from ./networkProtocol.ts; the browser's real transport is
+// ./client/WebSocketTransport.ts.
 
 import {
   decodeClientMessage,
@@ -29,10 +31,12 @@ export interface NetworkTransport {
   isConnected(): boolean;
 }
 
+/** Longest dead-reckoning past the newest state, in ms. */
 const MAX_EXTRAPOLATION_MS = 200;
 // Meters: dead reckoning may guess at most one stride past the latest state.
 const MAX_EXTRAPOLATION_DISPLACEMENT = 1;
 
+/** Linear blend: `start` at ratio 0, `end` at 1 (ratio may exceed 1 to extrapolate). */
 function lerp(start: number, end: number, ratio: number): number {
   return start + (end - start) * ratio;
 }
@@ -95,8 +99,10 @@ export function interpolateEntityState(
   };
 }
 
+/** A room key as the server sees it: opaque text (the Worker uses room copy keys). */
 type RoomId = string;
 
+/** Server-side state for one connected client; `roomId` is null until it joins. */
 type ClientRecord = {
   clientId: string;
   transport: NetworkTransport;
@@ -110,7 +116,9 @@ type ClientRecord = {
  * client whose transport is no longer connected is dropped on the next send.
  */
 export class SpatialRoomServer {
+  /** Connected clients by id. A record is current only while it is the map's value. */
   private readonly clients = new Map<string, ClientRecord>();
+  /** Room id to its entities by client id; a room with no entities is deleted. */
   private readonly rooms = new Map<RoomId, Map<string, EntityDelta>>();
 
   /**
@@ -142,6 +150,7 @@ export class SpatialRoomServer {
     record.transport.close();
   }
 
+  /** How many entities are in the room (0 for an unknown room). */
   getRoomOccupancy(roomId: string): number {
     return this.rooms.get(roomId)?.size ?? 0;
   }
@@ -152,6 +161,7 @@ export class SpatialRoomServer {
     return room ? Array.from(room.values(), (entity) => ({ ...entity })) : [];
   }
 
+  /** Decodes and dispatches one client frame; malformed frames and frames from stale records are dropped. */
   private handleMessage(record: ClientRecord, raw: string): void {
     if (
       this.clients.get(record.clientId) !== record ||
@@ -194,6 +204,11 @@ export class SpatialRoomServer {
     }
   }
 
+  /**
+   * Puts the client in the room (leaving any other), sends it a snapshot of
+   * everyone else and announces it. Refused silently when the room is full or
+   * the entity id is taken by another client.
+   */
   private handleJoin(
     record: ClientRecord,
     message: ClientMessage & { type: "join" },
@@ -243,6 +258,7 @@ export class SpatialRoomServer {
     this.broadcastOccupancy(message.roomId);
   }
 
+  /** Applies a move for the client's own entity; stale (older timestamp) or foreign-id updates are ignored. */
   private handleUpdate(
     record: ClientRecord,
     message: ClientMessage & { type: "update" },
@@ -266,6 +282,7 @@ export class SpatialRoomServer {
     });
   }
 
+  /** Removes the client from its room and tells the others; frees an emptied room. */
   private leaveCurrentRoom(record: ClientRecord): void {
     const roomId = record.roomId;
     if (!roomId) return;
@@ -284,6 +301,7 @@ export class SpatialRoomServer {
     this.broadcastOccupancy(roomId);
   }
 
+  /** Tells everyone in the room its new head count. */
   private broadcastOccupancy(roomId: string): void {
     const count = this.getRoomOccupancy(roomId);
     for (const record of this.clients.values()) {
@@ -292,6 +310,7 @@ export class SpatialRoomServer {
     }
   }
 
+  /** Sends to everyone in the message's room except the sender. */
   private broadcastToRoom(origin: ClientRecord, message: ServerMessage): void {
     const roomId = message.roomId;
     for (const record of this.clients.values()) {
@@ -300,6 +319,7 @@ export class SpatialRoomServer {
     }
   }
 
+  /** Validates then sends; a dead or throwing transport disconnects the client. */
   private sendTo(record: ClientRecord, message: ServerMessage): void {
     if (this.clients.get(record.clientId) !== record) return;
     if (!record.transport.isConnected()) {
@@ -318,10 +338,12 @@ export class SpatialRoomServer {
   }
 }
 
+/** One end of an in-process pipe; delivers synchronously to its peer. */
 class LoopbackTransport implements NetworkTransport {
   private messageHandler: ((message: string) => void) | null = null;
   private closeHandler: (() => void) | null = null;
   private connected = true;
+  /** The other end; cleared on close. */
   peer: LoopbackTransport | null = null;
 
   send(message: string): void {
@@ -329,6 +351,7 @@ class LoopbackTransport implements NetworkTransport {
     this.peer?.deliver(message);
   }
 
+  /** Called by the peer's send(). */
   deliver(message: string): void {
     if (!this.connected) return;
     this.messageHandler?.(message);

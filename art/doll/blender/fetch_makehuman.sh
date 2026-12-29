@@ -2,15 +2,26 @@
 # Downloads the MakeHuman base mesh and the morph targets build_doll.py uses.
 # MakeHuman's assets are CC0 1.0 (see LICENSE.ASSETS.md in their repo); the
 # commit is pinned so the export is reproducible.
+#
+# Usage (from the repo root; everything lands in the git-ignored .cache/):
+#   bash art/doll/blender/fetch_makehuman.sh [--base-only]
+# --base-only stops after the base mesh, targets and rig (enough for hair-only
+# refits). Otherwise it also unpacks the proxy packs and runs fetch_footwear.py.
+# Files and packs already on disk are skipped, so a rerun is cheap. First step
+# of the doll pipeline (art/doll/README.md).
 set -euo pipefail
 if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--base-only" ) ]]; then
   echo "Usage: $0 [--base-only]" >&2
   exit 2
 fi
+# MakeHuman commit the base mesh and targets are read from.
 SHA=a8bc2d54ff0ac92e78ff71431b1023eda42bf482
 BASE="https://raw.githubusercontent.com/makehumancommunity/makehuman/$SHA/makehuman/data"
 OUT="$(dirname "$0")/.cache/mh"
 T=targets
+# The base mesh, skeleton and every morph target build_doll.py reads (SHAPE and
+# KEYS there). Some targets repeat on purpose (they are used in two places and
+# the loop skips what it already has).
 FILES=(
   3dobjs/base.obj
   rigs/default.mhskel

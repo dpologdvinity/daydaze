@@ -32,6 +32,7 @@ from urllib.request import urlopen
 
 HERE = Path(__file__).resolve().parent
 INDEX = "https://files.makehumancommunity.org/sites/default/files/assets.json"
+# Where the files go: clothes by default, hair with PIN_INTO=hair.
 DEST = HERE / ".cache" / "mhassets" / (os.environ.get("PIN_INTO") or "clothes")
 
 
@@ -42,6 +43,7 @@ def https(url):
 
 
 def get(url):
+    """The bytes at `url` (fetched over https, 90 s timeout)."""
     with urlopen(https(url), timeout=90) as response:
         return response.read()
 
@@ -95,6 +97,8 @@ def pin(asset, folder):
 
 
 def main():
+    """Usage: pin_community.py <sources.json> folder=nid ...; adds or updates
+    each folder's entry in the sources file."""
     out = Path(sys.argv[1])
     sources = json.loads(out.read_text()) if out.is_file() else {}
     index = {str(a["nid"]): a for a in json.loads(get(INDEX)).values()}

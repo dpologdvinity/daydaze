@@ -22,6 +22,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+# SRC holds the downloaded diorama (source/export.fbx); OUT receives one GLB per piece.
 SRC = os.environ["SRC"]
 OUT = os.environ["OUT"]
 os.makedirs(OUT, exist_ok=True)
@@ -125,6 +126,7 @@ def double_sided(me):
 
 
 def export(obj, name):
+    """Export one object as OUT/<name>.glb."""
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -139,6 +141,7 @@ def export(obj, name):
 
 
 def flat_material(name):
+    """Vertex-colored rough material (the per-face colors come from the build)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     bsdf = m.node_tree.nodes["Principled BSDF"]
@@ -149,12 +152,14 @@ def flat_material(name):
     return m
 
 
+# Import the diorama once; every piece is cut from these meshes.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=os.path.join(SRC, "source", "export.fbx"))
 diorama = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
 
 
 def build(piece, name, color_of_face=None, by_height=False, double=False):
+    """Straighten, fit and color one source piece and export it as <name>.glb."""
     yaw, size = PIECES[piece]
     me = straighten(diorama[piece])
     if piece == "Sunbed":

@@ -1,6 +1,11 @@
 """Self-check for uncapped near hair and explicit distant-build budgets.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_refit_detail.py
+
+Near hair keeps every triangle unless HAIR_TRIS or HAIR_FULL ask for a budget
+(decimation_ratio in refit_hair.py, TRI_BUDGET in pack_hair.py). The module
+budgets are read from the environment at import, so the checks patch the
+environment and reload the modules.
 """
 
 import importlib

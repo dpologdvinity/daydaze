@@ -5,6 +5,8 @@
 # 3. Watering can by CreativeTrio (CC0 1.0 via Poly Pizza)
 # 4. Compost crate by Quaternius (CC0 1.0 via Poly Pizza)
 # Outputs optimized GLBs to public/models/garden/
+# Run (needs blender, curl and the Quaternius pack above): bash scripts/imports/import-garden.sh
+# Finishes with scripts/assets/fix-garden-crop-alpha.py, which makes the crop GLBs opaque.
 set -euo pipefail
 
 CROPS_DIR="/tmp/daydaze-city/q/Nature_Crops_Pack__Jan_2020/Nature Crops Pack - Jan 2020/FBX"

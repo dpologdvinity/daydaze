@@ -24,6 +24,7 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 from blender.recipes import architecture, masonry, paint_glass  # noqa: E402
 
+# Same camera views as build.py: (azimuth deg from -Y, elevation deg, distance m, look-at height m, lens mm).
 VIEWS = {
     "front": (0.0, 6.0, 24.0, 3.5, 50),
     "front34": (40.0, 12.0, 24.0, 3.5, 50),

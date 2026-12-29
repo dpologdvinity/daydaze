@@ -16,6 +16,7 @@ import os
 import bpy
 from mathutils import Vector
 
+# Root of the unpacked Quaternius and Kenney downloads (untrusted data, only imported).
 SRC = os.environ.get("HOME_SRC", "/tmp/interior")
 # the three Quaternius packs; the first that has the file wins
 PACKS = [
@@ -26,12 +27,14 @@ PACKS = [
 
 
 def find(stem):
+    """Path of <stem>.fbx in the first furniture pack that has it; raise FileNotFoundError if none."""
     for d in PACKS:
         f = os.path.join(d, stem + ".fbx")
         if os.path.exists(f):
             return f
     raise FileNotFoundError(stem)
 
+# Raw GLBs land here (git-ignored); scripts/import-home.sh compresses them.
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 
 # catalog id -> file ("uh:" Quaternius FBX, "k:" Kenney GLB)
@@ -93,6 +96,7 @@ MODELS = {
 
 
 def bounds(ob):
+    """World-space (min, max) corners of an object's bounding box."""
     pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))

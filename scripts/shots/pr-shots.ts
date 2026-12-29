@@ -7,7 +7,12 @@
 // A change to a room's folder shows that room; city, avatar and HUD code
 // each show one representative shot. On-demand UI panels, menus and cards
 // map to their open shot, falling back to hud-city for unmapped UI.
-// Nothing mapped means no screenshots.
+// Nothing mapped means no screenshots. Optional `--diff-file <unified diff>` lets a change to
+// the city layout, spots or dressing pick the doors (`spot=<id>&view=full`) it touched.
+// Changed hairstyle GLBs always add their own front/back review shots.
+//
+// Maintenance: ROOM_SHOT_ALIASES, UI_SHOTS and AREA_SHOTS map changed paths to shot
+// names registered in screenshots.ts; a test keeps the names real (pr-shots.test.ts).
 
 import { readFileSync } from "node:fs";
 
@@ -53,6 +58,7 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /** Test-only files never change a rendered frame. */
+// (the regex also covers the Blender test scripts)
 const TEST_FILE =
   /(?:\.test\.(?:ts|tsx|js|mjs)|^art\/doll\/blender\/test_.*\.py)$/;
 
@@ -1051,7 +1057,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
 ];
 
-/** Helpers that construct screenshot shot objects taking a name parameter. */
+/** Helpers in screenshots.ts that build shot objects from a name argument: `knownShots` scans their calls. */
 const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
@@ -1129,6 +1135,7 @@ function roomFileShot(
   return undefined;
 }
 
+/** Room folders under src/client/rooms/ that group venues by kind rather than name one room. */
 const ROOM_DOMAINS = new Set([
   "shops",
   "nightlife",
@@ -1213,6 +1220,7 @@ const DOLL_ITEM_FRAMING: Readonly<
   swim: { y: 0.95, dist: 2.8, targetY: 0.9 },
 };
 
+/** A doll garment GLB: category, id, optional `-m` (men's body) and `-hi` (high-density) suffixes. */
 const DOLL_ITEM_FILE =
   /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|glove|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(-hi)?\.glb$/;
 

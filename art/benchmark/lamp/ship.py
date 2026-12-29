@@ -29,9 +29,11 @@ import export_pipeline  # noqa: E402
 import build  # noqa: E402
 import render  # noqa: E402
 
+# Sketchfab asset id of the source lamp.
 SPEC = "sketchfab:3cb8bc24e7f34ab8be795909a2e65ec1"
 POSE = "lower_arm=X:-30,upper_arm=X:30"  # two joints bent by 30 degrees
 UNPOSE = "lower_arm=X:30,upper_arm=X:-30"  # back to rest before export
+# Game budget for the lamp: triangles and materials.
 MAX_TRIS, MAX_MATS = 4000, 3
 
 
@@ -63,6 +65,7 @@ def check_glb(path: str) -> dict:
 
 
 def main() -> int:
+    """Fetch (or take --src), build, QA and write the lamp GLB into the out dir."""
     argv = sys.argv[sys.argv.index("--") + 1:]
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)

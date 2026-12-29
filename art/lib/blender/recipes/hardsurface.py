@@ -18,6 +18,7 @@ from . import common as c
 
 
 def _cutter(name: str, size: tuple[float, float, float], loc: tuple[float, float, float]) -> bpy.types.Object:
+    """Box cutter object of the given size at loc, scale applied, for Boolean grooves."""
     bpy.ops.mesh.primitive_cube_add(location=loc)
     o = bpy.context.active_object
     o.name = name
@@ -27,6 +28,7 @@ def _cutter(name: str, size: tuple[float, float, float], loc: tuple[float, float
 
 
 def _cylinder(name: str, r: float, depth: float, loc: tuple[float, float, float], rot: tuple[float, float, float] = (0, 0, 0), verts: int = 24) -> bpy.types.Object:
+    """Cylinder object (screw, hinge pin) of radius r and depth at loc with rotation rot."""
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
     o = bpy.context.active_object
     o.name = name
@@ -34,6 +36,7 @@ def _cylinder(name: str, r: float, depth: float, loc: tuple[float, float, float]
 
 
 def _join(objs: list[bpy.types.Object]) -> bpy.types.Object:
+    """Join objs into one object (the first becomes active)."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)

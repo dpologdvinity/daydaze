@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 skin_detail = importlib.import_module("skin_detail")
 
-SIZE = 64
+SIZE = 64  # atlas side in pixels for the test
 NEUTRAL = np.full((1, 1, 4), .5, dtype=np.float32)
 RED = np.array([[[.6, .1, .2, 1]]], dtype=np.float32)
 

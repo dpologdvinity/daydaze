@@ -1,7 +1,8 @@
 // The glue between the client's local save and the server-owned progress of an
 // account: adopt the server's XP and title, retry a busy server, and word the
 // results (a score's note, a board's value and reset countdown). Pure, so the
-// rules are tested without a browser or a network.
+// rules are tested without a browser or a network. Used by the client's
+// progress loop with the typed calls in ./api.ts and the parsers in ../progress.ts.
 
 import {
   PRIZE_GAMES,
@@ -23,6 +24,7 @@ import type { ApiFailure, ApiResult } from "./api.ts";
 
 /** Tries a write gets when the server says it is busy with another one. */
 const BUSY_TRIES = 3;
+/** Pause between busy retries, in ms. */
 const BUSY_WAIT_MS = 1200;
 
 /**
@@ -76,16 +78,26 @@ export function adoptServerProgress(
  * never overwrite newer XP or titles with older snapshots.
  */
 export function createProgressRevisionGate() {
+  // The account whose revisions are tracked; a different account starts fresh.
   let activeAccount: string | null = null;
+  // Highest revision accepted so far; null before any.
   let newestRev: number | null = null;
   return {
+    /** Forgets all revisions (sign-in/out) and sets the tracked account (none by
+     * default). A later `accept` for a different account replaces it and starts
+     * fresh, so the account is not pinned. */
     reset(accountId: string | null = null): void {
       activeAccount = accountId;
       newestRev = null;
     },
+    /** The newest accepted revision, or null. */
     currentRev(): number | null {
       return newestRev;
     },
+    /**
+     * True if the reply is not older than what was adopted. A reply without a
+     * revision is accepted only while no revision has been seen.
+     */
     accept(accountId: string, rev: number | undefined): boolean {
       if (accountId !== activeAccount) {
         activeAccount = accountId;
@@ -259,6 +271,7 @@ export function scoreNote(result: ApiResult<ScoreOutcome>): string {
   return "This score didn't reach the weekly board.";
 }
 
+/** Time units in ms, for weekCountdown. */
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
+// Repo root, the git-ignored download cache, the output folder and the output size in pixels.
 const ROOT = join(import.meta.dirname, "../..");
 const CACHE = join(ROOT, "art", "textures", ".cache", "fabrics");
 const OUT = join(ROOT, "public", "textures", "fabrics");
@@ -24,6 +25,9 @@ const SETS: readonly (readonly [string, string])[] = [
   ["leather", "Leather011"],
 ];
 
+// Per fabric: download and unzip its set once (cached), then write a
+// greyscale color map `<id>.webp` and a normal map `<id>_n.webp`. The color map
+// is greyscale so the garment's chosen tint shows through.
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();

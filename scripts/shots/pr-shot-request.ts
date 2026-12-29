@@ -16,6 +16,7 @@ export const MAX_REQUESTED_SHOTS = 8;
 /** A registry name or raw query: starts alphanumeric, URL-ish characters only. */
 const SAFE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9=&,._:/%+-]{0,119}$/;
 
+/** What the description asks for; `rejected` lists tokens that were unsafe, repeated or over the cap. */
 export type ShotRequest =
   | { mode: "none"; rejected: string[] }
   | { mode: "auto"; rejected: string[] }
@@ -54,6 +55,7 @@ function visibleText(body: string): string {
   }
 }
 
+/** Parses the PR body into a ShotRequest (none when there is no usable Shots line). */
 export function parseShotRequest(body: string): ShotRequest {
   // the last Shots line wins: an author's added line beats the template's "none"
   const lines = [...visibleText(body).matchAll(/^[ \t]*shots:[ \t]*(.*)$/gim)];

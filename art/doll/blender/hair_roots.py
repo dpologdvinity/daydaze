@@ -5,7 +5,7 @@ the hairline is the hard rim of a shell, a part shows bare skin or nothing,
 and a bun or ponytail floats. Two fixes, for every style that grows hair:
 
 - `settle`: the hair's inner layer (its roots) is pulled down onto the
-  scalp: every vertex within a few millimetres of the innermost hair moves
+  scalp: every vertex within a few millimeters of the innermost hair moves
   in along the skin normal so the roots start just over the scalp, fading
   out further up the strands so the style keeps its outline; nothing is left
   under the root cap below. The bone weights and shape keys move with it
@@ -14,7 +14,7 @@ and a bun or ponytail floats. Two fixes, for every style that grows hair:
   the scalp: rays from the middle of the head out to the skin, crown to
   hairline), riding the skin's bones and shape keys, carrying a painted
   texture the client tints with the hair color: dense hair combed out from
-  the crown, thinning hair by hair into skin over the last few millimetres
+  the crown, thinning hair by hair into skin over the last few millimeters
   to one natural hairline (HAIRLINE), fine baby hairs past it at the
   forehead, temples and nape, and the style's part as a narrow line of
   scalp. Its material ends in `_cap`, so the client keeps it matte (no
@@ -60,10 +60,10 @@ SKIP = {"hijab", "head-wrap", "turban", "cornrows", *hair_built.STYLE_IDS}
 #          "strip": a strip down the middle (a mohawk)
 #   babies: how many baby hairs (default 260); 0 for none
 #   settle: False keeps the hair where it was made (cloth-like sculpts)
-#   tie:   (metres back, metres up) from the head joint: where the hair is
+#   tie:   (meters back, meters up) from the head joint: where the hair is
 #          gathered, so the cap's hairs run back to it (default: combed
 #          out from the crown's whorl)
-#   tone:  the cap's grey; apply() sets it from the style's own strand
+#   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
     # tied back: a ponytail's band, a low tail at the nape, slicked back
@@ -116,6 +116,7 @@ ROOTS = {
 
 
 def _smooth(x):
+    """Smoothstep of x clipped to 0..1."""
     x = np.clip(x, 0, 1)
     return x * x * (3 - 2 * x)
 
@@ -130,6 +131,7 @@ def _texel_coords(size):
 
 
 def _uv(t, phi):
+    """Cap texture UV of scalp-map coordinates (t, phi), inside the padded disk."""
     u, v = 0.5 + 0.48 * t * np.sin(phi), 0.5 - 0.48 * t * np.cos(phi)
     return UV_OFFSET + u * UV_SCALE, UV_OFFSET + v * UV_SCALE
 
@@ -147,7 +149,7 @@ def _part_line(opts):
 
 
 def _distance_to(scalp, t, phi, line):
-    """Distance (metres, over the skin) from each texel to a polyline of
+    """Distance (meters, over the skin) from each texel to a polyline of
     (t, phi) points."""
     pts = scalp.texel_points(np.clip(t, 0, 1), phi).reshape(-1, 3)
     q = np.array([scalp.texel_points(np.array(a), np.array(b)) for a, b in line])
@@ -205,7 +207,7 @@ def _fibers(scalp, t, phi, opts, rng):
     tie = opts.get("tie")
     c = scalp.centre
     head = np.asarray(scalp.ctx.JB["head"], float)
-    # a tie: (metres back, metres up) from the head joint, as strands.build
+    # a tie: (meters back, meters up) from the head joint, as strands.build
     # takes it; the whorl sits on top, 3.5 cm back
     at = head + np.array([0.0, tie[0], tie[1]]) if tie else c + np.array([0.0, 0.035, 0.12])
     axis = (at - c) / np.linalg.norm(at - c)
@@ -218,7 +220,7 @@ def _fibers(scalp, t, phi, opts, rng):
     d /= np.linalg.norm(d, axis=-1, keepdims=True)
     along = np.arccos(np.clip(d @ axis, -1, 1))
     across = np.arctan2(d @ e1, d @ e2)
-    # streaks about 8 mm long and a third of a millimetre wide, plus finer
+    # streaks about 8 mm long and a third of a millimeter wide, plus finer
     # breakup; across wraps (the noise is drawn one column wider and the
     # last column copies the first)
     rows, cols = 40, 1700
@@ -233,12 +235,12 @@ def _fibers(scalp, t, phi, opts, rng):
 
 
 def texture(scalp, opts, size=1024, seed=31):
-    """The cap's atlas (h, w, 4), grey (the client tints it): alpha is the
-    hair's coverage, the grey its strand-by-strand shading."""
+    """The cap's atlas (h, w, 4), gray (the client tints it): alpha is the
+    hair's coverage, the gray its strand-by-strand shading."""
     rng = np.random.default_rng(seed)
     t, phi = _texel_coords(size)
     inside = t <= T_MAX
-    # metres in from the hairline, over the skin (negative past it)
+    # meters in from the hairline, over the skin (negative past it)
     h = (1 - t) * scalp.metric(np.clip(t, 0, 1), phi)[0]
     # the hairline wanders a little, hair by hair
     h = h + 0.0012 * (hair_built._noise((size, size), 9, rng) - 0.5)
@@ -262,11 +264,11 @@ def texture(scalp, opts, size=1024, seed=31):
     alpha = (fiber < density * 1.02) & inside
     line = _part_line(opts)
     if line is not None:
-        # a part: a millimetre of scalp, hairs thinning toward it
+        # a part: a millimeter of scalp, hairs thinning toward it
         d = _distance_to(scalp, t, phi, line)
         alpha &= fiber < _smooth((d - 0.0005) / 0.0025) * 1.02
     alpha |= _babies(scalp, opts.get("babies", 260), rng, size) & inside
-    # the strands' own mean grey, so under the same tint and root-to-tip
+    # the strands' own mean gray, so under the same tint and root-to-tip
     # shading (shade_strands) the cap reads as the same hair
     grey = np.clip(opts.get("tone", 0.8) * (0.8 + 0.4 * fiber), 0, 1)
     out = np.zeros((size, size, 4), np.float32)
@@ -276,7 +278,7 @@ def texture(scalp, opts, size=1024, seed=31):
 
 
 def tone(ob):
-    """The mean grey of a hair object's strand textures where they are
+    """The mean gray of a hair object's strand textures where they are
     opaque (0.8 for untextured hair, or hair keeping original source
     textures whose runtime dye normalizes them to mean 1)."""
     greys = []
@@ -300,6 +302,7 @@ def tone(ob):
 def cap(ctx, scalp, style_id, opts):
     """The root cap for one style: a grid over the scalp from the crown to
     just past the hairline, skinned to the head like the skin under it."""
+    # keep-filters for the partial covers (see ROOTS "cover")
     def top(t, phi):
         return t < 0.7
 

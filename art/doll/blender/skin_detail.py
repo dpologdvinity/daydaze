@@ -3,12 +3,18 @@
 The neutral value is 0.5 for the client's soft-light composite: pigment and
 fine detail survive skin-tone changes without baking in lipstick or eyebrows.
 Source: bobby_03's Young Female Hairless, MakeHuman skins01 CC0 pack.
+
+Called by build_doll.py (`bake`, headless Blender) after the face UV projection
+exists; fetch_skin.py supplies the source image. Writes two 1024 px PNGs into
+public/models/: doll-skin-detail[-m].png (the pigment and pore detail atlas)
+and doll-skin-surface[-m].png (R: relief height, G: roughness). The detail
+source (.cache/skin-detail-source.png) is git-ignored. See SKIN.md.
 """
 from pathlib import Path
 import bpy
 import numpy as np
 
-SIZE = 1024
+SIZE = 1024  # pixels per side of both baked atlases
 
 
 def blur(values, radius):
@@ -69,6 +75,13 @@ def draw(result, depth, tri, z, source, pixels):
 
 
 def bake(body, base_obj, source_path, output, marks):
+    """Bakes the detail and surface atlases for `body` (the doll's skin mesh).
+
+    `base_obj` is MakeHuman's base.obj (its UVs locate each face on the source
+    skin), `source_path` the source texture, `output` the detail PNG path and
+    `marks` the face landmarks build_doll.face_maps made (lids, nose tip,
+    cheeks), used to fade out the eye sockets and shade the nose and cheeks.
+    """
     if not Path(source_path).is_file():
         raise RuntimeError("Missing CC0 skin source; run fetch_skin.py first")
     tex = bpy.data.images.load(str(source_path), check_existing=True)

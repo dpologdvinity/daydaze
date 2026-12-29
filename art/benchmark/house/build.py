@@ -37,7 +37,9 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 import optimize_model  # noqa: E402
 
+# House width on X in meters (a two-story colonial).
 WIDTH_M = 10.0
+# Base name of the output files (<NAME>.opt.glb).
 NAME = "house"
 # Views: azimuth deg from -Y toward +X, elevation deg, camera distance, look-at height, lens mm.
 VIEWS = {
