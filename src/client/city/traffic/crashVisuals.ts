@@ -1,4 +1,8 @@
-// Instanced car scuffs, loose bumpers, smoke and amber hazard lamps.
+// Instanced car scuffs, loose bumpers, smoke and amber hazard lamps, drawn on
+// top of traffic and parked cars by the damage they have taken
+// (game/driving/crash.ts `damageStage`: 0 none to 3 smoking). Three instanced
+// meshes serve every car in view; Traffic and the player car call `reset`,
+// `put` per car and `flush` each frame.
 import { useEffect, useMemo } from "react";
 import {
   BoxGeometry,
@@ -19,6 +23,10 @@ const scale = new Vector3();
 const rotation = new Quaternion();
 const up = new Vector3(0, 1, 0);
 
+// Adds one box or puff in a car's frame: `side` meters to its right, `height`
+// above the road, `along` meters forward, sized sx/sy/sz and turned `angle`
+// off the car's `yaw` (with `sin` and `cos` of `yaw` passed in so they are
+// computed once per car).
 function putPart(
   mesh: InstancedMesh,
   x: number,
@@ -44,6 +52,8 @@ function putPart(
   mesh.setMatrixAt(mesh.count++, matrix);
 }
 
+// Builds the three meshes (panels, hazard lights, smoke) with room for `cars`
+// cars: up to 3 panels, 4 lights and 4 smoke puffs each.
 function createCrashVisuals(cars: number) {
   const box = new BoxGeometry();
   const cloud = new IcosahedronGeometry(1, 0);
@@ -90,6 +100,8 @@ function createCrashVisuals(cars: number) {
       flash: boolean,
       time: number,
     ) {
+      // `damage` picks scuffs, a hanging bumper or smoke; `flash` adds the amber
+      // hazard lamps at the four corners; `time` animates the smoke.
       const stage = damageStage(damage);
       if (!stage && !flash) return;
       const sin = Math.sin(yaw);
@@ -198,6 +210,7 @@ function createCrashVisuals(cars: number) {
   };
 }
 
+/** The crash visuals for up to `cars` cars, disposed on unmount. */
 export function useCrashVisuals(cars: number) {
   const visuals = useMemo(() => createCrashVisuals(cars), [cars]);
   useEffect(() => () => visuals.dispose(), [visuals]);

@@ -6,7 +6,10 @@
 // Platform Palace a shoe wall and two hero pedestals, Track 99 a record wall,
 // speakers and headphones. The fascia over each door is a backlit board in
 // that store's own lettering. The mannequins are merged shapes, not dolls, so
-// five windows cost a few hundred boxes and no extra draw calls.
+// five windows cost a few hundred boxes and no extra draw calls. Stores are
+// dressed by their position in `STORES` (index 0 to 4); window coordinates are
+// room meters with the glass at NORTH_Z (a store's inside is at smaller z,
+// toward the north wall).
 
 import * as THREE from "three";
 import {
@@ -27,8 +30,11 @@ import {
 import { hdr } from "../../shared/materials.ts";
 import { MIRROR } from "../../shops/salon/build.ts";
 
+/** The spot lens color: warm white pushed past 1 so it blooms. */
 const SPOT = hdr("#fff2d8", 2.6);
+/** Mannequin and display-head skin: a neutral pale gray-beige. */
 const SKIN = "#e9e1d8";
+/** The faint cone of light under each spot: additive and 4.5% opaque. */
 const BEAM = new THREE.MeshBasicMaterial({
   color: "#fff0d0",
   transparent: true,
@@ -39,10 +45,11 @@ const BEAM = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
 });
 
-/** The window's inside: z runs from the glass (0) back to the back wall (-1.9). */
+/** A spot position in room x and z (the window's inside runs from the glass at
+ * NORTH_Z back to the back wall 1.9 m behind it). */
 type Spot = { x: number; z: number };
 
-/** A mannequin on a pole and base, in a dress or a top and trousers. */
+/** A mannequin on a pole and base at (x, y, z), turned `yaw`, in a dress (`top` bodice, `bottom` skirt) or a top and trousers. */
 function mannequin(
   kit: Kit,
   x: number,
@@ -82,7 +89,7 @@ function mannequin(
   }
 }
 
-/** A sneaker with a platform sole, toe to the front. */
+/** A sneaker with a platform sole at (x, y, z), toe to the front (+z, toward the glass). */
 function shoe(
   kit: Kit,
   x: number,
@@ -96,7 +103,7 @@ function shoe(
   kit.box("gloss", color, [x, y + 0.14, z - 0.05], [0.085, 0.1, 0.1]);
 }
 
-/** A bottle or jar for a beauty shelf. */
+/** A bottle or jar for a beauty shelf at (x, y, z); `tall` makes it 0.2 m instead of 0.12 m. */
 function bottle(
   kit: Kit,
   x: number,
@@ -121,7 +128,7 @@ function bottle(
   );
 }
 
-/** A bust or head on a short stand, with an optional hairstyle. */
+/** A bust or head on a stand at (x, y, z) (1.3 m tall with hair), with an optional `hair` color. */
 function head(kit: Kit, x: number, y: number, z: number, hair?: string) {
   kit.cyl("metal", "#c9ccd0", [x, y + 0.5, z], 0.03, 1.0);
   kit.cyl("matte", "#2a2a30", [x, y + 0.01, z], 0.3, 0.02);
@@ -133,7 +140,7 @@ function head(kit: Kit, x: number, y: number, z: number, hair?: string) {
   }
 }
 
-/** A row of garments on hangers along a rail at `y`, centered on `x`. */
+/** A row of garments on hangers along a rail at height `y`, centered on `x`, `span` meters long at depth `z`, one every 0.2 m in the `palette` colors. */
 function rail(
   kit: Kit,
   rnd: () => number,
@@ -161,7 +168,7 @@ function rail(
   }
 }
 
-/** The back of the window: a floor, a backdrop wall, a ceiling light strip. */
+/** The back of the window at store column `x`: a floor in `floor`, a backdrop wall in `wall`, a ceiling and a light strip in `accent`, and two dark side panels. */
 function shell(
   kit: Kit,
   x: number,
@@ -179,7 +186,7 @@ function shell(
   kit.box("matte", "#2a2a30", [x + w / 2 - 0.02, 1.35, z - 1], [0.04, 2.7, 2]);
 }
 
-/** Small spots over the display, each throwing a faint cone of light. */
+/** Small spots over the display at the given x, z (2.6 m up), each with a faint cone of light under it. */
 function spots(kit: Kit, spotsAt: readonly Spot[]) {
   for (const s of spotsAt) {
     kit.cyl("matte", "#1a1a1e", [s.x, 2.66, s.z], 0.14, 0.1);
@@ -188,6 +195,7 @@ function spots(kit: Kit, spotsAt: readonly Spot[]) {
   }
 }
 
+/** A small price tag texture (cached by `key`): red text on cream. */
 const PRICE = (key: string, text: string) =>
   sign(key, 96, 48, (ctx, w, h) => {
     ctx.fillStyle = "#f6f3ea";
@@ -198,7 +206,7 @@ const PRICE = (key: string, text: string) =>
     ctx.fillText(text, w / 2, 34);
   });
 
-/** Dresses the window of store `index` (see the file header). */
+/** Dresses the window of store `index` (0 to 4, as in `STORES`; see the file header); `rnd` is the seeded sequence for small variation. */
 export function dressWindow(
   kit: Kit,
   store: Store,
@@ -451,7 +459,7 @@ export function dressWindow(
   }
 }
 
-/** The fascia over each door: a backlit board in the store's own lettering. */
+/** The fascia over each door: a backlit board in the store's own lettering (font, color and letter spacing by `index`; nothing is drawn for an index past the five known stores). */
 export function fascia(kit: Kit, store: Store, index: number) {
   const w = STORE_WIDTH - 0.3;
   const style = [

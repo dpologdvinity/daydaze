@@ -1,6 +1,8 @@
 // A game's camera shot: while the game is active the camera eases to a fixed
 // eye and target (snaps under reduced motion) and CameraRig's orbit stands
-// down via cameraHold; it hands the view back when the game ends.
+// down via cameraHold; it hands the view back when the game ends. `by` names
+// the game: only the holder named `by` is released, so two games cannot
+// release each other's hold.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
@@ -10,9 +12,11 @@ import { useReducedMotion } from "../../../motion.ts";
 import { cameraHold } from "../../../world/cameraHold.ts";
 
 /**
- * Holds the camera at `eye` looking at `target` while `active`. The tuples are
- * read every frame, so a caller may move them (a following shot) by writing
- * into the same arrays.
+ * Holds the camera at `eye` looking at `target` (room meters) while `active`.
+ * The first frame snaps to the shot, then the camera eases in (exponential,
+ * about a quarter of a second); under reduced motion it always snaps. The
+ * tuples are read every frame, so a caller may move them (a following shot) by
+ * writing into the same arrays.
  */
 export function useGameShot(
   by: string,

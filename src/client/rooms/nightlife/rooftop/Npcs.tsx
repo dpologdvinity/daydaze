@@ -1,6 +1,8 @@
 // The Skylark's people: Noor hosting at the elevator, Bea at the bar (her tap
 // calls `onDrink`), DJ Vesper on the decks, and four regulars at the tables, by
-// the fire and on the floor.
+// the fire and on the floor. Positions are room-local meters, yaw in radians
+// (0 faces south, +z); layout comes from src/game/venues/nightlife/rooftop.ts.
+// Mounted by ../RooftopBar.tsx.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -13,6 +15,7 @@ import {
 } from "../../../../game/venues/nightlife/rooftop.ts";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "rooftop-bar",
   neighborhood: "nightlife-row",
@@ -51,6 +54,11 @@ const DJ_LOOK: Look = {
   shadow: "#d23cff",
 };
 
+/**
+ * The four talking regulars (cheap crowd figures): two at the first high
+ * table, one warming up at the fire pit, one dancing in front of the DJ. `at`
+ * is [x, y, z] meters, `rot` the yaw, `mood` the pose.
+ */
 const REGULARS: readonly {
   name: string;
   look: Look;
@@ -126,8 +134,11 @@ const REGULARS: readonly {
   },
 ];
 
-/** The Skylark's host at the elevator, the bartender, the DJ and the regulars.
- * `onDrink` is what the bartender's tap pours; see RooftopBar. */
+/**
+ * The Skylark's host at the elevator, the bartender (behind the bar, facing
+ * south), the DJ behind the booth and the regulars. `onDrink` is what the
+ * bartender's tap pours (see ../RooftopBar.tsx; age-gated by drink()).
+ */
 export function SkylarkNpcs({
   onDrink,
 }: {

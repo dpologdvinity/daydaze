@@ -31,15 +31,25 @@ import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
+/** The part of the save the pouch changes, written back through `commit`. */
 export type PouchSave = {
   inventory: Inventory;
+  /** Named strains she has found; kept for good. */
   strainCollection: StrainCollection;
+  /** The day number (`dayOf`) she last took the friend's free item. */
   giftDay: number;
+  /** The wallet, shared with the other counters. */
   coins: number;
 };
 
+// Shared empty pouch for the desk's initial value (never mutated).
 const NONE: Inventory = {};
 
+/** The desk: the pouch, the garden and the plumbing back to the save. `grow`,
+ * `atOwnHome` and `commitGrow` serve the home garden; `growPending` locks the
+ * desk while a garden action is being saved; `note` is the last result line;
+ * `commit` is installed by App (null until then, so actions only update the
+ * desk). */
 export const pouchDesk = createStore<
   PouchSave & {
     grow: GrowSave;
@@ -67,11 +77,13 @@ export const pouchDesk = createStore<
   commitGrow: null,
 });
 
+/** Publishes `next` and `note` on the desk, then asks App to save it. */
 const commit = (next: PouchSave, note: string) => {
   pouchDesk.set({ ...next, note });
   pouchDesk.get().commit?.(next);
 };
 
+/** Whether pouch actions may run now: not mid-garden-save, and 18+ only. */
 const open = () =>
   !pouchDesk.get().growPending && allows(activeTier(), "drugs");
 

@@ -1,8 +1,11 @@
 // Where finished games hand in their score. The app grades it against the
-// saved best and pays out, and the prize card and confetti read the result.
+// saved best and pays out, and the prize card (`../panels/PrizeCard.tsx`) and
+// confetti read the result. Grading and payout happen in `App.tsx`; the
+// rules are in `src/game/economy/prizes.ts`.
 import type { Bests, Prize, PrizeGame } from "../../../game/economy/prizes.ts";
 import { createStore } from "../../rooms/shared/store.ts";
 
+// The "no bests yet" default, one shared object.
 const NO_BESTS: Bests = {};
 
 /** A score waiting to be graded; `coinMultiplier` (default 1) scales only
@@ -41,6 +44,7 @@ export const prizeDesk = createStore<{
   note: string;
   bests: Bests;
   at: number;
+  /** Id of a hobby completion being saved to the server, if the shown card has one. */
   hobbyReceiptId: string | null;
 }>({
   pending: null,
@@ -95,6 +99,7 @@ export function postPrize(
   return card.at;
 }
 
+// Makes `card` the visible prize (a hobby completion starts as "Saving your completion…").
 function show(card: PostedCard) {
   prizeDesk.set({
     shown: card.prize,
@@ -106,6 +111,7 @@ function show(card: PostedCard) {
   });
 }
 
+/** Hides the card on screen and, if another is waiting, shows it next. */
 export function dismissPrize() {
   const [next, ...rest] = prizeDesk.get().later;
   prizeDesk.set({ shown: null, hobbyReceiptId: null, later: rest });

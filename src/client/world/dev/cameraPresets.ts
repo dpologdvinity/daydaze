@@ -1,6 +1,7 @@
 // Pure camera framing presets, screenshot resolution presets, and turntable
 // orbit math for the dev panel. Development only; no React or three.js imports.
 
+/** Dev camera shots around the player; the first four mirror the game's views. */
 export const CAMERA_PRESETS = [
   "room",
   "full",
@@ -11,6 +12,7 @@ export const CAMERA_PRESETS = [
 
 export type CameraPreset = (typeof CAMERA_PRESETS)[number];
 
+/** Button text per preset. */
 export const CAMERA_PRESET_LABELS: Record<CameraPreset, string> = {
   room: "Room",
   full: "Full",
@@ -19,8 +21,10 @@ export const CAMERA_PRESET_LABELS: Record<CameraPreset, string> = {
   "top-down": "Top-down",
 };
 
+/** x, y, z in meters. */
 export type Vec3Tuple = readonly [number, number, number];
 
+/** The point to frame: world x, y, z of her feet and her yaw in radians. */
 export type CameraTarget = {
   x: number;
   y: number;
@@ -28,11 +32,13 @@ export type CameraTarget = {
   yaw: number;
 };
 
+/** A camera placement: where it sits and what it looks at. */
 export type CameraShot = {
   eye: Vec3Tuple;
   look: Vec3Tuple;
 };
 
+/** `value`, or `fallback` when it is NaN or infinite. */
 function finiteOr(value: number, fallback = 0): number {
   return Number.isFinite(value) ? value : fallback;
 }
@@ -52,7 +58,9 @@ export function computeCameraPreset(
 
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
-  // Right-hand perpendicular vector on the XZ plane.
+  // Perpendicular to forward on the XZ plane: her left, which is the camera's
+  // right when it looks back at her from the front (so the offsets below put
+  // the camera to her left).
   const rx = fz;
   const rz = -fx;
 
@@ -85,6 +93,7 @@ export function computeCameraPreset(
   }
 }
 
+/** Screenshot sizes; null width and height mean "the current viewport". */
 export const SHOT_RES_PRESETS = [
   { id: "viewport", label: "Viewport", width: null, height: null },
   { id: "720p", label: "1280×720", width: 1280, height: 720 },
@@ -94,6 +103,7 @@ export const SHOT_RES_PRESETS = [
 
 export type ShotResPresetId = (typeof SHOT_RES_PRESETS)[number]["id"];
 
+/** Type guard for a preset id string. */
 export function isShotResPresetId(value: string): value is ShotResPresetId {
   return SHOT_RES_PRESETS.some((p) => p.id === value);
 }
@@ -115,7 +125,7 @@ export function getShotResolution(
   return { width: preset.width, height: preset.height, resized: true };
 }
 
-/** Rotates `eye` horizontally around `look` by `deltaSec * radPerSec`. */
+/** Rotates `eye` horizontally around `look` by `deltaSec * radPerSec` (radians, height kept); returns `eye` itself when the angle is 0. */
 export function stepTurntableOrbit(
   eye: Vec3Tuple,
   look: Vec3Tuple,

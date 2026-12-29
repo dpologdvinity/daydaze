@@ -389,4 +389,86 @@ if (IN_ONLINE_CHILD) {
     msg("pal", { k: "party-join" });
     assert.equal(party.get().leader, null);
   });
+
+  test("an invite is declined if you join another party during refreshFriends", async () => {
+    reset();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const origFriends = session.friends;
+    Object.assign(session, {
+      friends: async () => {
+        await gate;
+        return origFriends.call(session);
+      },
+    });
+    try {
+      listenForParty(() => {});
+      msg("pal", { k: "party-invite" });
+      // Join another party while refreshFriends is still in flight.
+      party.set({ leader: "boss" });
+      release();
+      await tick();
+      assert.equal(party.get().invite, null);
+      assert.equal(party.get().leader, "boss");
+      assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "party-leave" } });
+    } finally {
+      Object.assign(session, { friends: origFriends });
+    }
+  });
+
+  test("an invite is declined if another invite or mute lands during refreshFriends", async () => {
+    reset();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const origFriends = session.friends;
+    Object.assign(session, {
+      friends: async () => {
+        await gate;
+        return origFriends.call(session);
+      },
+    });
+    try {
+      listenForParty(() => {});
+      msg("pal", { k: "party-invite" });
+      party.set({ invite: { id: "ghost", name: "Ghost" } });
+      release();
+      await tick();
+      assert.deepEqual(party.get().invite, { id: "ghost", name: "Ghost" });
+      assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "party-leave" } });
+    } finally {
+      Object.assign(session, { friends: origFriends });
+    }
+  });
+
+  test("a duplicate invite from your new leader does not send party-leave", async () => {
+    reset();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const origFriends = session.friends;
+    Object.assign(session, {
+      friends: async () => {
+        await gate;
+        return origFriends.call(session);
+      },
+    });
+    try {
+      listenForParty(() => {});
+      msg("pal", { k: "party-invite" });
+      // Accept an earlier invite from pal while the second refresh is in flight.
+      party.set({ leader: "pal", members: [{ id: "pal", name: "Pal" }] });
+      release();
+      await tick();
+      assert.equal(party.get().leader, "pal");
+      assert.equal(party.get().invite, null);
+      assert.equal(sent.length, 0);
+    } finally {
+      Object.assign(session, { friends: origFriends });
+    }
+  });
 }

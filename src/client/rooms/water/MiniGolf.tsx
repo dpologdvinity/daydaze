@@ -1,5 +1,11 @@
-// The Mini Golf room: the course's holes, putting and the clubhouse hut, with
-// the shot rules in `game/minigames/minigolf.ts`.
+// The Lagoon Links mini golf room (`mini-golf` in `src/game/rooms.ts`): three
+// curbed greens, their bumpers, the lighthouse and windmill, torches, the
+// starter's hut and the play loop (ball, aim line, camera). The shot physics
+// and hole data are in `src/game/minigames/minigolf.ts`; where the holes sit in
+// the room is in `src/game/venues/water/lagoonLinks.ts`; round state, controls
+// and sound are in `./minigolf/`. Axes: each hole is built in its own space
+// (tee at the origin) and `holeToRoom` shifts it into the room; the tees are at
+// z = TEE_Z and shots go north (-z). The aim angle is clockwise from -z.
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -46,6 +52,7 @@ import { Batch } from "../shared/batch.ts";
 import { plant, stringLights } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+// Surface materials built once at module load (shared, never disposed):
 // turf greens, plaster curbs, real rock, a bamboo starter's hut
 const TURF = surface("leafy_grass", {
   scale: 2,
@@ -87,8 +94,11 @@ function buildDressing() {
   return b.build();
 }
 
+// Accent color for the hole numbers, hut sign and portal pads.
 const TEAL = "#3fe0d0";
+// Curb width (meters); curbs are lengthened by this so corners overlap.
 const CURB = 0.12;
+// Reused math objects for the frame loops (camera eye/target, torch matrices).
 const scratch = {
   eye: new THREE.Vector3(),
   look: new THREE.Vector3(),
@@ -96,7 +106,9 @@ const scratch = {
 };
 
 /** A green: its felt cut to the hole's outline, curbs along every wall,
- * bumpers as rocks, and the cup with its flag. */
+ * bumpers as rocks (the lighthouse on hole 3), and the cup with its flag, all
+ * in the hole's own space shifted into the room by `holeToRoom`. The felt
+ * geometry is not disposed on unmount. */
 function Green({ index }: { index: number }) {
   const hole = HOLES[index];
   const felt = useMemo(() => {
@@ -182,7 +194,9 @@ function Green({ index }: { index: number }) {
   );
 }
 
-/** The third hole's lighthouse: a red-and-white tower whose lamp turns. */
+/** The third hole's lighthouse: a red-and-white tower (radius `r` at its foot,
+ * tapering) at hole-space (`x`, `z`) whose lamp beam turns. Still under reduced
+ * motion. */
 function Lighthouse({ x, z, r }: { x: number; z: number; r: number }) {
   const calm = useReducedMotion();
   const beam = useRef<THREE.Group>(null);
@@ -224,7 +238,8 @@ function Lighthouse({ x, z, r }: { x: number; z: number; r: number }) {
   );
 }
 
-/** The windmill's four blades, turning slowly on its hub. */
+/** The windmill's four blades, turning slowly on its hub (`HUB` from
+ * `./minigolf/build.ts`, which builds the windmill's tower). Still when calm. */
 function Blades() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
@@ -246,7 +261,8 @@ function Blades() {
   );
 }
 
-/** Tiki torches round the course, flames flickering. */
+/** Tiki torches round the course (two rows of four posts), their flames one
+ * instanced mesh that flickers in height. */
 function Torches() {
   const calm = useReducedMotion();
   const flames = useRef<THREE.InstancedMesh>(null);
@@ -326,8 +342,10 @@ function MeshyDecor() {
 }
 
 /** The ball, the aim line and the camera for the hole in play. While a
- * round is on this holds the camera: behind the ball along the aim, then
- * riding after it as it rolls. */
+ * round is on this holds the camera (`cameraHold`): behind the ball along the
+ * aim, then above and south of it, following as it rolls. The putt replays the
+ * simulation's recorded `frames` at `SAMPLE_RATE` per second; the audio tracker
+ * reads the same frame index so sounds match the ball. */
 function Play() {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);
@@ -368,6 +386,8 @@ function Play() {
       audio.current?.update(null, 0);
     }
     const [rx, rz] = holeToRoom(i, [bx, bz]);
+    // the sim snaps the ball to the cup's exact coordinates when it drops in,
+    // so equality is deliberate; the ball then sits 6 cm lower, in the cup
     const holed = bx === HOLES[i].cup[0] && bz === HOLES[i].cup[1];
     const b = ball.current;
     if (b) {
@@ -382,13 +402,16 @@ function Play() {
       a.rotation.y = Math.PI - c.aim;
     }
     if (!playing) return;
+    // `dir` is the unit aim in XZ (aim 0 points to -z, growing clockwise)
     const { eye, look } = scratch;
     const dirX = Math.sin(c.aim);
     const dirZ = -Math.cos(c.aim);
     if (c.phase === "rolling") {
+      // rolling: a fixed high view south of the ball, looking slightly north
       eye.set(rx, 3.2, rz + 3.4);
       look.set(rx, 0, rz - 0.6);
     } else {
+      // aiming: 2.4 m behind the ball along the aim, looking 2 m ahead
       eye.set(rx - dirX * 2.4, 1.6, rz - dirZ * 2.4);
       look.set(rx + dirX * 2, 0, rz + dirZ * 2);
     }
@@ -427,6 +450,7 @@ function Play() {
  * sea, curbed greens with rocks in the way, a red-and-white lighthouse
  * on the third whose lamp turns, a windmill, par signs, tiki torches, palms,
  * a bench and the starter's hut. Play a round of three: aim, time the power, putt.
+ * `onPick` is the floor click handler (walk there).
  */
 export function MiniGolf({ onPick }: { onPick: PickHandler }) {
   const dressing = useMemo(buildDressing, []);
@@ -434,6 +458,7 @@ export function MiniGolf({ onPick }: { onPick: PickHandler }) {
   const fitout = useMemo(buildLinks, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   // the boardwalk's arcades and hotels, behind the course; the sea side is open
+  // (a ring segment `arc` radians wide, buildings 60-130 m out)
   const skyline = useMemo(
     () =>
       distantSkyline(-0.3, {

@@ -1,4 +1,7 @@
-// Commit a pickup once, with its guest reward and fresh recorded feedback.
+// Save-side half of city finds (collectibles), used by App. Registers the
+// `collect` callback on `cityFindDesk`, commits each pickup once to the save
+// (paying hobby milestones) and, when the save changes, shows the notice and
+// plays the pickup sounds.
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { collectFind, findById } from "../../../game/city/events/finds.ts";
 import { payHobbyMilestones } from "../../../game/progression/activities.ts";
@@ -7,6 +10,12 @@ import type { SaveV1 } from "../../../game/save.ts";
 import { cityFindDesk } from "./cityFindDesk.ts";
 import { playSoundFile } from "../../../audio/soundFiles.ts";
 
+/**
+ * Wires city finds to the save. `latest` is a ref to the newest save so the
+ * stable `collect` callback can reject duplicates without re-subscribing;
+ * `pending` holds the id between the save request and the saved result so a
+ * double tap commits once.
+ */
 export function useCityFinds(
   save: SaveV1,
   latest: RefObject<SaveV1>,

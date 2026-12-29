@@ -7,7 +7,12 @@
 // a drum roaster in the back corner on a pallet of green coffee, a window bar
 // facing a bright street, cafe tables with bentwood chairs and laptops.
 // Rafi pulls the shots and the player can take a shift (barista.ts). The plan
-// is game/venues/dining/espressoLab.ts; the barista panel is espresso/BaristaPanel.tsx.
+// is src/game/venues/dining/espressoLab.ts; the barista panel is
+// espresso/BaristaPanel.tsx. The shell, lights and floor come from the shared
+// big-lot `Hall` (food/wave3/Hall.tsx); this file adds the merged fit-out
+// (`buildKit`), instanced models and the Meshy counter roaster. Part of the
+// shops rooms (see ./README.md). Axes: +x east (the window wall), +z south
+// (the door), -z north (the bar and back counter).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -61,12 +66,16 @@ import { Prop } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Floor to ceiling, in meters (the loft is 3.4 m high). */
 const H = 3.4;
-/** The bar top's height and the counter's middle line. */
+/** The bar top's height in meters. */
 const BAR = 1.04;
+/** The z of the counter's middle line (items on the bar are offset from it). */
 const CZ = (COUNTER.z0 + COUNTER.z1) / 2;
+/** The x of the espresso machine's center (from the room plan). */
 const MX = MACHINE_X;
 
+/** Settings for the shared `Hall` shell: finishes, two point lights, colors. */
 const SHELL: HallSpec = {
   room: "espresso-lab",
   bounds: BOUNDS,
@@ -121,7 +130,11 @@ const TOP = surface("terrazzo_light", {
   roughness: 0.35,
 });
 
-/** Lettering on the shop window, read from the street so reversed here. */
+/**
+ * Lettering on the shop window, drawn to read correctly from the street. The
+ * quad faces west (into the shop), so from inside the text is mirrored, which
+ * is how real window decals look. Lazily built and cached for the module.
+ */
 const LETTERS = (() => {
   let m: THREE.MeshBasicMaterial | undefined;
   return () =>
@@ -142,6 +155,7 @@ const LETTERS = (() => {
     }));
 })();
 
+/** Rafi, the barista. */
 const BARISTA_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "top-knot",
@@ -152,6 +166,7 @@ const BARISTA_LOOK: Look = {
   outfitColor: "#6b7a2a",
   shadow: "#ffb02e",
 };
+/** The regular chatting at the first table, a recolor of the barista's look. */
 const REGULAR: Look = {
   ...BARISTA_LOOK,
   skin: "#f3d4c4",
@@ -162,7 +177,11 @@ const REGULAR: Look = {
   shadow: "#7b4dff",
 };
 
-/** What each drink costs; the slate lists the game's own menu. */
+/**
+ * The slate's displayed prices in dollars, by index into the ESPRESSO menu.
+ * Display only: what the barista panel charges is set by the game rules, so
+ * these must be kept in step with that menu by hand.
+ */
 const PRICES = ["4", "5", "6", "6.5", "6", "7", "7", "7.5", "7.5"] as const;
 
 /** A QR code, as printed on the table card: three finder squares and a
@@ -211,7 +230,11 @@ function drawQr(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("menu + wifi", w / 2, h * 0.93);
 }
 
-/** The static fit-out, merged per material. */
+/**
+ * The static fit-out (ducts, bar, machine, shelves, tables, window bar, street
+ * windows, west wall, roaster corner), merged per material. Nothing in it
+ * takes clicks. The caller disposes it (`disposeGroup`).
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(23);
@@ -700,7 +723,11 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** The sky-lit panes of the east windows, tinted by the city's hour. */
+/**
+ * The sky-lit panes of the east windows: one emissive plane (unlit, so it
+ * stays bright) tinted by `windowSky` for the city's hour; re-renders when
+ * the daylight changes.
+ */
 function Panes(): JSX.Element {
   const c = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (
@@ -711,7 +738,11 @@ function Panes(): JSX.Element {
   );
 }
 
-/** Pastries, kettles, chairs, stools and pendants: the Poly Haven models. */
+/**
+ * The Poly Haven models, each instanced: chairs (facing their table), window
+ * stools, table lamps, kettles, pastries on the bar, a register, plants, the
+ * standing chalkboard and a wet-floor sign. Rows are [x, y, z, yaw].
+ */
 function Models(): JSX.Element {
   const chairs = useMemo(
     () =>
@@ -845,8 +876,9 @@ function CounterRoaster(): JSX.Element {
  * Espresso Lab on Gallery Row: a bright third-wave roaster cafe, white
  * plaster and plywood under painted ducts, a three-group machine and a
  * pour-over bar, a slate menu of the drinks, bags of beans on the shelves, a
- * roaster in the corner and a window bar onto the street. Rafi pulls shots;
- * the player can take a shift.
+ * roaster in the corner (plus a Meshy roaster on the back counter) and a
+ * window bar onto the street. Rafi pulls shots; the player can take a shift
+ * from the barista panel.
  */
 export function EspressoLab({ onPick }: { onPick: PickHandler }): JSX.Element {
   const group = useMemo(buildKit, []);

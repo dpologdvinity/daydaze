@@ -5,8 +5,12 @@
 // counter, the day's Meshy desserts and hand-built parfait glasses on it,
 // capiz-shell pendants, lit menu boards and rattan-style chairs at round
 // terrazzo tables. The plan is the standard food shell
-// (game/city/buildings/walkInShells.ts) and the three table spots of the shared seats.
-// Throws on render if the "halo-halo-haus" venue is missing from FOOD_VENUES.
+// (src/game/city/buildings/walkInShells.ts) and the three table spots of the
+// shared seats (src/game/seats.ts). Throws on render if the "halo-halo-haus"
+// venue is missing from FOOD_VENUES. The shell, staff and lights come from
+// ./real/RealFoodRoom.tsx; the counter game overlay is ./HaloHaloPanel.tsx.
+// Part of the shops rooms (see ../README.md). Axes: +x east, +z south (the
+// door), -z north (the counters, mural and menus).
 
 import { Suspense, useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -39,10 +43,14 @@ import {
 } from "./real/kit.ts";
 import { RealFoodRoom, type ShellSpec } from "./real/RealFoodRoom.tsx";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "halo-halo-haus");
+/** Floor to ceiling, in meters. */
 const H = 2.8;
+/** The pink of the neon sign and its wash light. */
 const PINK = "#ff5fa8";
 
+/** Settings for the shared `RealFoodRoom` shell: terrazzo floor, peach walls over a rattan wainscot, two lights and the pink neon name. */
 const SHELL: ShellSpec = {
   room: "halo-halo-cafe",
   height: H,
@@ -76,7 +84,7 @@ const SHELL: ShellSpec = {
   neon: { color: PINK, position: [0, 2.28, -2.03], width: 2.7 },
 };
 
-/** The desserts along the counter top (y 0.97), the server behind them. */
+/** The eight Meshy desserts along the counter top (y 0.975, 0.7 m apart), the server behind them. */
 const COUNTER: readonly DishAt[] = (
   [
     "leche-flan",
@@ -90,7 +98,7 @@ const COUNTER: readonly DishAt[] = (
   ] as const
 ).map((dish, i) => ({ dish, x: -2.45 + i * 0.7, y: 0.975, z: -0.85 }));
 
-/** What sits on each table: the Meshy halo-halo, green mango, buko pandan. */
+/** What sits on each table: the Meshy halo-halo, green mango, buko pandan (one dish per `FOOD_TABLES` entry). */
 const MEALS: readonly DishAt[] = (
   ["halo-halo", "green-mango", "buko-pandan"] as const
 ).map((dish, i) => {
@@ -98,9 +106,13 @@ const MEALS: readonly DishAt[] = (
   return { dish, x: x - 0.08, y: 0.77, z: z + 0.12 };
 });
 
-/** The layers of a halo-halo, bottom to top. */
+/** The layers of a halo-halo glass, bottom to top (shared by the drawn glass and the 3D parfait). */
 const LAYERS = ["#7a2a22", "#4fc26a", "#f6f6f2", "#8a4fc4", "#f2c94a"];
 
+/**
+ * A drawn halo-halo glass of layers, a dome of shaved ice, an ube scoop and a
+ * flan slice, standing with its base at (x, y) and scaled by `s`.
+ */
 function drawHaloGlass(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -143,6 +155,7 @@ function drawHaloGlass(
   ctx.stroke();
 }
 
+/** The lit halo-halo menu board: two drawn glasses and three sizes with prices. */
 function drawHaloBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#fff7ec";
   ctx.fillRect(0, 0, w, h);
@@ -166,6 +179,7 @@ function drawHaloBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("ube · leche flan · langka", w * 0.1, h * 0.95);
 }
 
+/** The lit merienda (snack) board: six priced desserts on ruled lines. */
 function drawMerienda(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#fff7ec";
   ctx.fillRect(0, 0, w, h);
@@ -317,6 +331,7 @@ function drawPainted(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("mix-mix, ha! · sulit na sulit", w / 2, h * 0.86, w * 0.88);
 }
 
+/** A tapered unit cup for the to-go stack, scaled per use. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.4, 1, 14);
 
 /** A parfait glass: five layers, a dome of ice, an ube scoop and a spoon. */
@@ -359,6 +374,12 @@ function parfait(kit: Kit, x: number, y: number, z: number, s = 1) {
   kit.mat(GLASS, CYL, [x, y + 0.13 * s, z], [0.09 * s, 0.26 * s, 0.09 * s]);
 }
 
+/**
+ * The cafe's static fit-out, merged per material: the mural, customer and
+ * back counters, ice shaver and topping tubs, shelves, menu boards, wall
+ * prints, capiz pendants and the round tables. Nothing in it takes clicks.
+ * The caller disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(309);
@@ -544,7 +565,8 @@ function buildKit(): THREE.Group {
     kit.cyl("matte", "#4a3220", [x, 2.5, z], 0.012, 0.6);
     kit.mat(capiz, SPHERE, [x, 2.15, z], [0.36, 0.3, 0.36]);
   }
-  // pendants light the ceiling too: a soft warm disc above each
+  // a warm glow strip along the top of the back wall, standing in for the
+  // pendants' light on the ceiling
   kit.piece("glow", DOWN, warm, [0, H - 0.012, -1.98], [8.1, 1, 0.08]);
 
   // ---- round terrazzo tables: pedestal, plant, napkins, a spoon cup
@@ -576,6 +598,12 @@ function buildKit(): THREE.Group {
   return group;
 }
 
+/**
+ * Everything the cafe adds to the shared shell: the merged kit, the Meshy
+ * desserts on the counter and tables (`Dishes`), instanced chairs (table 1 has
+ * no third chair), plants, baskets, a register and the optional house poster
+ * (its load failure leaves the wall bare).
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

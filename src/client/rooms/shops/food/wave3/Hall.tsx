@@ -6,7 +6,9 @@
 // rail, a cove base, a floor on a tile or wood set, a one-sided ceiling
 // (culled from above, so the standalone camera still looks down into the
 // room), the lights and the floor's foot-traffic wear. The venue passes its
-// spec and dresses the rest as children.
+// spec and dresses the rest as children. Unlike RealFoodRoom it always adds
+// its own background, environment and lights (it has no embedded mode). Part
+// of the shops rooms (see ../../README.md). Axes: +x east, +z south, -z north.
 
 import { useEffect, useMemo, type JSX, type ReactNode } from "react";
 import * as THREE from "three";
@@ -22,8 +24,13 @@ import { BOX, DOWN, Kit, UP, disposeGroup, wearMaterial } from "../real/kit.ts";
 /** A PBR surface from public/textures: `scale` repeats per meter. */
 export type SurfaceSpec = { id: string; scale: number; color: string };
 
+/** A walkable rectangle in room meters (x0 < x1 west to east, z0 < z1 north to south). */
 export type Bounds = { x0: number; x1: number; z0: number; z1: number };
 
+/**
+ * Everything a venue chooses about its hall: room id, floor bounds, height,
+ * finishes, ceiling kind, lights and which wall sides to leave out.
+ */
 export type HallSpec = {
   room: RoomId;
   /** The walkable floor, from game/. Walls stand just outside it. */
@@ -46,7 +53,10 @@ export type HallSpec = {
     | { kind: "panel"; color: string };
   /** The warm or cool bounce: sky from above, ground from the floor. */
   fill: { sky: string; ground: string; intensity: number };
-  /** At most two real point lights: the main practical and a spot. */
+  /**
+   * At most two real point lights (the render budget; not enforced by the
+   * type): the main practical and a spot.
+   */
   lights: readonly {
     position: readonly [number, number, number];
     color: string;
@@ -64,8 +74,11 @@ export type HallSpec = {
   open?: { east?: boolean; west?: boolean; north?: boolean };
 };
 
-/** A mineral-fiber drop ceiling: speckled tiles in a white T-bar grid, one
- * 0.6 m tile per repeat. */
+/**
+ * A mineral-fiber drop ceiling for a `w` by `d` room: speckled tiles in a
+ * white T-bar grid, one 0.6 m tile per repeat. (A near copy of the one in
+ * ../real/RealFoodRoom.tsx, with a slightly different T-bar color.)
+ */
 function dropCeiling(color: string, w: number, d: number) {
   const t = canvasTex(
     128,
@@ -98,7 +111,7 @@ function dropCeiling(color: string, w: number, d: number) {
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 });
 }
 
-/** A stainless-steel ceiling: brushed panels with a seam every 0.9 m. */
+/** A stainless-steel ceiling for a `w` by `d` room: brushed panels with a seam every 0.9 m (one panel per texture repeat). */
 function panelCeiling(color: string, w: number, d: number) {
   const t = canvasTex(
     128,
@@ -131,7 +144,9 @@ function panelCeiling(color: string, w: number, d: number) {
 
 /**
  * A big-lot food room: walls, floor, ceiling and lights built to a
- * `HallSpec`, then the venue's own `children`.
+ * `HallSpec`, then the venue's own `children`. Walls are 0.2 m thick boxes
+ * whose inner faces sit on the floor bounds; the floor is matte and takes the
+ * clicks (`onPick`).
  */
 export function Hall({
   spec,
@@ -158,8 +173,9 @@ export function Hall({
     const east = !spec.open?.east;
     const west = !spec.open?.west;
     const north = !spec.open?.north;
-    // back wall and the side walls, their inner faces 1 cm inside the city
-    // shell's (0.2 m outside the floor) so the two never fight
+    // back wall and the side walls, 0.2 m thick with their inner faces on the
+    // floor's edge, so they sit just inside the city shell and never fight
+    // it (a side in `spec.open` is skipped)
     if (north) kit.mat(wall, BOX, [CX, H / 2, b.z0 - 0.1], [W + 0.4, H, 0.2]);
     if (west) kit.mat(wall, BOX, [b.x0 - 0.1, H / 2, CZ], [0.2, H, D]);
     if (east) kit.mat(wall, BOX, [b.x1 + 0.1, H / 2, CZ], [0.2, H, D]);

@@ -1,6 +1,8 @@
 // The amusement park's ride staff and visitors as full dolls with tap-to-talk
 // speech bubbles. Lines come from pickLine with each NPC's dialogue role and
-// PARK_CONTEXT; a bubble clears itself after BUBBLE_MS.
+// PARK_CONTEXT; a bubble clears itself after BUBBLE_MS. Lines are the
+// handwritten banks in `src/game/dialogue/`. Used by `../AmusementPark.tsx`.
+// Meters, room space (+z south).
 
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -19,8 +21,11 @@ import { cityTimeOfDay } from "../../../city/weather/daylight.ts";
 import type { Look, Mood } from "../../../../game/avatar/look.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
 
+// How long (ms) a tapped line stays up.
 const BUBBLE_MS = 6000;
 
+/** One park NPC: id (keys the dialogue role), display name, look, mood, spot
+ * [x, z] and yaw in radians. */
 type Npc = {
   id: ParkNpcId;
   name: string;
@@ -30,8 +35,10 @@ type Npc = {
   rot: number;
 };
 
-// Ride staff stand at the rides; visitors wander the midway. Each NPC speaks
-// for a dialogue role, so a tap picks a fairground line from that role's bank.
+// Ride staff stand at the booths; visitors stand about the midway (nobody
+// walks). Each NPC speaks for a dialogue role, so a tap picks a fairground
+// line from that role's bank.
+/** The seven NPCs. */
 export const PARK_NPCS: readonly Npc[] = [
   {
     id: "tamsin",
@@ -154,7 +161,8 @@ export const PARK_NPCS: readonly Npc[] = [
   },
 ];
 
-/** A standing doll that says a fairground line from its dialogue role when tapped. */
+/** A standing doll that says a fairground line from its dialogue role when
+ * tapped; `seed` varies its idle animation. */
 export function ParkNpc({ npc, seed }: { npc: Npc; seed: number }) {
   const [line, setLine] = useState<string | null>(null);
   // lines this NPC said lately, so taps rarely repeat
@@ -198,4 +206,5 @@ export function ParkNpc({ npc, seed }: { npc: Npc; seed: number }) {
   );
 }
 
+// Swallows a failed dialogue load; the next tap retries.
 const ignore = () => {};

@@ -1,5 +1,6 @@
 // The seated diners the rebuilt food rooms share (real/RealFoodRoom.tsx):
-// a fixed cast of looks on the venue's chairs.
+// a fixed cast of looks on the venue's chairs. Part of the shops rooms (see
+// ./README.md); chairs and tables come from src/game/seats.ts.
 import type { Look } from "../../../../game/avatar/look.ts";
 import type { RoomId } from "../../../../game/rooms.ts";
 import {
@@ -9,7 +10,11 @@ import {
 } from "../../../../game/seats.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
 
-/** Regulars at the tables; each room seats a different pair. */
+/**
+ * The cast of six looks, built from (skin, hair style, hair color, outfit,
+ * outfit color) tuples with a shared lip, brow and shadow. Each room picks a
+ * different pair by hashing its id, so the same room always seats the same two.
+ */
 const DINER_LOOKS: readonly Look[] = (
   [
     ["#f3d4c4", "mid-wavy", "#b77a3e", "blouse", "#e8e2ff"],
@@ -30,7 +35,11 @@ const DINER_LOOKS: readonly Look[] = (
   shadow: "#ffd1f0",
 }));
 
-/** Two regulars sitting at the tables, facing across them. */
+/**
+ * The regulars (`FOOD_DINERS`: one at the left table's west chair, one at the
+ * right table's east chair) sitting facing across their tables. `room` seeds
+ * which looks they wear.
+ */
 export function Diners({ room }: { room: RoomId }) {
   const base = [...room].reduce((h, c) => h + c.charCodeAt(0), 0);
   return (

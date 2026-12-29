@@ -3,8 +3,12 @@
 // shelves of bisque ware and glaze tests, a swatch board of the five glazes,
 // aprons on pegs, splash buckets and bat stacks at the wheels, clay bags and a
 // sink with a plaster trap, brush cups and a price board. The wheels, drying
-// racks, kiln, glaze bar and the pots themselves are the room's own props.
-// Built once in `useMemo`; the vases and planters are downloaded models.
+// racks, kiln, glaze bar and the pots themselves are the room's own props
+// (`../Pottery.tsx`, `./PotteryProps.tsx`). Built once in `useMemo` as one
+// merged Kit group (`../../shops/food/real/kit.ts`); the vases and planters
+// are downloaded models placed by the room. Frame: the studio is 12 m wide
+// (x -6..6, +x east) and 10 m deep (z -5..5, +z south, the front); the back
+// (north) wall is at z -5.
 
 import * as THREE from "three";
 import { GLAZES } from "../../../../game/minigames/pottery.ts";
@@ -24,21 +28,27 @@ import {
 import { hdr } from "../../shared/materials.ts";
 import { STICK, TUBE, atlas, chalkboard, fit } from "../../real/shop.ts";
 
+/** Studio width (x) and depth (z) in meters. */
 const W = 12;
 const D = 10;
+/** The back (north) wall plane. */
 const Z0 = -5;
-/** Floor to ceiling. */
+/** Floor to ceiling, meters. */
 export const H = 3.4;
+/** A unit-height, unit-diameter 8-sided cylinder, scaled into buckets, bats,
+ * cups and the sink bowl. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 /** Daylight through the windows, 5600 K, well past 1 for bloom. */
 const DAY = hdr("#e8f2ff", 2.4);
 
-/** The ceiling: white paint, culled when seen from above. */
+/** The ceiling material: white paint. The room mounts it on a plane facing
+ * down so it is culled when seen from above. */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#ece8e0", roughness: 0.95 });
 }
 
-/** A glaze swatch board: five fired test tiles, each with its name in marker. */
+/** A glaze swatch board texture: one tile per entry of GLAZES (five), each
+ * with its name in marker. */
 function swatches() {
   return atlas("clay-swatches", 1, 1, 400, 160, (ctx, _i, x, y, w, h) => {
     ctx.fillStyle = "#f2ece0";
@@ -56,7 +66,8 @@ function swatches() {
   });
 }
 
-/** A bucket of slip water beside a wheel, with a stack of bats. */
+/** A bucket of slip water (east of the wheel at x + 0.95), a stack of four
+ * bats (west, x - 0.95) and a tool on the floor, for a wheel at (x, z). */
 function wheelKit(kit: Kit, x: number, z: number) {
   kit.piece(
     "matte",
@@ -83,7 +94,8 @@ function wheelKit(kit: Kit, x: number, z: number) {
   kit.box("metal", "#c9ccd0", [x - 0.75, 0.04, z + 0.6], [0.2, 0.06, 0.04]);
 }
 
-/** Everything in the studio. */
+/** Builds the whole static fit-out as one merged group. Call once and
+ * memoize; the caller disposes it. */
 export function buildPotteryShop(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(8128);
@@ -121,13 +133,15 @@ export function buildPotteryShop(): THREE.Group {
     kit.box("matte", "#d8d2c4", [-5.85, 1.2, z], [0.2, 0.05, 1.6]);
   }
 
-  // wall shelves above the drying racks: bisque vases and clay pots
+  // a wall shelf on the back wall above the drying racks, on three brackets
+  // (the ware on it is placed by the room)
   for (const y of [2.35]) {
     kit.mat(wood, BOX, [-2.4, y, Z0 + 0.15], [7.4, 0.05, 0.3]);
     for (const x of [-5.8, -2.4, 1.0])
       kit.box("metal", "#2b2825", [x, y - 0.08, Z0 + 0.05], [0.04, 0.16, 0.04]);
   }
-  // glaze swatch board, price board, pegs with aprons on the east wall
+  // glaze swatch board on the west wall; price board and pegs with aprons on
+  // the east wall
   kit.mat(board, FACE, [-5.96, 1.9, 0.4], [1.4, 0.56, 1], [0, Math.PI / 2, 0]);
   kit.mat(
     chalkboard("clay-prices", 512, 384, "clay day", [
@@ -166,7 +180,7 @@ export function buildPotteryShop(): THREE.Group {
     );
   }
 
-  // wheel kits: a slip bucket and bats at each wheel
+  // wheel kits: a slip bucket and bats at each of the three wheels
   for (const x of [-4, 0, 3]) wheelKit(kit, x, -1.8);
   contactShadows(
     kit,
@@ -218,7 +232,8 @@ export function buildPotteryShop(): THREE.Group {
         [(k - 1.5) * 0.08, 0, 0],
       );
   }
-  // floor clutter: a few clay crumbs and a puddle's dark patch under each wheel
+  // floor clutter: 18 seeded clay crumbs scattered behind the wheels (the dark
+  // patches under the wheels come from `contactShadows` above)
   for (let i = 0; i < 18; i++) {
     const s = 0.03 + rnd() * 0.05;
     kit.piece(
@@ -231,7 +246,8 @@ export function buildPotteryShop(): THREE.Group {
     );
   }
 
-  // lights: LED panels at 3500 K
+  // lights: a 3 x 3 grid of ceiling LED panels at 3500 K (glow only; the
+  // room supplies the real lights)
   for (const x of [-4, 0, 4])
     for (const z of [-3, 0, 3]) troffer(kit, [x, H, z], [0.6, 1.2], TUBE);
   return kit.build();

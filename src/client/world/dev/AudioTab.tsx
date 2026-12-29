@@ -37,11 +37,13 @@ import {
 import { coldDesk } from "../cold.ts";
 import { Section, SliderRow } from "./widgets.tsx";
 
+/** One test button: a label and the sound it plays. */
 type SfxButton = {
   label: string;
   play: () => void;
 };
 
+/** Procedural world sounds (src/audio/worldSounds.ts) with sample arguments (volume 0 to 1). */
 const WORLD_SFX: readonly SfxButton[] = [
   { label: "Click", play: () => playClick() },
   { label: "Step (hard)", play: () => playStep("hard") },
@@ -67,6 +69,7 @@ const WORLD_SFX: readonly SfxButton[] = [
   { label: "Firework", play: () => playFireworkBoom(1) },
 ];
 
+/** The cold sounds, played at distance 0 in the player's own voice bank (`coldDesk.isFemale`). */
 const COLD_SFX: readonly SfxButton[] = [
   { label: "Sneeze", play: () => playSneeze(0, coldDesk.isFemale) },
   { label: "Build-up", play: () => playSneezeBuildUp(0) },
@@ -76,6 +79,7 @@ const COLD_SFX: readonly SfxButton[] = [
   { label: "Nose blow", play: () => playNoseBlow(0) },
 ];
 
+/** The Audio tab: the shared mixer, an unlock button and the sound test boards. */
 export function AudioTab() {
   const bus = getSharedAudioBus();
   const [volume, setVolume] = useState(() => bus.getMasterVolume());
@@ -86,6 +90,7 @@ export function AudioTab() {
   const ctx = bus.getContext();
   const ctxState = ctx ? ctx.state : "unavailable";
 
+  // browsers only start audio from a gesture, so unlock first
   const trigger = (btn: SfxButton) => {
     unlockAudio();
     btn.play();

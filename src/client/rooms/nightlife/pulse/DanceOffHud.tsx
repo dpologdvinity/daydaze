@@ -1,7 +1,9 @@
 // Pulse's dance-off banner: counts down to the next dance-off on the shared
 // clock, then tallies the seconds the player dances during it and pays them to
 // the prize desk when it ends. Polls every 250 ms; the tally lives in a ref, so
-// leaving mid dance-off forfeits it.
+// leaving mid dance-off forfeits it. Mounted for Pulse by the HUD, with
+// `dancing` true while the player's doll is dancing. The schedule comes from
+// src/game/events/danceOff.ts.
 
 import { useEffect, useRef, useState } from "react";
 import { danceOffAt, danceOffIndex } from "../../../../game/events/danceOff.ts";
@@ -11,8 +13,10 @@ import {
 } from "./danceOffClock.ts";
 import { award } from "../../../ui/state/prizeDesk.ts";
 
+/** Poll interval, ms: also the granularity of the dance tally (each tick spent dancing adds TICK_MS / 1000 s). */
 const TICK_MS = 250;
 
+/** Seconds as m:ss, rounded up so the banner never shows 0:00 early. */
 const mmss = (s: number) => {
   const c = Math.ceil(s);
   return `${Math.floor(c / 60)}:${String(c % 60).padStart(2, "0")}`;

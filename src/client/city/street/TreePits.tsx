@@ -1,8 +1,9 @@
 // Tree pits: the square of bare soil cut into the sidewalk around every street
 // tree, with a low iron edging and a knee-high iron tree guard (four posts
 // and two rails a side), as on any New York block. One instanced box for the
-// soil, one for the frame and one merged guard, placed from the tree spots
-// CityTrees already streams (cityTrees), so a reload moves all three together.
+// soil, one for the edging and one merged guard, placed from the tree spots
+// CityTrees.tsx already streams (`cityTrees`), so a reload moves all three
+// together. Capacity is `CAPACITY` pits; spots past it are not drawn.
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -10,11 +11,14 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { cityTrees } from "./CityTrees.tsx";
 import { groundMaps, worldMapped } from "../worldTexture.ts";
 
+/** Instances allocated per mesh. */
 const CAPACITY = 1024;
+/** Side of the soil square (m). */
 const SIZE = 1.6;
 /** Just above the sidewalk's top (0.14 m). */
 const Y = 0.145;
 
+/** Draws a pit and guard at every streamed tree spot; renders nothing itself. */
 export function TreePits() {
   const scene = useThree((s) => s.scene);
   const { spots } = cityTrees.use();
@@ -32,7 +36,8 @@ export function TreePits() {
       CAPACITY,
     );
     soil.name = "tree-pit-soil";
-    // the edging: four flat bars, drawn as one thin hollow frame of two boxes
+    // the edging: one flat slab a little wider than the soil, so its rim shows
+    // around the soil square (it sits just under the soil)
     const frame = new THREE.InstancedMesh(
       new THREE.BoxGeometry(SIZE + 0.16, 0.06, SIZE + 0.16),
       new THREE.MeshStandardMaterial({

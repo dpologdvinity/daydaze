@@ -16,6 +16,7 @@ import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
 import { searchCommands, type CommandEntry } from "./commandSearch.ts";
 import { actions, devState, patch, resetPrefs, type DevTab } from "./store.ts";
 
+/** Palette labels for switching to each tab. */
 const TAB_LABELS: readonly { id: DevTab; label: string }[] = [
   { id: "go", label: "Go tab" },
   { id: "view", label: "View tab" },
@@ -26,6 +27,11 @@ const TAB_LABELS: readonly { id: DevTab; label: string }[] = [
   { id: "net", label: "Net tab" },
 ];
 
+/**
+ * The searchable command list. `open` shows it; `onGo` travels to a room,
+ * `onGame` opens a minigame, `onScreenshot` takes the PNG, `onToggleHud`
+ * (optional) hides the HUD (else a body class does). Running a command closes it.
+ */
 export function CommandPalette({
   open,
   onClose,
@@ -53,6 +59,7 @@ export function CommandPalette({
     return () => window.cancelAnimationFrame(id);
   }, [open]);
 
+  // every command, built once per set of callbacks
   const items = useMemo<CommandEntry[]>(() => {
     const list: CommandEntry[] = [];
     for (const id of Object.keys(ROOMS)) {
@@ -71,6 +78,7 @@ export function CommandPalette({
         kind: "spot",
         label: b.id,
         keywords: `city building spot teleport ${b.id}`,
+        // teleports within the current room: it does not travel to the city first
         run: () => {
           const spot = spotFor(b.id);
           if (spot) {
@@ -193,6 +201,7 @@ export function CommandPalette({
     () => searchCommands(items, query, 24),
     [items, query],
   );
+  // keep the highlighted row inside a shrinking result list
   const safeIndex =
     results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
 

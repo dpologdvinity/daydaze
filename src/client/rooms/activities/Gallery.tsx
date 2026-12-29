@@ -1,7 +1,11 @@
 // Gallery 44 on Gallery Row: the white-cube shell, six framed pieces drawn into
 // one canvas atlas texture, nine painted images hung between them, plinth
 // sculptures, the curator and a visitor, and the open wall where the player's
-// own painting hangs.
+// own painting hangs. Layout (bounds, plinths, easel, open wall, decor) is
+// `src/game/venues/outdoors/gallery.ts`; the static fit-out is
+// `./gallery/shop.ts` and the player's painting texture `./gallery/painting.ts`.
+// Frame: the room is 18 x 13 m (x -9..9, z -7..6, +z south, door at the
+// south); the back wall is at z -7 and the open wall on it.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -49,6 +53,7 @@ import { Prop } from "../shared/Prop.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { useEmbedded } from "../shared/embedded.ts";
 
+/** Room bounds in meters, its width (x), depth (z) and wall height. */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
@@ -59,19 +64,23 @@ const WHITE = new THREE.MeshStandardMaterial({
   color: "#f6f4f0",
   roughness: 0.9,
 });
+/** Oak for the bench and easel. */
 const OAK = surface("oak_wood_planks", {
   scale: 1,
   color: "#c89a6a",
   roughness: 0.5,
 });
+/** Black picture frames and the label cards' backing. */
 const FRAME = new THREE.MeshStandardMaterial({
   color: "#1a1a1e",
   roughness: 0.4,
 });
+/** The lens of each track spot (HDR, so it glows). */
 const SPOT = new THREE.MeshBasicMaterial({
   color: hdr("#fff6e0", 2.4),
   toneMapped: false,
 });
+/** Black steel: track rails, spot cans, skirting, bench legs. */
 const TRACK = new THREE.MeshStandardMaterial({
   color: "#2a2a30",
   roughness: 0.5,
@@ -81,7 +90,9 @@ const TRACK = new THREE.MeshStandardMaterial({
  * fails to load. */
 const PLINTH = new THREE.BoxGeometry(0.6, 1, 0.6);
 
-/** The six pieces on show: where each hangs, its size and how it's made. */
+/** One of the six pieces on show: `at` is where it hangs (center, meters),
+ * `ry` its yaw (0 faces +z), `w` by `h` its size, and `draw` paints it into a
+ * canvas cell of the atlas. */
 type Piece = {
   at: [number, number, number];
   ry: number;
@@ -240,7 +251,8 @@ const PIECES: readonly Piece[] = [
 ];
 
 /** A painted image hung in a slot of the walls the drawn pieces leave free: the
- * picture is the largest of its own aspect that fits `w` by `h`. */
+ * picture is the largest of its own aspect that fits `w` by `h`; `at` and `ry`
+ * are as for `Piece`. */
 type Hung = {
   art: ArtworkId;
   at: [number, number, number];
@@ -302,6 +314,7 @@ const HUNG: readonly Hung[] = [
 /** Height of every hung painting's label: one line round the room. */
 const LABEL_Y = 0.95;
 
+/** Atlas cell size in pixels (square cells, two columns). */
 const PX = 128;
 /** Atlas rows: the drawn pieces, then the hung images (label only). */
 const ROWS = PIECES.length + HUNG.length;
@@ -336,7 +349,7 @@ function atlasTex() {
   });
 }
 
-/** A plane mapped to atlas cell (`col`, `row`). */
+/** A `w` by `h` meter plane whose UVs map to atlas cell (`col`, `row`). */
 function cell(w: number, h: number, col: number, row: number) {
   const g = new THREE.PlaneGeometry(w, h);
   const uv = g.attributes.uv;
@@ -345,6 +358,11 @@ function cell(w: number, h: number, col: number, row: number) {
   return g;
 }
 
+/** The room shell and its contents, merged into one group: walls, skirting,
+ * track rails and spots, each drawn piece in its frame with a label, the
+ * labels and spots of the hung paintings, the bench, plinths with their
+ * sculptures, the easel and the open wall's frame. Rebuilt only if the atlas
+ * changes; materials created here are not disposed. */
 function useRoom(atlas: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
@@ -371,7 +389,9 @@ function useRoom(atlas: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.05, 0.05, D - 1), TRACK, {
         position: [x, H - 0.4, (z0 + z1) / 2],
       });
-    // the pieces in their frames, each with a spot aimed at it and a label
+    // the pieces in their frames, each with a spot aimed at it and a label;
+    // `put` places a geometry at a point in the piece's own frame (z out of
+    // the wall) by baking the frame's transform into it
     PIECES.forEach((p, i) => {
       const frame = new THREE.Object3D();
       frame.position.set(...p.at);
@@ -490,8 +510,8 @@ function useRoom(atlas: THREE.Texture) {
   }, [atlas]);
 }
 
-/** The player's painting on the open wall, and a blank one on the easel
- * until there is one. */
+/** The player's painting on the open wall and on the easel, each a blank
+ * white canvas until there is one. */
 function OpenWall() {
   const tex = usePaintingTexture();
   return (
@@ -516,6 +536,7 @@ function OpenWall() {
   );
 }
 
+/** Odile the curator's look. */
 const CURATOR: Look = {
   skin: "#94603f",
   hairStyle: "sleek-bob",
@@ -526,6 +547,7 @@ const CURATOR: Look = {
   outfitColor: "#141018",
   shadow: "#ff2f9a",
 };
+/** The drifting visitor: the curator's look restyled. */
 const VISITOR: Look = {
   ...CURATOR,
   skin: "#f3d4c4",
@@ -537,7 +559,8 @@ const VISITOR: Look = {
 };
 
 /** Consigned pots shared by other players in Gallery 44, placed on small
- * plinths along the west wall. */
+ * plinths along the west wall (`PEER_PLINTH_SPOTS`, up to three). Renders
+ * nothing when there are none; extra pots beyond the spots are dropped. */
 function PeerGalleryPots(): JSX.Element | null {
   const { peers } = galleryPots.use();
   const shown = useMemo(() => selectDisplayPots(peers), [peers]);
@@ -562,18 +585,21 @@ function PeerGalleryPots(): JSX.Element | null {
 
 /**
  * Gallery 44 on Gallery Row: a white cube under track lights, six drawn pieces
- * and nine paintings on the walls with their labels, a knot and a stack of spheres on plinths, an
- * oak bench down the middle and an easel by the open wall, where the
- * player's own painting hangs.
+ * and nine paintings on the walls with their labels, a knot and a stack of
+ * spheres on plinths, an oak bench down the middle and an easel by the open
+ * wall, where the player's own painting hangs. `onPick` is the floor-click
+ * handler.
  */
 export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
   const calm = useReducedMotion();
+  // subscribe to other players' consigned pots while the room is open
   useEffect(() => listenForGalleryPots(), []);
   const atlas = useMemo(atlasTex, []);
   useEffect(() => () => atlas.dispose(), [atlas]);
   const room = useRoom(atlas);
+  // the shop fit-out (desk, rails, ...) plus a ceiling plane; disposed below
   const extras = useMemo(() => {
     const group = buildGalleryShop();
     // none of it takes clicks: only the floor does
@@ -595,10 +621,13 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
     },
     [extras],
   );
+  // the marble bust on the third plinth, as [x, y, z, yaw]; y 1.0 is the
+  // plinth top
   const bust = useMemo(() => [[6.6, 1.0, -5.4, 2.6]] as const, []);
   const visitor = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    // a visitor drifting slowly along the back wall
+    // a visitor drifting slowly side to side (x +-3.5) in the back half of
+    // the room, at z -3
     if (!visitor.current || calm) return;
     visitor.current.position.x = Math.sin(clock.elapsedTime * 0.12) * 3.5;
   });

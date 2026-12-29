@@ -11,9 +11,13 @@ import { SHORE_Z } from "../../../game/city/layout.ts";
 import { CITY_CLOCK } from "../shaders.ts";
 import { isMesh, isPoints } from "../../world/guards.ts";
 
+// Dome radius in meters; the camera never leaves it, so it reads as infinitely far.
 const RADIUS = 440;
+// How many point stars scatter over the upper hemisphere.
 const STARS = 420;
 
+// Sky dome vertex shader: passes the unit direction from the dome's center, which
+// the fragment shader paints by (the dome is drawn from inside, BackSide).
 const SKY_VERTEX = `
 varying vec3 vDir;
 void main() {
@@ -35,6 +39,9 @@ vec3 horizonColor(vec3 horizon, vec3 glowColor, float dirZ, float storm) {
   return mix(clear, STORM_HORIZON, clamp(storm * 0.96, 0.0, 1.0));
 }`;
 
+// Sky dome fragment shader: gradient, city glow, clouds, far skyline, crescent
+// moon and the storm overlay, all from `vDir` (y up, -z north) and the shared
+// SKY_UNIFORMS (daylight.ts) and clock uniforms.
 const SKY_FRAGMENT =
   HORIZON_GLSL +
   `
@@ -79,7 +86,7 @@ float cloudNoise(vec2 p) {
 void main() {
   float up = vDir.y;
   vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, up));
-  // the city's glow hangs over the skyline, strongest on the south side
+  // the city's glow hangs over the skyline, strongest on the north side (-z)
   float glow = exp(-max(up, 0.0) * 7.0) * (0.55 + 0.45 * smoothstep(-0.5, 0.5, -vDir.z));
   col += uGlow * glow * 0.2;
 
@@ -155,6 +162,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Star shaders: one square point per star, soft round in the fragment shader,
+// twinkling per `aSeed` unless reduced motion (`uMotion` 0) holds them steady.
 const STAR_VERTEX = `
 attribute float aSeed;
 uniform float uTime;
@@ -174,7 +183,8 @@ void main() {
 }`;
 
 /**
- * A dome of dusk over the city, with stars and the glow of the streets along
+ * `night` (0..1) is the neon level that shows the stars; `storm` (0..1) hides
+ * them behind cloud. A dome of dusk over the city, with stars and the glow of the streets along
  * the horizon. It follows the camera, so it never runs out at the edge of view.
  */
 export function CitySky({
@@ -267,6 +277,7 @@ export function CitySky({
   return <primitive object={root} />;
 }
 
+// Frees the dome's and stars' geometry and materials when the sky unmounts.
 function disposeSky(root: THREE.Group) {
   for (const child of root.children) {
     if (isMesh(child) || isPoints(child)) {

@@ -55,14 +55,18 @@ import {
 import { actions, canvas, patch, useDev } from "./store.ts";
 import { CopyButton, Section, SliderRow, formatHour } from "./widgets.tsx";
 
+/** One-tap El train speed multipliers (1 = the normal schedule). */
 const EL_SPEED_PRESETS = [1, 5, 10] as const;
+/** One-tap band shell override lengths, in seconds (0 = off). */
 const BAND_PRESETS = [0, 30, 90] as const;
 
+/** The `?room=` value in the page URL, or "city". It follows the URL only: it does not change when the player travels in-game. */
 function currentRoomParam(): string {
   const fromUrl = new URLSearchParams(location.search).get("room");
   return fromUrl && fromUrl.trim() ? fromUrl.trim() : "city";
 }
 
+/** The full URL that recreates the current state (position, hour, weather, camera, time scale, date) from the live pose when available. */
 function buildCurrentShareUrl(
   player: string,
   playerYaw: number,
@@ -89,6 +93,11 @@ function buildCurrentShareUrl(
   );
 }
 
+/**
+ * The Go tab's extras: recent jumps, bookmarks (saved in localStorage), the
+ * time scale, the season date and the city schedule overrides. `onGo` travels
+ * to a room, and `onJumpRecent` replays a recent jump.
+ */
 export function GoExtras({
   onGo,
   recentJumps,
@@ -114,11 +123,13 @@ export function GoExtras({
   const elSpeed = useSyncExternalStore(subscribeDevEl, getDevElSpeed);
   const elFrozen = useSyncExternalStore(subscribeDevEl, getDevElFrozen);
 
+  // update the list in state and in storage together
   const persistBookmarks = (next: DevBookmark[]) => {
     setBookmarks(next);
     saveBookmarks(next);
   };
 
+  // saves where she stands now (live pose), with the dev hour and weather
   const saveCurrentBookmark = () => {
     const live = canvas.playerPose();
     const pos = parsePlayerPos(live?.pos ?? player) ?? { x: 0, z: 0 };
@@ -138,6 +149,8 @@ export function GoExtras({
     setBookmarkName("");
   };
 
+  // travels to the bookmark's room (if it differs), teleports to its spot and
+  // restores its dev hour and weather (only known weather names are applied)
   const jumpToBookmark = (bm: DevBookmark) => {
     if (isRoomId(bm.room) && bm.room !== currentRoomParam()) {
       onGo(bm.room);

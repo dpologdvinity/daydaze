@@ -11,6 +11,7 @@ import { Batch } from "../../shared/batch.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
 import { CURB_Z, LAMPS, PLANTERS } from "./layout.ts";
 
+/** A unit-scale placement for a kit piece at (x, z) turned by `yaw`. */
 const spot = (x: number, z: number, yaw = 0): Spot => ({
   x,
   z,
@@ -32,22 +33,27 @@ const KIT: readonly { model: string; spots: readonly Spot[] }[] = [
   { model: "mailbox", spots: [spot(11.2, CURB_Z - 0.45, Math.PI)] },
 ];
 
-/** x along the curb where a bollard would block something: the planters, lamps, crossing and the kit. */
+/** True where a bollard at `x` along the curb blocks nothing: it must stay
+ * clear of the zebra crossing (|x| <= 2.6), the planters, the lamps and the
+ * kit pieces. */
 const clear = (x: number): boolean =>
   Math.abs(x) > 2.6 &&
   PLANTERS.every((p) => x < p.x0 - 0.5 || x > p.x1 + 0.5) &&
   LAMPS.every(([lx]) => Math.abs(x - lx) > 0.9) &&
   KIT.every((k) => k.spots.every((s) => Math.abs(x - s.x) > 1.1));
 
+/** Dark steel for the bollards. */
 const STEEL = new THREE.MeshStandardMaterial({
   color: "#33343b",
   metalness: 0.6,
   roughness: 0.45,
 });
 
-/** The street kit and bollards along the Plaza's curb. */
+/** The street kit and bollards along the Plaza's curb. Needs a Suspense
+ * boundary: the kit models load as GLBs. */
 export function StreetKit(): JSX.Element {
   const bollards = useMemo(() => {
+    // a bollard every 1.9 m, skipping the blocked spots; a post plus a ball top
     const b = new Batch();
     for (let x = -11.6; x <= 11.7; x += 1.9)
       if (clear(x)) {

@@ -1,7 +1,8 @@
 // Pulse's set as a component: the merged shell and fixtures (see ./build.ts),
 // the bar-back's bottles, the neon logo, the LED wall behind the DJ and the
 // mirror ball. Only the LED wall (one scrolling texture offset) and the ball
-// move.
+// move (both hold still under reduced motion). Mounted by ../Pulse.tsx; the
+// MirrorBall here is also used by La Noche and the Karaoke Loft.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -29,6 +30,7 @@ const DISCO = new THREE.MeshBasicMaterial({
 
 // the bar-back's two shelves, in the frame of <Bottles>: x runs along the
 // wall (minus room z), z out from it
+// y (meters) of each shelf row
 const SHELVES = [1.5, 2.1];
 const ROWS: readonly ShelfRow[] = SHELVES.map((y) => ({
   x0: -2.7,
@@ -38,7 +40,7 @@ const ROWS: readonly ShelfRow[] = SHELVES.map((y) => ({
   count: 12,
 }));
 
-/** A wall of LED pixels behind the DJ, scrolling sideways: one texture offset. */
+/** A wall of LED pixels behind the DJ (7.2 x 2.1 m, flat on the back wall), scrolling sideways: one texture offset. */
 function LedWall() {
   const calm = useReducedMotion();
   const tex = useMemo(

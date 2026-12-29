@@ -3,7 +3,8 @@
 // ceiling with a duct and a sprinkler line, spray-painted graffiti and the
 // event name stenciled on the brick, a "no photos" sticker, a taped-up floor
 // with oil stains and cables, a fire exit and the roll-up door's frame. The
-// chain-link barrier, generator, roll-up door and work lamps are models.
+// chain-link barrier, generator, roll-up door and work lamps are models
+// (placed in ../Warehouse.tsx). Merged by ../Warehouse.tsx into one group.
 
 import * as THREE from "three";
 import { surface } from "../../../city/worldTexture.ts";
@@ -21,21 +22,29 @@ import { exitSign } from "../../real/bar.ts";
 
 /**
  * Shell in meters: side walls at x = ±X, back wall at z = BACK, ceiling at
- * CEILING_Y.
+ * CEILING_Y (the walls are 0.3 m thick, so their inner faces are 0.15 m in).
+ * ../Warehouse.tsx repeats these as WALL_X, BACK_Z and HEIGHT, so change them
+ * together.
  */
 export const X = 7.6;
 export const BACK = -7.2;
 export const CEILING_Y = 6;
+/** Spray-painted brick decal material, tiled at 0.3 per meter. */
 const GRAFFITI = surface("graffiti", {
   scale: 0.3,
   color: "#c8c0c0",
   roughness: 0.9,
 });
 
-/** Where the roll-up door stands, on the east wall. */
+/** Where the roll-up door stands, on the east wall: [x, z] in meters. Its
+ * model is placed by ../Warehouse.tsx, so the frame here lines up. */
 export const ROLL_UP = [X - 0.1, 5.0] as const;
 
-/** Adds the dressing to `kit`. */
+/**
+ * Adds the dressing to `kit`: ceiling duct and sprinkler line, floor wear,
+ * gaffer tape and cables, graffiti, the stenciled event name, a no-photos
+ * sticker, the fire exit and the roll-up door's steel frame.
+ */
 export function buildWarehouse(kit: Kit) {
   kit.piece("matte", DOWN, "#08060a", [0, CEILING_Y, -0.25], [2 * X, 1, 14]);
   kit.piece(

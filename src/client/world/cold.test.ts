@@ -13,6 +13,7 @@ import {
   mountedBystanders,
   mountedWalkers,
   simulateSneezeOnPlayer,
+  spawnGermCloud,
   type ColdSneezeEvent,
 } from "./cold.ts";
 import { MILD_COLD_MS } from "../../game/health/cold.ts";
@@ -215,5 +216,38 @@ test("collectReachCharacters and healNearestNpc include room and queue NPCs", ()
     healedNpcs.clear();
     playerSpot.x = prevSpot.x;
     playerSpot.z = prevSpot.z;
+  }
+});
+
+test("spawnGermCloud keeps unmasked clouds, drops expired ones and caps the list", () => {
+  const prev = coldDesk.germClouds;
+  const origin: [number, number] = [0, 0];
+  const cloud = (now: number, sneezerMasked = false) => ({
+    fromPos: origin,
+    fromYaw: 0,
+    now,
+    severity: "mild" as const,
+    source: "sneeze" as const,
+    indoor: false,
+    sneezerMasked,
+  });
+  try {
+    coldDesk.germClouds = [];
+    // a masked sneeze leaves no cloud
+    spawnGermCloud(cloud(1000, true));
+    assert.equal(coldDesk.germClouds.length, 0);
+    spawnGermCloud(cloud(1000));
+    assert.equal(coldDesk.germClouds.length, 1);
+    // long after, the first has expired and only the new one stays
+    const later = coldDesk.germClouds[0].expiresAt + 1;
+    spawnGermCloud(cloud(later));
+    assert.equal(coldDesk.germClouds.length, 1);
+    assert.equal(coldDesk.germClouds[0].createdAt, later);
+    // the list is capped, oldest first
+    for (let i = 1; i <= 30; i++) spawnGermCloud(cloud(later + i));
+    assert.equal(coldDesk.germClouds.length, 24);
+    assert.equal(coldDesk.germClouds[0].createdAt, later + 7);
+  } finally {
+    coldDesk.germClouds = prev;
   }
 });

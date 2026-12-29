@@ -6,7 +6,10 @@
 // the floor, speaker stacks beside the DJ booth, an acrylic bar with bowls of
 // candy and a back bar of apothecary jars lit from below, gumball machines by
 // the door. Built once in `useMemo`; the dancers' podiums, the blow-up chairs,
-// the butterflies and the sparkles stay the room's own components.
+// the butterflies and the sparkles stay the room's own components (see
+// ../SugarRush.tsx, which builds this group). Layout (bar, DJ booth, chairs)
+// comes from src/game/venues/dining/sugarRush.ts. Axes: +x east (the bar),
+// +z south (the street door), -z north (the DJ wall).
 
 import * as THREE from "three";
 import {
@@ -30,21 +33,32 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 import { STICK } from "../../real/shop.ts";
 import { ledStrip, movingHead, parCan, truss } from "../../real/bar.ts";
 
+/** Side walls at x = +-6 and the back wall at z = -6, in meters (same as ../SugarRush.tsx). */
 const WALL_X = 6;
 const BACK_Z = -6;
-/** Floor to ceiling: a club room, 4.2 m. */
+/** Floor to ceiling in meters: a club room, 4.2 m. */
 export const H = 4.2;
+/** The two signature neon colors, shared with the room's lights and signs. */
 export const PINK = "#ff6ac8";
 export const BABY_BLUE = "#7fd8ff";
+/** Unit 10-sided cylinder (scaled per use) for jars, bowls and lollipop discs. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+/** Low-poly unit sphere for gumballs and candy. */
 const BLOB = new THREE.SphereGeometry(0.5, 6, 4);
 
-/** The ceiling: matte black paint, culled when seen from above. */
+/**
+ * Matte black paint for the ceiling plane the room adds at height `H`; paired
+ * with a downward-facing plane, so it is culled when seen from above.
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#16101c", roughness: 0.95 });
 }
 
-/** A 1.2 m repeat of black and white checker with a scuffed gloss. */
+/**
+ * The floor map: a 2 by 2 black and white checker (each square 0.6 m, so a
+ * 1.2 m repeat) with speckle and grout, repeated over the 12 by 12.4 m floor.
+ * The caller owns and disposes the texture.
+ */
 export function checkerTexture(): THREE.CanvasTexture {
   const rnd = seeded(5);
   return canvasTex(
@@ -69,7 +83,7 @@ export function checkerTexture(): THREE.CanvasTexture {
   );
 }
 
-/** Alternating bands, for candy-stripe pilasters and the chair canopy. */
+/** A material of `n` alternating vertical bands of `a` and `b`, for the candy-stripe pilasters. */
 function candyStripe(
   a: string,
   b: string,
@@ -95,7 +109,7 @@ function swirl(a: string, b: string): THREE.MeshStandardMaterial {
       ctx.arc(0, 0, 70, (i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2);
       ctx.fill();
     }
-    // a twist: a spiral arm of the second color over the wedges
+    // a twist: a translucent white spiral arm over the wedges
     ctx.strokeStyle = "rgba(255,255,255,0.35)";
     ctx.lineWidth = 8;
     ctx.beginPath();
@@ -131,7 +145,10 @@ function gumball(kit: Kit, rnd: () => number, x: number, z: number) {
   kit.box("metal", "#8e9498", [x, 0.38, z + 0.17], [0.08, 0.1, 0.03]);
 }
 
-/** Everything in the room except the parts that move. */
+/**
+ * Everything in the room except the parts that move, as one merged group (no
+ * ceiling; see `ceilingMaterial`). The caller owns it and disposes it.
+ */
 export function buildSugar(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(6161);

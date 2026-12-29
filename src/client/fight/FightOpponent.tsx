@@ -1,5 +1,6 @@
 // A stationary sparring trainer or adult-preview club patron. The combat
-// engine supplies all movement and recovery clips.
+// engine supplies all movement and recovery clips (via `./npcPose.ts`); rooms
+// mount it where the NPC stands (the gym's trainer, the bar's patron).
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playerSpot } from "../world/playerSpot.ts";
@@ -14,7 +15,9 @@ import { npcFightReaction } from "./npcPose.ts";
 const LOOK = { ...DEFAULT_LOOK, outfitColor: "#2d3044" };
 /**
  * Doll at `at` (room-local x, z) that faces the player during its bout and
- * mirrors the engine's reaction clips; idles otherwise.
+ * mirrors the engine's reaction clips; idles otherwise. `index` is the NPC's
+ * fight index (-1 trainer, -2 patron; it must match the `Opponent` the session
+ * starts), `boxing` puts gloves on the doll.
  */
 export function FightOpponent({
   index,
@@ -26,9 +29,13 @@ export function FightOpponent({
   boxing?: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
+  // scratch vector for turning the player's world position into this group's frame
   const target = useMemo(() => new THREE.Vector3(), []);
+  // the doll's walk/reaction state; `react.n` counts so the same clip can replay
   const walk = useRef<WalkState>({ speed: 0 });
+  // the clip id last handed to the doll, so a clip is started once per change
   const shown = useRef<ReactionId | null>(null);
+  // true while the current bout is against this NPC
   const active = fighting.use().npc === index;
   useFrame(() => {
     if (active && group.current?.parent) {

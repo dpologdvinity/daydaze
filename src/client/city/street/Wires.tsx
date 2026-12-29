@@ -1,15 +1,18 @@
-// The lines between the side streets' utility poles (src/game/city/street/poles.ts):
-// every span is a shallow catenary of a few thin segments, all merged into
-// one dark mesh, drawn on the high tier only.
+// The lines between the side streets' utility poles (spans in
+// src/game/city/street/poles.ts): every span is a shallow sag of a few thin
+// segments, all merged into one dark mesh, drawn on the high detail tier only.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { WIRE_SPANS } from "../../../game/city/street/poles.ts";
 import { useDetail } from "../../world/quality.ts";
 
+/** Straight segments per wire span. */
 const SEGMENTS = 8;
+/** Wire thickness (m). */
 const GAUGE = 0.028;
 
+/** Builds one merged geometry for every span (a box per segment), or null when there are none. Runs once, so its temporaries are fine. */
 function wireGeometry(): THREE.BufferGeometry | null {
   const pieces: THREE.BufferGeometry[] = [];
   const a = new THREE.Vector3();
@@ -23,7 +26,7 @@ function wireGeometry(): THREE.BufferGeometry | null {
     for (let i = 0; i < SEGMENTS; i++) {
       const t0 = i / SEGMENTS;
       const t1 = (i + 1) / SEGMENTS;
-      // a parabola is a catenary's shape to the eye at this sag
+      // a parabola is a catenary's shape to the eye at this sag; `sag` (m) is the drop at the middle
       a.set(
         s.from[0] + (s.to[0] - s.from[0]) * t0,
         s.from[1] - 4 * s.sag * t0 * (1 - t0),
@@ -50,6 +53,7 @@ function wireGeometry(): THREE.BufferGeometry | null {
   return merged;
 }
 
+/** The overhead wires; renders nothing below the high detail tier. */
 export function Wires() {
   const high = useDetail() === "high";
   const geometry = useMemo(() => (high ? wireGeometry() : null), [high]);

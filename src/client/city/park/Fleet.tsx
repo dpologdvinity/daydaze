@@ -5,7 +5,7 @@
 // the way the rest of the city dims (CityFurniture) and lights the windows.
 // Poses come from the pure shipPose and are written into preallocated
 // objects: nothing is allocated per frame. Under reduced motion the ships
-// hold still.
+// hold still. Used by the city scene (offshore) and other venues with a sea view.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -26,7 +26,7 @@ const NIGHT_DIM = 0.55;
 /** How bright the lit windows are at full night. */
 const NIGHT_GLOW = 1.6;
 
-/** One mesh of a ship: the cruise liner has two (hull, windows), the rest one. */
+/** One mesh of a ship (geometry plus its own material copy): the cruise liner has two (hull, windows), the rest one. */
 type Part = {
   geometry: THREE.BufferGeometry;
   material: THREE.MeshStandardMaterial;

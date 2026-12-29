@@ -1,14 +1,17 @@
 // The shell of the real food interiors: painted back and side walls on a PBR
 // set, a wainscot, a rubber cove base, a floor on its own tile or wood set, a
 // one-sided ceiling (drop tiles or plaster; culled from above, so the
-// standalone camera still looks down into the room), the lights, the counter
-// NPC and the seated regulars. Each venue passes its `ShellSpec` and dresses
-// the rest as children.
+// standalone camera still looks down into the room), the lights (standalone
+// only: embedded in the city, the city's own sun, sky and rig light it), the
+// counter NPC and the seated regulars. Each venue passes its `ShellSpec` and
+// dresses the rest as children. Part of the shops rooms (see ../../README.md);
+// ../palette.ts has the staff type and ../FoodRoom.tsx the diners.
 //
-// The plan is the standard food shell of game/city/buildings/walkInShells.ts: inner
-// faces at x = +-4.1 and z = -2.1, a walkable floor from z = -0.6 (the
-// counter's front) to the door at z = 5.4, so the room drops into its city
-// storefront unchanged.
+// The plan is the standard food shell of
+// src/game/city/buildings/walkInShells.ts: inner faces at x = +-4.1 and
+// z = -2.1, a walkable floor from z = -0.6 (the counter's front) to the door
+// at z = 5.4, so the room drops into its city storefront unchanged. Axes: +x
+// east, +z south (the door), -z north (the counter and back wall).
 
 import { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
 import * as THREE from "three";
@@ -31,6 +34,10 @@ import { useEmbedded } from "../../../shared/embedded.ts";
 /** A PBR surface from public/textures: `scale` repeats per meter. */
 export type SurfaceSpec = { id: string; scale: number; color: string };
 
+/**
+ * Everything a venue chooses about its shell: its room id (for the portal
+ * pads and diners), finishes, lights and an optional neon sign.
+ */
 export type ShellSpec = {
   room: RoomId;
   /** Floor to ceiling, meters. */
@@ -44,7 +51,10 @@ export type ShellSpec = {
   ceiling: { kind: "tile"; color: string } | { kind: "plaster"; color: string };
   /** The warm or cool bounce: sky from above, ground from the floor. */
   fill: { sky: string; ground: string; intensity: number };
-  /** At most two real point lights: the room's main practical and a spot. */
+  /**
+   * At most two real point lights (the render budget; not enforced by the
+   * type): the room's main practical and a spot. Standalone only.
+   */
   lights: readonly {
     position: readonly [number, number, number];
     color: string;
@@ -61,8 +71,11 @@ export type ShellSpec = {
   };
 };
 
-/** A mineral-fiber drop ceiling: speckled tiles in a white T-bar grid, one
- * 0.6 m tile per repeat. */
+/**
+ * A mineral-fiber drop ceiling for a `w` by `d` room: speckled tiles in a
+ * white T-bar grid, one 0.6 m tile per repeat, `color` as the tile paint. The
+ * speckle uses its own fixed-seed generator, so every room's tiles match.
+ */
 function dropCeiling(color: string, w: number, d: number) {
   const t = canvasTex(
     128,
@@ -99,7 +112,8 @@ function dropCeiling(color: string, w: number, d: number) {
 /**
  * A counter-service food room built to its `ShellSpec`: walls, floor,
  * ceiling and lights, the counter NPC and the regulars. `children` is the
- * venue's own fit-out. Tapping the staff hands the doll the next menu item.
+ * venue's own fit-out. Tapping the staff hands the doll the next menu item,
+ * cycling through `venue.menu` (which must not be empty).
  */
 export function RealFoodRoom({
   venue,

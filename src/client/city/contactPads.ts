@@ -18,7 +18,8 @@ export function contactPads(capacity: number) {
   canvas.width = canvas.height = 64;
   const g = canvas.getContext("2d");
   if (!g) throw new Error("no 2d context for the contact pad");
-  // a soft-edged rounded box, darkest in the middle, fading to clear
+  // a soft round blob, darkest in the middle (opaque out to radius 6 px),
+  // fading to clear at the 32 px edge
   const fade = g.createRadialGradient(32, 32, 6, 32, 32, 32);
   fade.addColorStop(0, "rgba(0,0,0,1)");
   fade.addColorStop(0.45, "rgba(0,0,0,0.75)");

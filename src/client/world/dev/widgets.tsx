@@ -13,8 +13,11 @@ export function Section({
   right,
   children,
 }: {
+  /** Also the key remembered in `closed`, so titles must be unique. */
   title: string;
+  /** A count shown beside the title, e.g. the number of rows. */
   count?: number;
+  /** Content kept at the right of the header row (buttons). */
   right?: ReactNode;
   children: ReactNode;
 }) {
@@ -54,8 +57,10 @@ export function Pick({
   options,
   onPick,
 }: {
+  /** Shown above the dropdown and in its prompt. */
   label: string;
   options: readonly string[];
+  /** Called with the chosen option; the dropdown then resets. */
   onPick: (value: string) => void;
 }) {
   return (
@@ -80,7 +85,7 @@ export function Pick({
   );
 }
 
-/** A checkbox chip bound to one of the panel's boolean switches. */
+/** A checkbox chip bound to one of the panel's boolean switches (`patch`es the store). */
 export function Toggle({
   name,
   label,
@@ -116,6 +121,7 @@ export function SliderRow({
   max: number;
   step: number;
   value: number;
+  /** Readout text; defaults to the value with 2 decimals. */
   display?: string;
   onChange: (v: number) => void;
 }) {
@@ -145,9 +151,12 @@ export function CopyButton({
   className = "dp-btn dp-btn-sm",
   getText,
 }: {
+  /** Button text while idle. */
   label: string;
+  /** Tooltip. */
   title?: string;
   className?: string;
+  /** Read at click time so the copy is never stale; empty text copies nothing. */
   getText: () => string;
 }) {
   const [copied, setCopied] = useState(false);

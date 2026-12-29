@@ -1,8 +1,10 @@
 // The Karaoke Loft scene, built like a Koreatown singing room: acoustic fabric
 // and mirrored walls (one merged Kit, ./karaoke/build.ts), plum banquettes with
 // low tables, a stage with mic and footlights, a mirror ball and the lyric
-// screen with its bouncing ball. The screen shows notes, never lyrics. Tapping the bartender (./karaoke/Npcs.tsx)
-// pours a cocktail into the buzz system.
+// screen with its bouncing ball. The screen shows notes, never lyrics. Tapping
+// the server Jo (./karaoke/Npcs.tsx) calls drink("cocktail"), which serves a
+// mocktail below the 18+ tier. The singing session itself lives in
+// ./karaoke/Stage.tsx and ./karaoke/session.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -35,8 +37,10 @@ const WALL_X = 5.8;
 const BACK_Z = -6;
 const VIOLET = "#b06bff";
 const PINK = "#ff6ac8";
+/** The lyric screen: width, height and center height in meters (it hangs just in front of the back wall). */
 const SCREEN = { w: 4.4, h: 2.3, y: 2.6 } as const;
 
+// Two short (length 1.1 x the cone) beams from the ceiling toward the mic.
 const BEAMS: readonly Beam[] = [
   { position: [-2.4, 4.2, -1.5], color: PINK, phase: 0, length: 1.1 },
   { position: [2.4, 4.2, -1.5], color: VIOLET, phase: 2, length: 1.1 },
@@ -107,6 +111,8 @@ function Screen() {
   );
 }
 
+// Bottles on the two shelves of the drinks cart at CART_AT (./karaoke/build.ts),
+// unrotated: x along world x, z in world z, y shelf height in meters.
 const ROWS: readonly ShelfRow[] = [0.42, 0.86].map((y) => ({
   x0: CART_AT[0] - 0.45,
   x1: CART_AT[0] + 0.45,
@@ -115,6 +121,7 @@ const ROWS: readonly ShelfRow[] = [0.42, 0.86].map((y) => ({
   count: 7,
 }));
 
+/** The stage's glowing front edge, footlights and the mic stand (props only). */
 function Stage() {
   const w = STAGE.x1 - STAGE.x0;
   const lights = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
@@ -162,6 +169,8 @@ function Stage() {
  * stretch of the east drinks ledge between the two booths, in front of a lit
  * violet back panel. It all hangs on the wall over the banquettes, so
  * nothing on the floor changes. */
+// Shelf slab center, in room meters (x against the east wall, y height, z along
+// it) with its width (x) and length (z).
 const SHELF = { x: WALL_X - 0.2, y: 1.165, z: 0.5, w: 0.4, len: 0.7 } as const;
 const BRASS_SLAB = new THREE.MeshStandardMaterial({
   color: "#9a7a3c",
@@ -178,6 +187,7 @@ const BACK_GLOW = new THREE.MeshBasicMaterial({
 });
 const TROPHY_SHADE = hdr("#ffffff", 1.8);
 
+/** The trophy shelf: brass slab, glow strip, violet back panel and the Meshy trophy. */
 function TrophyShelf() {
   return (
     <group position={[SHELF.x, SHELF.y, SHELF.z]}>
@@ -209,6 +219,7 @@ function TrophyShelf() {
   );
 }
 
+/** The merged Kit shell, the cart's bottles, the trophy shelf and the neon sign. */
 function Walls() {
   const shell = useMemo(() => {
     const kit = new Kit();
@@ -236,6 +247,7 @@ function Walls() {
   );
 }
 
+/** A hemisphere fill, a pink spot over the mic (pulses unless reduced motion) and a warm room light. */
 function Lights() {
   const calm = useReducedMotion();
   const spot = useRef<THREE.PointLight>(null);
@@ -265,8 +277,8 @@ function Lights() {
 }
 
 /**
- * The Karaoke Loft, up the stair off Bassline Alley: violet velvet walls,
- * a herringbone floor, a stage with footlights and a mic stand under a pink
+ * The Karaoke Loft, up the stair off Bassline Alley: charcoal acoustic walls with mirror bays,
+ * a carpeted floor, a stage with footlights and a mic stand under a pink
  * spot, a big screen where a ball hops along the notes (the note lanes
  * while someone sings, see ./karaoke/Stage.tsx), and banquettes with a
  * drinks ledge down both walls.
@@ -306,4 +318,5 @@ export function Karaoke({
   );
 }
 
+// Default for the bartender's tap (age-gated by drink()); declared last, used at render.
 const orderCocktail = () => drink("cocktail");

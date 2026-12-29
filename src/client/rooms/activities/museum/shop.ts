@@ -3,7 +3,10 @@
 // Philippine-blue accent wall at the back, capiz-shell pendant lamps, a
 // bilingual wall label beside every exhibit at reading height, a donor wall,
 // and four wall cases lit from inside. The three downloaded objects in the
-// cases are placed by Museum.tsx from `caseItems()`. Built once in `useMemo`.
+// cases are placed by `../Museum.tsx` from `caseItems()`. Built once in
+// `useMemo`, as one merged Kit group (see `../../shops/food/real/kit.ts`) to
+// keep draw calls low. Hall coordinates: the floor runs x -8..8 (+x east) and
+// z -6..6 (+z south, toward the door; the back wall is at z -6).
 
 import * as THREE from "three";
 import {
@@ -26,20 +29,25 @@ import {
 import { hdr } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
+/** Hall width (x) and depth (z) in meters; the ceiling planes span them. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** The ceiling, 4 m, under walls that run a little higher. */
+/** Ceiling height in meters (4.2), under walls that run a little higher
+ * (the accent wall tops out at 4.4). */
 export const CEILING = 4.2;
 /** The Philippine-blue accent wall. */
 const BLUE = "#1c4a9a";
-/** 3000 K track spots. */
+/** 3000 K track spots (HDR color, intensity 2.6 so the lens blooms). */
 const SPOT_LENS = hdr("#ffd9a8", 2.6);
+/** Warm LED strip inside each wall case. */
 const CASE_LED = hdr("#ffe6c0", 1.8);
+/** Near-black for rails, spot cans and label text. */
 const INK = "#16161a";
-/** Wall labels read at 1.5 m. */
+/** Wall labels are centered 1.5 m above the floor. */
 const LABEL_Y = 1.5;
 
-/** Each exhibit's name in Filipino and a short line in both languages. */
+/** Per exhibit: [Filipino name, English line, Filipino line]. The English
+ * title on the label comes from the exhibit itself. */
 const CAPTIONS: Record<ExhibitKind, readonly [string, string, string]> = {
   "bahay-kubo": [
     "Bahay Kubo",
@@ -83,7 +91,9 @@ const CAPTIONS: Record<ExhibitKind, readonly [string, string, string]> = {
   ],
 };
 
-/** A bilingual wall label: off-white card, English title, Filipino below. */
+/** A bilingual wall label texture: off-white card with a blue edge, the
+ * English title in bold, then the Filipino name, the English line and the
+ * Filipino line. */
 function label(kind: ExhibitKind, title: string) {
   const [fil, en, tl] = CAPTIONS[kind];
   return sign(`museum-label-${kind}`, 512, 240, (ctx, w, h) => {
@@ -142,7 +152,8 @@ function donors() {
   });
 }
 
-/** A capiz shell: squares of pale shell in a lattice, lit from inside. */
+/** A capiz shell lampshade texture: a 16 x 8 lattice of pale shell squares
+ * with deterministic tone variation, lit from inside (glow 1.1). */
 function capiz() {
   return sign(
     "museum-capiz",
@@ -162,7 +173,9 @@ function capiz() {
   );
 }
 
-/** A track spot: a can on the rail tilted toward the wall or the exhibit. */
+/** A track spot: a can hung under the rail at (x, y, z). `lean` is the
+ * [x, z] Euler tilt in radians; a negative x tilt aims the beam south (+z),
+ * a positive z tilt aims it east (+x), so spots lean into the hall. */
 function spot(
   kit: Kit,
   x: number,
@@ -176,8 +189,9 @@ function spot(
   kit.box("matte", INK, [x, y - 0.01, z], [0.05, 0.06, 0.05]);
 }
 
-/** A point in a case's own frame (x along the front, z out of the wall),
- * turned by the case's yaw into the hall. */
+/** Maps a point in a case's own frame (lx along its front, lz out of the
+ * wall into the hall) to hall x/z, given the case center `at` and its yaw
+ * (a rotation about +y, as three.js applies it). */
 function local(
   at: readonly [number, number],
   yaw: number,
@@ -192,13 +206,16 @@ function local(
 
 type Item = [x: number, y: number, z: number, yaw: number];
 
-/** The objects in the cases: [x, y, z, yaw] for each copy, by model. */
+/** The downloaded objects shown in the four wall cases: one [x, y, z, yaw]
+ * entry per copy, grouped by model so Museum.tsx can instance each. y is the
+ * case shelf top (0.78 m). */
 export function caseItems() {
   const out: Record<"sungka" | "plate" | "diya", Item[]> = {
     sungka: [],
     plate: [],
     diya: [],
   };
+  // The shelf top: just above the 0.755 m base cap.
   const top = 0.78;
   for (const { id, at, yaw } of VITRINES) {
     const put = (list: Item[], lx: number, lz: number, turn = 0) => {
@@ -221,7 +238,7 @@ export function caseItems() {
   return out;
 }
 
-/** Everything the museum adds. */
+/** Builds the whole fit-out as one merged group. Call once and memoize. */
 export function buildMuseumShop(): THREE.Group {
   const kit = new Kit();
 
@@ -233,7 +250,8 @@ export function buildMuseumShop(): THREE.Group {
   for (let z = z0 + 1; z < z1; z += 1.6)
     kit.piece("matte", DOWN, "#26262b", [0, CEILING - 0.006, z], [W, 1, 0.06]);
 
-  // track rails over the back wall's work, the front pair and the side walls
+  // track rails: one at z -4.3 and one at z 2.6 across the hall, and one down
+  // each side (x +-6.2); spots lean into the hall to wash the exhibits
   const railY = CEILING - 0.12;
   kit.box("matte", INK, [0, railY, -4.3], [W - 1, 0.04, 0.04]);
   kit.box("matte", INK, [0, railY, 2.6], [W - 1, 0.04, 0.04]);
@@ -248,7 +266,8 @@ export function buildMuseumShop(): THREE.Group {
     spot(kit, 6.2, railY, z, [0, -0.5]);
   }
 
-  // the Philippine-blue accent wall, above the wainscot
+  // the Philippine-blue accent wall on the back (north) wall, from 1.05 m
+  // (above the wainscot) up to 4.4 m; a 24 mm slab flush with the wall plane
   kit.box("matte", BLUE, [0, (1.05 + 4.4) / 2, z0 + 0.012], [W, 3.35, 0.024]);
 
   // capiz pendants, hung on thin cords

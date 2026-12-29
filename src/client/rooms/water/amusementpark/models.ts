@@ -1,8 +1,9 @@
-// Merged geometry for the amusement park: gondolas, coaster cars, flume logs,
-// carousel horses and poles, plus the rails, ties, trough and lattice towers
-// built from the tracks in src/game/venues/water/amusementPark.ts. Gotcha: `merged` applies
-// each part's matrix to its geometry in place, so always pass a fresh geometry
-// per part.
+// Merged geometry for the amusement park: the Ferris wheel's frame and rim
+// lattice, plus the rails, ties, trough and lattice towers of the Comet and
+// Starlight coasters and the log flume, built from the tracks in
+// src/game/venues/water/amusementPark.ts. Used by `./Rides.tsx` and
+// `./MoreRides.tsx`. Gotcha: `merged` applies each part's matrix to its
+// geometry in place, so always pass a fresh geometry per part.
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -19,12 +20,15 @@ import {
 } from "../../../../game/venues/water/amusementPark.ts";
 import type { Box, Segment } from "./Instanced.tsx";
 
+// Defaults for a part's rotation/position, and for its size; a full turn; and
+// world up (for the side vector across a track).
 const ORIGIN: Vec3 = [0, 0, 0];
 const ONE: Vec3 = [1, 1, 1];
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** A unit primitive, scaled, turned and moved into place before merging. */
+/** A unit primitive, scaled (`size`), turned (`rot`, Euler radians) and moved
+ * (`at`, meters) into place before merging. */
 export type Part = {
   g: THREE.BufferGeometry;
   size?: Vec3;
@@ -32,7 +36,9 @@ export type Part = {
   at?: Vec3;
 };
 
-/** One geometry from many parts, so each material costs a single draw call. */
+/** One geometry from many parts, so each material costs a single draw call.
+ * Mutates each part's geometry in place. Throws if the parts' attributes
+ * differ. */
 export function merged(parts: readonly Part[]): THREE.BufferGeometry {
   const list = parts.map(({ g, size = ONE, rot = ORIGIN, at = ORIGIN }) =>
     g.applyMatrix4(
@@ -56,10 +62,12 @@ export const cylinder = (sides: number) =>
 /** A fresh unit sphere with `w` by `h` segments. */
 export const ball = (w: number, h: number) => new THREE.SphereGeometry(1, w, h);
 
-// Gondola parts in the cabin's own frame. The origin is the rim point it hangs
-// from, and the gondola never turns, so each part is a translated copy.
+// Rim and gondola parts in the wheel's own frame: the origin is the hub (the
+// wheel lies in the XY plane), and each gondola hangs from a rim point without
+// turning, so each is a translated copy.
 
-/** Six-spoke lattice in the rim frame: radial spokes, an inner ring and zigzag bracing. */
+/** Twelve-spoke lattice in the rim frame: radial spokes, an inner ring at 0.42
+ * of the radius and zigzag bracing out to the rim. */
 export function rimLattice(radius: number): Segment[] {
   const SPOKES = 12;
   const inner = radius * 0.42;
@@ -81,7 +89,7 @@ export function rimLattice(radius: number): Segment[] {
   return out;
 }
 
-/** A ring of bulbs just outside the rim, in the rim frame. */
+/** A ring of 24 bulbs just outside the rim (8 cm out), in the rim frame. */
 export function rimBulbs(radius: number): Vec3[] {
   return Array.from({ length: 24 }, (_, i): Vec3 => {
     const a = (i / 24) * TAU;
@@ -89,7 +97,8 @@ export function rimBulbs(radius: number): Vec3[] {
   });
 }
 
-/** The A-frame legs with a cross brace at mid height. */
+/** The A-frame legs (feet 2.4 m either side of the hub's x, on the ground)
+ * with foot braces and a cross brace at mid height. World coordinates. */
 export const FERRIS_FRAME: readonly Segment[] = (() => {
   const [hx, hy, hz] = FERRIS.hub;
   return [
@@ -141,7 +150,9 @@ export function latticeTower(x: number, y: number, z: number): Segment[] {
   return out;
 }
 
-// Coasters: the neon line is the track; rails, ties and towers are built here.
+/** The built pieces of a track ride: the closed `curve` through the control
+ * points (the neon line), steel `rails` (or the flume trough), `ties` under
+ * them and the `supports` under raised points. */
 export type CoasterParts = {
   curve: THREE.CatmullRomCurve3;
   rails: THREE.BufferGeometry;
@@ -149,7 +160,8 @@ export type CoasterParts = {
   supports: readonly Segment[];
 };
 
-/** Rails, ties and lattice towers for the closed track through `controls`. */
+/** Rails, ties and lattice towers for the closed track through `controls`
+ * (a Catmull-Rom loop). `tieCount` ties are spaced evenly by track length. */
 export function coasterParts(
   controls: readonly Vec3[],
   track: Track,
@@ -205,15 +217,17 @@ export function coasterParts(
   return { curve, rails: merged(rails), ties, supports };
 }
 
-/** An open trough along `curve`: a floor `width` wide and two walls `wall`
- * high, the water line at the floor's top. One strip of quads per side. */
+/** An open trough along the closed `curve`: a floor `width` wide and two
+ * walls `wall` high, the floor sitting 0.15 below the curve. `segments` rings
+ * round the loop; one strip of quads per cross-section span. */
 export function trough(
   curve: THREE.CatmullRomCurve3,
   width: number,
   wall: number,
   segments: number,
 ): THREE.BufferGeometry {
-  // the cross-section, left to right: wall top, wall foot, floor, wall foot, wall top
+  // the cross-section, left to right: left wall top, left wall foot, right
+  // wall foot, right wall top (the floor is the span between the feet)
   const h = width / 2;
   const section: [number, number][] = [
     [-h, wall],

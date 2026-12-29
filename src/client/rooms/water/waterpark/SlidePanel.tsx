@@ -1,6 +1,8 @@
 // The twin speed slide panel: tuck as each bend comes up to race a rival down.
 // Times are in tenths of a second; the race state lives in slideSession.ts and
-// this panel only renders it and forwards presses.
+// this panel only renders it and forwards presses (the Tuck button, or Space
+// or Enter via `usePressKeys`; Escape leaves). The 3D slides and racers are
+// `./SlideRace.tsx`; the rules are `src/game/minigames/speedSlide.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -8,6 +10,7 @@ import { BENDS, finishTenths } from "../../../../game/minigames/speedSlide.ts";
 import { useNow, useEndOnUnmount, usePressKeys } from "../../shared/useNow.ts";
 import { leave, press, rivalNow, slide, start, tick } from "./slideSession.ts";
 
+// The status line for each tuck quality the rules can score.
 const CALL = {
   perfect: "Perfect tuck!",
   good: "Good tuck",
@@ -15,6 +18,7 @@ const CALL = {
   late: "Too late",
 } as const;
 
+/** Formats a time in tenths of a second as "12.3 s". */
 const secs = (tenths: number) => `${(tenths / 10).toFixed(1)} s`;
 
 /** The twin speed slides: tuck at each bend to beat the rival down. */

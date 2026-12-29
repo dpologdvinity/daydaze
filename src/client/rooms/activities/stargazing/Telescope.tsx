@@ -1,4 +1,9 @@
-// The Marquise telescope in the physical rooftop scene.
+// The Marquise telescope in the physical rooftop scene, part of
+// `activities/stargazing` and composed by `../HotelRooftop.tsx`. It draws the
+// telescope model and drives the walk-to-telescope handshake with the HUD
+// panel (`SkyPanel.tsx`) through `./session.ts`: when asked, it walks the
+// player to the stand beside the telescope, opens the journal on arrival, and
+// closes it again if she wanders off. Room space (+z south, meters).
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef } from "react";
 import {
@@ -11,6 +16,7 @@ import type { PickHandler } from "../../shared/Floor.tsx";
 import { useEndOnUnmount } from "../../shared/useNow.ts";
 import { telescopeDesk } from "./session.ts";
 
+/** Whether the player is within 2 m of the telescope (the stand is 1.2 m away). */
 function nearTelescope(player: Player): boolean {
   return (
     Math.hypot(
@@ -20,6 +26,11 @@ function nearTelescope(player: Player): boolean {
   );
 }
 
+/**
+ * The scene half of the telescope desk. `player` is the shared player handle
+ * and `onPick` the room's walk-to-point handler. The model falls back to a
+ * plain tripod and tube while the GLB loads or is missing.
+ */
 export function Telescope({
   player,
   onPick,
@@ -28,8 +39,11 @@ export function Telescope({
   onPick: PickHandler;
 }) {
   const { requested } = telescopeDesk.use();
+  // true once this component has sent the player walking to the stand
   const walking = useRef(false);
   const invalidate = useThree((state) => state.invalidate);
+  // reacts to a walk request: cancel (re-pick her own spot to stop a walk we
+  // started), open at once if she is already near, else walk to the stand
   useEffect(() => {
     if (!requested) {
       if (walking.current && !nearTelescope(player))
@@ -45,6 +59,8 @@ export function Telescope({
     }
     invalidate();
   }, [requested, player, onPick, invalidate]);
+  // per-frame arrival and departure check: open on reaching the telescope,
+  // close on walking away (no allocation: it only reads the store)
   useFrame(() => {
     const current = telescopeDesk.get();
     if (current.requested && nearTelescope(player))

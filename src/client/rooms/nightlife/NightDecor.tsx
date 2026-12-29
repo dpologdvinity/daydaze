@@ -30,8 +30,12 @@ import { StarDome } from "../activities/StarDome.tsx";
 import { Cannons, Lasers, NightGrade, type Hall } from "./NightSignature.tsx";
 import { rand, shapeTexture, type Shape } from "../shared/nightSprites.ts";
 
-/** How one kind of decor looks and moves. Speeds are meters a second, `y` is
- * the band it lives in as fractions of the room's air above the floor. */
+/**
+ * How one kind of decor looks and moves. `vy` is meters a second (the cloud
+ * wraps through its band), `drift` is meters of sideways wander, `size` is the
+ * sprite size in meters (before the 1.6 scale in Cloud), and `y` is the band
+ * it lives in as fractions of the room's air above the floor.
+ */
 type Look = {
   shape: Shape;
   colors: readonly string[];
@@ -51,6 +55,8 @@ type Look = {
 
 /** Particle colors (sRGB hex) for the night decor that has no tint of its own. */
 const NEON = ["#ff4fd8", "#4fe3ff", "#c3ff3d", "#ffd84f", "#9b5cff"];
+// One Look per decor kind that is a particle cloud; spotlights, bunting and
+// stars have their own components below.
 const LOOKS: Record<
   Exclude<Decor, "spotlights" | "bunting" | "stars">,
   Look
@@ -201,7 +207,13 @@ const LOOKS: Record<
   },
 };
 
-/** A cloud of little sprites floating through the room. */
+/**
+ * A cloud of little sprites floating through the room, one Points draw call.
+ * The count halves on the low tier. Positions are rewritten every frame from
+ * a deterministic hash (`rand`), so no per-sprite state is kept. When
+ * `embedded` in a walk-in shell the bounds are tightened to stay inside the
+ * building (embeddedCloudBounds). Reduced motion slows time to a quarter.
+ */
 function Cloud({
   look,
   box,
@@ -298,7 +310,12 @@ function Cloud({
   );
 }
 
-/** Searchlight beams that swing over the room. */
+/**
+ * Searchlight beams that swing over the room: four open cones hung from the
+ * ceiling, swaying about x and z. Each cone rotates about its own center (its
+ * apex drifts a little), and the first-render rotation-x of PI is overwritten
+ * by the swing in useFrame. Reduced motion slows time to a quarter.
+ */
 function Beams({
   color,
   box,
@@ -361,7 +378,11 @@ function Beams({
   );
 }
 
-/** Rows of triangle flags strung across the room. */
+/**
+ * Rows of triangle flags strung across the room: 3 strings of 14 flags (42 of
+ * the 44 nominal, so the strings stay equal), sagging 0.6 m in the middle and
+ * hanging point-down from just under the decor ceiling `box.air`.
+ */
 function Bunting({ box }: { box: Box }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const flags = 44;
@@ -401,7 +422,7 @@ function Bunting({ box }: { box: Box }) {
   );
 }
 
-/** How high each room's ceiling is, for the effects that hang from it. */
+/** Ceiling height in meters, for rooms taller than the default decor air (used by the lasers and cannons). */
 const CEILINGS: Partial<Record<RoomId, number>> = {
   galleria: 9,
   "sugar-rush": 4.2,

@@ -1,5 +1,6 @@
 // The doll's toon look: the shared 4-step gradient map, the hair sway clock and
-// the toon material with a fresnel rim.
+// the toon material with a fresnel rim. These build the procedural toon doll's
+// materials (`dollParts.ts`, `Doll.tsx`); the 3D doll in `human/` uses its own.
 import * as THREE from "three";
 
 // 4-step ramp; the darkest step stays fairly high so skin never goes muddy
@@ -17,19 +18,26 @@ export const gradientMap = (() => {
   return t;
 })();
 
+/** Seconds on the hair sway clock, shared by every hair and outline material
+ * (they all point their `uHairTime` uniform at this object); advanced by the doll. */
 export const hairTime = { value: 0 };
 
+/** Options for `makeToon`; all optional. */
 type ToonOpts = {
   color?: THREE.ColorRepresentation;
   map?: THREE.Texture | null;
+  /** Rim color and its 0..1 brightness multiplier. */
   rim?: THREE.ColorRepresentation;
   rimStrength?: number;
   emissive?: THREE.ColorRepresentation;
   emissiveIntensity?: number;
+  /** Strength of a small hard-edged highlight from a fixed key light (0 off). */
   gloss?: number;
 };
 
 // Toon material with a hard-edged fresnel rim, so dolls pop off the dark room.
+// The rim is added to the lit color after lighting; its color is exposed as
+// `userData.uRim` so callers can recolor it later.
 export function makeToon({
   color = "#ffffff",
   map = null,
@@ -74,6 +82,9 @@ export function makeToon({
   return m;
 }
 
+// Vertex snippet shared by hair and outlines: sways vertices that hang below
+// the mesh's origin (the head), more the lower they are, so the roots stay put.
+// Two sine waves at different speeds keep it from looking mechanical.
 const SWAY = `
   float hang = clamp(-transformed.y - 0.06, 0.0, 1.0);
   transformed.x += sin(uHairTime * 1.7 + transformed.y * 5.0) * 0.012 * hang;
@@ -81,7 +92,9 @@ const SWAY = `
 `;
 
 // Toon hair with a Kajiya-Kay style highlight band driven by a per-vertex
-// strand direction, plus a gentle sway on everything below the ears.
+// strand direction (the geometry's `strandDir` attribute), plus a gentle sway
+// on everything hanging below the head origin. `color` is the base hair color;
+// the highlight is a lighter shade of it.
 export function makeHair(color: THREE.ColorRepresentation) {
   const base = new THREE.Color(color);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -142,6 +155,8 @@ export function makeHair(color: THREE.ColorRepresentation) {
 }
 
 // Inverted-hull outline that shares the hair sway, so lines stay glued on.
+// `thickness` is how far (in the mesh's units) each vertex is pushed along its
+// normal; `sway` applies the hair sway to it (true for hair outlines).
 export function makeOutline(thickness: number, sway: boolean) {
   const m = new THREE.MeshBasicMaterial({
     color: "#14040f",
