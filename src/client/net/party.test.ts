@@ -47,6 +47,8 @@ if (IN_ONLINE_CHILD) {
   let sendOk = true;
   let roomNow: RoomId | null = null;
   let picked: number | null = 7;
+  /** Runs while pickCopy is awaited, so a test can change the party mid-await. */
+  let duringPick: (() => void) | null = null;
   const mate = { id: "pal", name: "Pal", room: null };
   Object.assign(session, {
     identity: () => ({ id: me, name: "Me" }),
@@ -64,7 +66,10 @@ if (IN_ONLINE_CHILD) {
     switchCopy: async (c: number) => {
       switched.push(c);
     },
-    pickCopy: async () => picked,
+    pickCopy: async () => {
+      duringPick?.();
+      return picked;
+    },
     friends: async () => ({
       ok: true,
       value: {
@@ -360,6 +365,19 @@ if (IN_ONLINE_CHILD) {
     });
     party.set({ members: [] });
     assert.equal(await beforeTravel("city"), undefined);
+  });
+
+  test("beforeTravel: tells the members the party has now, not when it started waiting", async () => {
+    reset();
+    party.set({ leader: "me", members: [{ id: "pal", name: "Pal" }] });
+    duringPick = () => party.set({ members: [{ id: "late", name: "Late" }] });
+    picked = 4;
+    assert.equal(await beforeTravel("city"), 4);
+    duringPick = null;
+    assert.deepEqual(
+      sent.map((s) => s.to),
+      ["late"],
+    );
   });
 
   test("without an id nobody leads", () => {
