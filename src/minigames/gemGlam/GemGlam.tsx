@@ -173,8 +173,10 @@ export function GemGlam({ onClose }: Props) {
   // The engine mutates `game` in place, so bump this to re-render after a play.
   const [, redraw] = useState(0);
   const [note, setNote] = useState("");
-  /** The best-paying round of the visit, picked by the grade's coins (ties
-   * keep the earlier round), reported on close. */
+  /** The round kept for the close report, picked by `payoutFor(grade)`, the
+   * prize bar its grade maps to (ties keep the earlier round). It is not
+   * picked by raw score or by what the prize desk actually pays, and the bars
+   * ignore the level (see #2044 and #2046). */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
