@@ -21,6 +21,18 @@ name: automerge
 # armed it, and a merge by GITHUB_TOKEN starts no push runs on main, which
 # left main unchecked for hours (#987). If that fails it arms with
 # GITHUB_TOKEN, and main-runs.yml's sweep covers the merge.
+#
+# Required check: no. It only arms the merge; the required checks (lint, test,
+#   build, minigames, browser-tests, screenshot-review; see docs/agents/README.md)
+#   still decide when GitHub merges.
+# Concurrency: one run per PR number; a push cancels the waiting run for the old
+#   head and the new run starts its own settle wait.
+# Secrets: LANDER_TOKEN (a PAT of the owner's lander account, optional; without it
+#   the fallback is GITHUB_TOKEN). The token is only passed to `gh` through env,
+#   never echoed. No PR-controlled text reaches the shell: the only values used
+#   are the PR URL, number and head SHA that GitHub supplies.
+# Related: main-runs.yml (push runs for GITHUB_TOKEN merges), review-threads.yml
+#   and the "Resolve review threads before merge" ruleset (the thread rule).
 on:
   pull_request_target:
     branches: [main]
@@ -31,12 +43,16 @@ concurrency:
 permissions: {}
 jobs:
   automerge:
+    # skip drafts (armed when marked ready), Dependabot (its own workflow) and
+    # forks (a fork's PR must never get a token that arms a merge)
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # job-level grant on top of the empty workflow default: `gh pr merge --auto`
+    # needs contents + pull-requests write; `checks: read` reads the head's runs
     permissions:
       checks: read
       contents: write
@@ -47,6 +63,7 @@ jobs:
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           REPO: ${{ github.repository }}
+          # a head must have been pushed this long ago (see the header) before arming
           SETTLE_SECONDS: 120
           EVENT_ACTION: ${{ github.event.action }}
         run: |
@@ -66,6 +83,7 @@ jobs:
           if [[ $EVENT_ACTION == synchronize ]]; then
             gh pr merge --disable-auto "$PR_URL" || true
           fi
+          # poll every 30 s for up to 30 minutes (the job cap is 40 for slack)
           deadline=$((SECONDS + 1800))
           while :; do
             read -r state draft sha < <(gh pr view "$PR_URL" \
