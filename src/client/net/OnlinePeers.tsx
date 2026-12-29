@@ -422,6 +422,12 @@ export function OnlinePeers({
     car: Driven;
     pair: { emote: Pair["emote"]; role: Pair["role"] };
     leadAt: [number, number];
+    holdInput: {
+      mood: Mood;
+      dance: DanceMoveId;
+      picked: string;
+      seatHold: string | undefined;
+    };
     hasAction: boolean;
     mood: Mood;
     dance: DanceMoveId;
@@ -442,6 +448,7 @@ export function OnlinePeers({
     car: { id: "", color: "", mods: undefined },
     pair: { emote: "hug", role: "lead" },
     leadAt: [0, 0],
+    holdInput: { mood: "idle", dance: "idle", picked: "", seatHold: undefined },
     hasAction: false,
     mood: "idle",
     dance: "idle",
@@ -540,12 +547,11 @@ export function OnlinePeers({
     // what her hands do on a chair: the same pick her own doll makes
     let seatHold: string | undefined;
     if (seat && player.sitting && !seat.lie && !seat.sit) {
-      const hold = seatedHold({
-        mood,
-        dance,
-        picked: sitHold,
-        seatHold: seat.hold,
-      });
+      sc.holdInput.mood = mood;
+      sc.holdInput.dance = dance;
+      sc.holdInput.picked = sitHold;
+      sc.holdInput.seatHold = seat.hold;
+      const hold = seatedHold(sc.holdInput);
       seatHold = hold === "built" ? undefined : hold;
     }
     const hasCar = Boolean(city || (kart && track));
@@ -585,13 +591,32 @@ export function OnlinePeers({
       sc.react !== react ||
       sc.under !== under;
 
+    // Treat NaN in sent.current (used to force resend on profile/snapshot) as moved.
     const moved =
-      Math.abs(x - s.x) >= 0.01 ||
-      Math.abs(z - s.z) >= 0.01 ||
-      Math.abs(yaw - s.yaw) >= 0.01 ||
+      !(Math.abs(x - s.x) < 0.01) ||
+      !(Math.abs(z - s.z) < 0.01) ||
+      !(Math.abs(yaw - s.yaw) < 0.01) ||
       room !== s.room;
 
     if (!moved && !actionChanged) return;
+
+    const saveActionCache = () => {
+      sc.hasAction = true;
+      sc.mood = effectiveMood;
+      sc.dance = effectiveDance;
+      sc.hasSeat = hasSeat;
+      sc.hasCar = hasCar;
+      sc.carId = carId;
+      sc.carColor = carColor;
+      sc.carMods = carMods;
+      sc.courier = courier;
+      sc.buzz = buzz;
+      sc.hasPair = hasPair;
+      sc.passenger = passenger;
+      sc.jump = jump;
+      sc.react = react;
+      sc.under = under;
+    };
 
     let action = s.action;
     if (actionChanged) {
@@ -625,21 +650,7 @@ export function OnlinePeers({
       );
     }
     if (!moved && action === s.action) {
-      sc.hasAction = true;
-      sc.mood = effectiveMood;
-      sc.dance = effectiveDance;
-      sc.hasSeat = hasSeat;
-      sc.hasCar = hasCar;
-      sc.carId = carId;
-      sc.carColor = carColor;
-      sc.carMods = carMods;
-      sc.courier = courier;
-      sc.buzz = buzz;
-      sc.hasPair = hasPair;
-      sc.passenger = passenger;
-      sc.jump = jump;
-      sc.react = react;
-      sc.under = under;
+      saveActionCache();
       return;
     }
     if (session.sendMove(x, z, yaw, action)) {
@@ -648,21 +659,7 @@ export function OnlinePeers({
       s.yaw = yaw;
       s.action = action;
       s.room = room;
-      sc.hasAction = true;
-      sc.mood = effectiveMood;
-      sc.dance = effectiveDance;
-      sc.hasSeat = hasSeat;
-      sc.hasCar = hasCar;
-      sc.carId = carId;
-      sc.carColor = carColor;
-      sc.carMods = carMods;
-      sc.courier = courier;
-      sc.buzz = buzz;
-      sc.hasPair = hasPair;
-      sc.passenger = passenger;
-      sc.jump = jump;
-      sc.react = react;
-      sc.under = under;
+      saveActionCache();
       // where this player is, for the browser tests (a passenger moves
       // without walking)
       canvas.dataset.spot = `${x.toFixed(1)},${z.toFixed(1)}`;
