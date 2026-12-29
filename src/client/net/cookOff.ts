@@ -123,7 +123,10 @@ export function answerCook(yes: boolean, relay?: CookRelay) {
     cookOff.set({ invite: null });
     return;
   }
-  send(invite.id, { k: "cook-accept", seed: invite.seed }, relay);
+  if (!send(invite.id, { k: "cook-accept", seed: invite.seed }, relay)) {
+    cookOff.set({ note: "Could not accept the cook-off right now." });
+    return;
+  }
   cookOff.set({
     invite: null,
     note: "You're in. Head to Kamayan Hall's kitchen.",
