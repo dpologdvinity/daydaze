@@ -14,7 +14,9 @@ The model goes after `-m` as `opencode/<name>`. (The "orchestrator runner" scrip
 
 ## Free models (2026-10-27)
 
-`beam-free`, `deepseek-v4.1-flash-free`, `flint-40b-free`, `glm-5.3-flash-free`, `mimo-v2.6-flash-free`, `nemotron-3-ultra-free`, `nemotron-3.5-lightning-free`, `nemotron-3.5-super-vl-free` (VL = can read images), and `big-pickle` (not marked free in the list but available).
+`beam-free`, `deepseek-v4.1-flash-free`, `flint-40b-free`, `mimo-v2.6-flash-free`, `nemotron-3-ultra-free`, `nemotron-3.5-lightning-free`, `nemotron-3.5-super-vl-free` (VL = can read images), and `big-pickle` (not marked free in the list but available).
+
+> **Note (2026-11-21):** `glm-5.3-flash-free` appeared in the 2026-10-27 results below, but is NOT free and has been removed from `run.sh` `MODELS`; do not route to it.
 
 ## Test 1: real project task (2026-10-27)
 
