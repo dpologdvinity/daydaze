@@ -4,7 +4,7 @@
 // that lands before this lazy chunk loads still shows.
 
 import { Panel } from "../ui/kit/index.ts";
-import { useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import {
   label,
   playable,
@@ -21,6 +21,13 @@ const SUIT_NAMES = ["spades", "hearts", "diamonds", "clubs"] as const;
 export function DuelPanel(): JSX.Element | null {
   const s = duel.use();
   const [eight, setEight] = useState<number | null>(null);
+  // Clear a pending suit pick whenever the game ends, restarts, or advances.
+  const handKey = s.game
+    ? `${s.game.id}:${s.game.seat}:${s.game.moves}:${s.game.table.winner ?? ""}`
+    : "";
+  useEffect(() => {
+    setEight(null);
+  }, [handKey]);
   if (s.invite)
     return (
       <Panel
