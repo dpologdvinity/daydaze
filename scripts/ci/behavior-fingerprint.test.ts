@@ -52,6 +52,18 @@ test("broken syntax and non-code files have no fingerprint", () => {
   assert.equal(fp("x", "dir.d/noext"), undefined);
 });
 
+test("bundler directive comments and declaration files are not ignored", () => {
+  const imp = "export const m = (u: string) => import(u);\n";
+  const vite = imp.replace("(u)", "(/* @vite-ignore */ u)");
+  assert.notEqual(fp(vite), fp(imp));
+  assert.equal(fp(vite), fp(vite.replace("@vite-ignore", "@vite-ignore ")));
+  assert.notEqual(
+    fp("export const a = /* #__PURE__ */ f();"),
+    fp("export const a = f();"),
+  );
+  assert.equal(fp("export type A = 1;", "src/types.d.ts"), undefined);
+});
+
 test("tsx and js flavors parse and hash", () => {
   const tsx = "export const C = () => <div>{/* hi */}hello</div>;";
   assert.notEqual(fp(tsx, "src/C.tsx"), undefined);

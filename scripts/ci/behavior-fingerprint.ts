@@ -9,9 +9,8 @@
 // fingerprint: it is always treated as changed, so the check can only skip
 // work, never wrongly hide a change.
 //
-// shortcut: bundler hints written as comments (`/* @vite-ignore */`) are
-// stripped with the other comments; they only silence build warnings, so the
-// browser behavior is the same. Revisit if one ever changes the emitted code.
+// Comments that steer the bundler (`/* @vite-ignore */`, `/* #__PURE__ */`)
+// are not "just comments": their tokens are folded into the hash.
 
 import { createHash } from "node:crypto";
 import * as ts from "typescript";
@@ -25,6 +24,11 @@ const CODE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".cjs",
 ]);
 
+/** Bundler directives written in comments; they change the built output, so
+ * the hash keeps them even though other comments are dropped. */
+const BUNDLER_DIRECTIVE =
+  /@vite-ignore|webpackIgnore|webpackChunkName|[#@]__(?:PURE|NO_SIDE_EFFECTS)__/g;
+
 /** The file's extension including the dot, lowercased ("" when none). */
 function extensionOf(path: string): string {
   const dot = path.lastIndexOf(".");
@@ -37,7 +41,8 @@ export function behaviorFingerprint(
   path: string,
   source: string,
 ): string | undefined {
-  if (!CODE_EXTENSIONS.has(extensionOf(path))) return undefined;
+  if (!CODE_EXTENSIONS.has(extensionOf(path)) || /\.d\.[cm]?ts$/i.test(path))
+    return undefined; // declaration files emit no JavaScript: unknown
   const out = ts.transpileModule(source, {
     // the file name picks the parser (.tsx vs .ts) and nothing else
     fileName: path,
@@ -54,7 +59,10 @@ export function behaviorFingerprint(
   });
   // transpileModule only reports syntax errors; any of them means "unknown"
   if (out.diagnostics?.length) return undefined;
-  return createHash("sha256").update(out.outputText).digest("hex");
+  const directives = source.match(BUNDLER_DIRECTIVE)?.join(",") ?? "";
+  return createHash("sha256")
+    .update(`${directives}\n${out.outputText}`)
+    .digest("hex");
 }
 
 /** The changed files whose behavior may differ between base and head. A file
@@ -68,16 +76,14 @@ export function behaviorChangedFiles(
   readHead: (path: string) => string | null,
 ): string[] {
   return changed.filter((path) => {
-    let base: string | null;
-    let head: string | null;
     try {
-      base = readBase(path);
-      head = readHead(path);
+      const base = readBase(path);
+      const head = readHead(path);
+      if (base === null || head === null) return true;
+      const before = behaviorFingerprint(path, base);
+      return before === undefined || before !== behaviorFingerprint(path, head);
     } catch {
-      return true; // unreadable: assume changed
+      return true; // unreadable, or the compiler itself failed: assume changed
     }
-    if (base === null || head === null) return true;
-    const before = behaviorFingerprint(path, base);
-    return before === undefined || before !== behaviorFingerprint(path, head);
   });
 }
