@@ -11,6 +11,9 @@ export type SkateRollMix = {
   rate: number;
 };
 
+export type SkateAudioCue =
+  { kind: "land"; gain: number } | { kind: "wheels"; gain: number };
+
 export type SkateAudioState = {
   /** Whether the rider was in the air on the previous sampled frame. */
   airborne: boolean;
@@ -20,18 +23,38 @@ export type SkateAudioState = {
   landedLip: number | null;
   /** Last lip index that played a wheel-spin launch cue this run. */
   launchedLip: number | null;
-};
-
-export type SkateAudioCue =
-  { kind: "land"; gain: number } | { kind: "wheels"; gain: number };
-
-export type SkateAudioFrame = {
+  /** Whether a trick was recorded for the active `launchedLip`. */
+  launchedTrick: boolean;
+  /** Trick grade captured for `launchedLip` so touchdown uses the launch lip. */
+  launchedGrade: Grade | null;
+  /** Reusable roll loop output updated in place each frame. */
   roll: SkateRollMix;
+  /** Reusable one-shot cue buffer; read entries `0 .. cueCount - 1`. */
   cues: SkateAudioCue[];
+  /** Number of cues written into `cues` on the latest step. */
+  cueCount: number;
 };
+
+const IDLE_RATE = 0.78;
 
 const clamp01 = (x: number) =>
   Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
+
+function pushCue(
+  state: SkateAudioState,
+  kind: SkateAudioCue["kind"],
+  gain: number,
+): void {
+  const idx = state.cueCount;
+  const slot = state.cues[idx];
+  if (slot) {
+    slot.kind = kind;
+    slot.gain = gain;
+  } else {
+    state.cues.push({ kind, gain });
+  }
+  state.cueCount = idx + 1;
+}
 
 /** Initial state before a run begins or after leaving the skatepark. */
 export function newSkateAudioState(): SkateAudioState {
@@ -40,6 +63,14 @@ export function newSkateAudioState(): SkateAudioState {
     riding: false,
     landedLip: null,
     launchedLip: null,
+    launchedTrick: false,
+    launchedGrade: null,
+    roll: { level: 0, rate: IDLE_RATE },
+    cues: [
+      { kind: "wheels", gain: 0 },
+      { kind: "land", gain: 0 },
+    ],
+    cueCount: 0,
   };
 }
 
@@ -53,14 +84,25 @@ export function pipeSpeedAt(t: number): number {
   return Math.sin((into / PASS) * Math.PI);
 }
 
+/** Writes the `skate-roll` loop mix for normalized speed (0..1) into `out`. */
+export function writeSkateRollMix(
+  speed: number,
+  out: SkateRollMix,
+): SkateRollMix {
+  const s = clamp01(speed);
+  if (s <= 0.02) {
+    out.level = 0;
+    out.rate = IDLE_RATE;
+    return out;
+  }
+  out.level = 0.08 + 0.34 * s;
+  out.rate = IDLE_RATE + 0.44 * s;
+  return out;
+}
+
 /** Maps normalized rolling speed (0..1) to the `skate-roll` loop mix. */
 export function skateRollMix(speed: number): SkateRollMix {
-  const s = clamp01(speed);
-  if (s <= 0.02) return { level: 0, rate: 0.78 };
-  return {
-    level: 0.08 + 0.34 * s,
-    rate: 0.78 + 0.44 * s,
-  };
+  return writeSkateRollMix(speed, { level: 0, rate: IDLE_RATE });
 }
 
 /** Landing volume by trick grade; plain air landings still play softly. */
@@ -71,67 +113,85 @@ export function landingGain(grade: Grade | null): number {
   return 0.55;
 }
 
-/** Advance skatepark run audio for one frame. Mutates `state` in place to
- * avoid per-frame allocations inside `useFrame`. */
-export function stepSkateAudio(
-  state: SkateAudioState,
-  input: {
-    riding: boolean;
-    airborne: boolean;
-    speed: number;
-    lip: number;
-    grade: Grade | null;
-    trickOnLip: boolean;
-  },
-): SkateAudioFrame {
-  const cues: SkateAudioCue[] = [];
-  if (!input.riding) {
-    state.riding = false;
-    state.airborne = false;
-    state.landedLip = null;
-    state.launchedLip = null;
-    return { roll: { level: 0, rate: 0.78 }, cues };
-  }
-
-  // Starting a fresh run clears lip latches so lip 0 plays normally.
-  if (!state.riding) {
-    state.riding = true;
-    state.airborne = input.airborne;
-    state.landedLip = null;
-    state.launchedLip = null;
-  }
-
-  // Launch off the lip: wheels spin up into the air.
-  if (!state.airborne && input.airborne && state.launchedLip !== input.lip) {
-    state.launchedLip = input.lip;
-    cues.push({ kind: "wheels", gain: input.trickOnLip ? 0.5 : 0.3 });
-  }
-
-  // Touchdown back on the ramp: pop/land impact scaled by trick grade.
-  if (state.airborne && !input.airborne && state.landedLip !== input.lip - 1) {
-    state.landedLip = input.lip - 1;
-    cues.push({
-      kind: "land",
-      gain: landingGain(input.trickOnLip ? input.grade : null),
-    });
-  }
-
-  state.airborne = input.airborne;
-
-  // Silence the rolling loop while airborne or immediately on a bail.
-  const bailed = input.grade === "bail" && input.trickOnLip;
-  const roll =
-    input.airborne || bailed
-      ? { level: 0, rate: 0.78 }
-      : skateRollMix(input.speed);
-  return { roll, cues };
-}
-
 /** Silence output and clear state when leaving the skatepark. */
 export function resetSkateAudio(state: SkateAudioState): SkateRollMix {
   state.riding = false;
   state.airborne = false;
   state.landedLip = null;
   state.launchedLip = null;
-  return { level: 0, rate: 0.78 };
+  state.launchedTrick = false;
+  state.launchedGrade = null;
+  state.cueCount = 0;
+  state.roll.level = 0;
+  state.roll.rate = IDLE_RATE;
+  return state.roll;
+}
+
+/** Advance skatepark run audio for one frame. Mutates `state`, `state.roll`,
+ * and `state.cues` in place so normal frames never allocate inside `useFrame`. */
+export function stepSkateAudio(
+  state: SkateAudioState,
+  riding: boolean,
+  airborne: boolean,
+  speed: number,
+  lip: number,
+  grade: Grade | null,
+  trickOnLip: boolean,
+): SkateAudioState {
+  state.cueCount = 0;
+  if (!riding) {
+    resetSkateAudio(state);
+    return state;
+  }
+
+  // Starting a fresh run clears lip latches so lip 0 plays normally.
+  if (!state.riding) {
+    state.riding = true;
+    state.airborne = airborne;
+    state.landedLip = null;
+    state.launchedLip = airborne ? lip : null;
+    state.launchedTrick = airborne && trickOnLip;
+    state.launchedGrade = airborne && trickOnLip ? grade : null;
+  }
+
+  // Launch off the lip: wheels spin up into the air, and capture the lip's
+  // trick state before `riderAt` advances `lip` on touchdown.
+  if (!state.airborne && airborne && state.launchedLip !== lip) {
+    state.launchedLip = lip;
+    state.launchedTrick = trickOnLip;
+    state.launchedGrade = trickOnLip ? grade : null;
+    pushCue(state, "wheels", trickOnLip ? 0.5 : 0.3);
+  } else if (airborne && state.launchedLip === lip && trickOnLip) {
+    // Late trick presses within the post-launch window update the active air.
+    state.launchedTrick = true;
+    state.launchedGrade = grade;
+  }
+
+  // Touchdown back on the ramp: pop/land impact scaled by the launch trick.
+  if (state.airborne && !airborne && state.landedLip !== lip - 1) {
+    state.landedLip = lip - 1;
+    const landGrade =
+      state.launchedLip === lip - 1
+        ? state.launchedTrick
+          ? state.launchedGrade
+          : null
+        : trickOnLip
+          ? grade
+          : null;
+    pushCue(state, "land", landingGain(landGrade));
+    state.launchedTrick = false;
+    state.launchedGrade = null;
+  }
+
+  state.airborne = airborne;
+
+  // Silence the rolling loop while airborne or immediately on a bail.
+  const bailed = grade === "bail" && trickOnLip;
+  if (airborne || bailed) {
+    state.roll.level = 0;
+    state.roll.rate = IDLE_RATE;
+  } else {
+    writeSkateRollMix(speed, state.roll);
+  }
+  return state;
 }

@@ -405,14 +405,15 @@ function Ride({ player }: { player: Player }) {
     cameraHold.by = s.phase !== "off" ? "skatepark" : null;
     const b = board.current;
     if (!riding) {
-      const off = stepSkateAudio(audioState.current, {
-        riding: false,
-        airborne: false,
-        speed: 0,
-        lip: 0,
-        grade: null,
-        trickOnLip: false,
-      });
+      const off = stepSkateAudio(
+        audioState.current,
+        false,
+        false,
+        0,
+        0,
+        null,
+        false,
+      );
       setLoop("skate-roll", off.roll.level, off.roll.rate);
       if (player.seat && s.phase === "off") player.seat = null;
       if (b) b.visible = false;
@@ -425,16 +426,18 @@ function Ride({ player }: { player: Player }) {
     const t = runTime(now);
     const pose = riderAt(t);
     const trickOnLip = Boolean(s.run.last && s.run.used.includes(pose.lip));
-    const audio = stepSkateAudio(audioState.current, {
-      riding: true,
-      airborne: pose.air !== null,
-      speed: pipeSpeedAt(t),
-      lip: pose.lip,
-      grade: s.run.last?.grade ?? null,
+    const audio = stepSkateAudio(
+      audioState.current,
+      true,
+      pose.air !== null,
+      pipeSpeedAt(t),
+      pose.lip,
+      s.run.last?.grade ?? null,
       trickOnLip,
-    });
+    );
     setLoop("skate-roll", audio.roll.level, audio.roll.rate);
-    for (const cue of audio.cues) {
+    for (let i = 0; i < audio.cueCount; i++) {
+      const cue = audio.cues[i];
       void playSoundFile(
         cue.kind === "land" ? "skate-land" : "skate-wheels",
         cue.gain,
