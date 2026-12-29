@@ -1,6 +1,8 @@
 // Maps an HTTP method and path to a typed Route for the Worker: the fixed /api
-// endpoints (progress and weekly leaderboards included), a room's copy list, a room copy's WebSocket and an apartment's
-// (by owner). Unknown rooms, bad copy numbers and bad owner ids match nothing.
+// endpoints (progress and weekly leaderboards included), a room's copy list, a
+// room copy's WebSocket and an apartment's (by owner). Unknown rooms, bad copy
+// numbers and bad owner ids match nothing. Used by worker/index.ts, which
+// dispatches on `route.kind`.
 
 import { isPrizeGame, type PrizeGame } from "../../src/game/economy/prizes.ts";
 import {
@@ -50,6 +52,7 @@ export type Route =
   /** An apartment copy's socket: the owner's home, by their player id. */
   | { kind: "home"; ownerId: string };
 
+// Exact "METHOD /path" matches; parameterized paths are handled in matchRoute.
 const FIXED = new Map<string, Route>([
   ["POST /api/guest", { kind: "guest" }],
   ["POST /api/signup", { kind: "signup" }],

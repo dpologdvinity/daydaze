@@ -1,5 +1,13 @@
-// End-to-end check against a local `wrangler dev`: two guests join one room
-// copy and see each other's join, movement and chat. Never touches Cloudflare.
+// End-to-end check against a throwaway local `wrangler dev` (`npm run
+// smoke:server`). It builds the client, applies D1 migrations into a temp
+// directory, starts the Worker, then walks the real HTTP and WebSocket surface:
+// guests, room join/move/chat, reconnects, friends, blocks, forged identity
+// headers, cross-origin refusals, the OnlineSession client, accounts and saves,
+// server-graded progress and boards, walk-in venues, rate limits, the static
+// CSP and admin bans. Each `check` prints "ok - ..." or throws; the process
+// exits 1 on any failure. Never touches Cloudflare. The temp state and the
+// whole wrangler process group are always cleaned up.
+
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,11 +24,13 @@ import {
   encodeClientMessage,
 } from "../../src/net/networkProtocol.ts";
 
+/** Local port for the throwaway Worker; override with SMOKE_PORT. */
 const PORT = Number(process.env.SMOKE_PORT ?? 8799);
 const BASE = `http://127.0.0.1:${PORT}`;
 const CONFIG = "server/wrangler.jsonc";
 const persist = mkdtempSync(join(tmpdir(), "daydaze-smoke-"));
 
+/** Arguments for `spawn` running wrangler against this script's private state. */
 function wrangler(args, options) {
   return [
     "npx",
@@ -29,11 +39,13 @@ function wrangler(args, options) {
   ];
 }
 
+/** Asserts one expectation, logging it; throws to abort the run on failure. */
 function check(condition, message) {
   if (!condition) throw new Error(`FAIL: ${message}`);
   console.log(`ok - ${message}`);
 }
 
+/** Polls until the Worker answers (401 on /api/me with no session), up to 60 s. */
 async function waitForServer() {
   for (let i = 0; i < 120; i++) {
     try {
@@ -47,6 +59,7 @@ async function waitForServer() {
   throw new Error("wrangler dev did not start within 60 s");
 }
 
+/** Creates a guest session; returns its identity plus the cookie to replay. */
 async function guest(headers = {}) {
   const response = await fetch(`${BASE}/api/guest`, {
     method: "POST",
@@ -62,6 +75,7 @@ async function guest(headers = {}) {
   return { ...identity, cookie: cookie.split(";")[0] };
 }
 
+/** Opens a room socket as `player`, collecting decoded server messages. */
 function connect(player, headers = {}, room = "plaza") {
   const socket = new WebSocket(
     `${BASE.replace("http", "ws")}/ws/room/${room}/1`,
@@ -85,6 +99,7 @@ function connect(player, headers = {}, room = "plaza") {
   });
 }
 
+/** Polls `messages` for up to 5 s until one matches, then records a check. */
 async function waitFor(messages, predicate, description) {
   for (let i = 0; i < 50; i++) {
     if (messages.some(predicate)) return check(true, description);

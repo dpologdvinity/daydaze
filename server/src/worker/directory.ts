@@ -1,5 +1,9 @@
 // The Directory Durable Object: a SQLite headcount per room copy plus a
 // presence table, so the lobby lists copies and friends can see who is where.
+// Room hosts (roomInstance.ts) push reports here; the Worker (index.ts) reads
+// listings and presence. Counting and picking rules are in ../directoryCore.ts.
+// Reports come from room objects, not browsers, but are still validated.
+
 import { DurableObject } from "cloudflare:workers";
 import { isRoomId, type RoomId } from "../../../src/game/rooms.ts";
 import { isNetworkId } from "../../../src/net/networkProtocol.ts";
@@ -17,6 +21,7 @@ import { roomObjectName } from "./roomInstance.ts";
 export class Directory extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // copies: the last reported headcount of each room copy.
     ctx.storage.sql.exec(
       `CREATE TABLE IF NOT EXISTS copies (
         room_id TEXT NOT NULL,
@@ -25,6 +30,8 @@ export class Directory extends DurableObject<Env> {
         PRIMARY KEY (room_id, copy)
       )`,
     );
+    // presence: where each player is now (one row per player); `venue` is the
+    // walk-in venue inside the room copy, or the room id itself.
     ctx.storage.sql.exec(
       `CREATE TABLE IF NOT EXISTS presence (
         player_id TEXT PRIMARY KEY,
@@ -46,7 +53,10 @@ export class Directory extends DurableObject<Env> {
     );
   }
 
-  /** A room copy's headcount and who it is; they replace its last report. */
+  /**
+   * A room copy's headcount and who it is; they replace its last report.
+   * Invalid room ids, copies, counts and player ids are ignored.
+   */
   report(
     roomId: string,
     copy: number,
@@ -131,6 +141,7 @@ export class Directory extends DurableObject<Env> {
     return results.filter(Boolean).length;
   }
 
+  /** The copies of a room with headcounts, the pick, and walk-in venue counts. */
   list(roomId: RoomId): CopyListing {
     const rows = this.ctx.storage.sql
       .exec("SELECT copy, count FROM copies WHERE room_id = ?", roomId)
