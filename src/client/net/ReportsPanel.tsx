@@ -10,12 +10,18 @@ import { onlineSession } from "./online.ts";
 export function ReportsPanel(): JSX.Element | null {
   const session = onlineSession();
   const { me } = account.use();
-  const admin = (me ?? session?.identity())?.isAdmin === true;
+  const identity = me ?? session?.identity() ?? null;
+  const admin = identity?.isAdmin === true;
+  const adminId = admin ? identity.id : null;
   const [reports, setReports] = useState<Report[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!admin || !session) return;
+    if (!adminId || !session) {
+      setReports(null);
+      setFailed(false);
+      return;
+    }
     let live = true;
     setFailed(false);
     setReports(null);
@@ -35,7 +41,7 @@ export function ReportsPanel(): JSX.Element | null {
     return () => {
       live = false;
     };
-  }, [admin, session, attempt]);
+  }, [adminId, session, attempt]);
   if (!admin) return null;
   return (
     <section className="reports" aria-label="Reports">

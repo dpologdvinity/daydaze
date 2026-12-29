@@ -106,5 +106,41 @@ if (IN_ONLINE_CHILD) {
       assert.equal(view.container.innerHTML, "");
       cleanup();
     });
+
+    test("clears and refetches when switching between two admin accounts", async () => {
+      let resolveFirst!: (rows: []) => void;
+      let calls = 0;
+      Object.assign(session, {
+        reports: () => {
+          calls++;
+          if (calls === 1)
+            return new Promise<[]>((r) => {
+              resolveFirst = r;
+            });
+          return Promise.resolve([]);
+        },
+      });
+      account.set({
+        me: { id: "a1", name: "Admin 1", isGuest: false, isAdmin: true },
+      });
+
+      render(createElement(ReportsPanel));
+      assert.ok(screen.getByText("Loading reports…"));
+
+      await act(async () => {
+        account.set({
+          me: { id: "a2", name: "Admin 2", isGuest: false, isAdmin: true },
+        });
+      });
+      await screen.findByText("No reports.");
+      assert.equal(calls, 2);
+
+      // Resolving the first admin's stale request must not error or throw.
+      await act(async () => {
+        resolveFirst([]);
+      });
+      assert.ok(screen.getByText("No reports."));
+      cleanup();
+    });
   });
 }
