@@ -1,6 +1,7 @@
-// Load the vending menu only near a machine; most visits never need it. The
-// overlay mounts this panel; the check that opens it is `VendingWatch`.
-import { lazy, Suspense, type JSX } from "react";
+// Load the vending menu only near a machine; most visits never need it.
+import { type JSX } from "react";
+import { LazyPanel } from "../ui/hud/ReloadBoundary.tsx";
+import { lazy } from "react";
 import { vendingNear } from "./vendingNear.ts";
 
 const VendingMenu = lazy(() =>
@@ -17,8 +18,8 @@ export function VendingPanel({
 }): JSX.Element | null {
   const { near } = vendingNear.use();
   return !near ? null : (
-    <Suspense fallback={null}>
+    <LazyPanel>
       <VendingMenu coins={coins} onSpend={onSpend} />
-    </Suspense>
+    </LazyPanel>
   );
 }

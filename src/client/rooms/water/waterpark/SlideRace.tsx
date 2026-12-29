@@ -287,6 +287,7 @@ function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
   const group = useRef<THREE.Group>(null);
   const progress = useRef(0);
   const splashed = useRef(-1);
+  const startedAt = useRef(-1);
   useFrame((_, dt) => {
     const g = group.current;
     const st = slide.get();
@@ -294,9 +295,14 @@ function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
     g.visible = st.phase !== "off";
     if (!g.visible) {
       progress.current = 0;
+      startedAt.current = -1;
       return;
     }
     const start = st.pushedOff;
+    if (startedAt.current !== start) {
+      startedAt.current = start;
+      progress.current = 0;
+    }
     if (progress.current < 1) {
       const pace = rivalRideSeconds(rivalNow(), finishTenths(st.run));
       progress.current = Math.min(1, progress.current + dt / pace);

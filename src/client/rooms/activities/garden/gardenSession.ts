@@ -57,31 +57,34 @@ export function useGardenState() {
   }, []);
 
   const { garden, coins, wateringPlot } = desk;
-  // writes `next` to the desk and tells App the coin change from `previousCoins`
-  const commit = (next: GardenCoins, previousCoins = coins) => {
+  const commit = (next: GardenCoins, previousCoins: number) => {
+    const current = gardenDesk.get();
     gardenDesk.set(next);
-    desk.commit?.(next, next.coins - previousCoins);
+    current.commit?.(next, next.coins - previousCoins);
   };
 
   const claim = (plotIndex: number): boolean => {
-    const nextGarden = claimPlot(garden, plotIndex);
+    const current = gardenDesk.get();
+    const nextGarden = claimPlot(current.garden, plotIndex);
     if (!nextGarden) return false;
-    commit({ coins, garden: nextGarden });
+    commit({ coins: current.coins, garden: nextGarden }, current.coins);
     return true;
   };
 
   const plant = (plotIndex: number, crop: GardenCropId): boolean => {
-    const res = plantSeed(garden, plotIndex, crop, Date.now());
+    const current = gardenDesk.get();
+    const res = plantSeed(current.garden, plotIndex, crop, Date.now());
     if (!res) return false;
-    const nextCoins = spend(coins, res.cost);
+    const nextCoins = spend(current.coins, res.cost);
     if (nextCoins === null) return false; // not enough coins
-    commit({ coins: nextCoins, garden: res.garden });
+    commit({ coins: nextCoins, garden: res.garden }, current.coins);
     doWork("farm-plant");
     return true;
   };
 
   const water = (plotIndex: number): boolean => {
-    const nextGarden = waterPlot(garden, plotIndex, Date.now());
+    const current = gardenDesk.get();
+    const nextGarden = waterPlot(current.garden, plotIndex, Date.now());
     if (!nextGarden) return false;
     // show the watering animation for 2.2 s (unless another plot is watered meanwhile)
     gardenDesk.set({ wateringPlot: plotIndex });
@@ -91,7 +94,7 @@ export function useGardenState() {
         gardenDesk.set({ wateringPlot: null });
       }
     }, 2200);
-    commit({ coins, garden: nextGarden });
+    commit({ coins: current.coins, garden: nextGarden }, current.coins);
     return true;
   };
 
@@ -121,9 +124,17 @@ export function useGardenState() {
     };
   };
 
-  /** Debug fast-forward: advances every plot's timers by `seconds` (the panel shows it only with `?debug=1`). */
-  const skipTime = (seconds: number) =>
-    commit({ coins, garden: fastForwardGarden(garden, seconds * 1000) });
+  /** Debug/Fast-forward: advances all plot timers. */
+  const skipTime = (seconds: number) => {
+    const current = gardenDesk.get();
+    commit(
+      {
+        coins: current.coins,
+        garden: fastForwardGarden(current.garden, seconds * 1000),
+      },
+      current.coins,
+    );
+  };
 
   return {
     garden,

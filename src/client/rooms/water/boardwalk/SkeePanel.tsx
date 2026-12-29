@@ -46,14 +46,20 @@ export function SkeePanel(): JSX.Element {
     );
   const aim = s.phase === "aim" ? aimNow(now) : s.aim;
   const power = s.phase === "power" ? powerNow(now) : s.power;
+  const rolling = s.phase === "rolling";
+  // While the ball is still rolling, keep the displayed score and ball number
+  // on the state before this roll landed so the panel does not spoil the result.
+  const shownTotal = rolling ? total(s.game) - (s.last ?? 0) : total(s.game);
+  const shownBall = Math.min(
+    s.game.rolls.length + (s.phase === "over" || rolling ? 0 : 1),
+    BALLS,
+  );
   return (
     <Panel title="Skee-Ball" className="game-panel" aria-label="Skee-Ball">
       <p className="game-score" aria-label="Score">
-        <span>{total(s.game)} points</span>
+        <span>{shownTotal} points</span>
         <span>
-          Ball{" "}
-          {Math.min(s.game.rolls.length + (s.phase === "over" ? 0 : 1), BALLS)}/
-          {BALLS}
+          Ball {shownBall}/{BALLS}
         </span>
       </p>
       <p className="game-call" role="status">

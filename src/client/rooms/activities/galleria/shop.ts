@@ -239,7 +239,12 @@ export function buildGalleriaShop(): THREE.Group {
         "#dcdce2",
         [tx, (top + bot) / 2, z + 1],
         [0.04, 0.04, Math.hypot(2, top - bot)],
-        [Math.atan2(top - bot, 2) * (Math.floor(z) % 4 === 0 ? 1 : -1), 0, 0],
+        [
+          Math.atan2(top - bot, 2) *
+            (Math.floor((z - (z0 + 1)) / 2) % 2 === 0 ? 1 : -1),
+          0,
+          0,
+        ],
       );
     }
   }

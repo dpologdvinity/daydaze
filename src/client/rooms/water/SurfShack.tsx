@@ -235,8 +235,8 @@ function Break({ player }: { player: Player }) {
     const riding = s.on;
     const pocketed = riding && inPocket(s.surf);
     audio.update(riding, s.surf.state, s.surf.v, pocketed);
-    // note: this also clears a hold some other room set (see cameraHold)
-    cameraHold.by = riding ? "surf-shack" : null;
+    if (riding) cameraHold.by = "surf-shack";
+    else if (cameraHold.by === "surf-shack") cameraHold.by = null;
     if (board.current) board.current.visible = riding;
     if (pocket.current)
       pocket.current.visible = riding && s.surf.state === "riding";

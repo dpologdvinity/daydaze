@@ -332,7 +332,11 @@ function Scares() {
   const sheet = useRef<THREE.Mesh>(null);
   const sheetMat = useRef<THREE.MeshStandardMaterial>(null);
   const rocker = useRef<THREE.Group>(null);
-  const eyes = useRef<THREE.MeshBasicMaterial>(null);
+  const eyes = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: DIM, toneMapped: false }),
+    [],
+  );
+  useEffect(() => () => eyes.dispose(), [eyes]);
   const lid = useRef<THREE.Mesh>(null);
   const stung = useRef(0);
   useFrame(({ clock }) => {
@@ -372,7 +376,7 @@ function Scares() {
           : Math.sin(clock.elapsedTime * 3) * (calm ? 0.06 : 0.22) * (1 - r);
     // the portrait's eyes light up
     const p = scareProgress("portrait-eyes", now);
-    eyes.current?.color.copy(p < 0 ? DIM : EYES);
+    eyes.color.copy(p < 0 ? DIM : EYES);
     // the music box lid lifts
     const m = scareProgress("music-box", now);
     if (lid.current)
@@ -475,13 +479,8 @@ function Scares() {
           <meshStandardMaterial color="#2a2030" />
         </mesh>
         {[-0.08, 0.08].map((x) => (
-          <mesh key={x} position={[x, 0.12, 0.035]}>
+          <mesh key={x} position={[x, 0.12, 0.035]} material={eyes}>
             <circleGeometry args={[0.025, 10]} />
-            <meshBasicMaterial
-              ref={x < 0 ? eyes : null}
-              color={DIM}
-              toneMapped={false}
-            />
           </mesh>
         ))}
       </group>

@@ -70,7 +70,13 @@ export function listenForDuets(): () => void {
         }
         duetAsk.set({ ask: { id: from, name: nameOf(from), song: m.song } });
       } else if (m.k === "duet-yes" && s.asked?.id === from) {
+        const busy =
+          karaoke.get().phase !== "off" && karaoke.get().phase !== "over";
         duetAsk.set({ asked: null, note: "" });
+        if (busy) {
+          send(from, { k: "duet-no" });
+          return;
+        }
         startDuet("lead", { id: from, name: s.asked.name }, s.asked.song);
       } else if (m.k === "duet-no") {
         if (s.asked?.id === from)

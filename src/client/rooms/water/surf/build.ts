@@ -15,6 +15,8 @@ import {
   CHAIRS,
   RACK,
   SHACK,
+  SHACK_BOARD_COUNT,
+  shackBoardZ,
 } from "../../../../game/venues/water/surfShack.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
@@ -361,13 +363,13 @@ export function buildSurf(): THREE.Group {
     [SHACK.x1 - 0.12, 1.3, sz],
     [0.06, 0.08, sd - 0.6],
   );
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < SHACK_BOARD_COUNT; i++) {
     const len = [1.85, 2.2, 2.7, 1.95, 2.45][i % 5] ?? 2.2;
     board(
       kit,
       BOARD_COLORS[i % BOARD_COLORS.length] ?? "#ff5a9a",
       BOARD_COLORS[(i + 3) % BOARD_COLORS.length] ?? "#fff",
-      [SHACK.x1 - 0.3, TOP + 0.05, SHACK.z0 + 0.5 + i * 0.5],
+      [SHACK.x1 - 0.3, TOP + 0.05, shackBoardZ(i)],
       len,
       0.5,
       -Math.PI / 2,

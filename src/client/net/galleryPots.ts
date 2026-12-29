@@ -57,6 +57,7 @@ type GalleryPotDeps = {
   session?: GalleryPotSession | null;
   getPieces?: () => readonly Consignment[];
   getMutes?: () => readonly string[];
+  subscribeMutes?: (listener: () => void) => () => void;
 };
 
 /** Your consigned pots from the saved game (validated by `loadSave`), or none
@@ -120,8 +121,25 @@ export function listenForGalleryPots(deps: GalleryPotDeps = {}): () => void {
   if (!session) return () => {};
   const getPieces = deps.getPieces ?? readLocalConsigned;
   const getMutes = deps.getMutes ?? (() => peerCard.get().mutes);
+  const subscribeMutes =
+    deps.subscribeMutes ?? ((listener) => peerCard.subscribe(listener));
+
+  const dropMutedPeers = () => {
+    const mutes = getMutes();
+    if (mutes.length === 0) return;
+    const current = galleryPots.get().peers;
+    let next: Map<string, (Consignment | null)[]> | null = null;
+    for (const id of mutes) {
+      if (current.has(id)) {
+        next ??= new Map(current);
+        next.delete(id);
+      }
+    }
+    if (next) galleryPots.set({ peers: next });
+  };
 
   const offs = [
+    subscribeMutes(dropMutedPeers),
     session.on("game", ({ from, data }) => {
       if (getMutes().includes(from)) return;
       const msg = parseGalleryPot(data);

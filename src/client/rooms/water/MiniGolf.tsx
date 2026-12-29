@@ -119,6 +119,7 @@ function Green({ index }: { index: number }) {
     g.rotateX(-Math.PI / 2);
     return g;
   }, [hole]);
+  useEffect(() => () => felt.dispose(), [felt]);
   const curbs = useMemo(
     () =>
       hole.walls.map(([ax, az], i) => {
@@ -366,7 +367,8 @@ function Play() {
   useFrame((_, dt) => {
     const c = getCourse();
     const playing = c.phase !== "off";
-    cameraHold.by = playing ? "mini-golf" : null;
+    if (playing) cameraHold.by = "mini-golf";
+    else if (cameraHold.by === "mini-golf") cameraHold.by = null;
     const i = holeIndex(c.round);
     let [bx, bz] = c.round.ball;
     if (c.putt) {
@@ -452,6 +454,7 @@ function Play() {
  */
 export function MiniGolf({ onPick }: { onPick: PickHandler }) {
   const dressing = useMemo(buildDressing, []);
+  useEffect(() => () => disposeGroup(dressing), [dressing]);
   const fitout = useMemo(buildLinks, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   // the boardwalk's arcades and hotels, behind the course; the sea side is open

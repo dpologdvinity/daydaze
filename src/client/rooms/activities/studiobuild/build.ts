@@ -312,8 +312,8 @@ function liveRoom(kit: Kit) {
   // gobos between the instruments, mic stands on each
   gobo(kit, [2.3, -2.2], 0.5, FABRICS[1]);
   gobo(kit, [-2.3, -2.4], -0.5, FABRICS[0]);
-  micStand(kit, [px + 1.2, pz + 0.2], 1.5, Math.PI / 2, 0.9);
-  micStand(kit, [px - 1.2, pz + 0.2], 1.5, -Math.PI / 2, 0.9);
+  micStand(kit, [px + 1.2, pz + 0.2], 1.5, -Math.PI / 2, 0.9);
+  micStand(kit, [px - 1.2, pz + 0.2], 1.5, Math.PI / 2, 0.9);
   const [dx, dz2] = STATIONS.drums.at;
   micStand(kit, [dx - 1.6, dz2 - 0.8], 1.9, Math.PI / 2, 1.0);
   micStand(kit, [dx + 1.7, dz2 - 0.8], 1.9, -Math.PI / 2, 1.0);

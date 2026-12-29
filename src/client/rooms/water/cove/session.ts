@@ -56,9 +56,13 @@ const OFF: State = {
 /** The live session store; `use()` in React, `get()` in frame loops. */
 export const siren = createStore(OFF);
 
-/** Starts the listen phase for `song`: the phrase begins after `LEAD_MS`. */
-function listen(now: number, song: Song) {
-  siren.set({ phase: "listen", song, since: now + LEAD_MS, lit: -1 });
+function listen(now: number, song: Song, keepLit = false) {
+  siren.set({
+    phase: "listen",
+    song,
+    since: now + LEAD_MS,
+    ...(keepLit ? {} : { lit: -1 }),
+  });
 }
 
 /** Starts a new song (random seed) from the first round at time `now`. */
@@ -87,7 +91,7 @@ export function singShell(now: number, shell: number) {
   }
   playShellNote(shell);
   siren.set({ song, lit: shell, litUntil: now + 300 });
-  if (result === "round") listen(now, song);
+  if (result === "round") listen(now, song, true);
 }
 
 /** The scene calls this each frame: the mermaids' phrase, note by note, each
@@ -99,7 +103,11 @@ export function tick(now: number) {
     if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
     return;
   }
-  if (s.phase !== "listen" || now < s.since) return;
+  if (s.phase !== "listen") return;
+  if (now < s.since) {
+    if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
+    return;
+  }
   const notes = current(s.song);
   const into = HOLD ? Math.min(now - s.since, NOTE_MS / 3) : now - s.since;
   const k = Math.floor(into / NOTE_MS);

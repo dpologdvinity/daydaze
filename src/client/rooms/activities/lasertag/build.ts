@@ -69,10 +69,7 @@ function target(key: string, color: string) {
   );
 }
 
-/**
- * The score screen: static dressing (a fixed "1200" and "0900" for PINK and
- * CYAN); it does not show the live round score, which lives in the panel.
- */
+/** The arena screen: neutral decor matching the solo free-for-all mode. */
 function scores() {
   return sign(
     "tag-scores",
@@ -81,19 +78,22 @@ function scores() {
     (ctx, w, h) => {
       ctx.fillStyle = "#08041a";
       ctx.fillRect(0, 0, w, h);
+      const band = w / TEAMS.length;
+      TEAMS.forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.fillRect(i * band, 0, band, 6);
+        ctx.fillRect(i * band, h - 6, band, 6);
+      });
       ctx.textAlign = "center";
-      ctx.font = `bold 22px ${PRINT}`;
+      ctx.font = `bold 28px ${PRINT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("ROUND SCORE", w / 2, 30);
-      ctx.font = `bold 44px ${PRINT}`;
-      ctx.fillStyle = PINK;
-      ctx.fillText("1200", w * 0.27, 90);
+      ctx.fillText("PHOTON ZONE", w / 2, 56);
+      ctx.font = `bold 20px ${PRINT}`;
       ctx.fillStyle = CYAN;
-      ctx.fillText("0900", w * 0.73, 90);
-      ctx.font = `20px ${PRINT}`;
+      ctx.fillText("FREE-FOR-ALL", w / 2, 92);
+      ctx.font = `16px ${PRINT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("PINK", w * 0.27, 120);
-      ctx.fillText("CYAN", w * 0.73, 120);
+      ctx.fillText("SCORE ON HUD", w / 2, 120);
     },
     1.1,
   );

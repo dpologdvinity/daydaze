@@ -9,14 +9,8 @@
 // `children`; this file adds Graphics, Credits and Settings. Styles are in
 // `styles/menu.css`.
 
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  type JSX,
-  type ReactNode,
-} from "react";
+import { lazy, useEffect, useState, type JSX, type ReactNode } from "react";
+import { LazyPanel } from "../hud/ReloadBoundary.tsx";
 import { createPortal } from "react-dom";
 import type { Graphics } from "../../../game/graphics.ts";
 import { createStore } from "../../rooms/shared/store.ts";
@@ -191,7 +185,12 @@ export function GameMenu({
           document.body,
         )}
       {graphicsOpen && (
-        <Suspense fallback={null}>
+        <LazyPanel
+          onContinue={() => {
+            setGraphicsOpen(false);
+            focusMenuButton();
+          }}
+        >
           <GraphicsPanel
             graphics={graphics}
             onChange={setGraphics}
@@ -200,17 +199,22 @@ export function GameMenu({
               focusMenuButton();
             }}
           />
-        </Suspense>
+        </LazyPanel>
       )}
       {creditsOpen && (
-        <Suspense fallback={null}>
+        <LazyPanel
+          onContinue={() => {
+            setCreditsOpen(false);
+            focusMenuButton();
+          }}
+        >
           <CreditsPanel
             onClose={() => {
               setCreditsOpen(false);
               focusMenuButton();
             }}
           />
-        </Suspense>
+        </LazyPanel>
       )}
     </>
   );

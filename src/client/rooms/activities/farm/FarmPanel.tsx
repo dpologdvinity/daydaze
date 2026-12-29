@@ -201,7 +201,7 @@ export function FarmPanel(): JSX.Element {
                       <button
                         type="button"
                         onClick={() => handlePlant(i)}
-                        aria-label={`Plant ${CROPS[selectedCrop].name} on plot ${i}`}
+                        aria-label={`Plant ${CROPS[selectedCrop].name} on plot ${i + 1}`}
                       >
                         Plant {CROPS[selectedCrop].name}
                       </button>
@@ -219,7 +219,7 @@ export function FarmPanel(): JSX.Element {
                           <button
                             type="button"
                             onClick={() => handleWater(i)}
-                            aria-label={`Water plot ${i}`}
+                            aria-label={`Water plot ${i + 1}`}
                           >
                             Water plot
                           </button>
@@ -232,7 +232,7 @@ export function FarmPanel(): JSX.Element {
                           <button
                             type="button"
                             onClick={() => handleHarvest(i)}
-                            aria-label={`Harvest plot ${i}`}
+                            aria-label={`Harvest plot ${i + 1}`}
                             style={{
                               background: "#52b788",
                               color: "#fff",

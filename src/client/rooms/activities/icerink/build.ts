@@ -171,29 +171,23 @@ function menu() {
  * six lit lenses (two rows of three) meant to face the center of the ice.
  */
 function pole(kit: Kit, x: number, z: number) {
+  const yaw = Math.atan2(-x, -z);
   kit.piece("metal", CYL, "#8a9098", [x, 3.2, z], [0.16, 6.4, 0.16]);
-  kit.box(
-    "matte",
-    "#4a4f58",
-    [x, 6.35, z],
-    [1.5, 0.5, 0.18],
-    [0, Math.atan2(-x, -z) + Math.PI / 2, 0],
-  );
+  kit.box("matte", "#4a4f58", [x, 6.35, z], [1.5, 0.5, 0.18], [0, yaw, 0]);
   for (let i = 0; i < 6; i++) {
     const dx = ((i % 3) - 1) * 0.42;
     const dy = Math.floor(i / 3) * 0.24 - 0.12;
     // a lens, set across the arm and turned to face the middle of the ice
-    const yaw = Math.atan2(-x, -z);
     kit.box(
       "glow",
       FLOOD,
       [
-        x + Math.cos(yaw) * dx - Math.sin(yaw) * 0.1,
+        x + Math.cos(yaw) * dx + Math.sin(yaw) * 0.1,
         6.35 + dy,
-        z - Math.sin(yaw) * dx - Math.cos(yaw) * 0.1,
+        z - Math.sin(yaw) * dx + Math.cos(yaw) * 0.1,
       ],
       [0.34, 0.2, 0.04],
-      [0.5, yaw + Math.PI, 0],
+      [0.5, yaw, 0],
     );
   }
 }

@@ -55,27 +55,29 @@ export function useFarmState() {
   }, []);
 
   const { farm, coins } = desk;
-  // `previousCoins` is the balance the coin change is measured from
-  const commit = (next: FarmCoins, previousCoins = coins) => {
+  const commit = (next: FarmCoins, previousCoins: number) => {
     // show it at once; the app's save follows
+    const current = farmDesk.get();
     farmDesk.set(next);
-    desk.commit?.(next, next.coins - previousCoins);
+    current.commit?.(next, next.coins - previousCoins);
   };
 
   const plant = (plotIndex: number, crop: CropId): boolean => {
-    const res = plantSeed(farm, plotIndex, crop, Date.now());
+    const current = farmDesk.get();
+    const res = plantSeed(current.farm, plotIndex, crop, Date.now());
     if (!res) return false;
-    const nextCoins = spend(coins, res.cost);
+    const nextCoins = spend(current.coins, res.cost);
     if (nextCoins === null) return false; // not enough coins
-    commit({ coins: nextCoins, farm: res.farm });
+    commit({ coins: nextCoins, farm: res.farm }, current.coins);
     doWork("farm-plant");
     return true;
   };
 
   const water = (plotIndex: number): boolean => {
-    const nextFarm = waterPlot(farm, plotIndex, Date.now());
+    const current = farmDesk.get();
+    const nextFarm = waterPlot(current.farm, plotIndex, Date.now());
     if (!nextFarm) return false;
-    commit({ coins, farm: nextFarm });
+    commit({ coins: current.coins, farm: nextFarm }, current.coins);
     doWork("farm-water");
     return true;
   };
@@ -94,22 +96,35 @@ export function useFarmState() {
 
   /** Sells `count` of a harvested crop for its coins; the coins earned, or null. */
   const sell = (crop: CropId, count: number): number | null => {
-    const res = sellProduce(farm, crop, count);
+    const current = farmDesk.get();
+    const res = sellProduce(current.farm, crop, count);
     if (!res) return null;
-    commit({ coins: earn(coins, res.coinsEarned), farm: res.farm });
+    commit(
+      { coins: earn(current.coins, res.coinsEarned), farm: res.farm },
+      current.coins,
+    );
     return res.coinsEarned;
   };
 
   /** Feeds a pasture animal; true when it earned a heart. */
   const feed = (animalId: string): boolean => {
-    const res = feedAnimal(farm, animalId, Date.now());
-    commit({ coins, farm: res.farm });
+    const current = farmDesk.get();
+    const res = feedAnimal(current.farm, animalId, Date.now());
+    commit({ coins: current.coins, farm: res.farm }, current.coins);
     return res.heart;
   };
 
-  /** Debug only (the panel shows it with `?debug=1`): fast-forward every plot by `seconds`. */
-  const skipTime = (seconds: number) =>
-    commit({ coins, farm: fastForwardFarm(farm, seconds * 1000) });
+  /** Debug only: fast-forward every plot. */
+  const skipTime = (seconds: number) => {
+    const current = farmDesk.get();
+    commit(
+      {
+        coins: current.coins,
+        farm: fastForwardFarm(current.farm, seconds * 1000),
+      },
+      current.coins,
+    );
+  };
 
   return { farm, coins, plant, water, harvest, sell, feed, skipTime };
 }

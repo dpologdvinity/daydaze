@@ -5,6 +5,7 @@
 // local frame (meters, +z south, the cars run along +x at the line) and offset
 // by `origin`.
 
+import { useEffect } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useCanvasTexture } from "./canvasTextures.ts";
 
@@ -32,17 +33,26 @@ export function Flagstand({
   const { scene: flag } = useGLTF(FLAG_URL);
   const { scene: pylon } = useGLTF(PYLON_URL);
 
-  // Checkered start/finish line texture: 16 px squares on a 256 x 64 canvas
-  // (16 columns by 4 rows; stretched over the 2.4 x 14 m strip below)
-  const checkered = useCanvasTexture("start-finish", 256, 64, (ctx, w, h) => {
-    const size = 16;
-    for (let x = 0; x < w; x += size) {
-      for (let y = 0; y < h; y += size) {
-        ctx.fillStyle = (x / size + y / size) % 2 === 0 ? "#ffffff" : "#111111";
-        ctx.fillRect(x, y, size, size);
+  // Checkered start/finish line texture (4x4 cells per tile, repeated to keep cells square)
+  const checkered = useCanvasTexture(
+    "start-finish",
+    64,
+    64,
+    (ctx, w, h) => {
+      const size = 16;
+      for (let x = 0; x < w; x += size) {
+        for (let y = 0; y < h; y += size) {
+          ctx.fillStyle =
+            (x / size + y / size) % 2 === 0 ? "#ffffff" : "#111111";
+          ctx.fillRect(x, y, size, size);
+        }
       }
-    }
-  });
+    },
+    true,
+  );
+  useEffect(() => {
+    checkered.repeat.set(1, 14 / 2.4);
+  }, [checkered]);
 
   return (
     <group position={[origin[0], 0, origin[1]]}>
@@ -57,7 +67,7 @@ export function Flagstand({
         object={overhead.clone(true)}
         position={[0, 0, -40]}
         scale={[7, 7, 7]}
-        rotation={[0, 0, 0]}
+        rotation={[0, Math.PI / 2, 0]}
       />
 
       {/* the flagstand stands behind the inner wall, off the racing surface */}

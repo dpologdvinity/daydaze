@@ -15,6 +15,7 @@ import {
   GULLS,
   SCHOOLS,
   WHALES,
+  dolphinHeight,
   type School,
 } from "../../../../game/venues/water/openWater.ts";
 import { Creature, type CreaturePose } from "../../../creatures/Creature.tsx";
@@ -56,7 +57,7 @@ function Dolphin({
       // a leap about every 4.5 s (the sine's period), up out of the water and
       // back in; it dives below the surface between leaps
       const leap = Math.sin(t * 1.4 + phase * 2);
-      pose.y = leap > 0.2 ? (leap - 0.2) * 1.8 - 0.4 : -0.6 + leap * 0.5;
+      pose.y = dolphinHeight(leap);
       pose.yaw = Math.atan2(-Math.sin(a), Math.cos(a));
     },
     [center, radius, phase],

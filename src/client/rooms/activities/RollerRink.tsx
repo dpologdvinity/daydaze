@@ -206,13 +206,11 @@ function Skater({
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
-    // the angle falls over time, so she circles west-bound from the south:
-    // clockwise seen from above with north up (real rinks skate the other
-    // way)
-    const a = phase - (calm ? 0 : clock.elapsedTime * pace);
+    // counter-clockwise, as rinks skate
+    const a = phase + (calm ? 0 : clock.elapsedTime * pace);
     g.position.set(RINK.x + Math.sin(a) * rx, 0.06, RINK.z + Math.cos(a) * rz);
-    g.rotation.y = Math.atan2(-Math.cos(a) * rx, Math.sin(a) * rz);
-    // a fixed 0.08 rad lean
+    g.rotation.y = Math.atan2(Math.cos(a) * rx, -Math.sin(a) * rz);
+    // leaning into the turn
     g.rotation.z = calm ? 0 : 0.08;
   });
   return (

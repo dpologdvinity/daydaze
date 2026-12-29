@@ -78,8 +78,8 @@ function freeBoard() {
     ctx.fillText("Sink the lighthouse", w / 2, 62);
     ctx.fillText("hole in one", w / 2, 104);
     ctx.fillStyle = "#1f8a8a";
-    ctx.font = `bold 40px ${HAND}`;
-    ctx.fillText("1 FREE GAME!", w / 2, 150);
+    ctx.font = `bold 36px ${HAND}`;
+    ctx.fillText("BRAGGING RIGHTS!", w / 2, 150);
   });
 }
 

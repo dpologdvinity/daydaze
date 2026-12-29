@@ -5,7 +5,7 @@
 // `src/game/venues/water/waterPark.ts` (meters; the shallow end is south, +z).
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
 import { useReducedMotion } from "../../../motion.ts";
@@ -143,7 +143,7 @@ function pose(
 }
 
 /** Inflatables riding the waves: two instanced meshes, rings and balls. */
-function Floats() {
+function Floats({ time }: { time: { value: number } }) {
   const calm = useReducedMotion();
   const { rings, balls, dummy } = useMemo(() => {
     const dummy = new THREE.Object3D();
@@ -164,9 +164,9 @@ function Floats() {
     pose(balls, BALL_FLOATS, 0, dummy);
     return { rings, balls, dummy };
   }, []);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (calm) return;
-    const t = clock.elapsedTime;
+    const t = time.value;
     pose(rings, RING_FLOATS, t, dummy);
     pose(balls, BALL_FLOATS, t, dummy);
   });
@@ -186,12 +186,14 @@ export function Pool() {
   const quality = useDetail();
   const calm = useReducedMotion();
   const water = useMemo(makeWater, []);
+  useEffect(() => () => water.dispose(), [water]);
   const geometry = useMemo(() => {
     const seg = quality !== "low" ? 2 : 1;
     const g = new THREE.PlaneGeometry(W, D, 52 * seg, 32 * seg);
     g.rotateX(-Math.PI / 2);
     return g;
   }, [quality]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const trim = useMemo(() => {
     const lip = 0.42;
     const props = new Props();
@@ -215,6 +217,7 @@ export function Pool() {
     });
     return props.geometry();
   }, []);
+  useEffect(() => () => trim.dispose(), [trim]);
   useFrame((_, dt) => {
     // reduced motion freezes the rollers
     // note: `Floats` ride `clock.elapsedTime`, this accumulates from mount, so
@@ -229,7 +232,7 @@ export function Pool() {
         position={[POOL_CENTER[0], POOL.water, POOL_CENTER[1]]}
       />
       <mesh geometry={trim} material={PROPS} />
-      <Floats />
+      <Floats time={water.uniforms.uTime} />
     </group>
   );
 }

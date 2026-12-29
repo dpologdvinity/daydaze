@@ -6,7 +6,8 @@
 // to their rooms under `src/client/rooms/` and `src/client/city/`.
 
 import { Button } from "../kit/index.ts";
-import { lazy, Suspense, useState, type ComponentType } from "react";
+import { lazy, useState, type ComponentType } from "react";
+import { LazyPanel } from "../hud/ReloadBoundary.tsx";
 import type { RoomId } from "../../../game/rooms.ts";
 
 /** A lazy component for the export `name` of a dynamically imported module. */
@@ -20,22 +21,28 @@ const panel = <K extends string>(
 const games = (...list: [label: string, Panel: ComponentType][]) =>
   function Games() {
     const [pick, setPick] = useState(0);
-    const Panel = list[pick]?.[1];
+    const picked = list[pick];
+    const label = picked?.[0];
+    const Panel = picked?.[1];
     return (
       <>
         <div className="game-tabs" role="group" aria-label="Games here">
-          {list.map(([label], i) => (
+          {list.map(([tabLabel], i) => (
             <Button
-              key={label}
+              key={tabLabel}
               type="button"
               aria-pressed={i === pick}
               onClick={() => setPick(i)}
             >
-              {label}
+              {tabLabel}
             </Button>
           ))}
         </div>
-        {Panel && <Panel />}
+        {Panel && (
+          <LazyPanel key={label}>
+            <Panel />
+          </LazyPanel>
+        )}
       </>
     );
   };
@@ -396,8 +403,8 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
 export function RoomPanel({ room }: { room: RoomId }) {
   const Panel = PANELS[room];
   return Panel ? (
-    <Suspense fallback={null}>
+    <LazyPanel key={room}>
       <Panel />
-    </Suspense>
+    </LazyPanel>
   ) : null;
 }

@@ -24,6 +24,7 @@ export function createStore<T extends object>(initial: T) {
       state = { ...state, ...next };
       for (const l of listeners) l();
     },
+    subscribe,
     use: () => useSyncExternalStore(subscribe, get, get),
   };
 }
