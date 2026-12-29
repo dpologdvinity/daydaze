@@ -12,6 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { BEST_BONUS } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -729,7 +730,8 @@ export function Midway({ onClose }: Props) {
           <p>
             {result.score} points at {info.label.toLowerCase()} on{" "}
             {result.level}. The prize counter pays{" "}
-            <strong>{payoutFor(result.grade)} coins</strong>.
+            <strong>{payoutFor(result.grade)} coins</strong>, plus {BEST_BONUS}{" "}
+            for a new personal best.
           </p>
           <div className="mw-result-actions">
             <button

@@ -9,6 +9,7 @@
 // `src/client/ui/panels/Minigames.tsx`.
 
 import { useEffect, useRef, useState } from "react";
+import { BEST_BONUS } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { reportRound } from "../../client/net/triviaNight.ts";
@@ -211,7 +212,8 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           <p>
             {correct(game)} of {ROUND} right.{" "}
             {hosted ? "The house" : "The arcade"} pays{" "}
-            <strong>{payoutFor(grade(correct(game)))} coins</strong>.
+            <strong>{payoutFor(grade(correct(game)))} coins</strong>, plus{" "}
+            {BEST_BONUS} for a new personal best.
           </p>
           {hosted && (
             <>
