@@ -213,6 +213,25 @@ test("movement is limited to about 15 updates per second", () => {
   assert.equal(ofType(a.received, "delta").length - burst, 30, "steady 15 Hz");
 });
 
+test("a reconnect keeps the player's chat budget instead of refilling it", () => {
+  const { room, clock, join } = setup();
+  const a = join("a");
+  join("b");
+  a.received.length = 0;
+  for (const text of ["one", "two", "three"]) room.handle("b", chat(text));
+  room.leave("b");
+  join("b");
+  room.handle("b", chat("four"));
+  assert.deepEqual(
+    ofType(a.received, "chat").map((m) => m.text),
+    ["one", "two", "three"],
+  );
+  // the bucket still refills with time (2 s per account-chat token)
+  clock.t = 2000;
+  room.handle("b", chat("five"));
+  assert.equal(ofType(a.received, "chat").at(-1)?.text, "five");
+});
+
 test("chat is filtered, attributed, rate limited per account type and logged raw for reports", () => {
   const { room, clock, join } = setup();
   const a = join("a");
@@ -758,6 +777,20 @@ test("a locked apartment keeps visitors out, an unlocked one lets them in with t
   const homes = ofType(friend.received, "home");
   assert.equal(homes.length, 1);
   assert.equal(homes[0]?.home.furniture.length, 1);
+});
+
+test("enforcing a ban in an apartment disconnects its visitor", () => {
+  const { room, join } = homeSetup();
+  const owner = join("owner");
+  room.handle("owner", layout(false));
+  const visitor = join("visitor");
+  assert.deepEqual(visitor.result, { ok: true });
+
+  assert.equal(room.enforceBan("visitor"), true);
+  assert.deepEqual(visitor.closed, ["banned"]);
+  assert.deepEqual(owner.closed, []);
+  assert.deepEqual(room.ids(), ["owner"]);
+  assert.deepEqual(join("visitor").result, { ok: false, reason: "banned" });
 });
 
 test("locking up or leaving sends visitors home", () => {

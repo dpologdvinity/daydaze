@@ -1,7 +1,8 @@
 // The Skylark as a Lower Manhattan rooftop bar, built into one Kit: a painted
 // parapet under glass rails with a steel cap, a pergola over the bar at 2.6 m
 // with patio heaters beside it, a reclaimed-wood bar under a white marble top
-// with a back cabinet, a chalkboard menu and no-smoking placards, candles and
+// with a back cabinet, a chalkboard menu (cocktails at 18+, mocktails at 13+) and no-smoking
+// placards, candles and
 // glasses, a distant water tower. The sky, light and skyline are RoofSky.
 // Models (stools, tables, planters) and the fire pit are in ../RooftopBar.tsx.
 
@@ -9,7 +10,9 @@ import {
   BAR,
   HIGH_TABLES,
   KIOSK,
+  menuBoard,
 } from "../../../../game/venues/nightlife/rooftop.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -185,19 +188,12 @@ export function buildRoof(kit: Kit) {
 
   // ---- the chalk menu on an A-frame (west of the bar, clear of the Meshy
   // feather bar that stands east of it), and the placards on the north rail ----
+  const menu = menuBoard(activeTier());
   kit.mat(
-    boardSign(
-      "sk-menu",
-      "tonight",
-      [
-        "Skyline Spritz ... 15",
-        "Rooftop Old Fashioned 17",
-        "Frozen Rosé ...... 14",
-        "Mezcal Mule ...... 16",
-        "Draft beer ........ 8",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`sk-menu-${activeTier()}`, menu.title, menu.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     [MENU_X, 0.95, -4.55],
     [0.8, 1.0, 1],

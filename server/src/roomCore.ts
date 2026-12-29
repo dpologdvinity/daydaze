@@ -85,6 +85,12 @@ export const MAX_CITY_STEP = 100;
  * position stays trusted for reconnecting inside a walk-in.
  */
 export const CITY_RECONNECT_GRACE_MS = 60_000;
+/**
+ * How long a departed player's rate-limit buckets are kept (ms). A reconnect
+ * inside it continues the same budgets instead of starting full ones; it
+ * outlasts the slowest refill (a walk token is 20 s, a full bucket 40 s).
+ */
+export const RATE_LIMIT_GRACE_MS = 60_000;
 /** How long (ms) an open runway walk stays open before expiring lazily. */
 export const WALK_TTL_MS = 30_000;
 
@@ -191,6 +197,19 @@ export class RoomCore {
   private readonly uses = createRateLimiter(USE_LIMIT);
   private readonly walks = createRateLimiter(WALK_LIMIT);
   private readonly votes = createRateLimiter(VOTE_LIMIT);
+  private readonly limiters = [
+    this.movement,
+    this.accountChat,
+    this.guestChat,
+    this.emotes,
+    this.games,
+    this.streets,
+    this.uses,
+    this.walks,
+    this.votes,
+  ];
+  /** Departures in time order, so expired buckets can be pruned from the front. */
+  private readonly departed = new Map<string, number>();
   /** Id for the next runway walk opened here. */
   private nextWalk = 1;
   /** Open walks by host player id; expire lazily after WALK_TTL_MS. */
@@ -245,6 +264,8 @@ export class RoomCore {
     )
       return { ok: false, reason: "closed" };
 
+    this.pruneDeparted(this.now());
+    this.departed.delete(player.id);
     this.occupants.set(player.id, occupant);
     // City newcomers start with an empty view until their first accepted move.
     const others = [...this.occupants.values()].filter(
@@ -351,18 +372,8 @@ export class RoomCore {
       this.off = [];
       this.closeVisitors();
     }
-    for (const limiter of [
-      this.movement,
-      this.accountChat,
-      this.guestChat,
-      this.emotes,
-      this.games,
-      this.streets,
-      this.uses,
-      this.walks,
-      this.votes,
-    ])
-      limiter.forget(id);
+    this.pruneDeparted(now);
+    this.departed.set(id, now);
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
     for (const other of this.occupants.values()) other.seen.delete(id);
     this.broadcastOccupancy();
@@ -392,6 +403,7 @@ export class RoomCore {
       return;
     const now = this.now();
     this.pruneWalks(now);
+    this.pruneDeparted(now);
     switch (message.type) {
       case "join":
       case "update": {
@@ -632,6 +644,15 @@ export class RoomCore {
       case "leave":
         // A polite goodbye; the final case, so no fall-through.
         this.disconnect(occupant, "left");
+    }
+  }
+
+  /** Drops expired buckets on room activity without keeping a hibernating room awake. */
+  private pruneDeparted(now: number): void {
+    for (const [id, at] of this.departed) {
+      if (now - at < RATE_LIMIT_GRACE_MS) break;
+      this.departed.delete(id);
+      for (const limiter of this.limiters) limiter.forget(id);
     }
   }
 
