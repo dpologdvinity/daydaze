@@ -1,7 +1,7 @@
 // The Midway's four carnival booths in one dialog: whack-a-mole, the shooting
 // gallery, the water-gun race and ring toss, each at three difficulties. Booth
 // rules live in engine.ts; each booth component runs its own clock and calls
-// onFinish once with its score. The best-paying result of the visit is reported
+// onFinish once with its score. The best result of the visit (grade pay first, then desk score) is reported
 // on close; Minigames.tsx then sends only that booth's score to the prize desk
 // (`midway-<booth>` in `src/game/economy/prizes.ts`). The frame is `../Dialog.tsx`.
 
@@ -12,7 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -661,8 +661,12 @@ export function Midway({ onClose }: Props) {
         grade: grade(booth, level, score),
       };
       setResult(r);
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      // booths grade on their own bars, so a desk score only ranks rounds
+      // within one grade: the grade pay leads, then the score
+      best.current = keepBest(best.current, r, (x) => [
+        payoutFor(x.grade),
+        x.desk,
+      ]);
       setPhase("done");
     },
     [booth, level],

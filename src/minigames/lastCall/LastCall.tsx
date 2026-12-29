@@ -9,6 +9,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../../game/core/age.ts";
+import { keepBest } from "../../game/economy/prizes.ts";
+import { payoutFor } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { playBarSound, type BarSound } from "../../audio/barSynths.ts";
 import {
@@ -535,9 +537,11 @@ export function LastCall({
     if (performance.now() - stepAt.current < STEP_GUARD_MS) return;
     const result = roundResult(roundRef.current);
     if (result) {
-      if (!best.current || result.tips > best.current.tips) {
-        best.current = result;
-      }
+      // grade is tips against that round's own best possible, so it leads
+      best.current = keepBest(best.current, result, (x) => [
+        payoutFor(x.grade),
+        x.tips,
+      ]);
       setLast(result);
       setPhase("done");
       return;
