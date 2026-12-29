@@ -72,7 +72,10 @@ otherwise the listed registry names or raw queries, at most eight, parsed by
 `scripts/shots/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
 extra token fails selection so the mistake shows on the PR). Editing the
 description re-runs the workflow.
-A PR with no requested shots passes after selection; attach your own
+A PR whose description has no `shots:` text at all takes no runner for this
+check: `pick` and `gate` are skipped by an `if:` and a skipped job counts as
+passing (the PR template carries no `Shots:` line for that reason). A PR with
+no requested shots passes after selection; attach your own
 screenshots to the PR if they show the change better. A PR that requested
 shots waits for its own successful capture and a reviewer approval. Auto-merge and `land.sh` can be
 armed while the check is pending. A new head needs a new capture and
@@ -136,6 +139,28 @@ from the owner's account. Keep that environment free of secrets and
 deployment steps. When restoring the settings, configure the environment
 first, then add the required check after GitHub has reported it on a PR.
 An open PR without the check needs a new run before it can merge.
+
+## Runner budget
+
+The repo is public and shares about 20 concurrent runners, so queue time, not
+run time, delays a merge. Cheap gate jobs therefore avoid taking a runner when
+they have nothing to do:
+
+- Required checks (`lint`, `test`, `build`, `minigames`, `browser-tests`,
+  `screenshot-review`) must always report. A job skipped by an `if:` on the
+  event payload takes no runner and counts as passing; a workflow skipped by
+  `paths:` reports nothing and would leave a required check pending forever, so
+  required checks never sit behind workflow-level `paths:`.
+- `screenshot-review` (`pick`, `gate`): skipped when the PR description has no
+  `shots:` text. `browser-tests`: skipped when `plan` found nothing to run.
+- Not required, so they may use `paths:` or `if:`: `autofix` (only formattable
+  files, never for Dependabot or its own push), `title` (a push re-checks only
+  a title with no colon), `pr-labels` and `issue-status` (a title
+  edit changes no link, only a body edit runs), `dependency-review`.
+- Every workflow that reacts to PR or issue events has a `concurrency` group,
+  so a burst of events costs one running and one waiting job.
+- Largest holder left: `automerge` polls on a runner for up to 30 minutes per
+  PR head.
 
 ## Merge train
 

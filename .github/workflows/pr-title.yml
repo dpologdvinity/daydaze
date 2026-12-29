@@ -8,8 +8,17 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   title:
+    # A push cannot change the title, so a new head re-checks it only when the
+    # title plainly lacks a colon (a runner saved per push); opened,
+    # edited and reopened always run the full pattern below.
+    if: >-
+      github.event.action != 'synchronize' ||
+      !contains(github.event.pull_request.title, ':')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
