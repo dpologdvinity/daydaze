@@ -2,7 +2,10 @@
 // src/game/venues/water/waterPark.ts: half-pipe troughs swept along each path, instanced
 // ribs and supports, gangways, flags and landing foam. Tapping the tower rides
 // slide 0; tapping a slide rides that one. A drag of more than 6 px is an
-// orbit, not a tap.
+// orbit, not a tap. Used by `../WaterPark.tsx`, which passes `onRide`. All the
+// geometry, materials and instanced meshes are built once per mount (a slide's
+// is rebuilt if the detail tier changes) and are not disposed. The speed-slide
+// race (`./SlideRace.tsx`) rides the first two flumes' sampled paths.
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -20,10 +23,13 @@ import { useDetail, type QualityTier } from "../../../world/quality.ts";
 import { instanced, Props } from "./build.ts";
 import { PROPS, stripes, toon } from "./materials.ts";
 
+// World up, for building each trough's side vector.
 const UP = new THREE.Vector3(0, 1, 0);
+// Segments across a trough's half-pipe, and its radius in meters.
 const SIDES = 14;
 const TROUGH_R = 0.42;
 
+/** A smooth Catmull-Rom curve through a slide's path points. */
 function curveOf(path: readonly Vec3[]) {
   return new THREE.CatmullRomCurve3(
     path.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
@@ -31,8 +37,10 @@ function curveOf(path: readonly Vec3[]) {
 }
 
 /**
- * The trough's center at arc length u, with its frame: `side` across the path,
- * `down` and `t` along it. The rider's hips sit `r` above the path.
+ * The trough's center at arc length fraction `u` (0..1), with its frame:
+ * `side` across the path, `down` (perpendicular to the path, toward the
+ * trough's floor) and `t` along it. The center sits 0.9 `r` above the path
+ * (the rider's hips), so the trough's floor is just under it.
  */
 function frameAt(curve: THREE.CatmullRomCurve3, u: number, r: number) {
   const p = curve.getPointAt(u);
@@ -43,7 +51,8 @@ function frameAt(curve: THREE.CatmullRomCurve3, u: number, r: number) {
   return { p, side, down, t };
 }
 
-/** An open half-pipe along the rider's path. */
+/** An open half-pipe of radius `r` swept along the curve, three rings per
+ * meter, a little over half a circle so the lip curls in. */
 function troughGeometry(curve: THREE.CatmullRomCurve3, r: number) {
   const rings = Math.ceil(curve.getLength() * 3);
   const pos: number[] = [];
@@ -72,12 +81,14 @@ function troughGeometry(curve: THREE.CatmullRomCurve3, r: number) {
   return g;
 }
 
-/** Posts under a slide every few meters, down to the deck. */
+/** Path points to put a post under (every tenth, above 0.9 m): the posts run
+ * down to the deck. */
 function supports(path: readonly Vec3[]) {
   return path.filter((p, i) => i % 10 === 5 && p[1] > 0.9);
 }
 
-/** Ribs across the trough, one arc per frame; LOD sets their spacing. */
+/** A matrix per rib across the trough, one arc each, spaced 0.6 m apart (1.2 m
+ * on the low tier) along the curve. */
 function ribMatrices(curve: THREE.CatmullRomCurve3, quality: QualityTier) {
   const spacing = quality !== "low" ? 0.6 : 1.2;
   const n = Math.max(2, Math.round(curve.getLength() / spacing));
@@ -146,6 +157,7 @@ function buildSlide(s: Slide, quality: QualityTier) {
   };
 }
 
+// The striped canopy cloth on the tower's top.
 const ROOF = stripes(["#ff3f9e", "#ffffff", "#ffd23f", "#ffffff"], 4);
 
 /** Flag poles on the tower, as tower-local positions. Each flag is animated on its own. */
@@ -155,6 +167,8 @@ const FLAGS: readonly { at: Vec3; color: string }[] = [
   { at: [-0.95, TOWER.top + 1.3, 0.95], color: "#3fc2ff" },
 ];
 
+/** A little triangular flag that sways on its pole (still when calm);
+ * `position` is the pole's base in tower-local space. */
 function Flag({ position, color }: { position: Vec3; color: string }) {
   const flag = useRef<THREE.Mesh>(null);
   const calm = useReducedMotion();
@@ -228,7 +242,8 @@ function towerGeometry() {
   return props.geometry();
 }
 
-/** Foam rings where each slide meets the pool, one instanced mesh. */
+/** Foam rings where each slide meets the pool (at the end of its path), one
+ * instanced mesh, just above the water. */
 function landingFoam() {
   const geo = new THREE.RingGeometry(0.42, 0.78, 28);
   geo.rotateX(-Math.PI / 2);
@@ -275,7 +290,8 @@ function SlideRide({
 
 /**
  * The slide tower: a candy-striped scaffold with three slides spiralling
- * down into the wave pool. Tapping the tower or a slide rides it.
+ * down into the wave pool. Tapping the tower rides slide 0; tapping a slide
+ * rides that one (`onRide(index)`).
  */
 export function Tower({ onRide }: { onRide: (slide: number) => void }) {
   const quality = useDetail();

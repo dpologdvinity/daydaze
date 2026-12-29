@@ -1,12 +1,16 @@
 // Pulse's room lights, with a point light that throbs on the beat unless the
-// player prefers reduced motion.
+// player prefers reduced motion. Mounted by ../Pulse.tsx.
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
 import { useReducedMotion } from "../../../motion.ts";
 import { DANCE } from "./layout.ts";
 
-/** Pulse's three room lights; the key light comes from the world. */
+/**
+ * Pulse's three room lights (a violet hemisphere fill, a magenta point over
+ * the dance floor that throbs 3 +/- 1.2 four times every 2 pi seconds, and a
+ * cyan point by the DJ); the key light comes from the world.
+ */
 export function ClubLights() {
   const dance = useRef<THREE.PointLight>(null);
   const calm = useReducedMotion();

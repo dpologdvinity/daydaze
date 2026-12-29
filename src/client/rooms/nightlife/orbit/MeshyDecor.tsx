@@ -1,7 +1,9 @@
 // Orbit 9's Meshy decor: the Amethyst Ring lounge island in the lounge's open
 // corner and the Copper Europa orrery pendant hung from the ceiling over it.
-// Each is optional: AssetBoundary lets the room carry on if a model fails, and
-// the island falls back to a plain slab so its blocker is never invisible.
+// Each is optional: AssetSlot (shared/AssetBoundary.tsx) lets the room carry
+// on if a model fails, and the island falls back to a plain slab (Footings) so
+// its walk blocker is never invisible. Placement, scale and the blocker come
+// from src/game/venues/nightlife/orbit.ts. Mounted by ../Orbit.tsx.
 import {
   ISLAND_BLOCKER,
   LOUNGE_ISLAND,
@@ -16,10 +18,14 @@ import { CEILING_Y } from "./build.ts";
 /** The island's footprint as a list, stable across renders (Footings memoizes on it). */
 const ISLAND_FOOTINGS = [ISLAND_BLOCKER];
 
-/** The pendant model's height, from the top of its stem to the lowest ring. */
+/** The pendant model's unscaled height in meters, from the top of its stem to the lowest ring. */
 const ORRERY_HEIGHT = 1.35;
 
-/** The lounge island and the orrery above it. */
+/**
+ * The lounge island (a 4 x 4 x 1.1 m fit, then scaled by LOUNGE_ISLAND.scale)
+ * and the orrery above it, hung so the top of its stem meets the ceiling at
+ * CEILING_Y (from ./build.ts).
+ */
 export function OrbitMeshyDecor() {
   const [x, z] = LOUNGE_ISLAND.at;
   return (

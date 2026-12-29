@@ -8,20 +8,27 @@ import type { StreakSave } from "./streakSave.ts";
 
 export { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 
+/** Days the calendar (and the saved check-in list) covers. */
 export const CALENDAR_DAYS = 30;
+/** Days in a week. */
 const WEEK_DAYS = 7;
+/** Maximum forward day jump allowed when the clock is not server-synced. */
+export const MAX_STREAK_STEP_DAYS = 1;
 /** Unix day 0 was a Thursday; shifting by 3 starts each week on a Monday. */
 const MONDAY_SHIFT = 3;
 
+/** One milestone reward. */
 export type StreakReward = {
   /** The streak length that earns it. */
   day: number;
+  /** Coins and XP paid on reaching it. */
   coins: number;
   xp: number;
   /** A wardrobe item (look.ts option id), only at the top milestone. */
   item?: string;
 };
 
+/** The milestones, shortest first. */
 export const STREAK_REWARDS: readonly StreakReward[] = [
   { day: 3, coins: 25, xp: 20 },
   { day: 7, coins: 75, xp: 60 },
@@ -34,7 +41,7 @@ export function weekOf(day: number): number {
   return Math.floor((day + MONDAY_SHIFT) / WEEK_DAYS);
 }
 
-/** Whether this week's free freeze is still unspent for a missed `day`. */
+/** Whether the free freeze for the week containing `missed` is still unspent. */
 export function freezeFree(save: StreakSave, missed: number): boolean {
   return save.freezeWeek !== weekOf(missed);
 }
@@ -44,7 +51,9 @@ export function rewardFor(count: number): StreakReward | undefined {
   return STREAK_REWARDS.find((r) => r.day === count);
 }
 
+/** The result of `checkIn`. */
 export type CheckIn = {
+  /** The updated save (the same object when nothing changed). */
   save: StreakSave;
   /** The milestone reached by this check-in, if any. */
   reward?: StreakReward | undefined;
@@ -56,6 +65,7 @@ export type CheckIn = {
   fresh: boolean;
 };
 
+/** The days within the calendar window ending on `today`. */
 function recent(days: readonly number[], today: number): number[] {
   return days.filter((d) => d > today - CALENDAR_DAYS && d <= today);
 }
@@ -93,6 +103,40 @@ export function checkIn(save: StreakSave, day: number): CheckIn {
     freezeWeek,
   };
   return { save: next, reward: rewardFor(count), froze, broke, fresh: true };
+}
+
+/**
+ * Rejects an unsynced forward jump larger than one day past the last verified
+ * day so moving the device clock cannot farm milestone rewards or lock `last`
+ * in the future. Server-synced clocks are always accepted.
+ */
+export function resolveCheckInDay(
+  lastVerifiedDay: number | null,
+  day: number,
+  synced: boolean,
+): number | null {
+  if (synced) return day;
+  if (lastVerifiedDay !== null && day > lastVerifiedDay + MAX_STREAK_STEP_DAYS)
+    return null;
+  return day;
+}
+
+/**
+ * Runs `checkIn` only when `day` passes `resolveCheckInDay`. When unsynced,
+ * the baseline defaults to `save.last` (if any) so a large jump cannot advance
+ * `save.last` more than one day past the last verified day; cross-session
+ * offline recovery uses a session-scoped baseline in `streakCheckIn.ts`.
+ */
+export function checkInGuarded(
+  save: StreakSave,
+  day: number,
+  opts: { synced: boolean; lastVerifiedDay?: number | null },
+): CheckIn {
+  const baseline = opts.lastVerifiedDay ?? (save.last > 0 ? save.last : null);
+  const resolved = resolveCheckInDay(baseline, day, opts.synced);
+  if (resolved === null)
+    return { save, froze: false, broke: false, fresh: false };
+  return checkIn(save, resolved);
 }
 
 /**

@@ -4,7 +4,9 @@
 import { createProgressRevisionGate } from "../../net/client/progressSync.ts";
 
 const revisionGate = createProgressRevisionGate();
+/** Order tokens handed out so far; the newest request has the highest. */
 let started = 0;
+/** Highest order token whose reply was adopted; older replies are stale. */
 let adopted = 0;
 
 /** Records a committed server progress revision; false when older than already adopted. */
@@ -27,7 +29,10 @@ export function beginProgressRequest(): number {
   return ++started;
 }
 
-/** Whether a reply carrying `rev` and request `order` may be adopted. */
+/** Whether a reply carrying `rev` and request `order` may be adopted. A reply
+ * with a revision is judged by the revision gate alone. One without (a server
+ * that sent none) is adopted only while no revision has been seen and no newer
+ * request was already adopted. */
 export function shouldAdoptProgress(
   accountId: string,
   rev: number | undefined,

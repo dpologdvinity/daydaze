@@ -11,6 +11,8 @@ import {
   type ServiceId,
 } from "../../../game/city/crowd/schedules.ts";
 import { parseDateFlag } from "../../../game/city/weather/season.ts";
+import { timeOfDayAt } from "../../../game/dialogue/timeOfDay.ts";
+import type { TimeOfDay } from "../../../game/dialogue/types.ts";
 import { cityTime } from "../../../game/city/weather/cityClock.ts";
 import {
   parseWeatherFlag,
@@ -51,11 +53,15 @@ export function devDaySeconds(): number | null {
     : devHour * 3600 + (Date.now() - devSetAt) / 1000;
 }
 
+/** Shared wall-clock now as a Date (the same instant for every player). */
 export const cityDate = () => new Date(wallSeconds() * 1000);
 
-/** The hour now: the dev pin, else `?time=`, else shared city time. */
+/** The hour now (fractional, 0 to 24): the dev pin, else `?time=`, else shared city time. */
 export const cityHour = (date?: Date) =>
   devHour ?? parseTimeFlag(locationSearch()) ?? hourOf(date ?? cityDate());
+
+/** The part of the day now, for dialogue lines limited to a time of day. */
+export const cityTimeOfDay = (): TimeOfDay => timeOfDayAt(cityHour());
 
 /** Live weather override from the dev panel (development only); null is auto. */
 export type DevWeather = "clear" | WeatherKind | null;
@@ -80,6 +86,11 @@ export function devWeatherReading(
   };
 }
 
+/**
+ * The weather now, as `{ rain 0..1, kind, quiet 0..1, storm 0..1 }`: a dev pin
+ * wins, then `?weather=`, then the date's own weather with any live storm
+ * event layered on top. Read on a timer, never per frame.
+ */
 export function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
@@ -140,6 +151,11 @@ export const SKY_UNIFORMS = {
   uLightning: { value: 0 },
 };
 
+// Re-reads `read()` every `everyMs` (never when null) and whenever the dev
+// panel pins the hour or weather; only a value `same` says changed re-renders.
+// The dev-pin listener is added only for timed readings, so pass a number for
+// anything the dev panel should move. `read`, and `same` if given, must be
+// stable (module-level or memoized) or the effect restarts each render.
 function useCityClockReading<T>(
   read: () => T,
   everyMs: number | null = 30_000,
@@ -166,6 +182,7 @@ function useCityClockReading<T>(
 const readDaylight = () => daylightAt(cityHour());
 
 const readCityHour = () => cityHour();
+/** The city hour, re-read every second. */
 export const useCityHour = () => useCityClockReading(readCityHour, 1000);
 
 /** The light now, refreshed every 30 s and whenever the dev pin moves. */
@@ -186,6 +203,7 @@ const readColorGrade = () => colorGradeAt(cityHour());
 export const useColorGrade = () => useCityClockReading(readColorGrade);
 
 /** Staffed service availability follows the same clock as the street. */
+/** Whether the staffed service `id` is open now (see game/city/crowd/schedules.ts). */
 export function serviceIsOpen(id: ServiceId): boolean {
   const date = cityDate();
   const day = cityTime(parseDateFlag(locationSearch()) ?? date).weekday;
@@ -209,6 +227,7 @@ export function serviceStatus(id: ServiceId): string | null {
   return `Closed · opens ${next.weekday === day ? "today" : DAYS[next.weekday]} at ${time}`;
 }
 
+/** React hook: `serviceStatus(id)`, refreshed every second; null for a null id. */
 export function useServiceStatus(id: ServiceId | null): string | null {
   const read = useCallback(() => (id ? serviceStatus(id) : null), [id]);
   return useCityClockReading(read, id === null ? null : 1000);

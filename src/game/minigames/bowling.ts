@@ -5,18 +5,25 @@
 // Lane space: x across the lane (0 down the middle), z from the foul line
 // (0) towards the pins. Meters and seconds.
 
+/** Half the lane's width (a 1.05 m lane), meters. */
 export const LANE_HALF_WIDTH = 0.525;
 /** The gutters run outside the lane to this half width. */
 export const GUTTER_HALF_WIDTH = 0.64;
+/** Distance from the foul line to the headpin, meters (60 ft). */
 export const HEADPIN_Z = 18.29;
 /** Past this the ball and any pin drop into the pit. */
 export const PIT_Z = 19.4;
+/** Ball and pin footprint radii, meters. */
 export const BALL_RADIUS = 0.109;
 export const PIN_RADIUS = 0.06;
+// Spacing between pins in a row (12 in), and between rows (an equilateral
+// triangle's height).
 const PIN_SPACING = 0.3048;
 const ROW_STEP = PIN_SPACING * (Math.sqrt(3) / 2);
 /** The oil runs this far: the ball skids straight until here, then hooks. */
 const OIL_LENGTH = 12;
+// Masses (kg, roughly a 14 lb ball and a 3.4 lb pin), the collision
+// restitution and the simulation step (s).
 const BALL_MASS = 6.5;
 const PIN_MASS = 1.5;
 const RESTITUTION = 0.7;
@@ -28,8 +35,10 @@ const TOPPLE_SHIFT = 0.07;
 const TUMBLE_REACH = 0.15;
 /** Snapshots for playback, this many per second. */
 const SAMPLE_RATE = 30;
+// The longest roll simulated, seconds.
 const MAX_TIME = 6;
 
+/** A point on the lane. */
 export type Vec2 = readonly [x: number, z: number];
 
 /** The ten pins' spots: the headpin first, then row by row, left to right. */
@@ -40,6 +49,7 @@ export const PIN_SPOTS: readonly Vec2[] = [0, 1, 2, 3].flatMap((row) =>
   ]),
 );
 
+/** A throw's input. */
 export type Throw = {
   /** Where the ball leaves the hand, across the lane. */
   offset: number;
@@ -51,6 +61,8 @@ export type Throw = {
   hook: number;
 };
 
+/** The ranges a throw is clamped to (see clampThrow): offset and hook are
+ * symmetric about 0, angle in radians, speed a [min, max] pair. */
 export const THROW_LIMITS = {
   offset: 0.45,
   angle: 0.03,
@@ -58,6 +70,7 @@ export const THROW_LIMITS = {
   hook: 1.4,
 } as const;
 
+// Clamps to [lo, hi]; a non-finite value counts as 0.
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : 0));
 
@@ -80,6 +93,7 @@ export type Snapshot = {
   pins: readonly (readonly [x: number, z: number, fall: number])[];
 };
 
+/** The outcome of one ball: which pins fell and the playback frames. */
 export type Roll = {
   /** Indices into PIN_SPOTS of the pins this throw knocked down. */
   knocked: readonly number[];
@@ -87,7 +101,9 @@ export type Roll = {
   frames: readonly Snapshot[];
 };
 
+// A moving disc on the lane plane.
 type Body = { x: number; z: number; vx: number; vz: number };
+// A pin: still in the rack (`up`), toppled (`down`) and when (`downAt`, s).
 type Pin = Body & { up: boolean; down: boolean; downAt: number };
 
 /** Two bodies touching: push them apart along the line between them. */
@@ -225,6 +241,7 @@ export function roll(standing: readonly boolean[], input: Throw): Roll {
 /** A game in progress: every roll's pin count, in order. */
 export type Game = { rolls: readonly number[] };
 
+/** A game with no balls rolled. */
 export const NEW_GAME: Game = { rolls: [] };
 
 /** Where the game stands: the frame (0-9) and ball (0-2) up next, or done. */

@@ -8,22 +8,29 @@
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type Vec2 = readonly [x: number, z: number];
 
+/** Balls in a bucket. */
 export const BALLS = 10;
+/** The farthest a full, pure swing carries before the bounce (meters; the
+ * 10 m added in `hit` makes a floor on any swing). */
 export const MAX_CARRY = 230;
 
-/** The target greens: where they sit, and the rings' radii. */
+/** The target greens: where they sit (range space, meters), a score
+ * multiplier and the color they are painted. Farther greens pay more. */
 export const TARGETS: readonly { at: Vec2; points: number; color: string }[] = [
   { at: [-12, 60], points: 1, color: "#ff4fb3" },
   { at: [10, 100], points: 2, color: "#ffd84f" },
   { at: [-6, 150], points: 3, color: "#4fe3ff" },
   { at: [14, 200], points: 4, color: "#7dff6b" },
 ];
+/** Scoring rings round a green's center: a rest within `r` meters scores
+ * `points` times the green's multiplier (the best ring hit wins). */
 export const RINGS = [
   { r: 5, points: 100 },
   { r: 11, points: 50 },
   { r: 18, points: 20 },
 ] as const;
 
+/** What the player did: how hard and how well timed. */
 export type Swing = {
   /** 0..1 how far back the backswing went. */
   power: number;
@@ -31,18 +38,23 @@ export type Swing = {
   strike: number;
 };
 
+/** The outcome of one swing. */
 export type Shot = {
   /** Where it came to rest. */
   rest: Vec2;
   /** Its flight, for playback, 30 frames a second. */
   frames: readonly Vec3[];
+  /** Points scored: the best ring times the green's multiplier, or 0. */
   points: number;
-  /** Which target it scored on, if any. */
+  /** Which target (an index into TARGETS) it scored on, if any. */
   target: number | null;
 };
 
+/** Non-finite input (NaN, Infinity) counts as 0, so bad input cannot break `hit`. */
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
+/** Plays one swing: clamps the input, computes carry, bend and roll, builds the
+ * flight (arc then ground roll) and scores where the ball rests. */
 export function hit(input: Swing): Shot {
   const power = Math.max(0, Math.min(1, finite(input.power)));
   const strike = Math.max(-1, Math.min(1, finite(input.strike)));
@@ -76,17 +88,22 @@ export function hit(input: Swing): Shot {
   return { rest, frames, points, target };
 }
 
+/** A bucket of balls: the shots hit so far. */
 export type Bucket = { shots: readonly Shot[] };
+/** A full bucket with nothing hit yet. */
 export const NEW_BUCKET: Bucket = { shots: [] };
 
+/** Total points across the bucket's shots. */
 export function bucketScore(b: Bucket): number {
   return b.shots.reduce((sum, s) => sum + s.points, 0);
 }
 
+/** Whether all BALLS have been hit (the bucket is out of balls). */
 export function bucketEmpty(b: Bucket): boolean {
   return b.shots.length >= BALLS;
 }
 
+/** The bucket with `s` added, unchanged once it is out of balls. */
 export function addShot(b: Bucket, s: Shot): Bucket {
   return bucketEmpty(b) ? b : { shots: [...b.shots, s] };
 }

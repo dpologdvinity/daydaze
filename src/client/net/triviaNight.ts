@@ -31,9 +31,11 @@ export const me = () => {
   return { id: who?.id ?? "you", name: who?.name ?? "You" };
 };
 
+/** Sends a trivia message to one player; falsy when it could not be sent. */
 const tell = (to: string, m: TriviaMessage) =>
   onlineSession()?.sendGame(to, encodeTrivia(m));
 
+/** Sends a trivia message to everyone else in the room copy. */
 const tellAll = (m: TriviaMessage) => {
   for (const id of onlineSession()?.remotePlayers.keys() ?? []) tell(id, m);
 };
@@ -99,5 +101,5 @@ export function reportRound(points: number) {
   tellAll({ k: "tv-score", points: best });
 }
 
-/** Your team's id (the scoreboard and result show it). */
+/** Your team's id (the scoreboard and result show it), derived from your id. */
 export const myTeam = () => teamOf(me().id);

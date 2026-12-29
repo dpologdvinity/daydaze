@@ -1,9 +1,13 @@
 // Handwritten lines for the coat-check attendant, keyed by situation; outfit
-// reactions and tips dominate. Venue-tagged entries are for Pulse and the Catwalk. Read through
+// reactions and tips dominate. Venue-tagged entries are for Pulse and the
+// Catwalk. Registered as the `coat-check` role in index.ts. Read through
 // `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the coat-check role. `runway-theme` lines (Catwalk only) all use the
+// {theme} placeholder, filled from the week's theme label in the dialogue
+// context, so the weekly Catwalk theme is always named.
 export const coatCheckBank: RoleBank = {
   "greeting-first": [
     // Pulse: the main dance club on Nightlife Row
@@ -212,8 +216,9 @@ export const coatCheckBank: RoleBank = {
     "Humid out, so maybe just keep the jacket light.",
     "Rainy night, cozy coats. Hand it over and dance.",
   ],
-  // the Catwalk's weekly theme: every line names it, so a greeting always does;
-  // Sloane greets with these and taps draw from them
+  // The Catwalk's weekly theme: every line names it ({theme}), so a greeting
+  // always does. Sloane (the Catwalk attendant) greets with these and taps
+  // draw from them.
   "runway-theme": [
     {
       text: "Welcome to the Catwalk, {name}. This week's theme is {theme}, so wear it like you mean it.",

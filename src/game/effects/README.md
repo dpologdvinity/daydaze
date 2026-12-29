@@ -1,6 +1,6 @@
 # src/game/effects
 
-The 18+ substance models: what a drink or strain does over real time, and how it shows in the doll and on screen. Everything here is adult-tier content and must stay behind `ADULT_OK` (`src/client/adult.ts`, rules in [`../age.ts`](../age.ts)). The timelines follow `docs/research/substances.md`.
+The 18+ substance models: what a drink or strain does over real time, and how it shows in the doll and on screen. Everything here is adult-tier content and must stay behind `ADULT_OK` (`src/client/adult.ts`, rules in [`../core/age.ts`](../core/age.ts)). The timelines follow `docs/research/substances.md`.
 
 ## Files
 

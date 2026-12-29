@@ -8,13 +8,18 @@ import {
   type Figure,
 } from "./look.ts";
 
+/** Traits that scale a body part; weight and muscle morph instead. */
 export const BODY_SCALE_TRAITS = ["bust", "hips", "waist", "height"] as const;
+/** Every body slider, in menu order. */
 export const BODY_TRAITS = ["weight", "muscle", ...BODY_SCALE_TRAITS] as const;
 
+/** One body slider id. */
 export type BodyTrait = (typeof BODY_TRAITS)[number];
 
+/** The saved sliders, each a whole 0 to 100. */
 export type BodyShape = Record<BodyTrait, number>;
 
+/** Menu label for each slider. */
 export const BODY_LABELS: Record<BodyTrait, string> = {
   weight: "Weight",
   muscle: "Muscle definition",
@@ -33,8 +38,10 @@ const SCALE_RANGE: Record<ScaleTrait, readonly [number, number]> = {
   height: [0.94, 1.06],
 };
 
+/** The slider value that leaves the base shape unchanged. */
 const MIDDLE = 50;
 
+/** The default body: every slider at the middle, muscle at 0. */
 export const DEFAULT_BODY: BodyShape = {
   weight: MIDDLE,
   muscle: 0,

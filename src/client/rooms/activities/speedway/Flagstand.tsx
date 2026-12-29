@@ -1,9 +1,15 @@
-// Start/finish line and flagstand for the Speedway oval: checkered start line,
-// overhead gantry with lights, scoring pylon and flagstand tower from Kenney.
+// Start/finish line and flagstand for the Speedway oval, part of
+// `activities/speedway` (placed by `../Speedway.tsx`): a checkered start line,
+// an overhead gantry with lights, and a scoring pylon with a checkered flag
+// (Kenney models in `public/models/speedway/`). Everything is in the oval's
+// local frame (meters, +z south, the cars run along +x at the line) and offset
+// by `origin`.
 
+import { useEffect } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useCanvasTexture } from "./canvasTextures.ts";
 
+/** The Kenney models (preloaded on import). */
 const OVERHEAD_URL = "/models/speedway/overhead-lights.glb";
 const FLAG_URL = "/models/speedway/flag-checkers.glb";
 const PYLON_URL = "/models/speedway/pylon.glb";
@@ -12,7 +18,12 @@ useGLTF.preload(OVERHEAD_URL);
 useGLTF.preload(FLAG_URL);
 useGLTF.preload(PYLON_URL);
 
-/** Start/finish line sits at x: 0, z: -40 in track local coordinates. */
+/**
+ * The start/finish line (at x 0, z -40 in the track's local frame, spanning
+ * the 14 m road), the gantry over it and the flagstand beside the road.
+ * `origin` is the world x, z of the track's local zero (the Neon Oval's by
+ * default). The models are cloned, so the shared cached glTFs stay intact.
+ */
 export function Flagstand({
   origin = [0, -84],
 }: {
@@ -22,16 +33,26 @@ export function Flagstand({
   const { scene: flag } = useGLTF(FLAG_URL);
   const { scene: pylon } = useGLTF(PYLON_URL);
 
-  // Checkered start/finish line texture
-  const checkered = useCanvasTexture("start-finish", 256, 64, (ctx, w, h) => {
-    const size = 16;
-    for (let x = 0; x < w; x += size) {
-      for (let y = 0; y < h; y += size) {
-        ctx.fillStyle = (x / size + y / size) % 2 === 0 ? "#ffffff" : "#111111";
-        ctx.fillRect(x, y, size, size);
+  // Checkered start/finish line texture (4x4 cells per tile, repeated to keep cells square)
+  const checkered = useCanvasTexture(
+    "start-finish",
+    64,
+    64,
+    (ctx, w, h) => {
+      const size = 16;
+      for (let x = 0; x < w; x += size) {
+        for (let y = 0; y < h; y += size) {
+          ctx.fillStyle =
+            (x / size + y / size) % 2 === 0 ? "#ffffff" : "#111111";
+          ctx.fillRect(x, y, size, size);
+        }
       }
-    }
-  });
+    },
+    true,
+  );
+  useEffect(() => {
+    checkered.repeat.set(1, 14 / 2.4);
+  }, [checkered]);
 
   return (
     <group position={[origin[0], 0, origin[1]]}>
@@ -46,7 +67,7 @@ export function Flagstand({
         object={overhead.clone(true)}
         position={[0, 0, -40]}
         scale={[7, 7, 7]}
-        rotation={[0, 0, 0]}
+        rotation={[0, Math.PI / 2, 0]}
       />
 
       {/* the flagstand stands behind the inner wall, off the racing surface */}

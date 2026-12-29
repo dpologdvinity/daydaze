@@ -1,5 +1,6 @@
 // The carried pouch: a toggle that opens the list of what she holds, with a
 // "Use" button per item, plus the persistent named-strain collection. 18+ only.
+// State and actions are in `./pouchDesk.ts`; rules in `src/game/economy/inventory.ts`.
 
 import { Panel } from "../ui/kit/index.ts";
 import { useState, type JSX } from "react";
@@ -11,6 +12,9 @@ import {
 import { ITEMS, totalOf, usable } from "../../game/economy/inventory.ts";
 import { pouchDesk, takeFromPouch } from "./pouchDesk.ts";
 
+/** The pouch toggle and list. Shows nothing at 13+, or when the pouch and the
+ * strain collection are both empty (`usable`). `open` is local, so the list
+ * starts collapsed each time the panel mounts. */
 export function PouchPanel(): JSX.Element | null {
   const { inventory, strainCollection, note } = pouchDesk.use();
   const [open, setOpen] = useState(false);

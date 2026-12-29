@@ -2,6 +2,8 @@
 // that's hungry; fill the bucket with what those animals eat.
 import type { Station } from "../../economy/orders.ts";
 
+/** The zoo feeding station: `ingredients` fill the bucket, and each `menu`
+ * entry names the animals that are hungry and the exact mix they eat. */
 export const FEEDING: Station = {
   ingredients: [
     { id: "hay", label: "Hay" },

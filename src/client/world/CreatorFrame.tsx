@@ -10,6 +10,7 @@ import * as THREE from "three";
  * On a phone the creator is a bottom sheet, so the shift is upward instead.
  */
 export function CreatorFrame() {
+  // Reads the panel's layout each frame (it animates open), so there is no stale size.
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   useFrame(() => {
@@ -21,8 +22,11 @@ export function CreatorFrame() {
     const { width: w, height: h } = size;
     let dx = 0;
     let dy = 0;
+    // a side panel (under 90% of the screen width) shifts sideways; a full-width
+    // bottom sheet shifts up by half its height
     if (rect && rect.width < w * 0.9) dx = rect.width / 2;
     else if (rect) dy = (h - rect.top) / 2;
+    // skip the projection update when the offset has not changed
     const current = camera.view;
     const same =
       current?.enabled &&

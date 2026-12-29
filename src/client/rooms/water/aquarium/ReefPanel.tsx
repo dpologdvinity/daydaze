@@ -1,7 +1,8 @@
 // The Reef Spotter panel at the Aquarium: fish parade past a reef window, then
 // the player guesses how many of one kind went by. Game state lives in a
-// module-level store; rounds and scoring come from src/game/minigames/reefSpotter.ts, and
-// the final score goes to the prize desk.
+// module-level store (private to this file); rounds and scoring come from
+// src/game/minigames/reefSpotter.ts, and the final score goes to the prize
+// desk. It is an HTML panel only; the 3D hall is `../Aquarium.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
@@ -17,11 +18,16 @@ import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 import { useNow } from "../../shared/useNow.ts";
 
+/** Where a game is: watching the parade, answering the count, or finished. */
 type Phase = "off" | "watching" | "asking" | "over";
 
 // A function, not a const: a typed const would narrow back to its literal.
 const startPhase = (): Phase => "off";
 
+/** The game state. `seed` picks the rounds (see `roundOf`), `since` is the
+ * `performance.now()` when the current round's parade began, `last` is the
+ * feedback line for the previous answer. It persists if the panel unmounts
+ * mid-game (nothing resets it but Stop or a new start). */
 const reef = createStore({
   phase: startPhase(),
   seed: 1,
@@ -32,8 +38,10 @@ const reef = createStore({
   last: "",
 });
 
+/** The fish definition for an id (label and emoji), if known. */
 const fish = (id: string) => FISH.find((f) => f.id === id);
 
+/** Starts round 1 of a new game; the seed comes from the clock. */
 function start(now: number) {
   reef.set({
     phase: "watching",
@@ -45,6 +53,9 @@ function start(now: number) {
   });
 }
 
+/** Scores the player's count `n` (20 exact, 8 for one off, 0 otherwise, per
+ * `scoreAnswer`) and moves to the next round, or ends the game and pays out
+ * the total after the last. */
 function answer(n: number) {
   const s = reef.get();
   const round = roundOf(s.seed, s.round);

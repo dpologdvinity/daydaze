@@ -7,9 +7,21 @@ name: issue-labels
 # complete it deletes the comment. Those five groups also allow one label each:
 # adding a label removes the others in its group at once, so the newest wins.
 # The rules live in scripts/issue-labels.ts.
+#
+# Trigger: the `issues` event only (not pull_request_target), so the token is the
+#   repo's own and no PR code is ever checked out; only two files of main are
+#   sparse-checked-out. No secrets beyond GITHUB_TOKEN.
+# Required check: no (neither job is in branch protection; this only nags).
+# Jobs: `one-per-group` trims duplicate labels when a label is added; `check` posts
+#   or removes the "missing labels" comment (its first line is the HTML marker
+#   `<!-- issue-labels -->`, which is how the job finds its own comment again).
+# Related workflows: pr-labels.yml copies the final labels onto PRs, issue-status.yml
+#   owns the `status:` label, auto-assign.yml sets the assignee.
 on:
   issues:
     types: [opened, reopened, labeled, unlabeled]
+# workflow default; `one-per-group` widens it with pull-requests: write because it
+# also removes stale labels from linked PRs
 permissions:
   contents: read
   issues: write
@@ -20,6 +32,8 @@ jobs:
   # and runs for one issue queue instead of overlapping.
   one-per-group:
     if: github.event.action == 'labeled'
+    # runs for one issue queue (never cancel: a half-finished cleanup would leave
+    # two labels in a group)
     concurrency:
       group: issue-label-groups-${{ github.event.issue.number }}
       cancel-in-progress: false
@@ -46,6 +60,7 @@ jobs:
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
         run: |
+          # current labels plus the full labeled-event history: the newest event wins
           labels=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]')
           events=$(gh api --paginate "repos/$REPO/issues/$ISSUE/events?per_page=100" \
             --jq '.[] | select(.event == "labeled") | {label: .label.name, at: .created_at, id: .id}' | jq -s .)
@@ -63,6 +78,8 @@ jobs:
           # link this issue (unless another issue the PR links still has it),
           # then from the issue. A failed run leaves the issue untouched, so a
           # rerun finds the same stale labels and finishes the job.
+          # open same-repo PRs whose body links this issue (same regex as
+          # issue-status.yml and scripts/issue-status.sh)
           prs=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
             --jq ".[] | select((.head.repo.full_name // \"\") == \"$REPO\") | select((.body // \"\") | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\")) | .number")
           for pr in $prs; do
@@ -117,6 +134,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # 60 s is the settle window the concurrency group above relies on
       - name: Wait for the labels to settle
         run: sleep 60
       - name: Comment on missing labels, or remove the comment

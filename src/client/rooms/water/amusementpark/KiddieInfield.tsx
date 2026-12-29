@@ -1,6 +1,9 @@
 // Kiddie Land's infield: what the toy train circles. A little pond with a
 // play fountain whose drops arch up and fall back, four flower beds, and four
 // bulb-lit lamp posts. A dozen draw calls, nothing allocated while it plays.
+// `KIDDIE` (the infield's center `cx`, `cz` and the train track around it) is
+// in `src/game/venues/water/amusementPark.ts`; used by `./KiddieLand.tsx`.
+// Meters, room space.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -13,6 +16,8 @@ import { useReducedMotion } from "../../../motion.ts";
 import { Bulbs } from "./Bulbs.tsx";
 import { Segments, type Segment } from "./Instanced.tsx";
 
+// The infield's center, the pond's radius and how many water drops the
+// fountain keeps in the air.
 const { cx, cz } = KIDDIE;
 const POND = 2.1;
 const DROPS = 72;
@@ -25,6 +30,7 @@ const BEDS: readonly [number, number][] = [
   [Math.PI * 1.12, 3.6],
 ];
 const FLOWERS_PER_BED = 16;
+// Bloom colors, cycled by flower index.
 const BLOOM = [
   "#ff7ad9",
   "#ffd84f",
@@ -34,7 +40,8 @@ const BLOOM = [
   "#4fe3ff",
 ];
 
-/** A fixed pseudo-random 0..1 per index and slot. */
+/** A fixed pseudo-random 0..1 per index and slot (a sine hash, so the scene
+ * never reshuffles). */
 function rand(i: number, k: number): number {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -60,7 +67,9 @@ const LAMP_BULBS: readonly Vec3[] = LAMPS.flatMap(([x, z]) =>
 );
 const LAMP_COLORS = ["#ffe9a0", "#ffd0a0", "#fff4d0"];
 
-/** Drops of water arching out of the middle of the pond. */
+/** Drops of water arching out of the middle of the pond: 72 points (one draw
+ * call) on parabolic arcs along six jet bearings; slowed under reduced
+ * motion. The geometry, material and texture are disposed on unmount. */
 function Fountain() {
   const calm = useReducedMotion();
   const geometry = useMemo(() => {
@@ -124,7 +133,8 @@ function Fountain() {
   );
 }
 
-/** The infield: pond, fountain, flower beds and lamps. */
+/** The infield: pond, fountain, flower beds and lamps. The beds sit round the
+ * pond (the two at angle 0.5 pi and 1.5 pi lie north and south of it). */
 export function KiddieInfield() {
   const flowers = useRef<THREE.InstancedMesh>(null);
   const mounds = useRef<THREE.InstancedMesh>(null);

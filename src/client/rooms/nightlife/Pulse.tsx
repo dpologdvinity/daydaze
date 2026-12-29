@@ -18,9 +18,9 @@ import { PulseCrowd, PulseNpcs } from "./pulse/Npcs.tsx";
 import { DANCE } from "./pulse/layout.ts";
 import { drink } from "../../effects/drunk.ts";
 
-// Beam sources: world [x, y, z] metres, color, and a phase offset (radians-ish
-// seconds) so the cones do not sweep in lockstep.
-// sweeping cones from the moving heads on the middle and rear trusses
+// Beam sources: room-local [x, y, z] meters, color, and a sweep phase offset
+// (radians) so the cones do not sweep in lockstep. These are the moving heads
+// on the middle and rear trusses; they aim at `aim` below.
 const BEAMS: readonly Beam[] = [
   { position: [-3.2, 3.8, -1], color: "#ff2f9a", phase: 0 },
   { position: [3.2, 3.8, -1], color: "#3fd8ff", phase: 2 },
@@ -29,7 +29,8 @@ const BEAMS: readonly Beam[] = [
   { position: [3.2, 3.8, 2.6], color: "#ff2f9a", phase: 3 },
 ];
 
-// The bartender pours a free cocktail; the buzz system takes it from there.
+// The bartender pours a free cocktail. `drink()` gates by age tier: at 13+ it
+// serves a mocktail and the buzz stays 0; only 18+ servers absorb alcohol.
 const orderCocktail = () => drink("cocktail");
 
 /**

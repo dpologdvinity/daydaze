@@ -43,6 +43,7 @@ export function Seats({
           : seatsIn(room),
     [room, home.furniture, citySeats],
   );
+  // the seat she is walking to, and whether she was seated last frame
   const pending = useRef<Seat | null>(null);
   const wasSitting = useRef(false);
 
@@ -54,6 +55,7 @@ export function Seats({
       seatRequest.nearest = false;
       return;
     }
+    // "Take a seat": pick the seat whose approach point is closest
     if (seatRequest.nearest) {
       seatRequest.nearest = false;
       const [px, pz] = player.walk.pos;
@@ -94,6 +96,7 @@ export function Seats({
     );
   });
 
+  // a tap on a seat: walk to its approach point; the frame loop above sits her on arrival
   const sit = (seat: Seat) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     // a game's seat holds her; a chair she is standing up from does not
@@ -105,6 +108,7 @@ export function Seats({
   return (
     <>
       {seats.map((seat) => {
+        // invisible 0.5 m boxes the size of the seat, as tap targets; city seats sit on the terrain
         const baseY =
           room === "city" ? getCityGroundHeightAt()(seat.at[0], seat.at[1]) : 0;
         return (

@@ -1,11 +1,15 @@
-// Real-city building geometry: every building in layout.ts becomes a merged
+// Real-city building geometry: every building in layout.ts (drawn as its
+// footprint's bounding box) becomes a merged
 // mesh of walls, recessed windows with sills and lintels, cornices, parapets,
 // storefronts, stoops, fire escapes, water towers and roof units, in the
 // proportions of New York walk-ups, cast-iron lofts, brownstones, pre-war
 // blocks and glass towers (references: Greene St SoHo, Orchard St LES, Park
 // Slope). Walls carry no UVs: RealBuildings.tsx samples scanned PBR sets from
 // a texture array by world position, picking the layer and repeat written
-// into the `aTex` attribute here. Pure geometry; no React.
+// into the `aTex` attribute here (`aTex.x` = layer, `aTex.y` = signed repeats
+// per meter, `aTex.z` = the wall's top height for the grime shader). Pure
+// geometry; no React. Also exports the spot lists other layers hang props on
+// (roof clutter, doors, cornices, water towers) and the sign/decal atlas layout.
 import * as THREE from "three";
 import type { Building } from "../../../game/city/layout.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
@@ -44,8 +48,9 @@ export const WALL_SETS = [
   ["roof_slates_02", 0.4],
   ["painted_metal_shutter", 0.6],
 ] as const;
-// A wall texture set id from WALL_SETS.
+/** A wall texture set id from WALL_SETS. */
 type WallSet = (typeof WALL_SETS)[number][0];
+/** The array layer of a wall set (-1 if the id is not in `WALL_SETS`). */
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
 
 /** Material groups of a building geometry, in RealBuildings' material order. */
@@ -61,11 +66,13 @@ export const GROUPS = [
 /** The decal atlas (RealBuildings draws it, 2048x1024): eight 256x384 poster
  * cells across the top, then eight 512x320 graffiti cells in two rows. */
 export const POSTERS = 8;
-// Spray-tag cells in the decal atlas (two rows of four).
+/** Spray-tag cells in the decal atlas (two rows of four). */
 export const TAGS = 8;
+/** UV rectangle [u0, v0, u1, v1] of poster cell `k` in the decal atlas. */
 export function posterUv(k: number): [number, number, number, number] {
   return [k / POSTERS, 1 - 384 / 1024, (k + 1) / POSTERS, 1];
 }
+/** UV rectangle [u0, v0, u1, v1] of spray-tag cell `j` in the decal atlas. */
 export function tagUv(j: number): [number, number, number, number] {
   const col = j % 4,
     row = Math.floor(j / 4);
@@ -148,13 +155,13 @@ export const VENUE_SIGN_TEXTS: readonly string[] = [
  * under 8,192 px, the texture limit of many GPUs (signAtlas.test.ts).
  */
 export const SIGN_CELL = { w: 512, h: 64, cols: 4 } as const;
-// Sign atlas rows in order: light boards, dark boards, then venue signs.
+/** Sign atlas rows in order: light boards, dark boards, then venue signs. */
 export const SIGN_ROWS: readonly { text: string; dark: boolean }[] = [
   ...SIGN_TEXTS.map((text) => ({ text, dark: false })),
   ...SIGN_TEXTS.map((text) => ({ text, dark: true })),
   ...VENUE_SIGN_TEXTS.map((text) => ({ text, dark: false })),
 ];
-// Atlas size in px, derived from the rows and cell size.
+/** Atlas size in px, derived from the rows and cell size. */
 export const SIGN_ATLAS = {
   width: SIGN_CELL.w * SIGN_CELL.cols,
   height: Math.ceil(SIGN_ROWS.length / SIGN_CELL.cols) * SIGN_CELL.h,
@@ -168,8 +175,8 @@ export function signCell(i: number): { x: number; y: number } {
 }
 
 /** Sign board tints: the first SIGN_LIGHT tint a white board with dark
- * lettering (the atlas's first half); the rest tint the lettering on a
- * black board (its second half). */
+ * lettering (the atlas's light rows); the rest tint the lettering on a
+ * black board (its dark rows). */
 const SIGN_TINTS = [
   "#f4ecd8",
   "#ffffff",
@@ -182,10 +189,10 @@ const SIGN_TINTS = [
   "#f2c230",
   "#f0f0f0",
 ] as const;
-// How many of the sign tints are light boards (the rest are dark).
+/** How many of the sign tints are light boards (the rest are dark). */
 const SIGN_LIGHT = 5;
-// The building styles a recipe can choose; each has its own massing, windows
-// and trim in buildingGeometry.
+/** The building styles a recipe can choose; each has its own massing, windows
+ * and trim in buildingGeometry. */
 export type Archetype =
   | "walkup"
   | "castiron"
@@ -200,24 +207,31 @@ export type Archetype =
 /** One building's recipe: picked from its style, district and a hash of its id. */
 export type Recipe = {
   archetype: Archetype;
+  /** Wall scan, and the color multiplied over it. */
   wall: WallSet;
   tint: string;
+  /** Scan and color of the trim (sills, lintels, cornice, stoop). */
   trim: WallSet;
   trimTint: string;
+  /** Meters: storey height, window-to-window spacing along the wall, window
+   * size, and how deep a window is recessed. */
   floorHeight: number;
   bayWidth: number;
   windowWidth: number;
   windowHeight: number;
   reveal: number;
+  /** Height of the ground floor (m), taller than the upper storeys. */
   groundHeight: number;
   storefront: boolean;
   fireEscape: boolean;
   waterTower: boolean;
+  /** Cornice projection/height scale (m); 0 for none. */
   cornice: number;
   /** Window frames and mullions. */
   frame: string;
 };
 
+/** Brick scans that read as New York brick (the pick list; red repeats to weight it) */
 // the scans that read as New York brick (brown_brick_02 is a rubble
 // sandstone, dark_brick_wall a glazed black brick: neither is a street here)
 const BRICKS: WallSet[] = [
@@ -228,6 +242,7 @@ const BRICKS: WallSet[] = [
   "red_brick_03",
   "worn_brick_wall",
 ];
+/** Painted-brick looks: a wall scan with the tint it takes. */
 // painted brick: the white scans take a tint; painted_brick is a sky blue
 const PAINTED: { wall: WallSet; tint: string }[] = [
   { wall: "white_sandstone_blocks_02", tint: "#e8e2d6" },
@@ -237,7 +252,7 @@ const PAINTED: { wall: WallSet; tint: string }[] = [
   { wall: "white_sandstone_blocks_02", tint: "#4a4f4f" },
   { wall: "painted_brick", tint: "#ffffff" },
 ];
-// Wall tints for pastel stucco buildings.
+/** Wall tints for pastel stucco buildings. */
 const PASTELS = [
   "#f3e6d2",
   "#dcebe4",
@@ -249,8 +264,8 @@ const PASTELS = [
   "#f0dfc8",
 ];
 
-// A deterministic random stream per building: the same id always gives the
-// same salt -> [0,1) values, so a building looks identical on every load.
+/** A deterministic random stream per building: the same id always gives the
+ * same salt -> [0,1) values, so a building looks identical on every load. */
 function seeded(b: Building): (salt: number) => number {
   let seed = 0;
   for (let i = 0; i < b.id.length; i++)
@@ -614,10 +629,10 @@ type Face = {
   door: number | null;
 };
 
-// World up, for building face bases.
+/** World up, for building face bases. */
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Builds a point on a face: `s` along it, `y` up, `d` out of the wall (negative in). */
+/** Builds a point (a fresh vector) on a face: `s` along it, `y` up, `d` out of the wall (negative in). */
 const at = (f: Face, s: number, y: number, d: number) =>
   f.o
     .clone()
@@ -625,7 +640,7 @@ const at = (f: Face, s: number, y: number, d: number) =>
     .addScaledVector(UP, y)
     .addScaledVector(f.n, d);
 
-/** Buildings whose walls touch each other share a blank party wall. */
+/** Per building id, the face indices (see `facesOf`) it shares with a neighbor: those get a blank party wall. */
 const blockedFaces = (() => {
   const map = new Map<string, Set<number>>();
   const bounds = BUILDINGS.map((b) => {
@@ -645,7 +660,8 @@ const blockedFaces = (() => {
       if (o === a) continue;
       const overlapX = Math.min(a.x1, o.x1) - Math.max(a.x0, o.x0) > 2;
       const overlapZ = Math.min(a.z1, o.z1) - Math.max(a.z0, o.z0) > 2;
-      // face order: 0 = south (z0), 1 = east (x1), 2 = north (z1), 3 = west (x0)
+      // face order (as facesOf): 0 = north (z0, normal -z), 1 = east (x1),
+      // 2 = south (z1, normal +z), 3 = west (x0); +z is south in this city
       if (overlapX && Math.abs(o.z1 - a.z0) < 1.5) set.add(0);
       if (overlapX && Math.abs(o.z0 - a.z1) < 1.5) set.add(2);
       if (overlapZ && Math.abs(o.x0 - a.x1) < 1.5) set.add(1);
@@ -656,8 +672,12 @@ const blockedFaces = (() => {
   return map;
 })();
 
-// The wall faces of a building's bounding box, each with an origin, width
-// axis and outward normal for placing facade parts.
+/**
+ * The four wall faces of a building's bounding box, in the order north (z0),
+ * east (x1), south (z1), west (x0), each with an origin, width axis and
+ * outward normal for placing facade parts. Exactly one is the `front` (the
+ * one with the door/signs, from `facingOf`) and `blocked` ones are party walls.
+ */
 function facesOf(b: Building): Face[] {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
@@ -725,7 +745,7 @@ function facesOf(b: Building): Face[] {
   return faces;
 }
 
-// Paint colors for ironwork (fire escapes, rails, vents).
+/** Paint colors for ironwork (fire escapes, rails, vents). */
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
 /** The glass vertex color: red is how lit the room is, green picks its
@@ -746,21 +766,23 @@ const paneTint = (lit: number, variant: number, cell = 0): string => {
 export const shopPhotoCell = (base: number, bay: number): number =>
   (Math.floor(base * 10) + bay * 3) % 10;
 
-/** The geometry of one building, grouped for RealBuildings' four materials. */
 /** A spot for a Meshy prop hung on a facade (MeshyStreet.tsx): world
  * position at street level 0 and the yaw that faces the wall's normal. */
 export type Attach = { x: number; y: number; z: number; yaw: number };
-// Optional output of buildingGeometry: spots for Meshy air conditioners and
-// fire escapes, which RealBuildings instances instead of painted boxes.
+/** Optional output of buildingGeometry: spots for Meshy air conditioners and
+ * fire escapes, which RealBuildings instances instead of painted boxes. */
 export type Attachments = { ac: Attach[]; escape: Attach[] };
 /** Meshy window air conditioners and fire escape modules replace the painted
  * boxes when the caller collects attachments. */
 const MESHY_AC = true;
 const MESHY_ESCAPES = true;
 
-// Builds one building's merged geometry (groups in GROUPS order) from its
-// recipe and a seeded random stream. When `out` is given, AC and fire escape
-// spots are pushed to it for Meshy instancing (see MESHY_*).
+/**
+ * Builds one building's merged geometry (six material groups, in `GROUPS`
+ * order: wall, glass, metal, paint, sign, decal) from its recipe and a seeded
+ * random stream. When `out` is given, AC and fire escape spots are pushed to
+ * it for Meshy instancing (see MESHY_*).
+ */
 export function buildingGeometry(
   b: Building,
   out?: Attachments,
@@ -847,7 +869,8 @@ export function buildingGeometry(
   const floors = Math.max(1, Math.floor((H - groundH - 0.3) / rc.floorHeight));
   const floorH = (H - groundH - 0.3) / floors;
 
-  // one window: reveals, glass, sill and lintel, on a face at s (center), y (sill)
+  // one window: reveals, glass, frame, sill and lintel, on a face at s (center),
+  // y (sill), `w` x `h` meters; `lit` (0..1) is how likely its room is lit at night
   const window = (
     f: Face,
     s: number,
@@ -901,7 +924,7 @@ export function buildingGeometry(
       tint,
       trimTex,
     );
-    // the glass sits at the back of the reveal; uv.x carries how lit it is at night
+    // the glass sits at the back of the reveal; its vertex color (paneTint) says how lit it is at night
     glass.quad(
       [
         at(f, l, y, -d),
@@ -1053,7 +1076,8 @@ export function buildingGeometry(
         [0, 0],
       );
   };
-  // a box flush on a face from s0..s1, y0..y1, standing `out` proud of the wall
+  // a box on a face from s0..s1, y0..y1, standing `out` proud of the wall and
+  // sunk `into` it (default 0), into group `g` (default walls); five faces, no back
   const slab = (
     f: Face,
     s0: number,
@@ -1090,7 +1114,7 @@ export function buildingGeometry(
   // with the shop's name over it (the venue's own, else a hashed trade)
   const signBand = (f: Face, y0: number, y1: number) => {
     const L = f.length;
-    // the sign band: a dark painted board the district's sign hangs over
+    // the board: one of eight dark or bright paint colors (hashed), 0.12 m proud
     slab(
       f,
       0.2,
@@ -1198,7 +1222,7 @@ export function buildingGeometry(
     const winH = Math.min(rc.windowHeight, floorH - 0.9);
     const sill = (floorH - winH) / 2 + 0.15;
 
-    // ground floor
+    // ground floor: a walk-in venue's real openings, else a shop front, else plain wall with stoop or door below
     const storefront = f.front && rc.storefront && !stoop;
     const walkIn = f.front ? walkInFor(b.id) : undefined;
     if (walkIn) {
@@ -1315,7 +1339,8 @@ export function buildingGeometry(
           trimTex,
         );
         if (isDoor) {
-          // a glazed door pair, darker, in the middle of the bay; glass each side
+          // a glazed door pair, darker, in the middle of the bay (a 2 m wide leaf
+          // pair, so the bay must be wider than 2 m); glass each side
           const dc = (s0 + s1) / 2;
           glass.quad(
             [
@@ -2312,7 +2337,8 @@ export function buildingGeometry(
         [0, 0],
       );
     }
-    // water tanks are the Meshy model (MeshyStreet.tsx), placed by waterTowerSpots()
+    // water tanks are the Meshy model (MeshyStreet.tsx), placed by waterTowerSpots();
+    // roof clutter (HVAC, dishes) likewise by roofSpots()
   }
   if (tower) {
     // a mechanical crown
@@ -2327,8 +2353,8 @@ export function buildingGeometry(
   return merge([wall, glass, metal, paint, sign, decal]);
 }
 
-// Concatenates the per-material groups into one BufferGeometry with one draw
-// group each.
+/** Concatenates the per-material groups into one BufferGeometry with one draw
+ * group each (group i uses material i). */
 function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const total = groups.reduce((n, g) => n + g.positions.length / 3, 0);
@@ -2363,8 +2389,10 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   return geometry;
 }
 
-/** Where the water tanks stand: the same roofs and spots buildingGeometry
- * would paint its own tower on. */
+/** Where the Meshy water tanks stand (MeshyStreet.tsx): the larger flat roofs
+ * of non-tower, non-beach buildings that roll `waterTower`, at a hashed spot
+ * 4 m in from the edges. `y` is the roof height less the 0.14 m the street
+ * props add for the sidewalk, so the tank sits on the roof. */
 export function waterTowerSpots(): {
   x: number;
   y: number;
@@ -2495,7 +2523,7 @@ export function doorSpots(): { entry: Attach[]; stoop: Attach[] } {
 
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
 export const CHUNK = 64;
-// The 64 m chunk a building belongs to, from its footprint center.
+/** The 64 m chunk a building belongs to ("cx,cz" cell indices), from its footprint center. */
 export function chunkKey(b: Building): string {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
@@ -2521,7 +2549,8 @@ export function chunkGeometry(
     aTex: [],
   };
   const index: number[] = [];
-  // gather every part's group i, in material order, so the result has four groups
+  // gather every part's group i, in material order, so the result has one
+  // group per material (six, `GROUPS`)
   let start = 0;
   for (let gi = 0; gi < GROUPS.length; gi++) {
     const groupStart = start;

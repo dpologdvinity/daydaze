@@ -1,6 +1,9 @@
-// A Speedway race track mesh: asphalt road with painted lines, red and white
-// curbs, barriers with neon tops, and tire walls found by measuring how sharply
-// the centerline bends. Built once per track.
+// A Speedway race track mesh, part of `activities/speedway` and placed by
+// `../Speedway.tsx`: asphalt road with painted lines, red and white curbs,
+// barriers with neon tops, and tire walls found by measuring how sharply the
+// centerline bends. Built once per track. Geometry comes from
+// `src/game/speedway/track.ts` (the same centerline the cars drive), laid in
+// the track's local frame (meters, +z south) and offset by the room's origin.
 
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -17,16 +20,24 @@ import { offsetAt, quadBoxes, ribbonGeometry, strips } from "./strips.ts";
 import { Tyres, type Tyre } from "./Tyres.tsx";
 import { asphaltPaint } from "./speedwayArt.ts";
 
+/** Barrier height in meters (also the height of the neon on top). */
 const BARRIER_HEIGHT = 1.1;
+/** Road tint, multiplied into the grey asphalt texture. */
 const ROAD = new THREE.Color("#3a3560");
+/** Lane-line color. */
 const PAINT = new THREE.Color("#e9e4ff");
+/** Curb width in meters, along each road edge. */
 const KERB = 0.8;
 // Turn over five points, in radians, that counts as a corner for tire walls.
 const CORNER_TURN = 0.3;
 // Points between tire stacks along a corner.
 const STACK_EVERY = 3;
 
-/** Heading change at point `i`, signed: positive bends towards the left normal. */
+/**
+ * Heading change at point `i` in radians, signed: positive bends toward the
+ * positive-`d` side of `offsetAt` (to the right of travel, from above). Range
+ * is -PI..PI; indices wrap round the closed loop.
+ */
 function turnAt(pts: readonly Vec2[], i: number): number {
   const n = pts.length;
   const a = pts[(i - 1 + n) % n];
@@ -41,7 +52,8 @@ function turnAt(pts: readonly Vec2[], i: number): number {
 
 /**
  * Tire walls on the outside of each corner: a stack of two flat tires just past
- * the barrier, every few points round the bend.
+ * the barrier (the barrier is 3 m thick, the stack at half-width + 3.4 m),
+ * every few points round the bend. Straights get none.
  */
 function tyreWalls(track: Track): Tyre[] {
   const pts = track.centerline;
@@ -60,7 +72,7 @@ function tyreWalls(track: Track): Tyre[] {
 }
 
 /**
- * A race track at `origin`: grained asphalt with white edge and dashed center
+ * A race track at `origin` (world x and z of the track's local zero): grained asphalt with white edge and dashed center
  * lines, curbs striped in red and white, solid barriers with neon along their
  * tops, and tire walls on the outside of the corners. Road and glow are one
  * draw call each.

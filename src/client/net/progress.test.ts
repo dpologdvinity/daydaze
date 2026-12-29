@@ -56,7 +56,14 @@ if (IN_ONLINE_CHILD) {
   const { resetProgressRevision } = await import("./progressRevision.ts");
   const {
     flushCourierSettlements,
+    flushScores,
     flushShifts,
+    flushVisits,
+    queueVisit,
+    reportEventNights,
+    reportLift,
+    reportScore,
+    reportTitle,
     reportCourierFinish,
     reportCityEvent,
     reportCourierSettle,
@@ -786,6 +793,285 @@ if (IN_ONLINE_CHILD) {
       assert.deepEqual(adopted, [27]);
     } finally {
       progress.joinCityEvent = orig;
+    }
+  });
+
+  // ---- scores, first visits, club nights, lifts and titles -----------------
+  const { prizeDesk } = await import("../ui/state/prizeDesk.ts");
+  const { schedule } = await import("../../game/events/events.ts");
+
+  /** A server reply for the progress calls below. */
+  const outcome = (rev: number, gained = 10) => ({
+    xp: { street: 0, fame: gained, hustle: 0 },
+    title: null,
+    dailyXpLeft: 4990,
+    rev,
+    ladder: "fame" as const,
+    gained,
+  });
+  const scoreReply = (rev: number, capped = false) => ({
+    ...outcome(rev),
+    grade: "S" as const,
+    best: false,
+    capped,
+  });
+
+  test("a finished game's score reaches the server and the prize card", async () => {
+    const progress = session.progress;
+    const orig = progress.submitScore;
+    const adopted: number[] = [];
+    const adopt = (s: { xp: { fame?: number } }) =>
+      void adopted.push(s.xp.fame ?? -1);
+    try {
+      // signed out: nothing sent
+      setAccount(null);
+      await reportScore("trivia", 5, 1, adopt);
+      assert.deepEqual(adopted, []);
+
+      // accepted: adopted, and the card shows the server's XP and note
+      setAccount(runner, true);
+      progress.submitScore = async () => ({
+        ok: true,
+        value: scoreReply(1),
+      });
+      prizeDesk.set({ ...prizeDesk.get(), at: 7 });
+      await reportScore("trivia", 5, 7, adopt);
+      assert.deepEqual(adopted, [10]);
+      assert.equal(prizeDesk.get().xp, 10);
+      assert.match(prizeDesk.get().note, /XP left today/);
+
+      // a newer prize owns the card: it is left alone
+      prizeDesk.set({ ...prizeDesk.get(), at: 99, note: "keep" });
+      await reportScore("trivia", 5, 7, adopt);
+      assert.equal(prizeDesk.get().note, "keep");
+
+      // transient failure: queued, then flushed on the next success
+      prizeDesk.set({ ...prizeDesk.get(), at: 8 });
+      progress.submitScore = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      await reportScore("trivia", 6, 8, adopt);
+      assert.match(prizeDesk.get().note, /Offline/);
+      const sent: number[] = [];
+      progress.submitScore = async (_game, score) => {
+        sent.push(score);
+        return { ok: true, value: scoreReply(2, true) };
+      };
+      prizeDesk.set({ ...prizeDesk.get(), at: 9 });
+      await reportScore("trivia", 7, 9, adopt);
+      await flushScores(adopt);
+      assert.deepEqual(sent.slice(0, 1), [7]);
+      assert.match(prizeDesk.get().note, /limit/);
+
+      // a final refusal is not queued
+      prizeDesk.set({ ...prizeDesk.get(), at: 10 });
+      progress.submitScore = async () => ({
+        ok: false,
+        status: 422,
+        error: "bad",
+      });
+      await reportScore("trivia", 8, 10, adopt);
+      assert.match(prizeDesk.get().note, /didn't reach/);
+    } finally {
+      progress.submitScore = orig;
+    }
+  });
+
+  test("flushScores drops other accounts' scores, keeps a transiently failed one, and stops when the account changes", async () => {
+    const progress = session.progress;
+    const orig = progress.submitScore;
+    const adopted: number[] = [];
+    const adopt = () => void adopted.push(1);
+    try {
+      // queue a score for the runner, then a failure
+      setAccount(runner, true);
+      prizeDesk.set({ ...prizeDesk.get(), at: 20 });
+      progress.submitScore = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      await reportScore("trivia", 1, 20, adopt);
+      // the account switched: the runner's queued score is dropped, not sent
+      setAccount({ ...runner, id: "u_other" }, true);
+      let calls = 0;
+      progress.submitScore = async () => {
+        calls++;
+        return { ok: true, value: scoreReply(3) };
+      };
+      await flushScores(adopt);
+      assert.equal(calls, 0);
+      // nothing left to flush
+      await flushScores(adopt);
+      assert.equal(calls, 0);
+      // the account changes mid-flight: the flush stops quietly
+      setAccount(runner, true);
+      await reportScore("trivia", 2, 21, adopt).catch(() => {});
+      progress.submitScore = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      await reportScore("trivia", 3, 22, adopt);
+      progress.submitScore = async () => {
+        setAccount(guest, true);
+        return { ok: true, value: scoreReply(4) };
+      };
+      await flushScores(adopt);
+    } finally {
+      progress.submitScore = orig;
+    }
+  });
+
+  test("first visits queue, send, and stay queued after a transient failure", async () => {
+    const progress = session.progress;
+    const orig = progress.visit;
+    const adopted: number[] = [];
+    const adopt = () => void adopted.push(1);
+    try {
+      storage.clear();
+      setAccount(null);
+      await flushVisits(adopt, "city");
+      queueVisit("karaoke");
+      queueVisit("city");
+      assert.ok(storage.get("daydaze.pendingVisits.v1"));
+      setAccount(runner, true);
+      // not in the venue yet: skipped and kept, the next visit still goes
+      progress.visit = async () => ({
+        ok: false,
+        status: 409,
+        error: "not-in-venue",
+      });
+      await flushVisits(adopt, "city");
+      assert.ok(storage.get("daydaze.pendingVisits.v1"));
+      // transient: stops, still queued
+      progress.visit = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      await flushVisits(adopt, "city");
+      assert.ok(storage.get("daydaze.pendingVisits.v1"));
+      // the account changes mid-call: stops without dropping
+      progress.visit = async () => {
+        setAccount(guest, true);
+        return { ok: true, value: outcome(5) };
+      };
+      await flushVisits(adopt, "city");
+      assert.ok(storage.get("daydaze.pendingVisits.v1"));
+      // accepted: adopted and removed
+      setAccount(runner, true);
+      progress.visit = async () => ({ ok: true, value: outcome(6) });
+      await flushVisits(adopt, "city");
+      assert.equal(adopted.length, 1);
+      // the walk-in venue's visit waits for its own entry
+      assert.equal(storage.get("daydaze.pendingVisits.v1"), '["karaoke"]');
+    } finally {
+      progress.visit = orig;
+    }
+  });
+
+  test("a club night's check-in is sent once, and again after a transient failure", async () => {
+    const progress = session.progress;
+    const orig = progress.joinEventNight;
+    const adopted: number[] = [];
+    const adopt = () => void adopted.push(1);
+    // find a moment when some night is on at a known club
+    const club = "pulse";
+    let now = Date.UTC(2026, 0, 1);
+    while (
+      !schedule(now).some((n) => n.on && n.clubs.includes(club)) &&
+      now < Date.UTC(2026, 1, 1)
+    )
+      now += 3_600_000;
+    try {
+      setAccount(runner, true);
+      let calls = 0;
+      progress.joinEventNight = async () => {
+        calls++;
+        return calls === 1
+          ? { ok: false, status: 0, error: "network" }
+          : { ok: true, value: outcome(7) };
+      };
+      await reportEventNights(club, now, adopt);
+      assert.equal(calls, 1);
+      await reportEventNights(club, now, adopt);
+      assert.equal(calls, 2);
+      assert.equal(adopted.length, 1);
+      // already reported
+      await reportEventNights(club, now, adopt);
+      assert.equal(calls, 2);
+      // an 18+ room is never reported, and a club with no night is skipped
+      await reportEventNights("green-haze", now, adopt);
+      await reportEventNights("apartment", now, adopt);
+      assert.equal(calls, 2);
+    } finally {
+      progress.joinEventNight = orig;
+    }
+  });
+
+  test("lifts and title picks follow the server's reply", async () => {
+    const progress = session.progress;
+    const origLift = progress.lift;
+    const origTitle = progress.setTitle;
+    const origProgress = progress.progress;
+    const adopted: Array<string | null> = [];
+    const adopt = (s: { title: string | null }) => void adopted.push(s.title);
+    try {
+      setAccount(null);
+      await reportLift("gum", "corner", adopt);
+      await reportTitle("street:1", adopt);
+      assert.deepEqual(adopted, []);
+
+      setAccount(runner, true);
+      progress.lift = async () => ({ ok: true, value: outcome(8) });
+      await reportLift("gum", "corner", adopt);
+      assert.deepEqual(adopted, [null]);
+
+      // an accepted title is adopted
+      progress.setTitle = async () => ({
+        ok: true,
+        value: { ...outcome(9), title: "street:1" },
+      });
+      await reportTitle("street:1", adopt);
+      assert.equal(adopted.at(-1), "street:1");
+
+      // a refusal (422) falls back to the server's own title
+      progress.setTitle = async () => ({
+        ok: false,
+        status: 422,
+        error: "not-earned",
+      });
+      progress.progress = async () => ({
+        ok: true,
+        value: { ...outcome(10), title: "fame:0" },
+      });
+      await reportTitle("fame:9", adopt);
+      assert.equal(adopted.at(-1), "fame:0");
+
+      // any other failure changes nothing
+      const before = adopted.length;
+      progress.setTitle = async () => ({
+        ok: false,
+        status: 500,
+        error: "boom",
+      });
+      await reportTitle("fame:9", adopt);
+      assert.equal(adopted.length, before);
+
+      // a newer pick supersedes one still in flight
+      progress.setTitle = async () => ({
+        ok: true,
+        value: { ...outcome(11), title: "late" },
+      });
+      await Promise.all([reportTitle("a", adopt), reportTitle("b", adopt)]);
+      assert.equal(adopted.filter((t) => t === "late").length, 1);
+    } finally {
+      progress.lift = origLift;
+      progress.setTitle = origTitle;
+      progress.progress = origProgress;
     }
   });
 }

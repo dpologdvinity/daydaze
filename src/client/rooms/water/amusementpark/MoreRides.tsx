@@ -1,7 +1,9 @@
 // Three more amusement park rides: the Scrambler, the Starship rotor and the
 // Super Slide. Motion comes from the pure helpers in src/game/venues/water/amusementPark.ts
 // (scramblerTurns, starshipTurn, slideHeight); these components only pose
-// meshes.
+// meshes. Used by `../AmusementPark.tsx`. Meters, room space (+z south). The
+// ride spots and sizes (SCRAMBLER_AT, STARSHIP_AT, SUPER_SLIDE) are in the same
+// game file; the rides sit north of the midway (z -28 to -50).
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -23,6 +25,7 @@ import { GOLD, LACQUER } from "../../shared/materials.ts";
 import { MARQUEE, NeonText } from "../../shared/Neon.tsx";
 import { Bulbs } from "./Bulbs.tsx";
 
+// A full turn, the Scrambler's arm count and its car colors (cycled by car).
 const TAU = Math.PI * 2;
 const ARMS = 3;
 const CAR_COLORS = [
@@ -34,6 +37,7 @@ const CAR_COLORS = [
   "#ff4fb3",
 ];
 
+// 18 bulbs round the Scrambler's deck rim (3.4 m out, 32 cm up).
 const HUB_BULBS = Array.from(
   { length: 18 },
   (_, i): [number, number, number] => {
@@ -124,6 +128,7 @@ export function Scrambler() {
   );
 }
 
+// 24 bulbs on the Starship's top ring (3.05 m out, 2.45 m up).
 const STARSHIP_LIGHTS = Array.from(
   { length: 24 },
   (_, i): [number, number, number] => {
@@ -132,6 +137,8 @@ const STARSHIP_LIGHTS = Array.from(
   },
 );
 
+// One padded wall segment, shared by all twelve instances, and its material
+// (tinted per instance). Module-level, never disposed.
 const WALL_PAD = new THREE.BoxGeometry(1.25, 2.2, 0.3);
 const WALL_MAT = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 
@@ -206,6 +213,7 @@ export function Starship() {
   );
 }
 
+// The Super Slide's lane colors, and the steel and deck materials.
 const LANE_COLORS = ["#ff2f9a", "#ffd84f", "#3fe0d0", "#9b5cff"];
 const STEEL = new THREE.MeshStandardMaterial({
   color: "#c8ccd8",
@@ -250,7 +258,9 @@ function laneGeometry(): THREE.BufferGeometry {
 
 /** The Super Slide: a tower at the north end, four wavy lanes in candy
  * colors down to the run-out, and a chain lift up the east side that
- * carries riders to the top. */
+ * carries riders to the top. Note: the lift's rail box is rotated about x by
+ * -atan2(top, length), which raises its south (run-out) end, while its posts
+ * are tallest at the north end; the rail looks tilted the wrong way. */
 export function SuperSlide() {
   const S = SUPER_SLIDE;
   const len = S.bottomZ - S.topZ;
@@ -277,7 +287,7 @@ export function SuperSlide() {
     const rail = Math.hypot(len, S.top);
     b.add(new THREE.BoxGeometry(0.25, 0.12, rail), STEEL, {
       position: [S.liftX, S.top / 2, (S.topZ + S.bottomZ) / 2],
-      rotation: [-Math.atan2(S.top, len), 0, 0],
+      rotation: [Math.atan2(S.top, len), 0, 0],
     });
     for (let s = 0.2; s < 1; s += 0.3)
       b.add(new THREE.CylinderGeometry(0.06, 0.06, S.top * s, 6), STEEL, {

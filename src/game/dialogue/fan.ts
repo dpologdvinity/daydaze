@@ -7,6 +7,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the fan role; CityEventPopup.tsx maps the `celebrity` city event to it.
 export const fanBank: RoleBank = {
   "greeting-first": [
     "Oh my gosh, did you see who's here? Look, by the fountain!",

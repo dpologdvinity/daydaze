@@ -1,29 +1,48 @@
-// The fairground photo booth's approach, portrait poses and compact room relay.
+// The fairground photo booth: where it stands, its portrait poses, and the
+// compact message protocol two players use through the room relay to agree on
+// a pose, count down and take one shared photo. Pure; the booth scene and the
+// room client (src/client/, src/net/) call it. Messages from the network are
+// validated by `parseBooth`.
 import type { Vec2 } from "../core/walk.ts";
 import { cleanBody, type BodyShape } from "./body.ts";
 
+/** The booth's center in the Amusement Park's room meters, its footprint and the spot players walk up to. */
 export const BOOTH_AT: Vec2 = [-10.5, -7.4];
 export const BOOTH_WIDTH = 2.95;
 export const BOOTH_DEPTH = 2.15;
 export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
+/** The shutter countdown after both players are ready (ms). */
 export const COUNTDOWN_MS = 3000;
+/** Fewest ms between pose messages, so a flurry of taps is not relayed. */
 export const POSE_SEND_INTERVAL_MS = 600;
+/** An invitation or session with no progress is dropped after this long (ms). */
 export const BOOTH_TIMEOUT_MS = 60_000;
+/** How long (ms) a closed session id is remembered, to ignore late invites. */
 export const CLOSED_SESSION_TTL_MS = 5 * 60_000;
+/** Cap on remembered closed sessions; the oldest are evicted first. */
 export const MAX_CLOSED_SESSIONS = 64;
+/** The place name printed on the saved photo. */
 export const BOOTH_PLACE = "Amusement Park Photo Booth";
+/** The portrait poses a player can pick. */
 export const BOOTH_POSES = [
   { id: "pose-relaxed", label: "Relaxed" },
   { id: "pose-lean-back", label: "Lean back" },
   { id: "pose-looking-away", label: "Look away" },
   { id: "pose-thinking", label: "Thinking" },
 ] as const;
+/** One pose id from `BOOTH_POSES`. */
 export type BoothPose = (typeof BOOTH_POSES)[number]["id"];
 
+/** Whether (x, z) is within 2 m of the booth's approach spot. */
 export function nearBooth(x: number, z: number): boolean {
   return Math.hypot(x - BOOTH_APPROACH[0], z - BOOTH_APPROACH[1]) <= 2;
 }
 
+/**
+ * The relay messages, tagged by `k`. `id` names one session; invite and
+ * accept carry the sender's body shape so both see each other; `ready` says
+ * which pose the sender chose and which pose they saw the friend in.
+ */
 export type BoothMessage =
   | { k: "booth-invite" | "booth-accept"; id: string; body: BodyShape }
   | { k: "booth-cancel"; id: string }
@@ -31,10 +50,15 @@ export type BoothMessage =
   | { k: "booth-ready"; id: string; pose: BoothPose; seen: BoothPose }
   | { k: "booth-shutter"; id: string };
 
+/** The message as the string sent over the room relay. */
 export function encodeBooth(message: BoothMessage): string {
   return JSON.stringify(message);
 }
 
+/**
+ * Validates a relayed string: a known `k`, a short alphanumeric session `id`,
+ * known poses, and a body shape cleaned by `cleanBody`. Anything else is null.
+ */
 export function parseBooth(raw: string): BoothMessage | null {
   let value: unknown;
   try {
@@ -88,6 +112,7 @@ export function changedPose(
   };
 }
 
+/** Whether the shutter time has been reached (null: no countdown running). */
 export function shutterDue(at: number | null, now: number): boolean {
   return at !== null && now >= at;
 }
@@ -97,6 +122,7 @@ export function boothSessionKey(from: string, id: string): string {
   return `${from}\0${id}`;
 }
 
+/** Drops expired entries from the closed-session map. */
 function pruneClosedBooths(closed: Map<string, number>, now: number): void {
   for (const [key, expires] of closed) {
     if (now >= expires) closed.delete(key);

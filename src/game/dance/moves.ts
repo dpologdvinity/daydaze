@@ -1,11 +1,18 @@
-// Every dance move as data: looped clips of joint angles on the doll rig,
-// eased between keys and wrapped at the end, plus the style groups.
+// Every dance move as data: looped clips of joint angles on the doll rig. The
+// sampler (poseAt) eases between keys on a smooth curve and wraps at the end,
+// so a move loops forever. Angles are radians in the rig's own axes (see
+// src/client/avatar/pose.ts). Besides the hand-keyed dances, poses for two and
+// game clips below, the motion-capture clips from mocap.ts appear here as
+// keyless entries so one id space covers everything the doll can play. The
+// Dance picker's style groups are in groups.ts. Pure.
 import { MOCAP_CLIPS, MOCAP_DANCE_IDS, MOCAP_EMOTE_IDS } from "./mocap.ts";
 import type { MocapClip } from "./mocapTypes.ts";
-// Dance moves are data: looped clips of joint angles on the doll rig. The
-// sampler eases between keys and wraps at the end, so a move loops forever.
-// Angles are radians in the rig's own axes (see src/client/avatar/pose.ts).
 
+/** The 13 joints of the hand-posed doll rig. `body` tips the torso (and so the
+ * whole doll), `head` turns the head, `pony` is the ponytail, `lArm` and `rArm` the upper arms,
+ * `lFore` and `rFore` the forearms, `lLeg` and `rLeg` the thighs, `lShin` and
+ * `rShin` the shins, and `lFoot` and `rFoot` the feet. Each holds an Euler
+ * rotation `[x, y, z]` in radians (x pitch, y twist, z roll). */
 export const JOINTS = [
   "body",
   "head",
@@ -23,8 +30,11 @@ export const JOINTS = [
 ] as const;
 
 export type Joint = (typeof JOINTS)[number];
+/** Three numbers: a joint's rotation in radians, or a root offset in meters. */
 export type Vec3 = [number, number, number];
 
+/** One sampled frame of a move: where every joint is. Reused in place by
+ * poseAt so a doll allocates nothing per frame (see createPose). */
 export type Pose = {
   /** Body offset in meters, added to the doll's root. */
   root: Vec3;
@@ -35,14 +45,17 @@ export type Pose = {
   groove: boolean;
 };
 
+/** One keyframe of a move. */
 type Key = {
   /** Seconds from the start of the clip; the first key sits at 0. */
   at: number;
   root?: Vec3;
-  /** Joints left out hold their rest angle, so keys only list what moves. */
+  /** A joint left out of a key is at its rest angle (zero) at that key, not
+   * held from the previous one, so keys only list what moves away from rest. */
   joints?: Partial<Record<Joint, Vec3>>;
 };
 
+/** A looped move: keys at times within `period`, sampled by poseAt. */
 export type DanceMove = {
   id: DanceMoveId;
   label: string;
@@ -62,6 +75,8 @@ export type DanceMove = {
   shut?: readonly [number, number];
 };
 
+/** Every move id: the hand-keyed ones, then the motion-capture dances and
+ * emotes from mocap.ts. */
 export const DANCE_MOVE_IDS = [
   "groove",
   "hip-sway",
@@ -99,10 +114,13 @@ export const DANCE_MOVE_IDS = [
   ...MOCAP_EMOTE_IDS,
 ] as const;
 
+/** One of DANCE_MOVE_IDS. */
 export type DanceMoveId = (typeof DANCE_MOVE_IDS)[number];
 
+// The rest value of any joint or root a key leaves out. Never written to.
 const ZERO: Vec3 = [0, 0, 0];
 
+/** A fresh rest pose with its own vectors, for poseAt to write into. */
 export function createPose(): Pose {
   // one fresh vector per joint (the sampler writes into them); a literal keeps
   // the type checker verifying that every joint is present
@@ -163,7 +181,8 @@ const passKeys = (
     },
   }));
 
-/** The body and legs of a lean of `a` radians. */
+/** The body and legs of a lean of `a` radians (the legs tip with the body so
+ * the doll stays upright over its feet; see `planted` for the root shift). */
 const leanJoints = (a: number) => ({
   body: [a, 0, 0] satisfies Vec3,
   lLeg: [a, 0, 0] satisfies Vec3,
@@ -172,6 +191,8 @@ const leanJoints = (a: number) => ({
 
 // Each move is a short loop. Arm and leg values follow pose.ts: a positive z
 // on an arm lifts it outward, a negative x on a leg bends it at the hip.
+/** The hand-keyed moves: club dances, poses for two (together.ts) and the game
+ * clips. Listed in the order of the ids above. */
 export const DANCE_MOVES: readonly DanceMove[] = [
   {
     // the club default: weight from foot to foot on the beat, hips rolling
@@ -343,6 +364,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // a step side to side, dipping on each step, arms thrown up and out then
+    // dropped between steps
     id: "two-step",
     label: "Two-step",
     period: 1,
@@ -384,6 +407,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // a slow wave through the torso, one arm sweeping overhead at a time,
+    // alternating sides
     id: "body-roll",
     label: "Body roll",
     period: 2.4,
@@ -417,6 +442,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // head dips forward and the ponytail swings, then both snap back and the
+    // arms sweep up and out
     id: "hair-flip",
     label: "Hair flip",
     period: 1.2,
@@ -443,6 +470,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // alternate toe taps with a small dip, one arm flung out at a time, the
+    // forearms bent
     id: "y2k-shuffle",
     label: "Y2K shuffle",
     period: 0.8,
@@ -476,6 +505,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // head and torso turn side to side while the arms frame the face, one
+    // forearm angled out at a time
     id: "voguing",
     label: "Voguing",
     period: 1.6,
@@ -516,6 +547,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // knees bent and the torso tipped forward, a quick bounce (the root drops
+    // and rises every half period)
     id: "twerk",
     label: "Twerk",
     period: 0.9,
@@ -540,6 +573,8 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // arms held out in front as if round a partner, a slow sway over four
+    // seconds (the two-player version is in together.ts)
     id: "slow-dance",
     label: "Slow dance",
     period: 4,
@@ -1264,12 +1299,14 @@ export const DANCE_MOVES: readonly DanceMove[] = [
   },
 ];
 
-// motion capture: the clips are listed in mocap.ts and their keyframes are
+// Motion capture: the clips are listed in mocap.ts and their keyframes are
 // baked into the doll's animation file, which HumanDoll plays on the full
 // skeleton. As moves here they carry no keys: the 13-joint pose code (the
 // toon doll, and the 3D doll before the file loads) holds them still.
+// The single rest key every captured move carries.
 const STILL: readonly Key[] = [{ at: 0 }];
 
+// The keyless DanceMove entry for a captured clip.
 function capturedMove(c: MocapClip, id: DanceMoveId): DanceMove {
   return { id, label: c.label, period: c.period, keys: STILL, captured: true };
 }
@@ -1284,12 +1321,14 @@ const CAPTURED: readonly DanceMove[] = [
   return c && isMoveId(c.id) ? [capturedMove(c, c.id)] : [];
 });
 
+// Type guard: is `id` one of DANCE_MOVE_IDS?
 function isMoveId(id: string): id is DanceMoveId {
   return DANCE_MOVE_IDS.some((m) => m === id);
 }
 
 /** The player's picked held pose per mood; "built" is the hand-made one. */
 export type Holds = Record<"pose" | "sit", string>;
+/** Every held pose starts as the hand-made one. */
 export const DEFAULT_HOLDS: Holds = { pose: "built", sit: "built" };
 
 /** The held-pose clips of one kind, for pickers. */
@@ -1297,6 +1336,7 @@ export function stillClipsOf(kind: "pose" | "sit" | "lay") {
   return MOCAP_CLIPS.filter((c) => c.kind === kind);
 }
 
+/** Every move: the hand-keyed ones, then the captured ones. */
 export const ALL_DANCE_MOVES: readonly DanceMove[] = [
   ...DANCE_MOVES,
   ...CAPTURED,
@@ -1304,7 +1344,8 @@ export const ALL_DANCE_MOVES: readonly DanceMove[] = [
 
 /**
  * Clips the player's doll plays during in-world games (volleyball, diving,
- * karaoke, the cook-off, the target lanes); never in the Dance picker.
+ * karaoke, the cook-off, the target lanes, the farm, fishing, climbing,
+ * throwing, interacting); never in the Dance picker.
  */
 export const GAME_CLIP_IDS = [
   "dig",
@@ -1334,6 +1375,8 @@ export const GAME_CLIP_IDS = [
 /** One of the game clips. */
 export type GameClipId = (typeof GAME_CLIP_IDS)[number];
 
+// Ids kept out of the solo Dance picker: NPC and menu emotes, game clips and
+// the poses for two.
 const EMOTES: ReadonlySet<string> = new Set([
   ...MOCAP_EMOTE_IDS,
   ...GAME_CLIP_IDS,
@@ -1362,8 +1405,11 @@ export const PICKER_EMOTES: readonly DanceMove[] = ALL_DANCE_MOVES.filter((m) =>
   MOCAP_CLIPS.some((c) => c.id === m.id && c.kind === "emote" && c.menu),
 );
 
+// Every move by id.
 const BY_ID = new Map<string, DanceMove>(ALL_DANCE_MOVES.map((m) => [m.id, m]));
 
+/** The move for `id`; throws for an id with no entry (the type prevents it,
+ * but an id from the network is checked with isDanceMoveId first). */
 export function danceMove(id: DanceMoveId): DanceMove {
   const move = BY_ID.get(id);
   if (!move) throw new Error(`unknown dance move: ${id}`);
@@ -1377,10 +1423,13 @@ export function eyesShut(move: DanceMove, t: number): boolean {
   return local >= move.shut[0] && local < move.shut[1];
 }
 
+/** Type guard for an id read from outside (the network, storage). */
 export function isDanceMoveId(value: unknown): value is DanceMoveId {
   return typeof value === "string" && BY_ID.has(value);
 }
 
+// Four reusable vectors poseAt fills with the keys around a segment, so
+// sampling allocates nothing (not reentrant: the sampler is synchronous).
 const scratch: Vec3[] = [
   [0, 0, 0],
   [0, 0, 0],
@@ -1455,6 +1504,7 @@ export function poseAt(move: DanceMove, t: number, out = createPose()): Pose {
     return out;
   }
   const [a, b, c, d] = scratch;
+  // Copies one joint's (or, for null, the root's) value in key `k` into `into`.
   const pick = (k: Key, j: Joint | null, into: Vec3) => {
     const v = (j ? k.joints?.[j] : k.root) ?? ZERO;
     into[0] = v[0];

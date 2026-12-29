@@ -1,9 +1,14 @@
 // Pulse's dance-off: every few minutes the DJ calls one, and for half a
-// minute the floor scores whoever keeps dancing. Same clock for everyone.
+// minute the floor scores whoever keeps dancing. Same clock for everyone, so
+// it is a pure function of the time (DanceOffHud and DanceOffSign in
+// src/client/rooms/nightlife/pulse/ read it).
 
+/** Seconds from the start of one dance-off to the start of the next. */
 export const DANCE_OFF_EVERY = 300;
+/** How long each dance-off runs, seconds. */
 export const DANCE_OFF_SECONDS = 30;
 
+/** `left`: seconds until it ends; `startsIn`: seconds until the next one. */
 export type DanceOffState =
   { on: true; left: number } | { on: false; startsIn: number };
 
@@ -15,7 +20,7 @@ export function danceOffAt(t: number): DanceOffState {
     : { on: false, startsIn: DANCE_OFF_EVERY - into };
 }
 
-/** Which dance-off `t` falls in (or follows), to tell one from the next. */
+/** Which dance-off `t` falls in (or follows; counts from 0 at t = 0), to tell one from the next. */
 export function danceOffIndex(t: number): number {
   return Math.floor(t / DANCE_OFF_EVERY);
 }

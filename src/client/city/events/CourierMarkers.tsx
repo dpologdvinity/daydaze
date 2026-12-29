@@ -1,5 +1,9 @@
-// Roadside pickup markers and the active destination. Emissive materials
-// keep the beacons visible at night without adding scene lights.
+// Courier job props in the city: the roadside phone booths where contracts
+// are picked up, and the ring-and-diamond beacons that mark either every
+// pickup contact (no run) or the active run's drop-off. Beacons use unlit
+// materials, so they stay visible at night without adding scene lights.
+// Contract data lives in game/city/events/courier.ts; `courierDesk` supplies
+// the active run.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
@@ -17,9 +21,13 @@ import {
 } from "../../../game/city/events/courier.ts";
 import { courierDesk } from "./courierDesk.ts";
 
-/** The booth's full mesh is used at every distance. Texture resolution
- * follows camera distance and graphics quality; the far twin is a fallback
- * if the detailed model is still downloading or fails. */
+/**
+ * One phone booth. The model variant follows camera distance and quality
+ * (`courierPhoneDetail`): `near` loads `<model>`, `far` the lighter
+ * `<model>-lo`, `ultra` `<model>-ultra`, and null draws nothing. While a
+ * variant loads or fails, `<model>-lo` and finally a box of the collision
+ * footprint stand in. State changes only when the variant changes.
+ */
 function CourierPhone({ phone }: { phone: (typeof COURIER_PHONES)[number] }) {
   const { model, at, yaw } = phone;
   const tier = useQuality();
@@ -35,6 +43,7 @@ function CourierPhone({ phone }: { phone: (typeof COURIER_PHONES)[number] }) {
     ),
   );
   const current = useRef(detail);
+  // camera distance is measured to the booth's middle (1.2 m up)
   useFrame(() => {
     const distance = Math.hypot(
       camera.position.x - at[0],
@@ -88,6 +97,7 @@ function CourierPhone({ phone }: { phone: (typeof COURIER_PHONES)[number] }) {
   );
 }
 
+/** Phone booths plus the pickup or drop-off beacons for the current run state. */
 export function CourierMarkers() {
   const { run } = courierDesk.use();
   const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;

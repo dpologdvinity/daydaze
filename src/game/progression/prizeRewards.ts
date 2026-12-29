@@ -1,4 +1,7 @@
-// Shared score grading and prize updates, independent of the full save shape.
+// Shared score grading and prize updates, independent of the full save shape:
+// which XP ladder each scored game feeds, the grade XP, and the pure steps that
+// grade a score and commit it. activities.ts re-exports these for the client;
+// the server grades scores with the same helpers.
 import {
   completeChallenge,
   dayOf,
@@ -8,6 +11,7 @@ import { prizeFor, type PrizeGame, type Bests } from "../economy/prizes.ts";
 import { earn, type PayGrade } from "../economy/wallet.ts";
 import { addXp, type Ladder, type Progression } from "./progression.ts";
 
+/** The slice of the save a prize touches, so these helpers need no full save. */
 type PrizeSave = {
   progression: Progression;
   coins: number;
@@ -77,12 +81,14 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "home-cooking": "hustle",
   crafting: "hustle",
 };
+/** XP a game pays for its grade. */
 export const GRADE_XP: Record<PayGrade, number> = {
   C: 25,
   B: 45,
   A: 70,
   S: 100,
 };
+/** Extra XP for beating a personal best. */
 const BEST_XP = 25;
 /** Bonus XP for reaching a daily challenge; the server pays it too. */
 export const CHALLENGE_XP = 75;
@@ -93,7 +99,9 @@ export function prizeXp(grade: PayGrade, best: boolean): number {
   return GRADE_XP[grade] + (best ? BEST_XP : 0);
 }
 
-/** The shared entry point for present and future activity completions. */
+/** The shared entry point for present and future activity completions: adds
+ * `xp` on `ladder` and pays any rank coins into the wallet. The same object
+ * comes back when nothing was granted. */
 export function rewardXp<T extends { progression: Progression; coins: number }>(
   s: T,
   ladder: Ladder,
@@ -129,6 +137,8 @@ export function scorePrize(
     prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   return { prize, daily: daily.coins, challenges: daily.save, xp };
 }
+/** What a graded game shows: the prize card, daily bonus coins, the updated
+ * challenge record and the XP to pay. */
 export type ScoredPrize = NonNullable<ReturnType<typeof scorePrize>>;
 
 /** Commits a graded prize, so the save pays exactly what the card showed

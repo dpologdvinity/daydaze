@@ -1,6 +1,7 @@
-// What the band shell tells the overlay: whether you are near the shell, what
-// the band is doing (the hint under its name) and which tune is on. BandShell
-// writes it; BandPanel reads it.
+// Shared state between the park band shell (`BandShell.tsx`, the writer) and
+// its overlay card (`BandPanel.tsx`, the reader): whether the player is near
+// the shell, what the band is doing (the hint under its name) and whether a
+// tune is on. A store keeps the 3D scene and the HUD decoupled.
 
 import { createStore } from "../../rooms/shared/store.ts";
 

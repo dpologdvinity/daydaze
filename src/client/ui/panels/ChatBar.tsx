@@ -4,7 +4,8 @@
 // (the Overlay hands it over with `holdChatSlot`, at the right end of the mood
 // control) so the two read as one bar. On a phone it collapses to a 44 px
 // speech button: a tap opens the input over the action bar, and Enter or Say
-// sends and collapses it again (the rule is in chatState.ts).
+// sends and collapses it again (the rule is in `../state/chatState.ts`).
+// Mounted by `App.tsx`, whose `onSay` shows the bubble and sends it online.
 
 import {
   useLayoutEffect,
@@ -27,6 +28,7 @@ import {
   preloadPhoneSounds,
 } from "../../../audio/phoneSounds.ts";
 
+/** Longest message, in characters, enforced by the input's `maxLength`. */
 const MAX_LENGTH = 120;
 
 /** The element in the dock that holds the chat bar: the Overlay sets it from
@@ -58,9 +60,13 @@ function SpeechIcon() {
   );
 }
 
-/** Local chat: what you say shows above your doll (offline echo for now). */
+/**
+ * Chat input: `onSay` receives the trimmed, non-empty text. Renders nothing
+ * until the dock's chat slot exists (see `holdChatSlot`).
+ */
 export function ChatBar({ onSay }: { onSay: (text: string) => void }) {
   const [text, setText] = useState("");
+  // The phone phase the machine holds; off a phone `shownChatPhase` ignores it and the bar is always open.
   const [held, setHeld] = useState<"collapsed" | "open">("collapsed");
   const input = useRef<HTMLInputElement>(null);
   const phone = usePhoneLayout();
@@ -70,11 +76,13 @@ export function ChatBar({ onSay }: { onSay: (text: string) => void }) {
   useLayoutEffect(() => {
     if (phone && phase === "open") input.current?.focus();
   }, [phone, phase]);
+  // Feeds an event to the pure collapse rule in chatState.ts.
   const step = (event: ChatEvent) =>
     setHeld((was) => nextChatPhase(was, event, phone));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const said = text.trim();
+    // an empty send keeps the input open (see nextChatPhase)
     if (!said) return step("empty");
     playPhoneCue("message-sent");
     onSay(said);

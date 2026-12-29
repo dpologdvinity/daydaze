@@ -27,9 +27,11 @@ export type OpponentClipId = (typeof CLIPS)[number];
 export const HIT_SECONDS = 0.35;
 /** How long the shooting clip plays after a shot (Pistol_Shoot is 0.5 s). */
 export const SHOT_SECONDS = 0.5;
-/** She reloads this long after a shot, when she is back behind cover. */
+/** Seconds after a shot before she starts reloading, once she is back behind
+ * cover (the reload clip then plays for about 1.3 s). */
 export const RELOAD_AFTER = 0.5;
-/** The last stretch of her downtime that plays the fall backward. */
+/** Seconds: the last stretch of her downtime (`untilUp`) that plays the fall
+ * backward as getting up. */
 export const getUpSeconds = 0.8;
 
 /** What the AI says about one rival right now. */
@@ -59,6 +61,7 @@ export type ClipPlan = {
   readonly key: string;
 };
 
+/** Builds a plan; `key` ends in ">" for forward and "<" for reversed playback. */
 const plan = (
   clip: OpponentClipId,
   loop = true,

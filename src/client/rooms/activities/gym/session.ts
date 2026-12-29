@@ -9,6 +9,7 @@ import {
 import { createRoutineSession } from "../../shared/routineSession.ts";
 import { createGymAudioController } from "./audio.ts";
 
+/** Audio hooks for the routine (landings, stumbles, the closing cheer). */
 const gymAudio = createGymAudioController();
 
 /** A floor routine: press as each element's ring closes. */

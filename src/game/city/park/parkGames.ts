@@ -1,10 +1,20 @@
-// The courses and rules for Uptown Park's on-foot games.
+// The courses and rules for Uptown Park's on-foot games: five short rounds
+// (Fountain Dash, Petal Hunt, Lantern Memory, Firefly Chase, Stoplight
+// Sprint) played by walking through named points on the lawns. Pure state
+// machines over (time in ms, avatar x, y, z): the client samples the avatar
+// each frame (`stepFieldGame`) and publishes only when the round changes.
+// Courses, limits and scoring live here; the scene draws the beacons.
 import { GROUND, inPark } from "./park.ts";
 
+/** Where the games are started: the park's gate on the north-south path (x, z in m). */
 export const FIELD_GATE = { id: "field-gate", x: 254, z: -279 };
+/** How close (m) she must come to a point to touch it. */
 export const FIELD_REACH = 1.6;
+/** Radius (m) of the firefly's orbit round its center point. */
 export const CHASE_RADIUS = 2.5;
 
+/** The named points on the lawns that courses are made of (x, z in meters;
+ * the last four are the lanterns). */
 export const FIELD_POINTS = [
   { id: "lawn", x: 264, z: -275, label: "East lawn" },
   { id: "picnic", x: 279, z: -279, label: "Picnic lawn" },
@@ -29,10 +39,12 @@ export const FIELD_POINTS = [
   { id: "orb", x: 259, z: -272, label: "Orb" },
 ] as const;
 
+/** One of FIELD_POINTS. */
 export type FieldPoint = (typeof FIELD_POINTS)[number];
 type PointId = FieldPoint["id"];
 const POINTS_BY_ID = new Map(FIELD_POINTS.map((point) => [point.id, point]));
 
+/** The games: display name, rules text and time limit in milliseconds (Infinity: untimed). */
 export const FIELD_GAMES = {
   dash: {
     name: "Fountain Dash",
@@ -64,9 +76,12 @@ export const FIELD_GAMES = {
   },
 } as const;
 
+/** A game id (dash, hunt, memory, chase or stoplight). */
 export type FieldGame = keyof typeof FIELD_GAMES;
 
+/** The four lanterns, in the points' own ids. */
 const LANTERNS = ["diamond", "cube", "prism", "orb"] as const;
+/** The order the lanterns must be retraced in, one per round (indexes into LANTERNS). */
 const MEMORY_ORDERS = [
   [0, 2, 1, 3],
   [2, 0, 3, 1],
@@ -74,12 +89,15 @@ const MEMORY_ORDERS = [
   [3, 1, 2, 0],
 ] as const;
 
+/** The five petals of each Petal Hunt trail, one trail per round. */
 const HUNT_TRAILS = [
   ["pond", "north", "shell", "picnic", "rink"],
   ["entry", "east-path", "fountain-west", "market", "pond"],
   ["lawn", "fountain-east", "pond-path", "north", "shell"],
 ] as const satisfies readonly (readonly PointId[])[];
 
+/** The fixed courses of the other games (points to reach in order; Firefly
+ * Chase's are the centers its firefly orbits). */
 const ROUTES = {
   dash: [
     "lawn",
@@ -95,24 +113,36 @@ const ROUTES = {
   stoplight: ["entry", "lawn", "picnic", "fountain-east"],
 } as const satisfies Partial<Record<FieldGame, readonly PointId[]>>;
 
+/** Faults that end Lantern Memory and Stoplight Sprint. */
 const MAX_STRIKES = 3;
+/** Stoplight Sprint: the light is green this long (ms) of every CYCLE_MS, then red. */
 const GREEN_MS = 4200;
 const CYCLE_MS = 6000;
+/** Grace (ms) after the light turns red before standing still is checked. */
 const STOP_GRACE_MS = 300;
+/** Meters she may drift while the light is red before it is a fault. */
 const STOP_TOLERANCE = 0.38;
 
+/** How a round ended: finished the course, ran out of time, three strikes, or left the park or her feet. */
 export type FieldResult = "finished" | "time" | "strikes" | "left";
 
+/** One round in progress or finished. Immutable: every step returns a new object when something changes. */
 export type FieldRun = {
   game: FieldGame;
+  /** The points to reach (in order, except the hunt's, which may be any order). */
   route: readonly PointId[];
+  /** Millisecond start, or null while Lantern Memory shows its lanterns. */
   startedAt: number | null;
   finishedAt: number;
   result: FieldResult | null;
+  /** Points scored so far. */
   count: number;
+  /** Bit mask of the petals found (hunt). */
   found: number;
   strikes: number;
+  /** The lantern she last touched, so one touch counts once (memory). */
   lastLantern: PointId | undefined;
+  /** Where she stood when this red light began, and whether she faulted for it. */
   red: {
     cycle: number;
     x: number;
@@ -122,6 +152,7 @@ export type FieldRun = {
   } | null;
 };
 
+/** The route for `game`; memory and hunt vary by `round`. */
 function fieldRoute(game: FieldGame, round: number): readonly PointId[] {
   if (game === "memory") {
     return MEMORY_ORDERS[round % MEMORY_ORDERS.length].map((i) => LANTERNS[i]);
@@ -130,6 +161,7 @@ function fieldRoute(game: FieldGame, round: number): readonly PointId[] {
   return ROUTES[game];
 }
 
+/** A new round of `game` starting at `now` ms (memory waits for `beginMemory`). */
 export function startFieldGame(
   game: FieldGame,
   now: number,
@@ -149,17 +181,20 @@ export function startFieldGame(
   };
 }
 
+/** Starts Lantern Memory's clock once she has studied the lanterns. */
 export function beginMemory(run: FieldRun, now: number): FieldRun {
   return run.startedAt === null && !run.result
     ? { ...run, startedAt: now }
     : run;
 }
 
+/** Stoplight Sprint's light at `now`: go for the green part of each cycle, then stop. */
 export function fieldLight(run: FieldRun, now: number): "go" | "stop" {
   const elapsed = Math.max(0, now - (run.startedAt ?? now));
   return elapsed % CYCLE_MS < GREEN_MS ? "go" : "stop";
 }
 
+/** Whether petal `index` of the hunt trail has been found. */
 export function foundPetal(run: FieldRun, index: number): boolean {
   return (run.found & (1 << index)) !== 0;
 }
@@ -169,24 +204,29 @@ export function activeFieldPoint(run: FieldRun): FieldPoint | undefined {
   return POINTS_BY_ID.get(run.route[run.count]);
 }
 
+/** The firefly's angle on its orbit (radians): a turn every ~10.8 s, a quarter turn further for each one caught. */
 export function chaseAngle(run: FieldRun, now: number): number {
   return (now - (run.startedAt ?? now)) * 0.00058 + (run.count * Math.PI) / 2;
 }
 
+/** Ends the round with `result`. */
 function finish(run: FieldRun, result: FieldResult, now: number): FieldRun {
   return { ...run, result, finishedAt: now };
 }
 
+/** Adds a strike; the third ends the round. */
 function fault(run: FieldRun, now: number): FieldRun {
   const next = { ...run, strikes: run.strikes + 1 };
   return next.strikes === MAX_STRIKES ? finish(next, "strikes", now) : next;
 }
 
+/** Counts a point (and the petal mask in the hunt); the last one finishes the round. */
 function score(run: FieldRun, now: number, found = run.found): FieldRun {
   const next = { ...run, count: run.count + 1, found };
   return next.count === run.route.length ? finish(next, "finished", now) : next;
 }
 
+/** The route point she is touching on foot (not jumping above 0.85 m), if any. */
 function touchedPoint(
   route: readonly PointId[],
   x: number,
@@ -206,6 +246,7 @@ function touchedPoint(
   return undefined;
 }
 
+/** While the light is red, records where she stood and faults if she moves. */
 function stepRedLight(
   run: FieldRun,
   now: number,
@@ -274,12 +315,15 @@ export function stepFieldGame(
   return hit === run.route[run.count] ? score(run, now) : run;
 }
 
+/** The round's score: petals found, strikes left (memory), else elapsed ms. */
 export function fieldResult(run: FieldRun): number {
   if (run.game === "hunt") return run.count;
   if (run.game === "memory") return MAX_STRIKES - run.strikes;
   return run.finishedAt - (run.startedAt ?? run.finishedAt);
 }
 
+/** The better of this round and `previous`: a lower time, more strikes left
+ * in memory; the hunt (a count) and unfinished rounds are not recorded. */
 export function fieldBest(
   run: FieldRun,
   previous: number | undefined,

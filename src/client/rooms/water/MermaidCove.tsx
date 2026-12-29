@@ -1,5 +1,9 @@
-// The Mermaid Cove room: a moonlit lagoon ringed with rocks, driftwood seats
-// and shells, where a mermaid lounges.
+// The Mermaid Cove room (`mermaid-cove` in `src/game/rooms.ts`): a moonlit
+// lagoon ringed with rocks, driftwood seats and singing shells, where mermaids
+// lounge and swim. Layout (sand strip, rocks, decor spots) comes from
+// `src/game/venues/water/mermaidCove.ts`; the lagoon, mermaids, shells and the
+// Siren Song memory game are in `./cove/`. Axes: the sand and the portal are
+// at the south (+z); the lagoon, rocks and sea cave arch lie north (-z).
 import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
@@ -24,6 +28,7 @@ import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { surface } from "../../city/worldTexture.ts";
 
+// Surface materials built once at module load (shared, never disposed):
 // real rock round the lagoon, a darker sea cave, sun-bleached driftwood; the
 // faint violet glow keeps the rocks' shapes from going black at night
 const COVE_ROCK = surface("rock_face", {
@@ -38,8 +43,7 @@ const CAVE_ROCK = surface("rock_face", {
   emissive: "#140c2c",
   emissiveIntensity: 1,
 });
-/** Real rock at the arch's feet and stones on the beach, a treasure chest and
- * shells on the sand (Poly Haven models, simplified). */
+/** A `Scatter` placement: position, yaw in radians and a uniform scale `k`. */
 const spotAt = (x: number, y: number, z: number, yaw: number, k: number) => ({
   x,
   y,
@@ -49,6 +53,8 @@ const spotAt = (x: number, y: number, z: number, yaw: number, k: number) => ({
   sy: k,
   sz: k,
 });
+// Placements for the Poly Haven models (simplified): mossy rock at the sea
+// cave arch's feet, boulders beyond it, a treasure chest and shells on the sand.
 const ARCH_ROCK = [
   spotAt(-9.4, 0.45, -15.5, 0.4, 0.9),
   spotAt(9.6, 0.45, -16.5, 2.6, 0.95),
@@ -60,6 +66,7 @@ const ARCH_BOULDERS = [
   spotAt(5.4, 0, -17.6, 0.2, 1.3),
 ];
 const CHEST = [spotAt(-8.3, 0, 4.1, 0.8, 1)];
+// Seven shells scattered on the sand by a fixed hash, so they never reshuffle.
 const SAND_SHELLS = Array.from({ length: 7 }, (_, i) =>
   spotAt(
     (hash(i, 61) - 0.5) * 17,
@@ -70,7 +77,9 @@ const SAND_SHELLS = Array.from({ length: 7 }, (_, i) =>
   ),
 );
 
+// Folder of the four Meshy decor models, fitted at the spots in `COVE_DECOR`.
 const COVE_MODELS = "/models/meshy/cove";
+/** Turns a `COVE_DECOR` entry ([x, z], yaw, scale) into a ground-level spot. */
 function decorSpot({
   at: [x, z],
   yaw,
@@ -96,10 +105,13 @@ import { Sparkles } from "../shared/Sparkles.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { useEndOnUnmount } from "../shared/useNow.ts";
 
+// The cove's neon and portal accent color.
 const PINK = "#ff4fb3";
 /** The moon, low over the sea cave. */
 const MOON = [8, 13, -45] as const;
-/** The lounging mermaids' tints, by rock. */
+/** The lounging mermaids' tints (multiplied into their whole model), indexed by the rock's position in
+ * `COVE_ROCKS` (so the two lounge rocks must stay first); other indices fall
+ * back to white. */
 const LOUNGE_TINTS = ["#ffd8e8", "#c2daff"];
 /** The reef kit's flat boulder, scaled long under a lounging mermaid. Its
  * domed top peaks 0.41 of the unscaled height above center; she sits 8 cm
@@ -109,7 +121,9 @@ const LOUNGE_LIFT = 0.2;
 const LOUNGE_TOP = LOUNGE_LIFT + 0.41 * LOUNGE_SCALE[1] + 0.08;
 
 /** Where each rock meets the water, for the lagoon's foam: the boulders'
- * outlines a little inside their widest (the water cuts them below center). */
+ * outlines a little inside their widest (the water cuts them below center).
+ * `ax`/`az` are half-extents along the rock's own axes; 0.956 is a fit
+ * constant for the flat boulder's outline along its z axis. */
 const WATERLINES: readonly Waterline[] = COVE_ROCKS.map((rock) => ({
   x: rock.x,
   z: rock.z,
@@ -133,7 +147,7 @@ function Boulder({ lounge, r }: { lounge: boolean; r: number }) {
   );
 }
 
-// Marina's look is shared by her talking NPC.
+// The look of Marina, the talking NPC on the beach (not the mermaids).
 const MARINA_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "mermaid",
@@ -145,7 +159,8 @@ const MARINA_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** Ticks Siren Song's playback, and stops it when you leave the cove. */
+/** Ticks Siren Song's playback every frame (wall-clock ms, matching the
+ * session's timestamps), and ends the song when you leave the cove. */
 function SongClock() {
   useEndOnUnmount(leave);
   useFrame(() => tick(performance.now()));

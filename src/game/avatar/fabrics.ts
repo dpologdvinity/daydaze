@@ -6,7 +6,9 @@
  * color map `<id>.webp` and a normal map `<id>_n.webp`); "drawn" ones are
  * painted on a canvas at runtime and need no file. */
 export interface Fabric {
+  /** Also the texture file name for "file" fabrics. */
   readonly id: string;
+  /** The name shown in the closet. */
   readonly label: string;
   readonly kind: "file" | "drawn";
   /** Tiles across a garment's UVs. */
@@ -15,6 +17,7 @@ export interface Fabric {
   readonly feel?: { readonly roughness: number; readonly metalness?: number };
 }
 
+/** Every fabric, in the closet's order. */
 export const FABRICS: readonly Fabric[] = [
   { id: "denim", label: "Denim", kind: "file", repeat: 12 },
   { id: "cotton", label: "Cotton", kind: "file", repeat: 12 },

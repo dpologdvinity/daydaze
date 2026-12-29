@@ -7,6 +7,7 @@
 
 import type { Beard } from "./look.ts";
 
+/** A face-texture point, [x, y] in 0..1 with y down. */
 type Point = readonly [number, number];
 
 /** The face landmarks a beard follows (a subset of the doll's marks). */
@@ -28,6 +29,7 @@ export type Stroke = {
   alpha: number;
 };
 
+/** Per style: stroke count, hair length and darkness (texture units, alpha 0..1), and `cheek` the climb up the cheeks. */
 const STYLE: Record<
   Exclude<Beard, "none">,
   { count: number; len: number; alpha: number; cheek: number }
@@ -38,6 +40,11 @@ const STYLE: Record<
   full: { count: 2000, len: 0.018, alpha: 0.65, cheek: 0.09 },
 };
 
+/**
+ * The hair strokes for `beard` on a face with landmarks `m`; none for "none".
+ * Seeded with a fixed constant, so a face always gets the same strokes. Stops
+ * at the style's count or after 40,000 rejected draws, whichever comes first.
+ */
 export function beardStrokes(beard: Beard, m: FaceMarks): Stroke[] {
   if (beard === "none") return [];
   const style = STYLE[beard];

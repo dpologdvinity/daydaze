@@ -1,4 +1,13 @@
 # Signal review activity, including fork PRs, without executing PR code or writing.
+#
+# Why it exists: review-threads.yml is the workflow that decides the "unresolved
+#   review threads" status. GitHub fires no event when a thread is resolved, so this
+#   no-op workflow gives that one a `workflow_run` trigger on review activity
+#   (see the `workflow_run` list in review-threads.yml). It does nothing itself.
+# Required check: no. Permissions: none (`{}`); no secrets; no checkout, so nothing
+#   from the PR runs, which keeps it safe for fork PRs.
+# Concurrency: one running and one pending signal; a burst of reviews costs two
+#   runner jobs, and the last pending run still follows the latest event.
 name: Review thread events
 on:
   pull_request_review:

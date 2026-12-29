@@ -1,4 +1,7 @@
-// Eyebrow silhouettes use the same curves as the character's painted brows.
+// Eyebrow silhouettes use the same curves as the character's painted brows
+// (`src/game/avatar/brows.ts`, which the doll's face texture also reads), so
+// each tile previews exactly what the player would get. Used by the Mirror's
+// face tab (`MirrorPanel.tsx`).
 import {
   BROW_DESIGNS,
   browRise,
@@ -8,8 +11,10 @@ import { BROWS, type Look } from "../../../game/avatar/look.ts";
 import { onRadioKeyDown } from "../controls.tsx";
 
 // Builds a closed SVG path for a brow in a 120x48 viewBox: sample the brow's
-// centerline at 41 points (x spans 10..110), offset each point up and down by
-// a half-width that tapers 65% toward the tail, and join top then bottom.
+// centerline at 41 points (t = 0 at the head of the brow, 1 at the tail;
+// x spans 10..110), offset each point up and down by a half-width that tapers
+// 65% toward the tail, and join top then bottom. SVG y grows downward, so a
+// higher brow (larger `browRise`) has a smaller y.
 function outline(brow: BrowDesign): string {
   const edge = (t: number, side: number) => {
     const x = 10 + t * 100;
@@ -29,8 +34,11 @@ const previews = BROWS.map((option) => ({
   color: BROW_DESIGNS[option.id].color,
 }));
 
-// Radiogroup of brow tiles (roving tabindex, arrow keys via onRadioKeyDown).
-// `color` previews the player's brow color instead of each design's default.
+/**
+ * Radiogroup of brow tiles (roving tabindex, arrow keys via onRadioKeyDown).
+ * `value` is the chosen brow id; `color` previews the player's brow color
+ * instead of each design's default.
+ */
 export function BrowPicker({
   value,
   color,

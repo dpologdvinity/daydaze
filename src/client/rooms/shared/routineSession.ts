@@ -1,5 +1,7 @@
 // The client session for a judged routine on a clock (the gym's floor routine,
-// the rink's ice show), shared by the rooms that run one.
+// the rink's ice show), shared by the rooms that run one. The pure scoring is
+// `src/game/minigames/gymnastics.ts`; each room calls `tick` every frame and
+// `press` from its button or key (see `usePressKeys` in `useNow.ts`).
 import {
   closeOut,
   judgesScore,
@@ -16,7 +18,7 @@ import { createStore } from "./store.ts";
 /** A routine's phases: waiting to start, on the clock, judged. */
 export type Phase = "off" | "routine" | "over";
 
-/** Optional extras a room hangs on a routine (the Runway Walk's fit check). */
+/** Optional extras a room hangs on a routine, called after the state changed (the Runway Walk's fit check). */
 export type RoutineHooks = {
   /** A routine begins (also "Go again"); `now` is its clock's zero. */
   onStart?: (now: number) => void;
@@ -31,7 +33,11 @@ export type RoutineHooks = {
 /**
  * A judged routine on a clock (the gym's floor routine, the rink's ice
  * show): press as each element's ring closes; when the music ends the
- * judges' score goes to the prize desk as `game`.
+ * judges' score goes to the prize desk as `game`. `program` is the routine's
+ * elements, `seconds` its length. `start`, `press` and `tick` take a
+ * `performance.now()` time in milliseconds; `tick` ends the routine once
+ * `seconds` have passed and marks elements whose cue was missed. A press after
+ * the routine is over starts it again ("Go again").
  */
 export function createRoutineSession(
   program: readonly Element[],

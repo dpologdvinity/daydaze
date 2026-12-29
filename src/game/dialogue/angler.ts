@@ -3,8 +3,10 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Condition shared by every angler line: the lines only play at the marina room.
 const MARINA = { venue: "marina" } as const;
 
+// Bank for the angler role (marina pier). Situations: greeting-first, tapped, idle, goodbye.
 export const anglerBank: RoleBank = {
   "greeting-first": [
     { text: "Morning. Plenty of rail space if you're casting.", when: MARINA },

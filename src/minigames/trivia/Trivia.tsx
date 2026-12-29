@@ -9,7 +9,7 @@
 // `src/client/ui/panels/Minigames.tsx`.
 
 import { useEffect, useRef, useState } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { reportRound } from "../../client/net/triviaNight.ts";
@@ -64,7 +64,7 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
   /** The game's seed (0 before the first round), which also picks the host's
    * final and closing lines. */
   const seed = useRef(0);
-  /** The best-paying round so far; reported once through `onClose`. A round
+  /** The highest-scoring round so far; reported once through `onClose`. A round
    * only counts when its last reveal finishes, so closing mid-reveal drops it. */
   const best = useRef<Result | null>(null);
   /** The intro's Play button, focused when no round is on. */
@@ -122,8 +122,7 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           reportRound(points(next));
         }
         const r = { score: correct(next), grade: grade(correct(next)) };
-        if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-          best.current = r;
+        best.current = keepBest(best.current, r, (x) => [x.score]);
       }
     }, REVEAL_MS);
   };

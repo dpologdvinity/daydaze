@@ -1,7 +1,8 @@
 // Rented scuba gear for the 3D doll, built from primitives and parented to
 // her bones so it follows every stroke: an air tank strapped across the back
-// (spine) and a mask over the eyes (head, at the nose anchor like her
-// glasses). Materials are shared and never disposed; geometry goes on unmount.
+// (spine) and a mask over the eyes (head, placed from the model's nose anchor).
+// Materials are shared and never disposed; geometry goes on unmount. Mounted by
+// `HumanDoll.tsx`; whether she wears it is `scuba` in `afloat.ts`.
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -31,11 +32,12 @@ const GLASS = new THREE.MeshStandardMaterial({
   depthWrite: false,
 });
 
-/** Where the tank rides: meters up the model from the hips' height to mid
- * back, and back from the spine's centre line (model space, +z forward). */
+/** Where the tank rides, in model space (meters, +y up, +z forward): its
+ * height above the floor, about mid back, and how far behind the spine's centre line. */
 const TANK_UP = 1.3;
 const TANK_BACK = -0.17;
 
+/** The air tank group: a capsule body, a valve, a hose arc and a chest strap loop. */
 function tankGroup(): THREE.Group {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
@@ -64,6 +66,7 @@ function tankGroup(): THREE.Group {
   return g;
 }
 
+/** The dive mask group: a lens box, a flattened rim ring and a head strap ring. */
 function maskGroup(): THREE.Group {
   const g = new THREE.Group();
   const lens = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.03), GLASS);
@@ -82,7 +85,9 @@ function maskGroup(): THREE.Group {
   return g;
 }
 
-/** Her rented tank and mask, while she wears them. */
+/** Her rented tank and mask, drawn while `on`. `anchors` place the mask (the
+ * nose anchor; defaults are used without it), `bones` and `restInverse` are her
+ * skeleton by bone name. Renders nothing itself. */
 export function ScubaGear({
   on,
   anchors,
@@ -104,7 +109,7 @@ export function ScubaGear({
     tank.updateMatrix();
     tank.applyMatrix4(spineInv);
     const mask = maskGroup();
-    // the mask sits at the eyes: the nose anchor's depth, a hand above it
+    // the mask sits at the eyes: the nose anchor's depth, 3 cm above it
     const nose = anchors.nose;
     mask.position.set(0, (nose?.p.y ?? 1.6) + 0.03, (nose?.p.z ?? 0.1) - 0.006);
     mask.updateMatrix();

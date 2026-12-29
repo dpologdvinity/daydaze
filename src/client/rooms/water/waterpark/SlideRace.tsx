@@ -4,7 +4,11 @@
 // your tuck's grade, your doll tucks on the press, a rival rides the twin
 // flume at a pace set against your time, and the run-out ends in a splash.
 // A high camera over the pool shows the whole race. The session (slideSession.ts) keeps the
-// race; the panel only times it.
+// race; the panel (`./SlidePanel.tsx`) only times it. Flume paths (`SLIDES`),
+// the pool and `samplePath` are `src/game/venues/water/waterPark.ts`; the
+// timing rules are `src/game/minigames/speedSlide.ts`. Used by
+// `../WaterPark.tsx`. While racing, the player is seated (`player.seat`) on
+// the flume and put back on the deck at the flume's exit afterward.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -51,14 +55,18 @@ const TUCK = 0.6;
 /** Samples along each flume, for allocation-free lookups each frame. */
 const SAMPLES = 320;
 
+// The player's flume and the rival's twin flume (undefined only if the venue
+// data lacks them, in which case the race does nothing).
 const MINE = SLIDES[0];
 const THEIRS = SLIDES[1];
 
+/** An [x, y, z] point in meters. */
 type Point = readonly [number, number, number];
 
 /** A flume sampled evenly by distance: points and the yaw a rider faces. */
 type Table = { points: Point[]; yaws: number[] };
 
+/** Samples `path` at `SAMPLES + 1` even steps by arc fraction. */
 function table(path: readonly Point[]): Table {
   const points: Point[] = [];
   const yaws: number[] = [];
@@ -70,6 +78,7 @@ function table(path: readonly Point[]): Table {
   return { points, yaws };
 }
 
+// Built once at module load, so frames only interpolate.
 const MY_TABLE = MINE ? table(MINE.path) : null;
 const THEIR_TABLE = THEIRS ? table(THEIRS.path) : null;
 
@@ -87,6 +96,7 @@ function along(t: Table, u: number, out: Vec3): number {
   return t.yaws[i] ?? 0;
 }
 
+/** The rival's look and swimsuit. */
 const RIVAL: { look: Look; swim: SwimLook } = {
   look: {
     skin: "#94603f",
@@ -111,6 +121,7 @@ const GRADE = {
   late: new THREE.Color("#ff4f6a").multiplyScalar(1.6),
 } as const;
 
+// Scratch values reused every frame so nothing allocates in `useFrame`.
 const tmp: Vec3 = [0, 0, 0];
 const next: Vec3 = [0, 0, 0];
 const m = new THREE.Matrix4();
@@ -121,7 +132,9 @@ const one = new THREE.Vector3(1, 1, 1);
 const lookM = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Glowing rings over my flume at each bend. */
+/** Glowing rings over my flume at each bend (`BENDS` of them, set once): idle
+ * blue, white while the bend is within 0.25 s, then the tuck's grade color.
+ * Hidden while no race is on; no pulse under reduced motion. */
 function BendMarkers() {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const calm = useReducedMotion();
@@ -173,7 +186,10 @@ function BendMarkers() {
 
 /**
  * Rides the player down my flume on the race clock, tucking on each press,
- * then splashes, treads water and climbs out at the flume's exit.
+ * then splashes, treads water and climbs out at the flume's exit. Returns the
+ * tuck clip to play (held `TUCK` s after each press) and whether she is on the
+ * flume (which turns on the race camera). Note: a bend missed by the timeout
+ * also plays the tuck whoosh, as it is graded "late".
  */
 function useRider(
   player: Player,
@@ -264,11 +280,14 @@ function useRider(
   return { clip, riding };
 }
 
-/** The rival on the twin flume, at a pace set against your time. */
+/** The rival on the twin flume, at a pace set against your time. Its progress
+ * resets only when the race is off (not when "Race again" starts a new race
+ * straight from the finished one). */
 function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
   const group = useRef<THREE.Group>(null);
   const progress = useRef(0);
   const splashed = useRef(-1);
+  const startedAt = useRef(-1);
   useFrame((_, dt) => {
     const g = group.current;
     const st = slide.get();
@@ -276,9 +295,14 @@ function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
     g.visible = st.phase !== "off";
     if (!g.visible) {
       progress.current = 0;
+      startedAt.current = -1;
       return;
     }
     const start = st.pushedOff;
+    if (startedAt.current !== start) {
+      startedAt.current = start;
+      progress.current = 0;
+    }
     if (progress.current < 1) {
       const pace = rivalRideSeconds(rivalNow(), finishTenths(st.run));
       progress.current = Math.min(1, progress.current + dt / pace);
@@ -302,7 +326,9 @@ function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
   );
 }
 
-/** The speed slide race in the world. */
+/** The speed slide race in the world: bend rings, the rival, the splash burst
+ * and the race camera. Mirrors the bend count and phase on the canvas's
+ * `data-slide-*` attributes for tests. */
 export function SlideRace({ player }: { player: Player }) {
   const s = slide.use();
   const splash = useRef<BurstHandle>(null);

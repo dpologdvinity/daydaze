@@ -2,14 +2,18 @@
 // jumps, named bookmarks (both persisted in localStorage), shareable URL
 // builder, time scale clamping, and season date presets. Development only.
 
+/** localStorage keys for the recent-jump list and the named bookmarks. */
 export const RECENT_JUMPS_KEY = "daydaze:dev-recent-jumps";
 export const BOOKMARKS_KEY = "daydaze:dev-bookmarks";
+/** How many recent jumps are kept. */
 export const MAX_RECENT_JUMPS = 8;
 
+/** Dev time scale range and one-tap presets (multipliers; 1 = normal). Note the `?timescale=` URL flag itself only honors 0.02 to 1. */
 export const MIN_TIME_SCALE = 0.1;
 export const MAX_TIME_SCALE = 10;
 export const TIME_SCALE_PRESETS: readonly number[] = [0.1, 0.5, 1, 2, 5, 10];
 
+/** Dates that pick each season's look (`?date=YYYY-MM-DD`). */
 export const SEASON_PRESETS: readonly { label: string; date: string }[] = [
   { label: "Spring", date: "2026-04-15" },
   { label: "Summer", date: "2026-07-15" },
@@ -18,6 +22,7 @@ export const SEASON_PRESETS: readonly { label: string; date: string }[] = [
   { label: "Holiday", date: "2026-12-25" },
 ];
 
+/** A place the player jumped to: a room, optionally an x, z position and yaw, and when. */
 export type RecentJump = {
   label: string;
   room: string;
@@ -27,6 +32,7 @@ export type RecentJump = {
   at: number;
 };
 
+/** A named saved spot: room, position, facing, and optionally the hour, weather and camera override. */
 export type DevBookmark = {
   id: string;
   name: string;
@@ -39,6 +45,7 @@ export type DevBookmark = {
   cam: string;
 };
 
+/** The world state buildShareUrl turns into URL flags. */
 export type ShareUrlParams = {
   room?: string;
   x?: number;
@@ -91,14 +98,17 @@ export function parsePlayerPos(pos: string): { x: number; z: number } | null {
   return { x, z };
 }
 
+/** Type guard for a finite number. */
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+/** Narrows to a plain object (not an array). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Dedupe key: the room and rounded position, or the room and label when it has no position. */
 function jumpKey(
   entry: Pick<RecentJump, "room" | "x" | "z" | "label">,
 ): string {
@@ -276,6 +286,7 @@ export function saveBookmarks(list: readonly DevBookmark[]): void {
   }
 }
 
+/** Up to 2 decimals, whole numbers bare ("3", "3.5", "3.25"). */
 function roundShort(n: number): string {
   const s = n.toFixed(2);
   return s.endsWith(".00") ? String(Math.round(n)) : s.replace(/0$/, "");

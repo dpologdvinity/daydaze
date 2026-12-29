@@ -8,7 +8,13 @@
 // lechon carving station on the west wall under heat lamps, the cook-off
 // kitchen with hoods on the back wall, a pasalubong shelf, a lit price board
 // and the videoke corner. Throws at render if the venue is missing from
-// FOOD_VENUES. NPCs and ordering live in ./kamayan/Npcs.tsx.
+// FOOD_VENUES. NPCs and ordering live in ./kamayan/Npcs.tsx. Layout (table,
+// carving station, round tables, videoke, trophy) is
+// `src/game/venues/outdoors/kamayanHall.ts`. The shell (walls, floor, ceiling,
+// lights, portal) is the shared `Hall` from `../shops/food/wave3/Hall.tsx`
+// configured by `SHELL`; this file adds the fit-out. Frame: x east, z south;
+// the kitchen and price board are on the back (north) wall at z0, the carving
+// station on the west wall, the pasalubong shelf on the east.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -70,9 +76,13 @@ import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
 import { bunting } from "../shared/details.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 
+/** The venue record for this room; `KamayanHall` throws if it is missing. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "lechon-kamayan-hall");
+/** Hall bounds (x0, x1 and the back wall z0) in meters, and the ceiling
+ * height. */
 const { x0, x1, z0 } = FLOOR_BOUNDS;
 const H = 3.6;
+/** Festival colors cycled over the hanging parols. */
 const PAROL_COLORS = [
   "#ff2f4f",
   "#ffd84f",
@@ -82,6 +92,7 @@ const PAROL_COLORS = [
   "#ff8a3d",
 ];
 
+/** The shared hall shell's settings for this room. */
 const SHELL: HallSpec = {
   room: "kamayan-hall",
   bounds: FLOOR_BOUNDS,
@@ -115,7 +126,9 @@ const SHELL: HallSpec = {
   portal: "#ffd84f",
 };
 
+/** The up axis, for swaying the parols. */
 const UPV = new THREE.Vector3(0, 1, 0);
+// Scratch objects reused each frame so `useFrame` allocates nothing.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -123,7 +136,8 @@ const scratch = {
   s: new THREE.Vector3(),
 };
 
-// the table's own narra and the benches' oak
+// the benches' oak, the carving station's dark wood, the tile splash and
+// the pasalubong shelf's light plywood (shared, never disposed)
 const BENCH = surface("oak_wood_planks", {
   scale: 1,
   color: "#a07048",
@@ -145,7 +159,8 @@ const PLY = surface("wood_light_floor", {
   roughness: 0.6,
 });
 
-// a banig weave, framed on the back wall between the windows
+// a banig weave, framed on the back wall below the flag; the 3 x 2 repeat is
+// set on the map `groundMaps` returns, so it applies to every user of it
 const WEAVE_RELIEF = groundMaps("bamboo_wall").normalMap;
 WEAVE_RELIEF.repeat.set(3, 2);
 const WEAVE = canvasTex(
@@ -167,6 +182,7 @@ const WOVEN = new THREE.MeshStandardMaterial({
   normalMap: WEAVE_RELIEF,
   roughness: 0.9,
 });
+/** Philippine flag blue, red, yellow, white, and a pink, for the bunting. */
 const BANDERITAS = ["#0038a8", "#ce1126", "#fcd116", "#f4f1ea", "#ff7ac8"];
 
 /** Where the capiz windows hang on the back wall. */
@@ -188,7 +204,8 @@ const LATTICE = (() => {
   return mergeGeometries(parts, false);
 })();
 
-/** A five-pointed parol, a little thick, to hang lit from the ceiling. */
+/** A five-pointed parol (a ten-point star outline), extruded 8 cm thick and
+ * centered, to hang lit from the ceiling. */
 function parolGeometry() {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
@@ -207,7 +224,8 @@ function parolGeometry() {
   return g;
 }
 
-/** Parols swaying from the ceiling in the festival's colors. */
+/** Ten parols swaying from the ceiling in the festival's colors, one
+ * instanced mesh (still under reduced motion). */
 function Parols() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -252,8 +270,9 @@ function Parols() {
 }
 
 /** One Meshy boodle table (public/models/meshy/food/boodle.glb) is 2.3 times
- * as long as it is wide: scaled to the 1.2 m table it is 2.8 m, so three of
- * them, the middle one turned round, make the whole feast. */
+ * as long as it is wide: scaled to the 1.2 m table it is 2.83 m, so three of
+ * them, the middle one turned round, make the whole feast (about 8.5 m of the
+ * 9 m table). */
 const BOODLE_LEN = 2.83;
 const BOODLE_AT: readonly (readonly [number, number, number, number])[] = [
   [-BOODLE_LEN, 0, TABLE.z, 0],
@@ -261,7 +280,8 @@ const BOODLE_AT: readonly (readonly [number, number, number, number])[] = [
   [BOODLE_LEN, 0, TABLE.z, 0],
 ];
 
-/** The sawsawan bowls (calamansi, vinegar, soy) down both edges of the leaf. */
+/** The sawsawan bowls (calamansi, vinegar, soy): twelve, in pairs down both
+ * edges of the leaf, as [x, y, z, yaw]. */
 const BOWLS: readonly (readonly [number, number, number, number])[] =
   Array.from(
     { length: 12 },
@@ -280,7 +300,9 @@ const BANANAS: readonly (readonly [number, number, number, number])[] = [
   [TABLE.x1 - 0.25, 0.8, TABLE.z + 0.12, -0.5],
 ];
 
-/** The whole static fit-out: everything not animated, merged per material. */
+/** The whole static fit-out: everything not animated, merged per material.
+ * (`Kit.cyl` takes a diameter; sizes below are diameters.) Pickable: none,
+ * the floor takes the clicks. */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(41);
@@ -325,8 +347,9 @@ function buildKit(): THREE.Group {
       );
   }
 
-  // round banquet tables: a floor-length ivory cloth, a runner, plates and a
-  // centerpiece, six chairs round each
+  // round banquet tables: a floor-length ivory cloth, a runner, six place
+  // settings (plate, folded napkin, glass) and a centerpiece (the chairs are
+  // a separate FoodSet)
   const SPOTS: [number, number][] = ROUND_TABLES.map(([x, z]) => [x, z]);
   for (const [x, z] of SPOTS) {
     kit.cyl("matte", "#e9e2d0", [x, 0.37, z], 1.46, 0.74);
@@ -592,7 +615,7 @@ function buildKit(): THREE.Group {
   kit.cyl("matte", "#17171b", [x0 + 0.12, 0.96, 5.0], 0.05, 0.1);
   kit.box("matte", "#f0ede4", [x0 + 0.03, 1.2, 5.0], [0.02, 0.26, 0.2]);
 
-  // soy and vinegar for the table, and a calamansi bowl on the pass
+  // soy and vinegar bottles for the table
   bottle(kit, [TABLE.x0 + 1.9, 0.8, TABLE.z - 0.5], "#3a2418", "#c8452a", 0.2);
   bottle(kit, [TABLE.x1 - 1.9, 0.8, TABLE.z + 0.5], "#c9a24a", "#e8e4d6", 0.2);
 
@@ -616,7 +639,9 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** The videoke: a screen on the front wall with its bouncing ball. */
+/** The videoke: a screen on the front (south) wall facing north into the
+ * hall, with its bouncing ball hopping across the lyrics (held still under
+ * reduced motion). */
 function Videoke(): JSX.Element {
   const calm = useReducedMotion();
   const ball = useRef<THREE.Mesh>(null);
@@ -664,8 +689,9 @@ function Videoke(): JSX.Element {
   );
 }
 
-/** Capiz-shell windows on the back wall: a wood frame, the lattice and a
- * pane that glows with the sky outside at the city hour. */
+/** Capiz-shell windows on the back wall: the lattice and a pane that glows
+ * with the sky outside at the city hour (re-rendered as the daylight
+ * changes). */
 function Windows(): JSX.Element {
   const pane = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (
@@ -683,7 +709,7 @@ function Windows(): JSX.Element {
   );
 }
 
-/** Table dishes the player sees on the carving station's tray. */
+/** Dishes on the carving station (the roast lechon on its tray). */
 const LECHON: readonly DishAt[] = [
   {
     dish: "lechon",
@@ -762,10 +788,13 @@ function MeshyDecor(): JSX.Element {
   );
 }
 
-/** Everything the hall adds to the shell. */
+/** Everything the hall adds to the shell: the static kit, windows, parols,
+ * videoke, Meshy decor, the boodle table and its bowls, round-table chairs,
+ * chandeliers, a framed painting and the cutting board. */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);
+  // six monobloc chairs 1 m from each round table's center, turned to face it
   const chairs = useMemo(
     () =>
       ROUND_TABLES.flatMap(([x, z]) =>
@@ -890,7 +919,8 @@ function Banderitas(): JSX.Element {
  * a banquet hall with a drop ceiling with chandeliers and parols, a nine-meter
  * boodle table under banana leaves, round banquet tables, the carving
  * station and the cook-off kitchen, a pasalubong shelf and a videoke corner.
- * Tap Tess at the station for the next dish.
+ * Tap Tess at the station for the next dish. `onPick` is the floor-click
+ * handler; `player` is passed to the cook-off kitchen.
  */
 export function KamayanHall({
   onPick,

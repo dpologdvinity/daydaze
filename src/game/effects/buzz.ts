@@ -5,7 +5,9 @@
 // coffee don't speed it); a night that went past about 0.08% leaves a
 // hangover once it clears. Pure functions over a `Bar` the client keeps; the
 // meter the rest of the game reads is `buzzLevel` (BAC / 0.25, where 0.25 is
-// needing help to walk).
+// needing help to walk). 18+ content: callers gate it behind ADULT_OK
+// (src/client/adult.ts). The doll's stance and the screen effects (visualParams)
+// and the slurred chat (chatDistort) are derived here too.
 
 import type { DialogueSituation } from "../dialogue/types.ts";
 import {
@@ -16,6 +18,7 @@ import {
   type Meters,
 } from "./substances.ts";
 
+// Clamps to 0..1; NaN and infinities become 0.
 const clamp01 = (x: number) =>
   Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
@@ -50,9 +53,11 @@ const FED_MINUTES = 60;
 const FED_SLOWER = 1.6;
 const FED_SHARE = 0.8;
 
-/** A hangover follows a night past this BAC, and lasts this long (real
- * minutes; the research gives up to 20-24 h, most of it mild). */
+/** A hangover follows a night that peaked at or past this BAC, and eases
+ * away over HANGOVER_SECONDS: 12 real hours of play clock (the research gives
+ * up to 20-24 h, most of it mild). */
 const HANGOVER_FROM = 0.08;
+/** Play seconds a full hangover takes to ease away. */
 export const HANGOVER_SECONDS = gameSeconds(12 * 60);
 /** A glass of water eases the thirst and headache by this much. */
 const WATER_EASES = 0.25;
@@ -71,6 +76,7 @@ export type Bar = {
   hangover: number;
 };
 
+/** A sober bar: nothing drunk, nothing absorbing, no hangover. */
 export const soberBar = (): Bar => ({
   bac: 0,
   absorbing: [],
@@ -100,7 +106,10 @@ export function sipWater(bar: Bar): void {
   bar.hangover = Math.max(0, bar.hangover - WATER_EASES);
 }
 
-/** Moves the bar on `seconds` of play: absorbing, clearing, the hangover. */
+/** Moves the bar on `seconds` of play (mutating it): absorbing, clearing, the
+ * hangover. A bad `seconds` counts as 0. When she is fully sober again after a
+ * peak of HANGOVER_FROM or more, a hangover starts, scaled 0..1 by how far the
+ * peak was past 0.05 (full at 0.20). */
 export function stepBar(bar: Bar, seconds: number): void {
   const dt = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   if (!Number.isFinite(bar.bac)) bar.bac = 0;
@@ -194,6 +203,9 @@ export function stateSituation(
   return l >= at(0.06) ? "state-drunk" : drugState;
 }
 
+/** The stance for a buzz level (0..1): tipsy from 0.02 BAC, drunk from 0.06,
+ * sloppy from 0.15; below that the hungover body once the hangover is at
+ * least 0.1, else null. */
 export function drunkBody(level: number, hangover: number): Body | null {
   const l = clamp01(level);
   if (l >= at(0.15)) return DRUNK_BODY.sloppy;
@@ -202,15 +214,18 @@ export function drunkBody(level: number, hangover: number): Body | null {
   return hangover >= 0.1 ? DRUNK_BODY.hungover : null;
 }
 
+/** How strong the drunk visuals are, a player setting. */
 export const INTENSITIES = ["off", "low", "full"] as const;
 export type Intensity = (typeof INTENSITIES)[number];
 
 const INTENSITY_IDS: readonly unknown[] = INTENSITIES;
 
+/** Whether `value` (from storage, say) is a known intensity. */
 export function isIntensity(value: unknown): value is Intensity {
   return INTENSITY_IDS.includes(value);
 }
 
+/** The visual strength multiplier: 0, 0.5 or 1. */
 export function intensityFactor(intensity: Intensity): number {
   return intensity === "off" ? 0 : intensity === "low" ? 0.5 : 1;
 }
@@ -218,11 +233,14 @@ export function intensityFactor(intensity: Intensity): number {
 // Amounts are the peak values. Sway is in screen UVs, so 0.004 is about 3 px
 // on a 720p frame. Sway oscillates below 0.5 Hz, which never reads as a strobe.
 export const SWAY_AMOUNT = 0.004;
+/** How fast the camera sways, Hz. */
 export const SWAY_HZ = 0.35;
+// Peak strengths (0..1) of the warm tint, edge darkening and hangover glare.
 const WARM_AMOUNT = 0.6;
 const EDGE_AMOUNT = 0.6;
 const GLARE_AMOUNT = 0.5;
 
+/** The visual strengths a buzz and hangover call for (see visualParams). */
 export type DrunkLook = {
   /** Screen-space camera sway, in UVs: the eyes' jerk on a side glance
    * (nystagmus), from about 0.06. Zero under reduced motion. */
@@ -266,8 +284,9 @@ export function visualParams(
   };
 }
 
-// Chat only slurs from about 0.10 BAC, where slurred speech starts.
+// Chat only slurs from about 0.10 BAC, where slurred speech starts (as a meter level).
 const DISTORT_FROM = at(0.1);
+// The characters whose runs get stretched.
 const STRETCHY = /[aeiouy]/i;
 
 /** A small seeded generator, so the same seed always slurs the same way. */

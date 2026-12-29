@@ -4,6 +4,7 @@
 // winner, and a swing that's too early or too late (or none) loses the
 // point. Each return comes back quicker. Pure and deterministic.
 
+/** Points in a match. */
 export const POINTS = 7;
 /** How far either side of the bounce a swing still gets the ball back. */
 export const REACH = 0.32;
@@ -12,6 +13,7 @@ export const SWEET = 0.09;
 /** Perfect returns from this shot of the rally on are winners. */
 export const WINNER_FROM = 3;
 
+/** How well a swing was timed. */
 export type Swing = "perfect" | "good" | "early" | "late";
 
 /** Seconds the ball takes to come to you on shot `rally` (0 = the serve). */
@@ -25,7 +27,9 @@ export function sideOf(point: number, rally: number): -1 | 1 {
   return v - Math.floor(v) < 0.5 ? -1 : 1;
 }
 
-/** A swing `error` seconds off the ball's arrival (negative: early). */
+/** A swing `error` seconds off the ball's arrival (negative: early). A
+ * non-finite error counts as late. `reach` scales the windows (the sweet spot
+ * keeps its SWEET/REACH share of it), so a caller can widen or narrow them. */
 export function gradeSwing(error: number, reach = REACH): Swing {
   if (!Number.isFinite(error)) return "late";
   const sweet = reach * (SWEET / REACH);
@@ -41,8 +45,10 @@ export type Match = {
   rally: number;
 };
 
+/** A match not yet started. */
 export const NEW_MATCH: Match = { points: [], rally: 0 };
 
+/** What a swing did: the rally goes on, a winner, or a lost point. */
 export type Outcome = "rally" | "winner" | "lost";
 
 /** Plays your swing on the current shot: the rally goes on, you hit a
@@ -65,10 +71,12 @@ export function play(
   return { match: { ...match, rally: match.rally + 1 }, outcome: "rally" };
 }
 
+/** Whether all POINTS have been played. */
 export function matchOver(match: Match): boolean {
   return match.points.length >= POINTS;
 }
 
+/** How many points she won. */
 export function pointsWon(match: Match): number {
   return match.points.filter(Boolean).length;
 }

@@ -4,6 +4,7 @@
 import { type WalkArea, clampToArea, isBlocked } from "./area.ts";
 import type { Vec2 } from "./core/walk.ts";
 
+/** Grid spacing (m) of the flood fill. */
 const STEP = 0.2;
 
 /** A predicate that says whether a walker starting at `from` can reach `to`

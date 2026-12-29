@@ -1,6 +1,15 @@
 # Scan every push and pull request (and the full history weekly) for committed
 # secrets: the repo works with many API keys, so a leak must fail the check
 # before it merges. Config and the reviewed false positives: .gitleaks.toml.
+#
+# Required check: no. The `gitleaks` job is not in main's required checks, so a red
+#   run warns but does not block a merge; watch it in review.
+# Concurrency: PR runs cancel on a newer push; runs on main finish.
+# Permissions: contents read; no secrets. `fetch-depth: 0` is needed so the commit
+#   range handed to gitleaks resolves (and for the full-history weekly scan).
+# Supply chain: the binary is downloaded from the gitleaks release and checked
+#   against a pinned SHA-256, so bump version and checksum together.
+# Related: codeql.yml (same Monday cron minute, different job), docs/guides/security.md.
 name: gitleaks
 on:
   push:
@@ -27,6 +36,7 @@ jobs:
       # license key on organization repos, the binary does not
       - name: Install gitleaks
         run: |
+          # -f fails on HTTP errors; the checksum on the next line guards the content
           curl -sSfL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
@@ -42,6 +52,7 @@ jobs:
             push) range="$BEFORE..$AFTER" ;;
             *) range="" ;;
           esac
+          # --redact keeps matched secrets out of the log; an empty range scans all history
           /tmp/gitleaks git --redact --verbose --exit-code 1 ${range:+--log-opts="$range"} .
         env:
           EVENT: ${{ github.event_name }}

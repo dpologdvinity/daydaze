@@ -1,7 +1,7 @@
 // The Midway's four carnival booths in one dialog: whack-a-mole, the shooting
 // gallery, the water-gun race and ring toss, each at three difficulties. Booth
 // rules live in engine.ts; each booth component runs its own clock and calls
-// onFinish once with its score. The best-paying result of the visit is reported
+// onFinish once with its score. The best result of the visit (grade pay first, then desk score) is reported
 // on close; Minigames.tsx then sends only that booth's score to the prize desk
 // (`midway-<booth>` in `src/game/economy/prizes.ts`). The frame is `../Dialog.tsx`.
 
@@ -12,7 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -37,6 +37,7 @@ import {
   WHACK_POINTS,
   WHACK_SECONDS,
   galleryTargets,
+  deskScore,
   grade,
   meters,
   moleSchedule,
@@ -50,8 +51,15 @@ import {
 } from "./engine.ts";
 import "./Midway.css";
 
-/** What a visit reports: the best round's grade, score, booth and level. */
-type Result = { grade: PayGrade; score: number; booth: BoothId; level: Level };
+/** What a visit reports: the best round's grade, score, desk score, booth and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  booth: BoothId;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
   /** Accepted for parity with the other games; unused by the booths. */
@@ -132,16 +140,19 @@ function Whack({ level, seed, onFinish }: BoothProps) {
     });
   };
 
+  const bopRef = useRef(bop);
+  bopRef.current = bop;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const hole = KEY_TO_HOLE[e.key];
       if (hole === undefined) return;
       e.preventDefault();
-      bop(hole);
+      bopRef.current(hole);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   return (
     <section className="mw-booth mw-whack" aria-label="Whack-a-mole">
@@ -252,8 +263,11 @@ export function Gallery({
     onFinish(score);
   }, [over, score, onFinish]);
 
+  const corksRef = useRef(corks);
+  corksRef.current = corks;
   const fire = (x: number, lane: number) => {
-    if (over) return;
+    if (corksRef.current <= 0) return;
+    corksRef.current -= 1;
     setCorks((c) => c - 1);
     const hit = shoot(targets, level, lane, x, t);
     if (hit) setScore((s) => s + TARGET_POINTS[hit.kind]);
@@ -269,25 +283,28 @@ export function Gallery({
     return { x, lane };
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const move: Record<string, () => void> = {
-        ArrowLeft: () => setAim((a) => ({ ...a, x: Math.max(0, a.x - 0.03) })),
-        ArrowRight: () => setAim((a) => ({ ...a, x: Math.min(1, a.x + 0.03) })),
-        ArrowUp: () => setAim((a) => ({ ...a, lane: Math.max(0, a.lane - 1) })),
-        ArrowDown: () =>
-          setAim((a) => ({ ...a, lane: Math.min(LANES - 1, a.lane + 1) })),
-        " ": () => fire(aim.x, aim.lane),
-        Enter: () => fire(aim.x, aim.lane),
-      };
-      const fn = move[e.key];
-      if (!fn) return;
-      e.preventDefault();
-      fn();
+  const galleryKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  galleryKeyRef.current = (e: KeyboardEvent) => {
+    const move: Record<string, () => void> = {
+      ArrowLeft: () => setAim((a) => ({ ...a, x: Math.max(0, a.x - 0.03) })),
+      ArrowRight: () => setAim((a) => ({ ...a, x: Math.min(1, a.x + 0.03) })),
+      ArrowUp: () => setAim((a) => ({ ...a, lane: Math.max(0, a.lane - 1) })),
+      ArrowDown: () =>
+        setAim((a) => ({ ...a, lane: Math.min(LANES - 1, a.lane + 1) })),
+      " ": () => fire(aim.x, aim.lane),
+      Enter: () => fire(aim.x, aim.lane),
     };
+    const fn = move[e.key];
+    if (!fn) return;
+    e.preventDefault();
+    fn();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => galleryKeyRef.current(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const cross: CSSProperties = {
     left: `${aim.x * 100}%`,
@@ -508,20 +525,26 @@ function Rings({ level, onFinish }: BoothProps) {
     onFinish(score);
   }, [done, score, onFinish]);
 
+  const tossCountRef = useRef(tosses.length);
+  tossCountRef.current = tosses.length;
   const throwRing = () => {
-    if (done) return;
+    if (tossCountRef.current >= RINGS) return;
+    tossCountRef.current += 1;
     setTosses((list) => [...list, toss(level, aim, power)]);
   };
+
+  const throwRingRef = useRef(throwRing);
+  throwRingRef.current = throwRing;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== " " && e.key !== "Enter") return;
       e.preventDefault();
-      throwRing();
+      throwRingRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const last = tosses[tosses.length - 1];
   return (
@@ -649,11 +672,16 @@ export function Midway({ onClose }: Props) {
         score,
         booth,
         level,
+        desk: deskScore(booth, level, score),
         grade: grade(booth, level, score),
       };
       setResult(r);
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      // booths grade on their own bars, so a desk score only ranks rounds
+      // within one grade: the grade pay leads, then the score
+      best.current = keepBest(best.current, r, (x) => [
+        payoutFor(x.grade),
+        x.desk,
+      ]);
       setPhase("done");
     },
     [booth, level],

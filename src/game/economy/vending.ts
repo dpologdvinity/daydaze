@@ -37,6 +37,7 @@ export const ROOM_MACHINES = {
   "boardwalk-arcade": [{ x: -8.57, z: 3.9, yaw: Math.PI / 2 }],
 } as const satisfies Record<string, readonly Machine[]>;
 
+/** A room that has vending machines. */
 export type VendingRoom = keyof typeof ROOM_MACHINES;
 
 /** A machine's footprint as a blocker polygon, turned by its yaw. */

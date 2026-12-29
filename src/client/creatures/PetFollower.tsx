@@ -1,7 +1,8 @@
 // Your pet in the world: it trots after you through the city and every room
 // (pet.ts followStep keeps it beside you, never through you, sitting when you
 // sit) and sleeps in the corner of your apartment until you come close. It is
-// drawn with the Creature component, so it costs one draw call and a mixer.
+// drawn with the Creature component (one skeleton clone and animation mixer).
+// In the city's dog yard, once off the leash, it romps on the yard's own rules.
 // The canvas carries `data-pet-dist`, `data-pet-clip` and `data-pet-free` (off the
 // leash in the dog yard) for the browser tests.
 
@@ -34,9 +35,12 @@ import { parkDesk, parkWorld } from "../city/park/parkDesk.ts";
 import { petCue } from "../rooms/activities/zoo/petDesk.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 
-/** Where the pet's bed is in the apartment. */
+/** Where the pet's bed is in the apartment (room-local x, z). */
 export const PET_BED: Vec2 = [2.8, -1.6];
 
+/** The player's pet in `room`. `pet` is the saved kind and name, `area` the
+ * room's walkable area (the pet will not walk through walls), `player` the
+ * local player to follow. Remounts the creature when the kind changes. */
 export function PetFollower({
   pet,
   room,
@@ -49,15 +53,18 @@ export function PetFollower({
   player: Player;
 }): JSX.Element {
   const canvas = useThree((s) => s.gl.domElement);
+  // frame counter, so the test attributes update every 20th frame only
   const frame = useRef(0);
-  // a fresh start beside you (or in its bed) in every new room or arrival
-  // the dog yard: off the leash the pet romps on the yard's own rules
+  // the dog yard: while off the leash the pet romps on the yard's own rules (null on the leash)
   const free = useRef<Dog | null>(null);
+  // where the pet is and what it does; rewritten in place each frame
   const state = useRef<Follower>({ x: 0, z: 0, yaw: 0, clip: "idle" });
   // Track previous apartment clip so waking triggers audio once per wake.
   const prevClip = useRef<Follower["clip"]>(
     room === "apartment" ? "sleep" : "idle",
   );
+  // a fresh start beside you (or in its bed) in every new room or arrival; a
+  // memo rather than an effect so the pet is placed before the first frame
   useMemo(() => {
     const you = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
     state.current =
@@ -79,6 +86,7 @@ export function PetFollower({
   // reused every frame: where you are, and the wall test
   const you = useRef({ x: 0, z: 0, yaw: 0 }).current;
   const blocked = useMemo(() => (at: Vec2) => isBlocked(area, at), [area]);
+  // tell the park desk which pet this is (it also holds the leash and yard flags); clear on unmount
   useEffect(() => {
     parkDesk.set({ petName: pet.name, petKind: pet.kind });
     return () => {
@@ -91,9 +99,13 @@ export function PetFollower({
       stopPetSound();
     };
   }, [pet.name, pet.kind]);
+  // changing pets (or leaving) stops playback and clears the sound cooldowns
   useEffect(() => {
     return () => resetPetSound();
   }, [pet.kind]);
+  // runs every frame inside `Creature`: off the leash the dog yard drives the
+  // pet; at the zoo a trick cue makes it sit or stay; in the apartment it sleeps
+  // until you come close; elsewhere it follows you
   const drive = (dt: number, pose: CreaturePose) => {
     you.x = player.pos.x;
     you.z = player.pos.z;

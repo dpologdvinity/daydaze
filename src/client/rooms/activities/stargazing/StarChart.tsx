@@ -1,4 +1,7 @@
-// A finished sky journal earns a framed map for the player's own apartment.
+// A finished sky journal earns a framed map for the player's own apartment,
+// part of `activities/stargazing` and mounted by `../../home/Apartment.tsx`.
+// The chart is drawn once to a canvas texture: all eight targets as their
+// star patterns, four to a row, titled in a gold-ruled navy frame.
 import { useEffect, useMemo } from "react";
 import {
   skyComplete,
@@ -8,6 +11,10 @@ import { canvasTex } from "../../shared/materials.ts";
 import { account } from "../../../net/account.ts";
 import { readSkyJournal } from "./journal.ts";
 
+/**
+ * Paint the 1024 x 640 chart: a frame, a title, and each target's
+ * constellation. Points are 0-100 percent, scaled to a 180 x 165 cell.
+ */
 function drawChart(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = "#101c2e";
   ctx.fillRect(0, 0, 1024, 640);
@@ -48,6 +55,10 @@ function drawChart(ctx: CanvasRenderingContext2D) {
   });
 }
 
+/**
+ * The framed chart on the apartment wall at x = 3.92, facing west (-x) into
+ * the room; the texture is created once and disposed on unmount.
+ */
 function FramedChart() {
   const texture = useMemo(() => canvasTex(1024, 640, drawChart), []);
   useEffect(() => () => texture.dispose(), [texture]);
@@ -73,6 +84,12 @@ function FramedChart() {
   );
 }
 
+/**
+ * Shows the framed chart once every sky target is in the journal. Waits for a
+ * signed-in player's cloud save (`cloudReady`) so the journal it reads is her
+ * account's, not a stale one. The journal is read on each render (not
+ * subscribed), so it appears the next time the apartment renders.
+ */
 export function StarChart() {
   const { me, cloudReady } = account.use();
   return (!me || me.isGuest || cloudReady) && skyComplete(readSkyJournal()) ? (

@@ -2,6 +2,8 @@
 // (src/client/city/street/CityFurniture.tsx) at spots the city plan hands over, the
 // way street trees are. Pure types and the per-kind draw rules; the spots
 // themselves are laid out in dressing.ts (FURNITURE) and plan.ts (lamps).
+// World coordinates are meters, x east and z south; furniture models face +z
+// at yaw 0, so a prop on the south sidewalk uses yaw PI to face the street.
 
 /** The kinds that have a model under public/models/street/<kind>.glb (the park's under park/). */
 export const FURNITURE_KINDS = [
@@ -70,16 +72,20 @@ export const FURNITURE_KINDS = [
   "fireescape-r",
 ] as const;
 
+/** One furniture model's name (its GLB's file stem, see MODEL_DIR for the folder). */
 export type FurnitureKind = (typeof FURNITURE_KINDS)[number];
 
 /** One piece of furniture: where it stands, which way it faces (yaw about y) and its size. */
 export type FurnitureSpot = {
   kind: FurnitureKind;
+  /** World x and z of its foot, meters. */
   x: number;
   z: number;
+  /** Radians; 0 faces +z (south). */
   yaw: number;
+  /** Uniform multiplier on the model's size (1 is as shipped). */
   scale: number;
-  /** Height of the ground it stands on, when it is not the street (the park's lawn). */
+  /** Height in meters of the ground it stands on, when it is not the street (the park's lawn). */
   y?: number;
   /** Drawn on the high tier only (the street's extra greenery, vegetation.ts). */
   detail?: true;
@@ -206,9 +212,12 @@ export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
   "ticket-terminal": 30,
 };
 
+/** Which model of a kind to draw: the full one or its decimated `-lo` twin. */
 export type FurnitureDetail = "near" | "far";
 
-/** Detail level for a spot at `distance` meters, or `null` when out of range. */
+/** Detail level for a spot at `distance` meters, or `null` when out of range.
+ * Kinds without a FURNITURE_LOD entry are always "near". `lodScale`
+ * multiplies the split distances (the client's detail setting). */
 export function furnitureDetail(
   kind: FurnitureKind,
   distance: number,
@@ -233,7 +242,8 @@ export function furnitureDetail(
 /**
  * Where the signal lenses sit on the traffic light model (art/street/build_street.py
  * scales it to match): the top lens' height, the gap between lenses, and how far
- * the lens face stands out from the pole. Traffic.tsx draws the lit bulbs there.
+ * the lens face stands out from the pole, and the lens radius, all in meters
+ * at scale 1. Traffic.tsx draws the lit bulbs there.
  */
 export const SIGNAL = {
   top: 4.06,

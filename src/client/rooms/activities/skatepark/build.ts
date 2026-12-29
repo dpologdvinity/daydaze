@@ -1,11 +1,12 @@
 // Concrete Wave's fit-out beyond the pipe, bowl and funbox: the lot's poured
-// concrete out to the horizon, black tire marks and a few cracks on the deck,
+// concrete out to the horizon, black tire marks and scuffs on the deck,
 // a 1.2 m quarter pipe against the north wall with steel coping, a five-step
 // stair set with a handrail, two low ledges with steel edges, chain-link
 // fence down both sides, sodium floodlights at the corners, stickers on the
 // graffiti wall, spray cans on a crate, the "skate at your own risk" board
 // and bench legs. Built once in `useMemo`; the benches, boombox and crate are
-// models placed by Skatepark.tsx.
+// models placed by Skatepark.tsx. Room meters; +x east, +z south (the north
+// wall, with the quarter pipe and graffiti, is at z0).
 
 import * as THREE from "three";
 import {
@@ -29,10 +30,13 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 import { wireGeometry, wireMaterial } from "../../real/outdoor.ts";
 
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
+/** Poured concrete for the ramps, stairs and ledges. */
 const CONCRETE = "#bab8b4";
+/** Coping, rails and ledge edges. */
 const STEEL = "#d8dce0";
-/** 2000 K sodium floods. */
+/** The sodium floodlights' orange-yellow, pushed past 1 so it blooms. */
 const SODIUM = hdr("#ffb45a", 2.8);
+/** Sticker and spray-can colors, cycled. */
 const COLORS = [
   "#ff4fb3",
   "#4fe3ff",
@@ -42,6 +46,7 @@ const COLORS = [
   "#ff8a3d",
 ];
 
+/** The tire-mark material, created on first use and shared (never disposed). */
 let mark: THREE.MeshBasicMaterial | undefined;
 /** A soft dark streak: a tire mark or a scuff. */
 function markMaterial() {
@@ -63,9 +68,11 @@ function markMaterial() {
 }
 
 /** The quarter pipe's concrete, as a profile (x along the ramp, y up)
- * extruded `width` along z, then turned so it climbs toward the north. */
+ * extruded `width` along z, then turned so it climbs toward the north: a 1.2 m
+ * radius curve from the floor up to a flat deck 0.8 m deep. The foot is at the
+ * origin and the geometry runs `width` toward +x; the caller translates it. */
 function quarterGeometry(width: number): THREE.BufferGeometry {
-  const r = 1.2;
+  const r = 1.2; // the curve's radius, which is also the lip height
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   for (let i = 1; i <= 14; i++) {
@@ -84,7 +91,7 @@ function quarterGeometry(width: number): THREE.BufferGeometry {
   return g;
 }
 
-/** The risk sign by the gate. */
+/** The "skate at your own risk" sign. */
 function risk() {
   return sign("skate-risk", 256, 192, (ctx, w, h) => {
     ctx.fillStyle = "#f6d83a";
@@ -103,13 +110,14 @@ function risk() {
   });
 }
 
-/** Everything the park adds. */
+/** Everything the park adds, as one merged group in room coordinates (meters). */
 export function buildSkatepark(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(6161);
   const cz = (z0 + z1) / 2;
 
-  // the lot: poured concrete round the park, out of sight under the fog
+  // the lot: poured concrete round the park (160 m square, just under the
+  // floor), out of sight under the fog
   kit.piece("matte", UP, "#a9a7a3", [0, -0.012, 0], [160, 1, 160]);
 
   // tire marks and scuffs on the deck, seeded so they never move
@@ -122,7 +130,7 @@ export function buildSkatepark(): THREE.Group {
       [0, rnd() * Math.PI, 0],
     );
 
-  // the quarter pipe: concrete, steel coping, a lit edge
+  // the quarter pipe: concrete and a steel coping tube along its lip
   const qw = QUARTER.x1 - QUARTER.x0;
   const quarter = quarterGeometry(qw);
   quarter.translate(QUARTER.x0, 0, QUARTER.z1);
@@ -260,7 +268,7 @@ export function buildSkatepark(): THREE.Group {
     kit.cyl("matte", "#222", [px, 0.56, pz], 0.05, 0.05);
   }
 
-  // the risk board on two posts by the gate, facing the street
+  // the risk board on two posts at the south edge, facing south (the street side)
   for (const x of [-4.2, -3.1])
     kit.box("matte", "#4a3a2a", [x, 0.6, z1 - 0.4], [0.07, 1.2, 0.07]);
   kit.mat(risk(), FACE, [-3.65, 1.3, z1 - 0.34], [1.1, 0.83, 1]);

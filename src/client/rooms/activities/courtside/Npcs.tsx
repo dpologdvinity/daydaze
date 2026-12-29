@@ -1,5 +1,6 @@
-// The Courtside Club's people: the umpire by the net and Margaux, the attendant
-// at the door.
+// The Courtside Club's standing people: the umpire by the net and Margaux, the
+// ticket attendant at the south door. (The pro you play is animated in
+// Courtside.tsx, not here.)
 
 import type { JSX } from "react";
 import {
@@ -11,6 +12,7 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: the venue key picks the courtside lines. */
 const CONTEXT: DialogueContext = {
   venue: "courtside",
   neighborhood: "uptown",
@@ -38,7 +40,7 @@ const UMPIRE_LOOK: Look = {
   shadow: "#2e7dff",
 };
 
-/** The umpire up by the net, and the club attendant at the door. */
+/** The umpire beside the east bench near the net (facing west across the court), and the club attendant by the south door. */
 export function CourtsideNpcs(): JSX.Element {
   return (
     <>

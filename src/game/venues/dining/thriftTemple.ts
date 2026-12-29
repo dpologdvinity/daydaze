@@ -6,6 +6,7 @@
 // client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -15,9 +16,13 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -8, x1: 8, z0: -8, z1: 7 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 5.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 6.6];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const THRIFT_DOOR = {
   position: [-96, -245.5] as const,
   landing: [-96, -249.5] as const,
@@ -30,6 +35,7 @@ export const RAILS: readonly { x: number; z: number }[] = [
   { x: -5, z },
   { x: 5, z },
 ]);
+/** Each rail's length along x (meters); its blocker is 0.7 m deep. */
 export const RAIL_LENGTH = 2.4;
 /** The find of the day on its pedestal, under the rose window. */
 export const PEDESTAL: Vec2 = [0, -6];
@@ -39,7 +45,7 @@ export const CLERK: Vec2 = [-7.5, -6.3];
 /** Two fitting rooms in the east apse. */
 export const FITTING = { x0: 6, x1: 8, z0: -7.8, z1: -4.6 } as const;
 
-/** Round racks in the nave, between the long rails (radius in meters). */
+/** Round racks in the nave, between the long rails (centers in room-local meters). */
 export const ROUND_RACKS: readonly { x: number; z: number }[] = [
   { x: -2.2, z: -2 },
   { x: 2.2, z: -2 },
@@ -50,11 +56,14 @@ export const ROUND_RACKS: readonly { x: number; z: number }[] = [
   { x: -3.6, z: 4.6 },
   { x: 3.6, z: 4.6 },
 ];
+/** A round rack's radius in meters (its blocker is the bounding square). */
 export const ROUND_RACK_RADIUS = 0.55;
-/** Wall shelving on the west wall (shoes, hats and bags, housewares). */
+/** Wall shelving on the west wall (shoes, hats and bags, housewares): its
+ * depth (meters), and the z span it covers. */
 export const WALL_SHELF = 0.4;
 export const WEST_SHELF = { z0: -4.4, z1: 6.4 } as const;
-/** The furniture row down the east wall: sofas, cabinets and chairs. */
+/** The furniture row down the east wall: sofas, cabinets and chairs. `x`, `z`
+ * is the center; `w` runs along the wall (z) and `d` out from it (x), meters. */
 export const FURNITURE: readonly {
   kind: "sofa" | "cabinet" | "chair" | "suitcases" | "antique";
   x: number;
@@ -96,6 +105,7 @@ export const ORCHID_RAIL_BLOCKERS: readonly (readonly Vec2[])[] = (() => {
   ];
 })();
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -103,6 +113,7 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...RAILS.map(({ x, z }) =>
     box(x - RAIL_LENGTH / 2, z - 0.35, x + RAIL_LENGTH / 2, z + 0.35),

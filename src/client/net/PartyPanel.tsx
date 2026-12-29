@@ -7,6 +7,9 @@ import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerParty, leaveParty, party } from "./party.ts";
 
+/** One of four views, first match wins: an invite to answer, your party
+ * (`leader` set), invites you sent that are unanswered, or the last note.
+ * `leading` is true when the leader is not among `members`. */
 export function PartyPanel(): JSX.Element | null {
   const s = party.use();
   if (s.invite)

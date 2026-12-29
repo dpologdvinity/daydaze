@@ -17,6 +17,7 @@ export const ROOM_SETS = [
   "chapel",
   "conservatory",
 ] as const;
+/** One of ROOM_SETS. */
 export type RoomSet = (typeof ROOM_SETS)[number];
 
 /** What a scare does in the room. */
@@ -53,11 +54,13 @@ export const SCARES: readonly { kind: ScareKind; line: string }[] = [
   },
 ];
 
+// Only reached if SCARES were empty; keeps the return type total.
 const FALLBACK = {
   kind: "candles-out",
   line: "Every candle in the room goes out at once.",
 } as const;
 
+// Integer hash of two numbers, for the seeded picks.
 const hash = (a: number, b: number) =>
   Math.imul((a ^ Math.imul(b + 1, 0x9e3779b1)) >>> 0, 0x85ebca6b) >>> 0;
 
@@ -71,6 +74,8 @@ export function roomSet(seed: number, depth: number): RoomSet {
   return ROOM_SETS[i] ?? "parlor";
 }
 
+// Position of the set room `depth` uses in ROOM_SETS (recomputes the chain
+// back to depth 0, a handful of steps at most).
 function indexAt(seed: number, depth: number): number {
   return ROOM_SETS.indexOf(roomSet(seed, depth));
 }
@@ -90,7 +95,10 @@ export function scareFor(
 // doors, curtains, furniture slots (x up to 5.25) and rug (to x 5) all stand
 // west of x 5.3 along that wall, so the clock takes its far east end.
 
+// Where the clock's base sits: against the wall's south face (z 1.2), set off
+// by half the clock's depth (0.21) plus a 0.02 gap.
 const CLOCK_AT: Vec2 = [6.25, 1.2 + 0.21 + 0.02];
+// The clock's footprint, so nobody walks through it (see HALL_CLOCK.blocker).
 const CLOCK_BLOCKER: readonly Vec2[] = [
   [5.9, 1.2],
   [6.6, 1.2],
@@ -127,6 +135,8 @@ export const MIRROR_TRANSOM = {
   scale: 0.8,
   /** After the roll: the long side runs along x. */
   size: { width: 0.66, depth: 0.13, height: 1.7 },
+  /** Meters along x of the gap's middle. */
   centerX: (HALL_GAP.x0 + HALL_GAP.x1) / 2,
+  /** Height of its middle above the floor, meters (on the lintel). */
   centerY: 2.5,
 } as const;

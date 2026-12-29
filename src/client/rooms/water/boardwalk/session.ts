@@ -1,5 +1,8 @@
 // The boardwalk's Skee-Ball session: aim, power and roll phases over the pure
-// rules in `game/minigames/skeeBall.ts`, paying tickets at the prize desk.
+// rules in `src/game/minigames/skeeBall.ts`, paying tickets at the prize desk.
+// A module-level store read by `./SkeePanel.tsx` and by the ball animation in
+// `../BoardwalkArcade.tsx`, which also calls `tick(performance.now())` every
+// frame. All times are `performance.now()` milliseconds.
 import {
   playArcadeSound,
   skeeEndSound,
@@ -20,7 +23,8 @@ import {
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
-/** A Skee-Ball game: stop the aim, stop the power, watch it roll. */
+/** Where a game is: stop the aim, stop the power, watch it roll; "over" after
+ * the ninth ball and "off" when no game is on. */
 export type Phase = "off" | "aim" | "power" | "rolling" | "over";
 /** Seconds a ball takes up the lane. */
 export const ROLL_TIME = 1.3;
@@ -32,6 +36,8 @@ export const END_CUE_DELAY_MS = (1 - SCORE_AT) * ROLL_TIME * 1000;
 /** End-of-game fanfare waiting for a skipped final score cue to finish. */
 let pendingEnd: { id: ArcadeSoundId; playAt: number } | null = null;
 
+/** The session's state. `aim` is -1..1 (left to right), `power` 0..1, and
+ * `last` is the ring the current ball scored (set when it is thrown). */
 interface State {
   phase: Phase;
   game: Game;
@@ -43,10 +49,11 @@ interface State {
   scored: boolean;
 }
 
+/** The idle state, spread into a fresh game by `start`. */
 const OFF: State = {
   phase: "off",
   game: newGame(),
-  /** performance.now() the phase began. */
+  /** performance.now() when the phase began. */
   since: 0,
   aim: 0,
   power: 0,
@@ -54,24 +61,31 @@ const OFF: State = {
   scored: false,
 };
 
+/** The live session store; `use()` in React, `get()` in frame loops. */
 export const skee = createStore(OFF);
 
+/** Begins a fresh nine-ball game at time `now`, in the aim phase. */
 export function start(now: number) {
   pendingEnd = null;
   skee.set({ ...OFF, phase: "aim", since: now });
   playArcadeSound("arcade-select", 0.5, now);
 }
 
+/** Abandons the game (no payout) and cancels any queued end cue. */
 export function leave() {
   pendingEnd = null;
   skee.set(OFF);
 }
 
 const secs = (now: number) => (now - skee.get().since) / 1000;
+/** The swinging aim value at `now` (seconds since the phase began). */
 export const aimNow = (now: number) => aimAt(secs(now));
+/** The rising power value at `now`. */
 export const powerNow = (now: number) => powerAt(secs(now));
 
-/** `seen` is the phase the button showed: a press on a stale label drops. */
+/** Locks in the aim, then the power (which throws the ball and records its
+ * roll). `seen` is the phase the button showed: a press on a stale label
+ * drops, so a slow double click cannot lock in two stages. */
 export function press(now: number, seen?: Phase) {
   const s = skee.get();
   if (seen !== undefined && seen !== s.phase) return;
@@ -92,12 +106,16 @@ export function press(now: number, seen?: Phase) {
   }
 }
 
+/** Plays the ring's score cue, louder for bigger rings. */
 function playScore(ring: Ring, now: number) {
   const id = skeeScoreSound(ring);
   playArcadeSound(id, ring >= 50 ? 0.65 : ring === 0 ? 0.5 : 0.55, now);
 }
 
-/** Ends a roll once the ball has had its time on the lane. */
+/** Ends a roll once the ball has had its time on the lane: plays the score
+ * cue at the ring board (`SCORE_AT` of the way), then goes to the next aim or,
+ * after the last ball, to "over" (paying `award` once, and queueing the end
+ * fanfare after the score cue if the cue had not yet played). */
 export function tick(now: number) {
   if (pendingEnd && now >= pendingEnd.playAt) {
     const { id } = pendingEnd;

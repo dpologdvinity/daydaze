@@ -1,6 +1,18 @@
 # Character gallery captures, on demand only: the owner runs it from the Actions tab
 # (or `gh workflow run appearance-gallery.yml --ref <branch>`) after a change to how
 # characters look. It never runs on pull requests.
+#
+# Flow: `pick` builds a shard matrix, `capture` renders one shard of the character
+# lab (src/client/avatar/lineup.html) per job with Playwright against a local Vite
+# server (scripts/appearance/appearance-shots.ts), and `gallery` verifies every
+# shard arrived and assembles index.html (scripts/appearance/appearance-gallery.ts)
+# into the `character-appearance` artifact (kept 7 days).
+# Required check: no (manual only, so it never reports on a PR).
+# Concurrency: one dispatch per ref (a newer dispatch cancels the older one), plus
+#   a per-lane group on `capture` so at most 8 runners work at once across dispatches.
+# Permissions: contents read; no secrets. Checkouts drop their token
+#   (persist-credentials: false) since no job pushes.
+# Not covered by actionlint's schema yet; see .github/actionlint.yaml.
 name: Character appearance gallery
 on:
   workflow_dispatch:
@@ -34,14 +46,18 @@ jobs:
   capture:
     name: Capture shard ${{ matrix.shard }}
     # Lanes are shared across dispatches: queue captures instead of replacing them.
+    # `queue: max` is a newer GitHub key that actionlint 1.7.12 rejects (ignored in
+    # .github/actionlint.yaml). Shard N runs in lane N % 8, so 24 shards = 3 per lane.
     concurrency:
       group: character-appearance-lane-${{ matrix.lane }}
       queue: max
     needs: pick
+    # skip when `pick` produced no matrix, since fromJSON('') would fail the run
     if: needs.pick.outputs.matrix != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
+      # one bad shard must not hide the others; `gallery` reports what is missing
       fail-fast: false
       max-parallel: 8
       matrix: ${{ fromJSON(needs.pick.outputs.matrix) }}
@@ -66,10 +82,12 @@ jobs:
           node_modules/.bin/vite --host 127.0.0.1 --port 5195 --strictPort > "$APPEARANCE_OUTPUT/vite.log" 2>&1 &
           vite_pid=$!
           trap 'kill "$vite_pid" 2>/dev/null || true' EXIT
+          # wait for Vite to serve the lab page before Playwright starts
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             --output /dev/null "$BASE_URL/src/client/avatar/lineup.html"
           node scripts/appearance/appearance-shots.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # upload even on failure so the Vite log and partial shots are available
         if: always()
         with:
           name: appearance-shard-${{ matrix.shard }}
@@ -77,6 +95,7 @@ jobs:
           retention-days: 1
 
   gallery:
+    # runs only when every shard job succeeded (the default `needs` rule)
     needs: capture
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,5 +1,8 @@
 // A free, five-cue solo pet show; the saved skill determines the score for
 // each correct command, and the ordinary game prize path pays Fame XP.
+// The panel only runs the show; `./usePetShowCompletion.ts` commits the result
+// and prize through the `complete` handler it installs in `./petDesk.ts`.
+// Rules (cues, scoring, ribbons) are in `src/game/hobbies/petTraining.ts`.
 import { useRef, useState, type JSX } from "react";
 import {
   answerShowCue,
@@ -16,10 +19,15 @@ import { Panel } from "../../../ui/kit/index.ts";
 import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk, type ShowEntry } from "./petDesk.ts";
 
+/** The solo show: the judge calls five tricks and the player answers each. */
 export function PetShowPanel(): JSX.Element {
   const { pet, name, complete, accountBound } = petDesk.use();
+  // The saved show history is at capacity and cannot take another until the
+  // account sync catches up (guests are capped locally).
   const full = historyFull(pet?.training.showHistory, accountBound);
   const [show, setShow] = useState<PetShow | null>(null);
+  // The entry being played, kept out of render state: it snapshots who and
+  // which adoption started the show so a mid-show change can void it.
   const current = useRef<ShowEntry | null>(null);
   const start = () => {
     if (!pet || !complete || full) return;
@@ -33,9 +41,13 @@ export function PetShowPanel(): JSX.Element {
     };
     setShow(next);
   };
+  // `seen` is the step the clicked button was rendered for; a stale click
+  // (another step already scored) is ignored.
   const answer = (command: Trick, seen: number) => {
     const active = current.current;
     if (!active || !pet || !complete || active.show.step !== seen) return;
+    // Name, account or adoption changed since entry: abandon the show rather
+    // than award it to a different pet or player.
     if (
       active.name !== name ||
       active.accountId !== account.get().me?.id ||
@@ -47,10 +59,12 @@ export function PetShowPanel(): JSX.Element {
       return;
     }
     const next = answerShowCue(active.show, command);
+    // a wrong command leaves the show unchanged (answerShowCue returns it)
     if (next === active.show) return;
     cuePet(command);
     current.current = { ...active, show: next };
     setShow(next);
+    // the last cue answered: hand the finished show to the App to commit
     if (next.step === next.cues.length) complete(current.current);
   };
   const cue = show?.cues[show.step];

@@ -1,10 +1,14 @@
 // The glowing floor ring that opens a minigame when tapped. The hotspot comes
-// from the room's data in `src/game/`.
+// from the room's data in `src/game/hotspots.ts`; used by every room that has
+// one and by the night hosts (`GameShowHost`, `TriviaHost`).
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Hotspot, MinigameId } from "../../../game/hotspots.ts";
 import { hdr } from "./materials.ts";
 
-/** A glowing floor ring that opens a 2D minigame when tapped. */
+/**
+ * A glowing floor ring that opens a 2D minigame when tapped. `spot.position`
+ * is [x, z] in room meters and `spot.radius` the outer ring and tap radius.
+ */
 export function GamePad({
   spot,
   onGame,

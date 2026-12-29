@@ -1,13 +1,17 @@
-// A live five-star readout for the player's active police response.
+// A live five-star readout for the player's active police response. Reads the
+// `wantedHud` store (`../../world/heat.ts`), which the heat system updates only
+// when the star count or line of sight changes. Mounted by `App.tsx`.
 import { useEffect, useRef, useState } from "react";
 import { MAX_STARS } from "../../../game/wanted/wanted.ts";
 import { CloseIcon } from "../icons.tsx";
 import { wantedHud } from "../../world/heat.ts";
 
-// `inCity` picks the label: in the city a pursuit is "Police pursuit" while
-// an officer has line of sight (`inSight`) and "Police searching" otherwise;
-// elsewhere it just reads "Wanted". The player can hide the readout to a small
-// chip; it reappears whenever the star count rises.
+/**
+ * `inCity` picks the label: in the city a pursuit is "Police pursuit" while
+ * an officer has line of sight (`inSight`) and "Police searching" otherwise;
+ * elsewhere it just reads "Wanted". The player can hide the readout to a small
+ * chip; it reappears whenever the star count rises. Renders nothing at zero stars.
+ */
 export function WantedHud({ inCity }: { inCity: boolean }) {
   const { stars, inSight } = wantedHud.use();
   const [hidden, setHidden] = useState(false);

@@ -1,8 +1,11 @@
 // Handwritten lines for the Starlight yacht's captain. Venue-tagged to
-// "yacht"; read through `pickLine`, never directly.
+// "yacht"; registered as the `captain` role in index.ts (the deck and bar
+// crew are in crew.ts). Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the captain role. Every line carries `venue: "yacht"`; time-of-day
+// situations (evening, late-night) describe the cruise's sunset and night.
 export const captainBank: RoleBank = {
   "greeting-first": [
     {

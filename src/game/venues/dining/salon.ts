@@ -6,6 +6,7 @@
 import type { Vec2 } from "../../core/walk.ts";
 import { vec2 } from "../../core/typed.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -15,6 +16,8 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The Blowout Bar's layout: room-local meters (x east, z south), `door` in
+ * city coordinates (`position` on the facade, `landing` outside). */
 export const SALON = {
   bounds: { x0: -6, x1: 6, z0: -5, z1: 5 },
   spawn: vec2(0, 3.8),
@@ -29,12 +32,14 @@ export const SALON = {
   door: { position: [-27, -266.4] as const, landing: [-27, -263] as const },
 } as const;
 
+/** Ink & Needle's layout, in the same coordinates as `SALON`. */
 export const PARLOR = {
   bounds: { x0: -5, x1: 5, z0: -4, z1: 4 },
   spawn: vec2(0, 2.8),
   exit: vec2(0, 3.8),
   /** The piercing chair, reclined, against the back wall. */
   chair: vec2(0, -2.6),
+  /** Where the piercer stands beside the chair. */
   piercer: vec2(1.2, -2.4),
   /** Glass jewelry cases down both side walls. */
   cases: [
@@ -56,12 +61,14 @@ export const SALON_FIXTURES = {
   retail: { x0: 5.5, x1: 6, z0: -1.6, z1: 1.9 },
 } as const;
 
+/** Walkable floor polygons (room-local meters); walking clamps to them. */
 export const SALON_FLOOR = box(
   SALON.bounds.x0,
   SALON.bounds.z0,
   SALON.bounds.x1,
   SALON.bounds.z1,
 );
+/** Solid salon furniture; the mirror counter spans the back wall, 0.8 m deep. */
 export const SALON_BLOCKERS: readonly (readonly Vec2[])[] = [
   box(SALON.desk.x0, SALON.desk.z0, SALON.desk.x1, SALON.desk.z1),
   // the mirror counter along the back wall
@@ -80,6 +87,7 @@ export const PARLOR_COUNTERS = [
   { x0: -4.9, x1: -1.6, z0: -4, z1: -3.4 },
   { x0: 1.6, x1: 4.9, z0: -4, z1: -3.4 },
 ] as const;
+/** Solid parlor furniture: the jewelry cases and back counters. */
 export const PARLOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...PARLOR.cases.map((c) => box(c.x0, c.z0, c.x1, c.z1)),
   ...PARLOR_COUNTERS.map((c) => box(c.x0, c.z0, c.x1, c.z1)),

@@ -1,4 +1,6 @@
-// The ice show overlay: the shared routine card with the show's wording.
+// The ice show overlay, part of `activities/icerink`: the shared routine card
+// (from the gym's `RoutinePanel.tsx`) with the show's wording, over the
+// session in `./session.ts`. Mounted over the canvas by the room panels.
 import type { JSX } from "react";
 import { RoutineCard } from "../gym/RoutinePanel.tsx";
 import { show } from "./session.ts";

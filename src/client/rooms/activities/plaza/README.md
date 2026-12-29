@@ -1,6 +1,6 @@
 # src/client/rooms/activities/plaza
 
-The Plaza. The evening street scene with shopfronts. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../Plaza.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
+The Plaza. The evening street scene with five shopfronts (only the Velvet Room is open), a curb, string lights and gates to the Amusement and Water Parks. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../Plaza.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
 
 ## Files
 

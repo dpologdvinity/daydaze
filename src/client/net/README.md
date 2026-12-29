@@ -1,13 +1,13 @@
 # src/client/net
 
-The online UI and its client-side stores. `online.ts` and `session.ts` hold the single `OnlineSession` from `src/net/client/` (the framework-free browser client); everything else here reaches the server through it. Rules and codecs for each feature are in `src/game/` and `src/net/`. Online play is opt-in: `?online=1`, or a valid invite link (`?join=room.copy`), switches it on; without either the game stays single-player.
+The online UI and its client-side stores: React hooks and glue over [`OnlineSession`](../../net/client/OnlineSession.ts), the framework-free browser client in [`src/net/client/`](../../net/client/). `session.ts` creates the one session and `online.ts` keeps it joined to the player's room; everything else here reaches the server through it. Rules and codecs for each feature live in [`src/game/`](../../game/) and [`src/net/`](../../net/); this folder only wires them to stores, the room's game relay and panels. Online play is opt-in: `?online=1`, or a valid invite link (`?join=room.copy`), switches it on; without either the game stays single-player and every `listenFor*` function here does nothing. Messages from other players are parsed by the codecs, then each handler checks the sender against the state it expects; the threat model is in [`docs/guides/security.md`](../../../docs/guides/security.md).
 
 ## Files
 
 | File                                   | What it does                                                                                               |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `session.ts`                           | Creates and holds the singleton `OnlineSession`; parses invite links (`?join=room.copy`)                   |
-| `online.ts`                            | Keeps the session joined to the player's current room                                                      |
+| `online.ts`                            | `useOnlineRoom`: keeps the session joined to the player's current room; re-exports `session.ts`            |
 | `OnlinePeers.tsx`                      | Draws every other player (doll or car, name, buzz tag, chat bubble) and sends your own position and action |
 | `ConnectionNote.tsx`                   | The HUD line saying why the game is offline or reconnecting                                                |
 | `devNetLog.ts` (+ `devNetLog.test.ts`) | Development only: a log of every WebSocket frame for the dev panel                                         |
@@ -15,6 +15,7 @@ The online UI and its client-side stores. `online.ts` and `session.ts` hold the 
 | `AccountPanel.tsx`                     | The account form in the Friends panel                                                                      |
 | `cloudSave.ts`                         | Syncs a signed-in player's save with their account: pull on start, then delayed pushes                     |
 | `progress.ts`                          | Reports earned progress to the server, which owns XP and title; the local save is paid first               |
+| `progressRevision.ts`                  | Orders replies to those reports so a stale one never replaces newer server progress                        |
 | `friends.ts`                           | The friends list store                                                                                     |
 | `FriendsPanel.tsx`                     | Account controls, room copies, the strict chat setting and friend lists                                    |
 | `chatPrefs.ts`                         | The chat filter setting and the one function that applies it to others' lines                              |
@@ -36,9 +37,14 @@ The online UI and its client-side stores. `online.ts` and `session.ts` hold the 
 | `karaokeDuet.ts`                       | Karaoke duets over the game relay                                                                          |
 | `cookOff.ts`                           | The two-player cook-off over the game relay                                                                |
 | `CookOffInvite.tsx`                    | The popup for a cook-off challenge; accepting goes to Kamayan Hall                                         |
+| `triviaNight.ts`                       | Trivia night's team scoreboard shared over the game relay                                                  |
+| `galleryPots.ts`                       | Consigned pots shown by other players in Gallery 44, over the game relay                                   |
+| `photoBooth.ts`                        | Photo booth sessions: the invite, pose and shutter handshake with a partner                                |
+| `photoBoothStore.ts`                   | The photo booth's shared state and session types                                                           |
 | `ReportsPanel.tsx`                     | Admin-only moderation list of recent reports with preceding chat lines                                     |
 
 ## Notes
 
 - Mutes persist in `localStorage` and are validated on load; when storage is blocked they last only the visit.
-- `ride`, `party`, `together`, `karaokeDuet`, `raceFriend`, `duel` and `cookOff` all use the room's game relay, so they only work while online play has you in a room copy.
+- `ride`, `party`, `together`, `karaokeDuet`, `raceFriend`, `duel`, `cookOff`, `triviaNight`, `galleryPots` and `photoBooth` all use the room's game relay, so they only work while online play has you in a room copy; `home` joins apartment copies directly.
+- Tests sit next to the modules (`*.test.ts`); `online.harness.test.ts` re-runs a suite in a child process with `?online=1`, since `session.ts` decides once at import whether play is online.

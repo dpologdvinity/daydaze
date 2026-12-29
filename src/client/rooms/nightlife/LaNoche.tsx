@@ -4,9 +4,10 @@
 // bar-back, and bottle-service tables. The shell, stage, bar and tables are
 // merged into one Kit (see ./lanoche/build.ts); the stools, chairs, pillows,
 // pendants and chandelier are models. Positions come from
-// src/game/venues/nightlife/laNoche.ts;
-// ordering a drink calls the buzz system via drink("cocktail"). Four real
-// lights: a dim fill, the stage, the dance floor and the bar.
+// src/game/venues/nightlife/laNoche.ts. Ordering a drink calls drink("cocktail"),
+// which serves a mocktail below the 18+ tier; the bar brawl opponent only
+// appears when the tier allows alcohol. Four real lights: a hemisphere fill
+// and point lights for the stage, the dance floor and the bar.
 
 import { Suspense, useMemo } from "react";
 import {
@@ -33,6 +34,7 @@ import { NeonText, SCRIPT } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
 
+/** The club's signature orange: the neon name and the portal pads. */
 const ORANGE = "#ff8a3d";
 
 // rum and mezcal on two lit shelves over the bar, in the frame of <Bottles>:
@@ -186,4 +188,6 @@ export function LaNoche({ onPick }: { onPick: PickHandler }) {
   );
 }
 
+// Default drink hook for the bartender (a "mojito" in the fiction; the buzz
+// system only knows "cocktail"). Declared last, used at render time.
 const orderMojito = () => drink("cocktail");

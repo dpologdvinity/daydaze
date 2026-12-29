@@ -1,6 +1,9 @@
-// Shared display sizes and model stems for collectible props.
+// Shared display sizes and model stems for collectible props: which hobby model
+// (a file stem in `public/models/hobbies/`, before the `-low|-medium|-high`
+// suffix) shows each city find, and how big it is drawn. Read by `HobbyProp`.
 import type { FindName } from "../../../game/city/events/finds.ts";
 
+/** Each model's fit-cube side in meters (the model scales uniformly inside it). */
 export const HOBBY_MODEL_SIZE = {
   token: 0.16,
   fossil: 0.22,
@@ -35,6 +38,7 @@ export const HOBBY_MODEL_SIZE = {
 };
 
 export type HobbyModel = keyof typeof HOBBY_MODEL_SIZE;
+/** The model that shows each named find (a find without art has no entry). */
 export const FIND_MODELS: Record<FindName, HobbyModel> = {
   "Sunburst pin": "pin",
   "Bicycle pin": "bicycle-pin",
