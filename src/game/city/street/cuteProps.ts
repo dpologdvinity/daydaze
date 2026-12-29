@@ -32,7 +32,7 @@ export type CuteRow = {
   lawn?: boolean;
   /** Stand beside the building's door (needs one; buildings without it get none). */
   atDoor?: boolean;
-  /** Turn its face to the street (forward is -x in the GLB) instead of a random yaw. */
+  /** Turn its face to the street (forward is +z in the GLB) instead of a random yaw. */
   faceStreet?: boolean;
   /** Meters out from the wall (default 0.8 to 1.8, off the shop base and well inside the 4 m sidewalk); lawn ornaments go deeper. */
   depth?: readonly [number, number];
@@ -242,10 +242,9 @@ export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
         x,
         y: 0,
         z,
+        // a facing prop turns its front (+z in the GLB) to the street, with a small wobble
         yaw: row.faceStreet
-          ? f.out1 > 0
-            ? Math.PI
-            : 0
+          ? (f.out1 > 0 ? 0 : Math.PI) + (hash(i, 110 + r) - 0.5) * 0.5
           : hash(i, 110 + r) * Math.PI * 2,
       };
       // a shell inside a treasure chest is no find: keep props apart

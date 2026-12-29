@@ -155,3 +155,16 @@ test("crates and bags only in infill back lots; props needing hands are dropped"
     assert.ok(!/megaphone|lambis|planter_box/.test(row.file), row.file);
   }
 });
+
+test("faceStreet props face the street (+z or -z) within a small wobble", () => {
+  const props = cuteProps();
+  CUTE_ROWS.forEach((row, r) => {
+    if (!row.faceStreet) return;
+    assert.ok(props[r].spots.length > 0, `${row.file} has spots`);
+    for (const s of props[r].spots)
+      assert.ok(
+        Math.abs(Math.sin(s.yaw)) <= Math.sin(0.25) + 1e-9,
+        `${row.file} yaw ${s.yaw}`,
+      );
+  });
+});
