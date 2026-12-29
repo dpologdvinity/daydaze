@@ -132,8 +132,8 @@ export function StarSiege({ onClose }: Props) {
     return () => cancelAnimationFrame(id);
   }, [phase]);
 
-  // The keyboard: arrows or A/D to move, Space to fire. Held state is not
-  // cleared on window blur, so a key released elsewhere can stay "held".
+  // The keyboard: arrows or A/D to move, Space to fire. Held state is cleared
+  // on window blur so a key released elsewhere never stays "held".
   useEffect(() => {
     if (phase !== "play") return;
     const set = (e: KeyboardEvent, down: boolean) => {
@@ -146,11 +146,16 @@ export function StarSiege({ onClose }: Props) {
     };
     const down = (e: KeyboardEvent) => set(e, true);
     const up = (e: KeyboardEvent) => set(e, false);
+    const blur = () => {
+      keys.current = { left: false, right: false, fire: false };
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
     };
   }, [phase]);
 
