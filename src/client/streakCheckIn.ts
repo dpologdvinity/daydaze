@@ -14,12 +14,6 @@ import { postCheckIn } from "./ui/hud/Streak.tsx";
 let lastVerifiedDay: number | null = null;
 let sessionStartDay: number | null = null;
 
-/** Resets the in-session verified day and baseline (tests). */
-export function resetStreakClock(): void {
-  lastVerifiedDay = null;
-  sessionStartDay = null;
-}
-
 /** Counts today for the streak; a no-op when today is already counted or
  * when an unsynced device clock jumps forward past the allowed step. */
 export function countToday(
