@@ -4,7 +4,7 @@
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { SPONSORS, sponsorBannerPaint } from "./sponsorArt.ts";
 
-/** Signage mounted on the outer wall across the back stretch facing the stands. */
+/** Signage mounted on the outer wall across the back stretch, visible from both the oval and the stands. */
 const WALL_SIGNS = [
   { x: -50, z: 47.2, yaw: Math.PI, sponsor: SPONSORS[0] }, // OCTANE
   { x: -30, z: 47.2, yaw: Math.PI, sponsor: SPONSORS[1] }, // SUPERGRIP
@@ -22,10 +22,16 @@ function WallSign({ x, z, yaw, sponsor }: (typeof WALL_SIGNS)[number]) {
     sponsorBannerPaint(sponsor),
   );
   return (
-    <mesh position={[x, 0.75, z]} rotation-y={yaw}>
-      <planeGeometry args={[12, 1.2]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
+    <group position={[x, 0.75, z]} rotation-y={yaw}>
+      <mesh>
+        <planeGeometry args={[12, 1.2]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      <mesh rotation-y={Math.PI} position={[0, 0, -0.02]}>
+        <planeGeometry args={[12, 1.2]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+    </group>
   );
 }
 
