@@ -1,6 +1,7 @@
 // Shared fight state read by the scene and the lazily loaded fight controls.
 // Written by `./session.ts` (and `FightPanel`, `PlayerController`), read by
 // `FightOpponent`, `npcPose.ts` and the panel. The rules are in `src/game/fight/`.
+import { useSyncExternalStore } from "react";
 import type { RoomId } from "../../game/core/roomTypes.ts";
 import type {
   Fight,
@@ -58,15 +59,48 @@ export const fighting = createStore<{
   npc: number | null;
   sparring: boolean;
 }>({ active: false, npc: null, sparring: false });
-/** Plain mutable fight context, not reactive: `eligible` is rewritten each frame
- * by `PlayerController` (on foot, grounded, free to act), `venue` by
- * `FightPanel`, and `x`, `z` track the current opponent while a bout runs. */
+let currentFightVenue: RoomId = "city";
+const fightVenueListeners = new Set<() => void>();
+
+/** Subscribe to changes in `fightPosition.venue`. */
+export function subscribeFightVenue(listener: () => void): () => void {
+  fightVenueListeners.add(listener);
+  return () => {
+    fightVenueListeners.delete(listener);
+  };
+}
+
+/** Reactive reader for `fightPosition.venue`. */
+export function useFightVenue(): RoomId {
+  return useSyncExternalStore(
+    subscribeFightVenue,
+    () => currentFightVenue,
+    () => currentFightVenue,
+  );
+}
+
+/** Plain mutable fight context: `eligible` is rewritten each frame by
+ * `PlayerController` (on foot, grounded, free to act), `venue` by `FightPanel`
+ * (setting it notifies `useFightVenue` subscribers when it changes), and `x`,
+ * `z` track the current opponent while a bout runs. */
 export const fightPosition: {
   eligible: boolean;
   venue: RoomId;
   x: number;
   z: number;
-} = { eligible: false, venue: "city", x: 0, z: 0 };
+} = {
+  eligible: false,
+  get venue(): RoomId {
+    return currentFightVenue;
+  },
+  set venue(next: RoomId) {
+    if (currentFightVenue === next) return;
+    currentFightVenue = next;
+    for (const listener of fightVenueListeners) listener();
+  },
+  x: 0,
+  z: 0,
+};
 /** Speech bubble from a bystander who saw the fight, positioned at the bystander's x, z. */
 export const fightWitness = createStore<{
   bubble: { x: number; z: number; text: string } | null;

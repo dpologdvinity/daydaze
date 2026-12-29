@@ -1,0 +1,305 @@
+// Component tests for PeerCard: stale async action guards and reactive
+// fightPosition.venue subscription (runs online in a child process).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { createElement } from "react";
+import { installDom } from "../test-dom.ts";
+import {
+  IN_ONLINE_CHILD,
+  pretendOnline,
+  runOnlineChild,
+} from "./online.harness.test.ts";
+
+runOnlineChild(import.meta.url);
+
+if (IN_ONLINE_CHILD) {
+  pretendOnline();
+  const { onlineSession } = await import("./session.ts");
+  const { peerCard } = await import("./peerCard.ts");
+  const { fightPosition } = await import("../fight/state.ts");
+  const session = onlineSession();
+  assert.ok(session);
+
+  describe("PeerCard", () => {
+    let restoreDom: () => void;
+    let render: typeof import("@testing-library/react").render;
+    let screen: typeof import("@testing-library/react").screen;
+    let fireEvent: typeof import("@testing-library/react").fireEvent;
+    let act: typeof import("@testing-library/react").act;
+    let cleanup: typeof import("@testing-library/react").cleanup;
+    let PeerCard: typeof import("./PeerCard.tsx").PeerCard;
+
+    before(async () => {
+      // A computed URL has no .d.ts to resolve, unlike a literal specifier.
+      await import(
+        new URL("../../../scripts/register-tsx.mjs", import.meta.url).href
+      );
+      // Import PeerCard before installDom() so world/cold.ts skips its
+      // Vite-only `import.meta.env.DEV` window debug block under Node.
+      ({ PeerCard } = await import("./PeerCard.tsx"));
+      restoreDom = installDom();
+      const rtl = await import("@testing-library/react");
+      render = rtl.render;
+      screen = rtl.screen;
+      fireEvent = rtl.fireEvent;
+      act = rtl.act;
+      cleanup = rtl.cleanup;
+    });
+
+    after(() => {
+      cleanup();
+      restoreDom();
+    });
+
+    /** Replaces the session's server calls and friends list for one test. */
+    function stub(over: Record<string, unknown>, friendsList = {}): void {
+      assert.ok(session);
+      Object.assign(session, {
+        friends: async () => ({
+          ok: true,
+          value: { friends: [], incoming: [], sent: [], ...friendsList },
+        }),
+        remotePlayers: new Map(),
+        room: () => ({ roomId: "city", copy: 1 }),
+        identity: () => ({
+          id: "me",
+          name: "Me",
+          isGuest: false,
+          isAdmin: true,
+        }),
+        ...over,
+      });
+    }
+    const open = (id = "a", name = "Alice") =>
+      peerCard.set({ open: { id, name }, mutes: [] });
+    const note = () => screen.getByRole("status").textContent;
+
+    test("shows the outcome of block, report and ban on the same card", async () => {
+      const answers = { block: true, report: true, ban: true };
+      stub({
+        block: async () => answers.block,
+        report: async () => answers.report,
+        ban: async () => answers.ban,
+      });
+      open();
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Block" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, block" }));
+      await screen.findByText("You blocked Alice. You won't see each other.");
+
+      fireEvent.click(screen.getByRole("button", { name: "Report" }));
+      fireEvent.click(screen.getByRole("button", { name: "Spam" }));
+      await screen.findByText("Thanks for telling us. A moderator will look.");
+
+      fireEvent.click(screen.getByRole("button", { name: "Ban (admin)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ban: Spam" }));
+      await screen.findByText("Alice is banned and signed out.");
+
+      answers.block = false;
+      answers.report = false;
+      answers.ban = false;
+      // each refusal follows a note with different text, so it must be new
+      fireEvent.click(screen.getByRole("button", { name: "Report" }));
+      fireEvent.click(screen.getByRole("button", { name: "Spam" }));
+      await screen.findByText("That didn't go through. Try again in a moment.");
+      fireEvent.click(screen.getByRole("button", { name: "Ban (admin)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ban: Spam" }));
+      await screen.findByText("The ban didn't go through.");
+      fireEvent.click(screen.getByRole("button", { name: "Block" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, block" }));
+      await screen.findByText("That didn't go through. Try again in a moment.");
+      cleanup();
+    });
+
+    test("ignores late report and ban results after switching cards", async () => {
+      const late: Record<string, (ok: boolean) => void> = {};
+      const later = (k: string) =>
+        new Promise<boolean>((r) => {
+          late[k] = r;
+        });
+      stub({ report: () => later("report"), ban: () => later("ban") });
+      open();
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Report" }));
+      fireEvent.click(screen.getByRole("button", { name: "Spam" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ban (admin)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ban: Spam" }));
+      await act(async () => {
+        open("b", "Bob");
+      });
+      await act(async () => {
+        late.report?.(true);
+        late.ban?.(true);
+      });
+      assert.equal(note(), "");
+      cleanup();
+    });
+
+    test("friend and unfriend report refusals and rejections only on the current card", async () => {
+      const calls: string[] = [];
+      let friendResult: () => Promise<boolean> = async () => false;
+      stub({
+        friend: () => friendResult(),
+        unfriend: async (id: string) => {
+          calls.push(id);
+        },
+      });
+      open();
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Add friend" }));
+      await screen.findByText("That didn't go through. Try again in a moment.");
+
+      // a rejected call shows the same note
+      friendResult = () => Promise.reject(new Error("offline"));
+      await act(async () => {
+        open("c", "Cy");
+      });
+      assert.equal(note(), "");
+      fireEvent.click(screen.getByRole("button", { name: "Add friend" }));
+      await screen.findByText("That didn't go through. Try again in a moment.");
+
+      // a late refusal for a card that has since changed shows nothing
+      let lateFriend!: (ok: boolean) => void;
+      friendResult = () =>
+        new Promise<boolean>((r) => {
+          lateFriend = r;
+        });
+      await act(async () => {
+        open("d", "Di");
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Add friend" }));
+      await act(async () => {
+        open("e", "Ed");
+      });
+      await act(async () => {
+        lateFriend(false);
+      });
+      assert.equal(note(), "");
+
+      // a rejection that lands after the card changed is dropped too
+      let lateReject!: (e: Error) => void;
+      friendResult = () =>
+        new Promise<boolean>((_, rej) => {
+          lateReject = rej;
+        });
+      fireEvent.click(screen.getByRole("button", { name: "Add friend" }));
+      await act(async () => {
+        open("f", "Flo");
+      });
+      await act(async () => {
+        lateReject(new Error("late"));
+      });
+      assert.equal(note(), "");
+
+      stub(
+        { unfriend: async (id: string) => void calls.push(id) },
+        { friends: [{ id: "g", name: "Gus", room: null }] },
+      );
+      await act(async () => {
+        open("g", "Gus");
+        await (await import("./friends.ts")).refreshFriends();
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Unfriend" }));
+      await act(async () => {});
+      assert.deepEqual(calls, ["g"]);
+      cleanup();
+    });
+
+    test("does not show a late block note on a different player's card", async () => {
+      let resolveBlock!: (ok: boolean) => void;
+      Object.assign(session, {
+        friends: async () => ({
+          ok: true,
+          value: { friends: [], incoming: [], sent: [] },
+        }),
+        block: () =>
+          new Promise<boolean>((r) => {
+            resolveBlock = r;
+          }),
+        remotePlayers: new Map(),
+        room: () => ({ roomId: "city", copy: 1 }),
+        identity: () => ({
+          id: "me",
+          name: "Me",
+          isGuest: false,
+          isAdmin: false,
+        }),
+      });
+
+      peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Block" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, block" }));
+
+      // Switch to player B before Alice's block call resolves.
+      await act(async () => {
+        peerCard.set({ open: { id: "b", name: "Bob" } });
+      });
+      await act(async () => {
+        resolveBlock(true);
+      });
+
+      assert.equal(screen.getByRole("status").textContent, "");
+      cleanup();
+    });
+
+    test("reactively shows and hides the fight button when fightPosition.venue changes", async () => {
+      fightPosition.venue = "city";
+      peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
+      render(createElement(PeerCard));
+      assert.equal(
+        screen.queryByRole("button", { name: "Challenge to a fight" }),
+        null,
+      );
+
+      await act(async () => {
+        fightPosition.venue = "boxing-gym";
+      });
+      assert.ok(screen.getByRole("button", { name: "Challenge to a fight" }));
+      // the plain reader sees the same venue the hook does
+      assert.equal(fightPosition.venue, "boxing-gym");
+
+      await act(async () => {
+        fightPosition.venue = "city";
+      });
+      assert.equal(
+        screen.queryByRole("button", { name: "Challenge to a fight" }),
+        null,
+      );
+      cleanup();
+    });
+
+    test("ignores a late block result after closing and reopening the same player's card", async () => {
+      let resolveBlock!: (ok: boolean) => void;
+      Object.assign(session, {
+        block: () =>
+          new Promise<boolean>((r) => {
+            resolveBlock = r;
+          }),
+      });
+
+      peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Block" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, block" }));
+
+      await act(async () => {
+        peerCard.set({ open: null });
+      });
+      await act(async () => {
+        peerCard.set({ open: { id: "a", name: "Alice" } });
+      });
+      await act(async () => {
+        resolveBlock(true);
+      });
+
+      assert.equal(screen.getByRole("status").textContent, "");
+      cleanup();
+    });
+  });
+}
