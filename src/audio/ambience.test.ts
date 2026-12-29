@@ -246,16 +246,17 @@ test("recorded venue music is distinct and yields to an override", () => {
     "speedway",
   ] as const;
   for (const room of venues) {
+    const track = `music-${room}` as const;
     const levels = ambienceFor(room, "downtown", 12);
     assert.deepEqual(
       Object.keys(levels).filter((id) => id.startsWith("music-")),
-      [`music-${room}`],
+      [track],
     );
     assert.equal(hasMusicBed(levels, new Set()), true);
-    assert.equal(hasMusicBed(levels, new Set([`music-${room}`])), false);
+    assert.equal(hasMusicBed(levels, new Set([track])), false);
     const overridden = ambienceFor(room, "downtown", 12, false, false, true);
     assert.equal(hasMusicBed(overridden, new Set()), false);
-    const { [`music-${room}`]: music, ...physicalSounds } = levels;
+    const { [track]: music, ...physicalSounds } = levels;
     assert.equal(music, 0.2);
     assert.deepEqual(overridden, physicalSounds);
     assert.ok(existsSync(`public/audio/music-${room}.ogg`));
