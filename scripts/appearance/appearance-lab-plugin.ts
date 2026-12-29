@@ -1,4 +1,8 @@
 // Vite-only appearance source endpoint; builds and preview have no writer.
+// Registered in vite.config.ts. In dev it serves the character lab at
+// `/?lab=character` and exposes `/__character-lab/appearance`: GET returns
+// src/client/avatar/appearance.json, POST saves it through appearance-writer.ts.
+// POST is limited to same-origin loopback JSON bodies under 1 MB.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Plugin } from "vite";
@@ -7,6 +11,7 @@ import {
   createAppearanceWriter,
 } from "./appearance-writer.ts";
 
+/** Vite plugin (`apply: "serve"`): lab page rewrite plus the appearance source endpoint. */
 export function appearanceLabPlugin(): Plugin {
   return {
     name: "daydaze-appearance-lab",

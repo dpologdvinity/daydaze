@@ -1,6 +1,8 @@
 // Renders closet eye/lip previews from the runtime's native facial morphs.
 // Start Vite first; BASE_URL=http://localhost:5221 node --experimental-strip-types
 // scripts/appearance/face-previews.ts. Uses the same CC0 MakeHuman assets as the player.
+// Output: public/closet/eye-<id>.webp and lips-<id>.webp (256 x 160), one per EYE_SHAPES and
+// LIP_SHAPES option, captured from the dev lineup page's `eyetile` and `lipTile` shots.
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import {
@@ -10,6 +12,7 @@ import {
   encodeFace,
 } from "../../src/game/avatar/look.ts";
 
+// BASE_URL is the Vite dev server; previews are written under public/closet/.
 const base = process.env.BASE_URL ?? "http://localhost:5195";
 const output = new URL("../../public/closet/", import.meta.url);
 const browser = await chromium.launch({
@@ -44,6 +47,7 @@ try {
     await page.waitForFunction(
       () => typeof Reflect.get(window, "setPreviewFace") === "function",
     );
+    // One preview per option: set the face code in the page, wait for it to draw, export the canvas.
     for (const option of group.options) {
       const face = encodeFace({ ...DEFAULT_FACE, [group.field]: option.id });
       await page.evaluate((code) => {

@@ -1,6 +1,7 @@
 // What the server says about an account's progress: totals, what a score or a
 // visit paid, and the weekly boards. Every reply is validated before use, like
 // the rest of the API (see client/api.ts); anything off is refused as null.
+// Pure parsers and types shared with the Worker; no network access here.
 
 import { LADDERS, type Ladder } from "../game/progression/progression.ts";
 import {
@@ -16,7 +17,8 @@ export type ServerProgress = {
   title: string | null;
   /** Score XP the daily cap still allows today. */
   dailyXpLeft: number;
-  /** Committed progress row revision, monotonically increasing per account. */
+  /** Committed progress row revision, monotonically increasing per account;
+   * absent on replies from older paths. */
   rev?: number;
 };
 
@@ -40,6 +42,7 @@ export function parseProgressRev(value: unknown): number | undefined {
   }
   return undefined;
 }
+
 /** A graded minigame: what the server decided it was worth. */
 export type ScoreOutcome = ServerProgress & {
   grade: PayGrade;
@@ -66,15 +69,18 @@ export type Board = {
   you: { rank: number; value: number } | null;
 };
 
+/** Valid pay grades, best first. */
 const GRADES: readonly PayGrade[] = ["S", "A", "B", "C"];
 /** A board never lists more than this many lines. */
 const MAX_ENTRIES = 100;
 
+/** An object's entries as a Map (empty for non-objects). */
 function fields(value: unknown): Map<string, unknown> {
   return new Map(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
   );
 }
+/** A non-negative safe integer. */
 function whole(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0;
 }

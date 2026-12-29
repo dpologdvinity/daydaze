@@ -4,6 +4,7 @@
 // - Initial JS: the entry script plus every module it preloads, gzipped, must
 //   stay under INITIAL_JS_BUDGET (below). That's what a first visit downloads
 //   before anything else can run.
+// - No single file may reach Cloudflare Workers' 25 MiB static asset limit.
 // - dist/ by asset class (JS, CSS, models, textures, sky maps, ...) is
 //   printed every run, so growth shows in the CI log even under budget.
 //
@@ -64,6 +65,7 @@ export function assetClass(path: string): string {
   return path.slice(path.lastIndexOf(".") + 1);
 }
 
+/** Bytes as whole kilobytes for logs. */
 export const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
 /** The failure message for an initial JS size past the budget. */

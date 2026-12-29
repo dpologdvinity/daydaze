@@ -4,7 +4,9 @@ import bpy
 import os
 import sys
 
+# root: unpacked packs; output: temp folder for the GLBs; any further arguments pick model names.
 root, output, *selected = sys.argv[sys.argv.index('--') + 1:]
+# Pack folder -> model names to convert. The Junk Food models keep their texture; the Ultimate Food ones become vertex-colored.
 packs = {
     'Ultimate Food Pack - Oct 2019': ['Apple', 'Apple_Green', 'Orange', 'Banana', 'Carrot', 'Tomato', 'Broccoli', 'Bread', 'PeanutButter', 'KetchupBottle', 'MustardBottle', 'ChocolateBar', 'Burger', 'Fries', 'Pizza_Slice', 'Hotdog', 'Pancakes_Stack', 'ChickenLeg', 'Fish', 'Plate', 'Steak', 'Egg_Fried', 'Pumpkin', 'Lettuce_Whole', 'Eggplant', 'Pepper_Red', 'Turnip', 'Avocado'],
     'Junk Food Pack - Apr 2017': ['SodaCan', 'Donut'],

@@ -2,11 +2,16 @@
 # Rebuild original-density variants for the new fitted wardrobe collection.
 # cspell:ignore pathlib
 # The regular optimized models and their distant twins remain available.
+# Run from anywhere: bash scripts/build-high-wardrobe.sh (needs blender). Garments whose
+# garments.json entry has `cover` and `ratio` < 1, plus footwear flagged high-density, are
+# built with DOLL_DETAIL=high for both bodies, renamed `<part>-hi.glb` and optimized into
+# public/models/doll/ by optimize-doll.sh (ONLY='.*-hi$').
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD/art/doll/blender"
 out="$root/.cache/high-wardrobe"
 mkdir -p "$out"
+# Part names (`<slot>-<id>`) that have a high-density variant, read from the Blender sources.
 mapfile -t parts < <(python3 - <<'PY'
 import json
 from pathlib import Path
@@ -32,6 +37,7 @@ for sex in female male; do
   DOLL_DETAIL=high OUTFIT_ONLY=1 OUTFIT_PARTS="$pattern" DOLL_OUT="$out" DOLL_SEX="$sex" \
     blender --background --factory-startup -t 2 --python-exit-code 1 --python "$root/build_doll.py"
 done
+# Mark each built GLB as the `-hi` variant (both bodies: no suffix and `-m`).
 for part in "${parts[@]}"; do
   for suffix in "" "-m"; do
     mv "$out/$part$suffix.glb" "$out/$part$suffix-hi.glb"

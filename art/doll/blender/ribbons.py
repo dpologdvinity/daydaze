@@ -9,6 +9,9 @@ few where it runs straight, so each ribbon's middle line is simplified with
 Douglas-Peucker: a row goes when the line through the rows kept on either
 side passes within `tol` meters of it. Decimating the mesh instead collapses
 the two-vertex-wide strips into slivers and frays the curls.
+
+Used by refit_hair.py (its `ribbons` and island helpers). Pure numpy: no
+Blender needed, so `python art/doll/blender/test_ribbons.py` checks it.
 """
 
 import numpy as np

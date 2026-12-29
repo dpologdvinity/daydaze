@@ -1,5 +1,5 @@
 // The longest a retried browser test may run, and the clamp that enforces it
-// (e2e/test-map.ts wraps testInfo.setTimeout with it). A test that timed out
+// (e2e/test-map.ts wraps testInfo.setTimeout with it; library only, no CLI). A test that timed out
 // must not burn its full budget again on the retry.
 
 /** A retry may run at most this long, however long its first attempt was allowed. */

@@ -50,6 +50,7 @@ def rows(y0, y1):
 
 
 def cols(x0, x1):
+    """Pixel-column slice for the x0..x1 range of the texture (k pixels per unit)."""
     return slice(int(x0 * k), int(x1 * k))
 
 
@@ -76,6 +77,7 @@ emit[rows(WIN[1], WIN[3]), cols(WIN[0], WIN[2]), 0:3] = (0.16, 0.18, 0.28)
 
 
 def paint(y0, y1, x0, x1, rgb, glow=1.0):
+    """Paint a rectangle into the base color map and the emission map (glow scales the emission)."""
     px[rows(y0, y1), cols(x0, x1), 0:3] = rgb
     emit[rows(y0, y1), cols(x0, x1), 0:3] = np.array(rgb) * glow
 

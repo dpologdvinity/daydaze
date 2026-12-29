@@ -26,6 +26,7 @@ from dataclasses import dataclass
 import bpy
 import numpy as np
 
+# Linear RGB triple.
 RGB = tuple[float, float, float]
 
 

@@ -135,6 +135,7 @@ def style_concept(car):
     names = [m.name if m else "" for m in mats]
 
     def make(name, color, metallic, rough, coat=0.0, textured=True, alpha=1.0, debug=(1, 1, 1)):
+        """Add a Principled material (greeble texture times `color` when textured) to the car; returns its slot index. `debug` is the viewport color."""
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         t = m.node_tree

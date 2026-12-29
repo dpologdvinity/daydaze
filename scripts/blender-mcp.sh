@@ -7,6 +7,7 @@ set -euo pipefail
 SRC="${XDG_CACHE_HOME:-$HOME/.cache}/blender_mcp_src/blender_mcp"
 VENV="${XDG_DATA_HOME:-$HOME/.local/share}/blender-mcp-official/.venv"
 export BLENDER_MCP_PORT="${BLENDER_MCP_PORT:-9877}"
+# True when the MCP port already has a listener (headless Blender is running).
 up() { ss -ltn 2>/dev/null | grep -q "127.0.0.1:${BLENDER_MCP_PORT}"; }
 
 if [[ "${1:-}" == "setup" ]]; then

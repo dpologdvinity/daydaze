@@ -2,6 +2,7 @@
 # Builds and optimizes Speedway oval assets from Quaternius Realistic Car Pack
 # and Kenney Racing Kit into public/models/speedway/ (the fans and pit crew are
 # baked doll people: art/crowd/build-crowd.sh)
+# Run (needs blender and the Kenney Racing Kit under /tmp/daydaze-city/kenney): bash scripts/imports/import-speedway.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

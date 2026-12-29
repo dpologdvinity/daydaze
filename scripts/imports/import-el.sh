@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Builds the El's train cars from Quaternius' Train Pack (CC0), unzipped under $TRAINS.
+# Run from anywhere: bash scripts/imports/import-el.sh (needs blender and network for npx).
+# Blender (art/city/el_train.py) writes train-front/train-wagon GLBs to a temp dir;
+# gltf-transform meshopt-compresses them into public/models/el/.
 set -euo pipefail
 TMP="$(mktemp -d)"
 ELOUT="$(dirname "$0")/../../public/models/el"

@@ -17,6 +17,7 @@ import sys
 import bmesh
 import bpy
 
+# Folder of the Train Pack FBX files (untrusted data, only imported).
 TRAINS = os.environ.get(
     "TRAINS", "/tmp/daydaze-city/q/Train_Pack__April_2019/Train Pack - April 2019/FBX"
 )

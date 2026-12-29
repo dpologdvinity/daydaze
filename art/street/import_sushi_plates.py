@@ -1,4 +1,9 @@
-"""Extract five distinct sushi plates from the owner's Sketchfab booth."""
+"""Extract five distinct sushi plates from the owner's Sketchfab booth.
+
+Pulls five plate groups out of the booth model, scales each to 0.26 m, lays them out on a small tray grid (x, y per
+plate) and writes vendor-sushi-plates.glb into import_street_food.OUTPUT. Run through Blender like import_street_food.py,
+then pack-sushi-plates.sh.
+"""
 
 from pathlib import Path
 import sys

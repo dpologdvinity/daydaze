@@ -1,4 +1,5 @@
 // Single source of truth for the sharded Playwright client spec files.
+// Imported by shard.ts, select-tests.ts and shots/shot-carry-over.ts.
 // Zero dependencies so lightweight CI jobs (like playwright.yml's plan job)
 // can import it without running npm ci.
 
@@ -14,6 +15,7 @@ export const CLIENT_SPECS = [
   "venues.spec.ts",
 ] as const;
 
+/** Repo-relative paths of CLIENT_SPECS for O(1) lookup. */
 const CLIENT_SPEC_PATHS = new Set<string>(
   CLIENT_SPECS.map((name) => `e2e/${name}`),
 );

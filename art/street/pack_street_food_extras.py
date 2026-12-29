@@ -26,6 +26,8 @@ SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/street-food"
 DEST = ROOT / "public/models/meshy/street"
 CLI = os.environ.get("STREET_FOOD_GLTF_CLI")
 COMMAND = [CLI] if CLI else ["npx", "-y", "@gltf-transform/cli@4.5.1"]
+# output name -> (source file under SOURCE, simplify ratio of the intermediate near copy, final far ratio);
+# a ratio of 1 means keep the full geometry (see optimize()).
 CARTS = {
     "kokorec-cart": ("street_food_vendor_challenge_-_kokorec.glb", 0.25, 0.04),
     "vietnam-drinks-cart": ("vietnam.glb", 0.25, 0.04),
@@ -36,6 +38,7 @@ CARTS = {
 
 
 def optimize(source, name, ratio, error, texture_size, destination=DEST, palette=True):
+    """Run gltf-transform optimize (meshopt, WebP, simplify to ratio within error) into destination."""
     subprocess.run([
         *COMMAND, "optimize",
         str(source), str(destination / f"{name}.glb"), "--compress", "meshopt",
@@ -47,6 +50,7 @@ def optimize(source, name, ratio, error, texture_size, destination=DEST, palette
 
 
 def triangle_count(path):
+    """Triangle count of a GLB, read from its index accessors."""
     with path.open("rb") as stream:
         stream.read(12)
         size, _ = struct.unpack("<II", stream.read(8))
@@ -56,6 +60,7 @@ def triangle_count(path):
 
 
 def reduce_lod(path, temp):
+    """Reduce a GLB's triangles when it has more than 1600, using a Node script or the CLI."""
     if triangle_count(path) <= 1600:
         return
     result = temp / "reduced.glb"
@@ -92,6 +97,7 @@ def rotated_glb(source, target, degrees):
 
 
 def chalkboards(temp):
+    """Split each downloaded chalkboard set into single-board props."""
     # Each downloaded set has four boards on display. Isolate one board of
     # each material rather than shipping the whole showroom as a prop.
     for version, folder in [

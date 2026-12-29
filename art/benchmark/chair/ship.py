@@ -20,8 +20,10 @@ from bake_pipeline import bake_high_to_low
 from export_pipeline import export_glb
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+# Review renders and the reference photo live outside the repo.
 RENDERS = "/tmp/benchmark/chair"
 REF_PHOTO = os.path.join(RENDERS, "refs", "r1", "ref.jpg")
+# Square bake atlas size in pixels.
 BAKE_SIZE = 1024
 
 

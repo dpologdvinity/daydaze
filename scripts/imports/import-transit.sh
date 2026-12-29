@@ -2,6 +2,8 @@
 # CC0 Quaternius Public Transport (bus), Kenney Car Kit (van); CC-BY Zsky stop.
 # The road cars (taxi, sedan...) are scripts/imports/import-cars.sh.
 # Owner packs under /tmp/daydaze-city/q; additional downloads remain data only.
+# Run from the repo root (needs blender, curl, network): bash scripts/imports/import-transit.sh
+# Writes bus, van and stop (each with a -lo twin) into public/models/transit/.
 set -euo pipefail
 TRANSIT_TMP="$(mktemp -d)"
 trap 'rm -rf "$TRANSIT_TMP"' EXIT

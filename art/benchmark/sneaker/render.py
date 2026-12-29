@@ -25,6 +25,7 @@ VIEWS = {  # name: (azimuth deg from -Y, elevation deg, distance m, target xyz, 
 
 
 def main() -> None:
+    """Import the shipped GLB and render the three product views plus a transparent side cut-out."""
     a = sys.argv[sys.argv.index("--") + 1 :]
     glb, out, tier = a[0], Path(a[1]), (a[2] if len(a) > 2 else "draft")
     for o in list(bpy.data.objects):

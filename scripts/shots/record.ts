@@ -110,6 +110,8 @@ export function concatList(times: readonly number[], endedAt: number): string {
   return lines.join("\n") + "\n";
 }
 
+// Main: open the scene, wait for rendered frames, optionally open a minigame and click
+// buttons, record a CDP screencast for SECONDS, then stitch the timed frames with ffmpeg.
 if (import.meta.main) {
   const o = parseOptions(process.env);
   const base = process.env.BASE_URL ?? "http://localhost:5195";

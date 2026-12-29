@@ -6,6 +6,7 @@ import { footstepsFor } from "./footstepIds.ts";
 import { ambienceFor, filesCover, hasMusicBed, soundsFor } from "./ambience.ts";
 import {
   APARTMENT_SOUND_IDS,
+  ARCADE_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   soundFileFormats,
 } from "./soundIds.ts";
@@ -155,6 +156,18 @@ test("bowling preloads the roll and pin contact sounds", () => {
   const sounds = soundsFor("bowling");
   assert.ok(sounds.includes("bowling-roll"));
   assert.ok(sounds.includes("bowling-pins"));
+});
+
+test("boardwalk arcade preloads its retro minigame cues", () => {
+  const sounds = soundsFor("boardwalk-arcade");
+  for (const id of ARCADE_SOUND_IDS) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  }
+  assert.ok(!soundsFor("city").includes("arcade-coin"));
 });
 
 test("skatepark preloads the rolling, wheels, and landing sounds", () => {

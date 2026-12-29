@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the restaurant props from the unpacked Quaternius kit.
+# Usage: bash art/sushi/build.sh <KIT_DIR>
+# Pipeline: art/sushi/build.py (headless Blender) -> gltf-transform optimize (meshopt,
+# WebP) -> public/models/props/sushi-*.glb. Node and material names are preserved.
 set -euo pipefail
 kit=${1:?Pass the unpacked Sushi Restaurant Kit directory}
 tmp=$(mktemp -d)

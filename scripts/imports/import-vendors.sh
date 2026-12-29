@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Reuse credited downloaded models; decode meshopt before Blender restyling.
+# Run from the repo root: bash scripts/imports/import-vendors.sh (needs blender, curl, network).
+# Restyles the transit van (food truck) and the Poly Pizza cone/cart with
+# art/vendors/build.py, then optimizes them into public/models/vendors/.
 set -euo pipefail
 vendor_tmp="$(mktemp -d)"
 trap 'rm -rf "$vendor_tmp"' EXIT

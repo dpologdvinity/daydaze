@@ -35,8 +35,11 @@ ROOT = Path(__file__).resolve().parents[2]
 # The common checkout owns large local sources even from a linked worktree.
 COMMON_GIT = Path(subprocess.check_output(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True).strip())
 PROJECT = (ROOT / COMMON_GIT).resolve().parent
+# Owner-downloaded Sketchfab sources (untouched originals); override with LANDMARK_SOURCE.
 SOURCE = Path(os.environ.get("LANDMARK_SOURCE", str(PROJECT / "local-assets/downloads/game/curated-world/architecture")))
+# Raw GLBs, metadata.json and previews go here; pack_dream_landmarks.py reads it.
 OUTPUT = Path(os.environ.get("LANDMARK_OUT", "/tmp/dream-landmarks"))
+# Landmark key -> source folder, title, author, Sketchfab uid, extra yaw (degrees) and target height (m); all CC-BY-4.0.
 MODELS = {
     "palace": {"folder": "majestic-victorian-mansion-rapid-assets-cdd1a0", "title": "Majestic Victorian Mansion [Rapid Assets]", "author": "RapidAssets", "uid": "cdd1a04e6c8b4a14b2681baf3c8fb66a", "yaw": 270, "height": 20},
     "manor": {"folder": "free-fairytale-gothic-manor-house-524cb9", "title": "FREE Fairytale Gothic Manor House", "author": "Hamanzz", "uid": "524cb97cc77541b99e225970efd8abe8", "yaw": 0, "height": 26},
@@ -48,6 +51,7 @@ MODELS = {
 
 
 def join_by_material(objects):
+    """Join objects that share a material to cut draw calls."""
     groups = {}
     for obj in objects:
         mat_name = obj.data.materials[0].name if obj.data.materials else "None"
@@ -88,11 +92,13 @@ def imported_meshes(folder):
 
 
 def bounds(objects):
+    """World-space (min, max) corners of the objects' vertices."""
     vertices = [obj.matrix_world @ v.co for obj in objects for v in obj.data.vertices]
     return ([min(v[i] for v in vertices) for i in range(3)], [max(v[i] for v in vertices) for i in range(3)])
 
 
 def normalize(objects, yaw, height):
+    """Rotate by yaw degrees about Z and scale the objects to the game's 20x16 module footprint at the given height."""
     rotation = Matrix.Rotation(math.radians(yaw), 4, "Z")
     for obj in objects:
         obj.data.transform(rotation)
@@ -110,16 +116,19 @@ def normalize(objects, yaw, height):
 
 
 def copy_mesh(obj, name):
+    """Duplicate an object's mesh into a new object in the current collection."""
     copy = bpy.data.objects.new(name, obj.data.copy())
     bpy.context.collection.objects.link(copy)
     return copy
 
 
 def triangles(objects):
+    """Triangle count over the objects."""
     return sum(sum(len(face.vertices)-2 for face in obj.data.polygons) for obj in objects)
 
 
 def reduce(objects, target):
+    """Weld, then decimate the objects toward the target triangle count."""
     # Downloads split vertices at every UV/normal island. Weld positions first;
     # Blender keeps UVs on face corners, so authored seams remain intact.
     for obj in objects:
@@ -166,6 +175,7 @@ def retain_roofs(objects):
 
 
 def export(objects, path):
+    """Export the objects as a GLB and print or record its JSON chunk stats."""
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -181,6 +191,7 @@ def export(objects, path):
 
 
 def render_board(groups, path, columns=3):
+    """Render a contact-sheet PNG of the groups in a grid for visual review."""
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1400
@@ -230,6 +241,7 @@ def render_board(groups, path, columns=3):
 
 
 def main():
+    """Entry point: import each source landmark, normalize, build both detail levels and export."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     probe = os.environ.get("LANDMARK_PROBE")

@@ -4,6 +4,7 @@
 # default /tmp/fair-sk) are normalized by art/fair/build_fair.py, and Kenney's
 # Coaster Kit pieces (CC0, kenney.nl/assets/coaster-kit, unzipped to $KIT) are
 # copied; everything is then compressed with meshopt and WebP.
+# Run (needs blender, network for npx): KIT=<kenney coaster kit GLB folder> bash scripts/imports/import-fair.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 KIT="${KIT:-/tmp/fair-kenney/kit/Models/GLB format}"

@@ -1,4 +1,15 @@
-# Starboard Marina models
+# art/marina/
+
+Models for the water rooms and the marina: the offshore fleet, Poly Haven dock and shore props, and the Starboard Marina decorations.
+
+## Files
+
+- `build_fleet.py`: Blender script that turns Quaternius' CC0 Ships pack into one-draw palette ships (cruise liner, sail ship, Viking boat, lifeboat).
+- `build_ships.py`: early one-off conversion of the Quaternius sailboat FBX to glTF (superseded by `build_fleet.py`).
+- `fetch_models.mjs`: downloads and optimizes the Poly Haven CC0 dock and shore props into `public/models/water/`.
+- `fetch_starboard.mjs`: restores and verifies the four Starboard Marina Meshy GLBs from the pinned archive commit.
+
+## Starboard Marina models
 
 The four marina decorations are Meshy-generated creative variants (byte-for-byte
 copies of the optimized GLBs from the [archived creative variants][variants]).

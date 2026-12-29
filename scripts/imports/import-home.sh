@@ -3,6 +3,7 @@
 # and recenters each piece (art/home/build_home.py; sources unpacked under
 # $HOME_SRC, default /tmp/interior), then gltf-transform compresses them.
 # ONLY="id,id" builds just those catalog ids.
+# Run (needs blender): HOME_SRC=<furniture sources> [ONLY=id,id] bash scripts/imports/import-home.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT=public/models/home

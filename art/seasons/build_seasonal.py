@@ -24,6 +24,7 @@ SOURCES = {
 
 
 def build(src: Path, out: Path, height: float) -> None:
+    """Import one source model, scale it to height meters and export the GLB."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if src.suffix == ".glb":
         bpy.ops.import_scene.gltf(filepath=str(src))
@@ -52,6 +53,7 @@ def build(src: Path, out: Path, height: float) -> None:
 
 
 def main() -> None:
+    """Entry point: args after `--` are the source dir and the output dir."""
     args = sys.argv[sys.argv.index("--") + 1 :]
     src_dir, out_dir = Path(args[0]), Path(args[1])
     out_dir.mkdir(parents=True, exist_ok=True)

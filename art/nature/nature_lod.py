@@ -2,7 +2,7 @@
 
 A tree's crown is hundreds of separate leaf cards, which a mesh simplifier
 can't merge, so the far twin keeps one card in KEEP (picked evenly by island
-order) and grows each kept card by GROW about its own centre, so the crown
+order) and grows each kept card by GROW about its own center, so the crown
 still reads as full from a distance; bark and other solid parts are decimated.
 Bark is many separate branch pieces that decimation can't merge, so the far
 twin also keeps only the BARK_KEEP largest (the trunk and main limbs; the
@@ -24,8 +24,10 @@ KEEP = int(os.environ.get("KEEP", 3))
 GROW = float(os.environ.get("GROW", 1.45))
 SOLID_RATIO = float(os.environ.get("SOLID_RATIO", 0.15))
 BARK_KEEP = int(os.environ.get("BARK_KEEP", 14))
+# material-name fragments that mark leaf-like (card) materials; everything else is solid
 LEAFY = ("leaf", "leaves", "flower", "petal", "grass", "fern", "plant")
 
+# args after `--`: source glTF and destination GLB
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, dst = args[0], args[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)

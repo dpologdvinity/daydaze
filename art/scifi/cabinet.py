@@ -1,4 +1,8 @@
 # Bake the Poly Pizza arcade machine's materials into one instanced mesh.
+#
+# Drops the GameScreen mesh (the game draws its own screen), copies each face's material base color
+# into a `Color` vertex-color layer, replaces all materials with one `Cabinet` material that reads it,
+# and joins everything into a single mesh so the prop is one draw call. Called by art/scifi/build.sh.
 # Run with blender --background --factory-startup --python art/scifi/cabinet.py -- input.glb output.glb
 import sys
 import bpy

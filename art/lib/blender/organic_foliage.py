@@ -38,6 +38,7 @@ from organic_nodes import (
 )
 
 FOLIAGE_KINDS = ("leaf_cluster", "fern", "grass_tuft", "shrub")
+# World up axis (+Z), used as the default leaf normal.
 _Z = Vector((0.0, 0.0, 1.0))
 
 

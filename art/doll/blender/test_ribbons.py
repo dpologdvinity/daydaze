@@ -32,10 +32,12 @@ def strip(centers, width=0.004, start=0):
 
 
 def loops(faces, uv, start=0):
+    """Per-loop UVs for `faces`, from per-vertex `uv` (indices minus `start`)."""
     return np.concatenate([uv[np.array(f) - start] for f in faces])
 
 
 def normal(co, f):
+    """The (unnormalized) normal of face `f`'s first three vertices."""
     return np.cross(co[f[1]] - co[f[0]], co[f[2]] - co[f[0]])
 
 

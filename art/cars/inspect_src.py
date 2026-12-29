@@ -1,5 +1,5 @@
 """Lists the objects, materials and bounds of a downloaded car glTF (dev aid for
-art/cars/realistic.py): blender --background --python art/cars/inspect_src.py -- <scene.gltf>"""
+art/cars/import.py): blender --background --python art/cars/inspect_src.py -- <scene.gltf>"""
 import sys
 
 import bpy

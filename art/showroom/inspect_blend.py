@@ -1,4 +1,10 @@
-"""Lists the meshes of a .blend (BLEND): name, triangles, materials, world size."""
+"""Lists the meshes of a .blend (BLEND): name, triangles, materials, world size.
+
+    BLEND=<file.blend> blender --background --factory-startup --python art/showroom/inspect_blend.py
+
+Dev helper used before build_showpieces.py to choose which objects of a downloaded pack to keep.
+Prints one OBJ line per mesh (name, parent, triangles, materials, dimensions, hidden flag) and a TOTAL line.
+"""
 import os
 import bpy
 

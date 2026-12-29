@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Reproduce the private grow station's licensed Sketchfab models.
+# Reproduce the private grow station's licensed Sketchfab models: fetch the young plant (copied as is) and the
+# mature plant (a decimated 512 px copy for the game and a full-detail 2048 px "-hq" copy) into public/models/home-grow/.
+# Needs the Sketchfab key, so it runs through scripts/with-env.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp_dir=$(mktemp -d)
