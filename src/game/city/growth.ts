@@ -15,6 +15,8 @@ import { DECK } from "./buildings/boardwalk.ts";
 import { STREET_GROWTH } from "./street/vegetation.ts";
 import { parkGrowth, type Growth, type GrowthKind } from "./park/park.ts";
 
+/** One undergrowth instance at (x, z) with a hash-stable yaw and a scale of
+ * `scale` times 0.8 to 1.3, so repeats never look cloned; `i` is the hash salt. */
 const grow = (
   kind: GrowthKind,
   x: number,
@@ -115,6 +117,7 @@ export function treePitGrowth(): Growth[] {
 export function duneGrowth(): Growth[] {
   const out: Growth[] = [];
   for (let x = WEST_EDGE + 4; x < EAST_EDGE - 4; x += 2.4) {
+    // leave the pier's approach (x = 24, PIER.x) clear, and thin the rest
     if (Math.abs(x - 24) < 6 || hash(x, 100) < 0.3) continue;
     const z = DECK.z1 + 1.4 + hash(x, 101) * 4.2;
     for (let k = 0; k < 5; k++)

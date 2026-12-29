@@ -1,6 +1,5 @@
 // The shop names painted on the district lots (street/dressing.ts reads them
-// into the label atlas),
-// all made up, in each district's own language and style: Tagalog in Little
+// into the label atlas), all made up, in each district's own language and style: Tagalog in Little
 // Manila, Cantonese and Mandarin romanizations in Chinatown, Korean in
 // Koreatown, studio and gallery names in the Arts District, old money in
 // Uptown. Plain capital ASCII so the label atlas draws them in any font; no

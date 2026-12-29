@@ -7,9 +7,10 @@ import { CITY_BOUNDS, type Neighborhood } from "./layout.ts";
 export { CELL_SIZE, VIEW_RADIUS } from "./tuning.ts";
 import { CELL_SIZE } from "./tuning.ts";
 
-/** Cells across (x) and down (z); Beachside makes the city taller than wide. */
+/** Cells across, west to east (x); 14 x 64 m = 896 m, the bounds' width. */
 export const CELLS_X = 14;
-/** Cells down (z); 14 x 11 cells of 64 m cover the whole city bounds. */
+/** Cells down, north to south (z); 11 x 64 m = 704 m, the bounds' depth.
+ * Together with CELLS_X they cover CITY_BOUNDS exactly. */
 export const CELLS_Z = 11;
 
 const ORIGIN = CITY_BOUNDS[0][0];
@@ -28,9 +29,12 @@ export type Cell = {
   neighborhood: Neighborhood;
 };
 
-/** The neighborhood a point belongs to: Beachside south of the old city
- * edge at z = 192, Little Manila west of x = -192, else Nightlife Row east
- * of the cross street at x = 64. */
+/** The neighborhood a point belongs to. South of the old city edge (z > 192)
+ * is Beachside, except the Fairground in its north-east corner (192 < z <
+ * 249, x > 192); north of z = -192 is Uptown (east), Suburbia (west) or the
+ * Arts District (between, |x| <= 192); then Little Manila west of x = -192,
+ * Chinatown and Koreatown east of x = 192, else Nightlife Row east of the
+ * cross street at x = 64 and Downtown west of it. */
 export function neighborhoodAt(p: Vec2): Neighborhood {
   if (p[1] > 192 && p[1] < 249 && p[0] > 192) return "fairground";
   if (p[1] > 192) return "beachside";

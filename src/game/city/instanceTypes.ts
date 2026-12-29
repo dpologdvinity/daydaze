@@ -1,4 +1,8 @@
 // Instanced mesh kinds and instance placement types for the city renderer.
+// Pure types shared by the planners (plan.ts, buildings/, street/) and the
+// client's instanced meshes (src/client/city/meshes.ts).
+
+/** Every instanced mesh kind: one InstancedMesh (one draw call) each. */
 
 export const KINDS = [
   "road",
@@ -51,7 +55,10 @@ export const FACADE_KINDS = [
 /** One of the wall materials in FACADE_KINDS. */
 export type FacadeKind = (typeof FACADE_KINDS)[number];
 
-/** A unit mesh placed and scaled; `rot` is Euler XYZ-order YXZ in radians. */
+/** A unit mesh placed and scaled. `x`/`y`/`z` are the world position in
+ * meters (+z south), `sx`/`sy`/`sz` the scale in meters (the mesh is 1 m), `rot`
+ * Euler angles (x, y, z) in radians applied in YXZ order (yaw first), and
+ * `color` an optional CSS tint. */
 export type Instance = {
   x: number;
   y: number;

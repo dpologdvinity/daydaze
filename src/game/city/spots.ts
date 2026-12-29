@@ -133,7 +133,8 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
   return true;
 }
 
-/** Candidate offsets (meters along the sidewalk, meters toward the street), the
+/** Candidate offsets in 0.5 m steps (meters along the sidewalk, -7.5 to 7.5,
+ * then meters in the facing direction, toward the street, -2 to 2), the
  * smallest move first: kerb cars stand 2.7 m apart, so a spot may need a
  * half-meter slide to put its camera in a gap. */
 const NUDGES: readonly (readonly [number, number])[] = Array.from(

@@ -235,7 +235,9 @@ export const BONFIRES: readonly Vec2[] = [
 ];
 /** The beach net: its center, half its width, and each side's depth. */
 export const VOLLEYBALL = { x: 70, z: 312, half: 5, depth: 7 };
-/** The pier: planks from the sand out over the water, wider at its head. */
+/** The pier: planks from the sand out over the water, wider at its head.
+ * `x` is its center line, `half` its half width, `end` the z (m) of its tip
+ * and `head` the half width of the T-shaped head. */
 export const PIER = { x: 24, half: 3, end: 378, head: 9 };
 export { PARK };
 
@@ -344,6 +346,8 @@ export function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The position of the road node `id`; throws on an unknown id, since every
+ * edge and surface here names nodes by literal ids. */
 function nodeAt(id: string): Vec2 {
   const node = ROAD_NODES.find((n) => n.id === id);
   if (!node) throw new Error(`unknown road node ${id}`);
@@ -393,6 +397,10 @@ const BASSLINE_ALLEY = rect(ALLEY.x0, ALLEY.z0, ALLEY.x1, ALLEY.z1);
 
 // Suburbia, along Maple Drive: pastel two-storey houses behind front lawns,
 // a 2000s strip mall, the supermarket, a drive-in diner and the high school.
+// Each row is one lot: `x` is its center, `w` its width along the street and
+// `h` the building height (m). `north` picks the side of Gallery Row (north
+// is -z); every lot is 30 m deep, starting 10 m from the street's centerline
+// (just past the sidewalk).
 const SUBURB_FRONT: readonly {
   x: number;
   w: number;
@@ -603,7 +611,8 @@ const SUBURB_FRONT: readonly {
   },
 ];
 
-// front lawns: houses stand 9 m back from the sidewalk behind one
+// front lawns: houses stand 9 m back from the sidewalk behind one; `back`
+// pushes a house's footprint away from Gallery Row by that much
 const SUBURB_BUILDINGS: readonly Building[] = SUBURB_FRONT.map(
   (b, i): Building => {
     const back = b.house ? 9 : 0;
@@ -632,6 +641,8 @@ const SUBURB_BUILDINGS: readonly Building[] = SUBURB_FRONT.map(
   },
 );
 
+/** The front lawns of the Suburbia houses: the 9 m strip between sidewalk and
+ * house, 1 m wider than the house on each side. */
 export const SUBURB_LAWNS: readonly Surface[] = SUBURB_FRONT.filter(
   (b) => b.house,
 ).map((b): Surface => ({
@@ -665,6 +676,7 @@ const BOARDWALK_SHOPS = boardwalkShops(
 );
 
 // Palm Court, the lane behind Beachside's beach front (the motels' lots are below)
+/** Palm Court's z span (m): 37 to 49 m north of Shore Boulevard's centerline. */
 export const PALM_COURT = { z0: SHORE_Z - 49, z1: SHORE_Z - 37 };
 /** Palm Court's runs: from x0 to x1. */
 export const PALM_COURT_RUNS: readonly (readonly [number, number])[] = [
@@ -672,6 +684,8 @@ export const PALM_COURT_RUNS: readonly (readonly [number, number])[] = [
   [-57, 57],
   [84, 184],
 ];
+/** Every walkable or drawn ground surface (roads, sidewalks, squares, lawns,
+ * boardwalk, sand), all axis-aligned rectangles (see `rect`). */
 export const CITY_SURFACES: readonly Surface[] = [
   // gas station forecourts, off the cross streets
   ...GAS_SURFACES.map((polygon): Surface => ({ kind: "square", polygon })),
@@ -799,7 +813,8 @@ export const CITY_SURFACES: readonly Surface[] = [
   },
 ];
 
-// In the square, facing south, with no door in trigger range.
+/** Where a new game starts: in the square, facing south (yaw 0 looks +z),
+ * with no door in trigger range. */
 export const CITY_SPAWN: Spawn = { position: [8, 12], yaw: 0 };
 
 const VELVET_DOOR: Door = {
@@ -945,7 +960,8 @@ const SPLASH_DOOR: Door = {
 };
 
 // Beachside, along the north side of Shore Boulevard: pastel houses and
-// beach shops facing the water.
+// beach shops facing the water. Each row is one lot: `x` is its center, `w`
+// its width along the boulevard and `h` the building height (m).
 const BEACH_FRONT: readonly {
   x: number;
   w: number;
@@ -1148,6 +1164,8 @@ const BEACH_BACK: readonly { x: number; w: number }[] = [
 
 // Little Manila, both sides of the avenue west of Downtown: bakeries,
 // canteens, karaoke and a sari-sari store under parol lanterns.
+// Rows are lots like SUBURB_FRONT's, but 24 m deep starting 14 m from the
+// avenue's centerline (MANILA_BUILDINGS).
 const MANILA_FRONT: readonly {
   x: number;
   w: number;
@@ -1302,6 +1320,8 @@ const MANILA_FRONT: readonly {
 // The Arts District: warehouses and studios either side of Gallery Row,
 // painted fronts for the murals, record and thrift shops, the tattoo studio
 // and the techno warehouse club.
+// Rows are lots like SUBURB_FRONT's (`x` center, `w` width, `h` height in m,
+// `north` the side of Gallery Row), 30 to 40 m deep.
 const ARTS_FRONT: readonly {
   x: number;
   w: number;
@@ -2551,8 +2571,9 @@ export const isInfill = (b: Building): boolean => b.id.startsWith("infill-");
 /** Every building: the hand-placed ones, then the infill. */
 export const BUILDINGS: readonly Building[] = [...BASE_BUILDINGS, ...INFILL];
 
-// Street props sit on the sidewalks; the avenue lamps and palms alternate,
-// and cross streets get trees every 60 m. Props block the walk like a post.
+// Street props sit on the sidewalks: lamps and trees line the avenue every
+// 30 m, cross streets get trees every 60 m, and Beachside gets palms. Each
+// prop blocks the walk like a post (BASE_SOLIDS). Fixed positions, no random.
 function buildProps(): Prop[] {
   const props: Prop[] = [];
   // trees at the square's four corners
@@ -2568,10 +2589,9 @@ function buildProps(): Prop[] {
   }
   for (const cx of CROSS_STREETS) {
     for (const x of [cx - 7, cx + 7]) {
-      // Little Manila's street stops at the old city edge; the others run on
-      // down to Shore Boulevard
-      // the new districts' streets stop at the old city edge; Downtown's run
-      // on to Gallery Row and Shore Boulevard
+      // trees every 60 m along each cross street's two sidewalks, from
+      // Gallery Row's far side to Shore Boulevard's; skipped at the avenue
+      // (|z| < 11) and beside any door
       const first = -240;
       const last = 240;
       for (let z = first; z <= last; z += 60) {
@@ -2643,9 +2663,11 @@ function buildProps(): Prop[] {
   return props;
 }
 
+/** Every street prop (lamp, tree, palm) with its (x, z) position, built once. */
 export const PROPS: readonly Prop[] = buildProps();
 export { BOARDWALK_SHOPS };
 
+/** Half the side (m) of the square blocker under each street prop. */
 const PROP_HALF = 0.25;
 
 /** Everything solid: building footprints, the prop posts, and the fires and
@@ -2699,7 +2721,7 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
 ];
 
 // A walk-in venue's building is its shell's wall segments, with a real gap
-// at the door, instead of one solid footprint (city/walkIns.ts).
+// at the door, instead of one solid footprint (buildings/walkIns.ts).
 const CITY_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...BUILDINGS.flatMap((b) => walkInFor(b.id)?.blockers ?? [b.footprint]),
   ...BASE_SOLIDS,

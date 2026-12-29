@@ -14,6 +14,7 @@
 //   - crowd-far (875 tris, 256 px texture, 2-pose flip-book) scores 0.951
 //     at 9 m and 0.959 at 15 m, reaching 0.970 around 40 m.
 
+/** The three distance-detail priorities, cheapest first. */
 export const LOD_MODES = ["performance", "balanced", "visuals"] as const;
 /** The player's distance-detail priority setting. */
 export type LodMode = (typeof LOD_MODES)[number];
@@ -106,7 +107,7 @@ export const PED_DOLL_RADIUS: Readonly<
   visuals: { low: 55, high: 95 },
 };
 
-/** Max dolls and pick radius (m) for sidewalk chat groups. */
+/** Max sidewalk chat-group people drawn as live dolls. */
 export const CHAT_DOLL_COUNT: Readonly<
   Record<LodMode, Readonly<Record<DetailTier, number>>>
 > = {
