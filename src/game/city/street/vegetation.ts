@@ -14,7 +14,8 @@
 // Rules the placement keeps (vegetation.test.ts checks them): a door's way to
 // the street stays open, nothing stands on a crossing or on the furniture,
 // clutter and trees already there, and the solid pieces hug a wall or the curb
-// so the middle of the sidewalk stays a lane to walk.
+// so the middle of the sidewalk stays a lane to walk. World coordinates are
+// meters, x east and z south; a model's yaw 0 faces +z.
 import { hash } from "../hash.ts";
 import { BUILDINGS, PROPS, type Building } from "../layout.ts";
 import { FURNITURE, facingOf, nearCross } from "./dressing.ts";
@@ -25,7 +26,8 @@ import type { Growth, GrowthKind } from "../park/park.ts";
 
 /** Sidewalk tops stand this high (plan.ts); CityPark sets growth there too. */
 const SIDEWALK_TOP = 0.14;
-/** The avenue sidewalks run 4 m wide, centered half a "half width" out. */
+/** The avenue sidewalks are 4 m wide and centered `half` meters off the
+ * avenue's center line (clutter.ts SIDES), so the curb is this much (m) closer in. */
 const CURB_FROM_CENTER = 2;
 
 /** What a piece is: a furniture model or an undergrowth kind. */
@@ -70,10 +72,11 @@ export type Piece = {
   scale?: number;
 };
 
-/** A look, picked by weight. */
+/** A look, picked by weight (a higher weight is picked more often). */
 export type Family = { name: string; weight: number; pieces: readonly Piece[] };
 
-/** A mirrored pair either side of a door: `reach` meters off its middle. */
+/** A mirrored pair either side of a door: `reach` meters off its middle, `gap`
+ * meters out from the wall, optionally scaled. */
 const flank = (
   kind: PlantKind,
   reach: number,
@@ -398,22 +401,24 @@ export const WINDOW_FAMILIES: readonly Family[] = [
  */
 const LOW_TIER_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>(["grass"]);
 
-/** A solid piece at the curb stays within this far of it (the lane is the rest). */
+/** A solid piece at the curb stays within this far (m) of it (the lane is the rest). */
 export const CURB_BAND = 1.2;
 /** A solid piece at a wall stays within this far of it. */
 export const BASE_BAND = 1.2;
 
 /** Where a base run may start along a wall: this far in from each corner. */
 const CORNER_MARGIN = 1.2;
-/** A door's way to the street: nothing within this of its middle, near it. */
+/** A door's way to the street: nothing within DOOR_LANE meters either side
+ * of its middle (along x) and DOOR_REACH meters out from it (along z), below 2.8 m high. */
 const DOOR_LANE = 1.4;
 const DOOR_REACH = 4;
 /** Meters between anchors along a wall and a curb (each jittered). */
 const BASE_STRIDE = 7;
 const CURB_STRIDE = 5;
-/** Anchors are at least this far apart. */
+/** Anchors are at least this far (m) apart. */
 const BASE_GAP = 5;
 const CURB_ANCHOR_GAP = 3;
+/** The chance an anchor along a wall or a curb gets a family. */
 const BASE_ODDS = 0.75;
 const CURB_ODDS = 0.8;
 /** Share of shop doors with greenery. */
@@ -421,10 +426,10 @@ const DOOR_ODDS = 0.8;
 /** Share of buildings with window boxes, and share of their windows dressed. */
 const WINDOW_BUILDING_ODDS = 0.65;
 const WINDOW_ODDS = 0.45;
-/** Minimum window opening width and sill height for a box to hang cleanly. */
+/** Minimum window opening width and sill height (m) for a box to hang cleanly. */
 const MIN_WINDOW_WIDTH = 1.1;
 const MIN_WINDOW_Y = SIDEWALK_TOP + 0.85;
-/** The crossings' margin: pieces keep clear of it (dressing's own is 7). */
+/** The crossings' margin (m): pieces keep clear of it (dressing's own is 7). */
 const CROSSING_MARGIN = 7.5;
 /** Grass in a crack is a small tuft, not the park's knee-high blades. */
 const TUFT_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
@@ -432,15 +437,17 @@ const TUFT_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
   "wispy",
 ]);
 const TUFT_SCALE = 0.6;
-/** Solid pieces keep this far from existing furniture; tufts may crowd closer. */
+/** Solid pieces keep this far (m) from existing furniture; tufts may crowd closer. */
 const SOLID_CLEARANCE = 0.9;
 const TUFT_CLEARANCE = 0.35;
-/** Solid pieces of different families stand at least this far apart. */
+/** Solid pieces of different families stand at least this far (m) apart. */
 const SOLID_SPACING = 1.4;
-/** The faces of buildings on an avenue: how far past the avenue's half width. */
+/** The faces of buildings on an avenue: how far past the avenue's half width
+ * (m) a face's wall may stand, nearest and farthest. */
 const FACE_REACH: readonly [near: number, far: number] = [1.5, 8];
 
-/** One placed piece, with the family that put it there. */
+/** One placed piece, with the family that put it there: world position (`y`
+ * is set for window plantings), yaw and scale. */
 export type Planting = {
   family: string;
   kind: PlantKind;
@@ -451,6 +458,8 @@ export type Planting = {
   scale: number;
 };
 
+/** Something to keep clear of: its ground position, its base height and how
+ * far up it reaches (`span`; a piece at a height `span` or more away is clear). */
 type Obstacle = readonly [x: number, z: number, y: number, span: number];
 
 /** What a piece must keep clear of: furniture, clutter, lamps and trees. */
@@ -482,6 +491,8 @@ for (const o of OBSTACLES) {
   COLUMNS.set(key, column);
 }
 
+/** Whether a piece of `kind` at (x, z, y) is clear of every obstacle by its
+ * kind's clearance. */
 const clearOf = (x: number, z: number, y: number, kind: PlantKind): boolean => {
   const reach = SOLID_KINDS.has(kind) ? SOLID_CLEARANCE : TUFT_CLEARANCE;
   const column = Math.floor(x / BUCKET);
@@ -498,6 +509,7 @@ const DOORS: readonly (readonly [number, number])[] = BUILDINGS.flatMap((b) =>
   b.door ? [b.door.position] : [],
 );
 
+/** Whether a piece at (x, z) and height `y` would stand in a door's way. */
 const blocksDoor = (x: number, z: number, y: number): boolean =>
   y < 2.8 &&
   DOORS.some(
@@ -526,6 +538,7 @@ const overlapsSolid = (
       Math.hypot(q.x - x, q.z - z) < SOLID_SPACING,
   );
 
+/** The family a 0..1 `roll` picks, in proportion to the weights. */
 const byWeight = (families: readonly Family[], roll: number): Family => {
   let r = roll * families.reduce((n, f) => n + f.weight, 0);
   return families.find((f) => (r -= f.weight) < 0) ?? families[0];
@@ -688,6 +701,8 @@ function curbPlantings(): Planting[] {
 }
 
 /** Flower boxes, herb boxes and climbing ivy under ground- and first-floor windows. */
+/** Picks and places a family under each eligible window, skipping a window
+ * if its flower box (the anchor) would not fit. */
 function windowPlantings(existing: readonly Planting[]): Planting[] {
   const out: Planting[] = [];
   const placed = [...existing];
@@ -747,13 +762,16 @@ function windowPlantings(existing: readonly Planting[]): Planting[] {
   return out;
 }
 
+/** Everything at ground level, placed before the window boxes so those can avoid it. */
 const groundPlantings: Planting[] = [...basePlantings(), ...curbPlantings()];
 
+/** Every planting in the city. */
 export const PLANTINGS: readonly Planting[] = [
   ...groundPlantings,
   ...windowPlantings(groundPlantings),
 ];
 
+/** Whether a plant kind is a furniture model (else an undergrowth kind). */
 const isFurniture = (
   kind: PlantKind,
 ): kind is Extract<
