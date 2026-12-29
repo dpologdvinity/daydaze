@@ -727,6 +727,20 @@ test("a locked apartment keeps visitors out, an unlocked one lets them in with t
   assert.equal(homes[0]?.home.furniture.length, 1);
 });
 
+test("enforcing a ban in an apartment disconnects its visitor", () => {
+  const { room, join } = homeSetup();
+  const owner = join("owner");
+  room.handle("owner", layout(false));
+  const visitor = join("visitor");
+  assert.deepEqual(visitor.result, { ok: true });
+
+  assert.equal(room.enforceBan("visitor"), true);
+  assert.deepEqual(visitor.closed, ["banned"]);
+  assert.deepEqual(owner.closed, []);
+  assert.deepEqual(room.ids(), ["owner"]);
+  assert.deepEqual(join("visitor").result, { ok: false, reason: "banned" });
+});
+
 test("locking up or leaving sends visitors home", () => {
   const { room, join } = homeSetup();
   join("owner");

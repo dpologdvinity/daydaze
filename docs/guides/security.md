@@ -62,6 +62,7 @@ Out of scope for now: anything that only hurts the cheater (client-owned coins),
 **Apartments**
 
 - Only the owner's friends can open `/ws/home/:ownerId`, and the room lets a visitor in only while the owner is home and the door is unlocked. Locking up or leaving sends visitors out (close code 4006).
+- Apartment hosts report occupants to the Directory for bans. The lobby and friends list continue to use public room presence.
 - Only the owner can set the layout. A `home` message from anyone else is ignored, and the owner's must survive `validateHome` unchanged or it is dropped. No guest can place, move, rotate, recolor or remove furniture, and a visitor never sees the owner's save or stash.
 - The owner's `guests` setting is `look` or `use` (default `use`), part of the layout the server already validates. With `look`, a guest's `use` message is ignored.
 - A `use` message names a piece by its key (a catalog id and a cell, 64 characters at most). The server flips it only if that key is a light or screen in the owner's current layout, so the fridge, oven and sinks (personal, never shared) and made-up keys do nothing. Switched-off state is room memory: it resets when the owner leaves, and a removed or moved piece goes back on.

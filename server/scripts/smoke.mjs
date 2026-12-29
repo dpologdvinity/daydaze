@@ -75,14 +75,12 @@ async function guest(headers = {}) {
   return { ...identity, cookie: cookie.split(";")[0] };
 }
 
-/** Opens a room socket as `player`, collecting decoded server messages. */
-function connect(player, headers = {}, room = "plaza") {
-  const socket = new WebSocket(
-    `${BASE.replace("http", "ws")}/ws/room/${room}/1`,
-    {
-      headers: { Cookie: player.cookie, ...headers },
-    },
-  );
+/** Opens a public room or apartment socket and collects decoded messages. */
+function connect(player, headers = {}, room = "plaza", ownerId) {
+  const path = ownerId ? `home/${ownerId}` : `room/${room}/1`;
+  const socket = new WebSocket(`${BASE.replace("http", "ws")}/ws/${path}`, {
+    headers: { Cookie: player.cookie, ...headers },
+  });
   const messages = [];
   socket.addEventListener("message", (event) => {
     const message = decodeServerMessage(event.data);
@@ -764,6 +762,41 @@ try {
     banResult.addressBanned && reentry.status === 403,
     "a banned guest cannot come straight back as a new guest",
   );
+  // An apartment visitor can still be connected after a friendship ends.
+  const owner = await guest({ "CF-Connecting-IP": "198.51.100.20" });
+  const visitor = await guest({ "CF-Connecting-IP": "198.51.100.21" });
+  await befriend(owner, visitor);
+  await befriend(visitor, owner);
+  const home = await connect(owner, {}, "apartment", owner.id);
+  const layout = { ...createDefaultSave(owner.name).home, locked: false };
+  home.socket.send(encodeClientMessage({ type: "home", home: layout }));
+  const visiting = await connect(visitor, {}, "apartment", owner.id);
+  await waitFor(
+    visiting.messages,
+    (m) => m.type === "home" && !m.home.locked,
+    "the guest is visiting a friend's unlocked apartment",
+  );
+  const unfriended = await fetch(`${BASE}/api/unfriend`, {
+    method: "POST",
+    headers: { Cookie: owner.cookie },
+    body: JSON.stringify({ targetId: visitor.id }),
+  });
+  check(unfriended.status === 204, "the owner ends the friendship");
+  const homeBan = await fetch(`${BASE}/api/admin/ban`, {
+    method: "POST",
+    headers: { Cookie: adminCookie },
+    body: JSON.stringify({ targetId: visitor.id, reason: "smoke test" }),
+  });
+  const homeBanResult = await homeBan.json();
+  check(
+    homeBan.status === 200 && homeBanResult.kicked === 1,
+    "an admin ban counts the kick from an apartment after the friendship ends",
+  );
+  check(
+    (await Promise.race([visiting.closed, sleep(5000, 0)])) === 4003,
+    "the banned apartment visitor disconnects with 4003",
+  );
+  home.socket.close();
 } catch (error) {
   failed = true;
   console.error(error);

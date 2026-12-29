@@ -75,7 +75,6 @@ import {
   type RoomCopy,
 } from "../validation.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
-import { apartmentHostIds } from "../directoryCore.ts";
 import {
   DIRECTORY_NAME,
   IDENTITY_HEADER,
@@ -280,34 +279,6 @@ async function areFriends(env: Env, a: string, b: string): Promise<boolean> {
     .bind(a, b)
     .first();
   return row?.asks === 2 && row?.blocks === 0;
-}
-
-/**
- * Disconnects a banned player from every apartment they could be in. Apartment
- * copies are never in the Directory, so ask their own and each mutual friend's
- * (see `apartmentHostIds`); returns how many had them.
- */
-async function kickFromApartments(env: Env, targetId: string): Promise<number> {
-  const ids = async (sql: string) =>
-    (await env.DB.prepare(sql).bind(targetId).all()).results.flatMap((row) =>
-      typeof row.other === "string" ? [row.other] : [],
-    );
-  const hosts = apartmentHostIds(
-    targetId,
-    await ids(
-      "SELECT to_id AS other FROM friend_requests WHERE from_id = ? LIMIT 1000",
-    ),
-    await ids(
-      "SELECT from_id AS other FROM friend_requests WHERE to_id = ? LIMIT 1000",
-    ),
-  );
-  // one unreachable apartment must not leave the others connected
-  const results = await Promise.allSettled(
-    hosts.map((host) =>
-      env.ROOMS.getByName(homeObjectName(host)).enforceBan(targetId),
-    ),
-  );
-  return results.filter((r) => r.status === "fulfilled" && r.value).length;
 }
 
 /**
@@ -936,10 +907,9 @@ async function handle(
           ban.targetId,
         ),
       ]);
-      const kicked =
-        (await env.DIRECTORY.getByName(DIRECTORY_NAME).kickEverywhere(
-          ban.targetId,
-        )) + (await kickFromApartments(env, ban.targetId));
+      const kicked = await env.DIRECTORY.getByName(
+        DIRECTORY_NAME,
+      ).kickEverywhere(ban.targetId);
       return json({ banned: ban.targetId, addressBanned: ip !== null, kicked });
     }
     case "block": {
