@@ -55,15 +55,28 @@ declare -A POLY_MODELS=(
 for name in "${!POLY_MODELS[@]}"; do
   url="${POLY_MODELS[$name]}"
   echo "Downloading $name from $url..."
-  curl -sL "$url" -o "$TMP/$name"
+  # -f: an HTTP error must stop the script, not be saved as the model
+  curl -fsSL "$url" -o "$TMP/$name"
 done
+
+# copy_if_glb <src> <dest>: the fallback for a GLB gltf-transform cannot optimize.
+# Only a file with the glTF magic is copied, so a bad download never overwrites
+# a committed model.
+copy_if_glb() {
+  if [ "$(head -c 4 "$1")" = "glTF" ]; then
+    cp "$1" "$2"
+  else
+    echo "error: $(basename "$1") is not a GLB; leaving $2 unchanged" >&2
+    exit 1
+  fi
+}
 
 echo "=== Optimizing GLBs with gltf-transform ==="
 for glb in "$TMP"/*.glb; do
   base="$(basename "$glb")"
   echo "Optimizing $base..."
   npx -y @gltf-transform/cli@4.5.1 optimize "$glb" "$OUT/$base" \
-    --compress meshopt --texture-compress webp --texture-size 512 --flatten false --palette false --prune-attributes false > /dev/null 2>&1 || cp "$glb" "$OUT/$base"
+    --compress meshopt --texture-compress webp --texture-size 512 --flatten false --palette false --prune-attributes false > /dev/null 2>&1 || copy_if_glb "$glb" "$OUT/$base"
 done
 
 rm -rf "$TMP"
