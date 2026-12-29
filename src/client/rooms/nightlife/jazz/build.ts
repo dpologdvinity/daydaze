@@ -3,7 +3,8 @@
 // photos, a low black ceiling with exposed pipe, a wood stage with an upright
 // piano, an upright bass and a drum kit under amber spots with a little haze,
 // red velvet stage drapes, a marble bar down the east wall, candlelit round
-// tables, a handwritten set-times board and a cover-charge sign. The south
+// tables, a handwritten set-times board (a drink minimum at 18+, a tea and soda bar
+// at 13+) and a cover-charge sign. The south
 // side stays open for the camera. Models (tables, chairs, stools, radio) are
 // placed in ../JazzClub.tsx.
 
@@ -12,9 +13,11 @@ import {
   BAND,
   BAR,
   BOUNDS,
+  setsBoard,
   STAGE,
   TABLES,
 } from "../../../../game/venues/nightlife/jazzClub.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -336,19 +339,12 @@ export function buildJazz(kit: Kit) {
     "#1a1a1a",
     true,
   );
+  const sets = setsBoard(activeTier());
   kit.mat(
-    boardSign(
-      "jz-sets",
-      "tonight",
-      [
-        "8:00  trio set",
-        "9:30  the Horn quartet",
-        "11:00 late jam",
-        "cover $10",
-        "2 drink min.",
-      ],
-      { w: 320, h: 400 },
-    ),
+    boardSign(`jz-sets-${activeTier()}`, sets.title, sets.lines, {
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("W", 4.2, 1.7, 0.03),
     [0.8, 1.0, 1],
