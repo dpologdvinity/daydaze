@@ -1,0 +1,80 @@
+{
+    "frankyaye_mini_skirt_01": {
+        "author": "frankyaye",
+        "category": "Skirt",
+        "changed": "2015-10-16",
+        "created": "2015-10-14",
+        "description": "Mini Skirt checkered Pattern red black Edit: 2015 10 16",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/129",
+        "thumbnail": "frankyaye_mini_skirt_01.png",
+        "type": "clothes"
+    },
+    "frankyaye_mini_skirt_02": {
+        "author": "frankyaye",
+        "category": "Skirt",
+        "changed": "2015-10-16",
+        "created": "2015-10-16",
+        "description": "Mini Skirt checkered Pattern red black",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/131",
+        "thumbnail": "frankyaye_mini_skirt_02.png",
+        "type": "clothes"
+    },
+    "toigo_long_full_skirt": {
+        "author": "MargaretToigo",
+        "category": "Skirt",
+        "changed": "2018-11-20",
+        "created": "2018-11-08",
+        "description": "This is a long full skirt that was made with Blender's cloth simulator. It will fit female and mostly female humans though some adjustment may be needed for toddler senior and plus-size humans. A diffuse texture is included. Illustration shows skirt with subsurf of two. Kira is also wearing Sleeveless Crop Top by punkduck http://www.makehumancommunity.org/clothes/sleeveless_crop_top.html which was color adjusted in Blender Red 1.2 Brightness 0.6 .",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1727",
+        "thumbnail": "toigo_long_full_skirt.png",
+        "type": "clothes"
+    },
+    "toigo_skirt_with_lace_ruffle": {
+        "author": "MargaretToigo",
+        "category": "Skirt",
+        "changed": "2018-11-09",
+        "created": "2018-11-09",
+        "description": "This is a lace ruffle trimmed skirt which was made with Blender's cloth simulator. It will fit female and mostly female humans but some adjustments may be needed for toddler senior and plus-size humans. A diffuse texture is included. Illustration shows skirt with subsurf of two. Kira is also wearing Sleeveless Crop Top by punkduck http://www.makehumancommunity.org/clothes/sleeveless_crop_top.html which was color adjusted in Blender Red 1.2 Blue 1.2 Brightness 0.8 Saturation 0.7 ",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1731",
+        "thumbnail": "toigo_skirt_with_lace_ruffle.png",
+        "type": "clothes"
+    },
+    "toigo_tiered_mini_skirt": {
+        "author": "MargaretToigo",
+        "category": "Skirt",
+        "changed": "2018-10-15",
+        "created": "2018-10-15",
+        "description": "This is a mini tiered skirt that will fit most female humans and some males. Some slight adjustments may be needed for toddler senior and plus-size humans. I have included diffuse specular and normal maps and the .mhmat file should get them all imported into Blender where their properties can be adjusted according to preference and render engine. Kendra is also wearing my Bodice-style Top http://www.makehumancommunity.org/clothes/bodicestyle_top.html ",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1668",
+        "thumbnail": "toigo_tiered_mini_skirt.png",
+        "type": "clothes"
+    },
+    "toigo_tiered_skirt": {
+        "author": "MargaretToigo",
+        "category": "Skirt",
+        "changed": "2018-10-12",
+        "created": "2018-10-12",
+        "description": "This is a tiered skirt that was made using Blender's cloth sim. It will fit most female humans and even some males. The waistband may need slight adjusting on toddler senior and/or plus-size humans. There is a Turtleneck Halter Top that goes with the skirt http://www.makehumancommunity.org/clothes/turtleneck_halter_top.html . Both the skirt and top use the same diffuse texture. Six other colors are available in Materials. Yvonne is also wearing my Heels with Lace Frill Socks http://www.makehumancommunity.org/clothes/heels_with_lace_frill_socks.html in White and Pink http://www.makehumancommunity.org/content/heels_with_lace_frill_socks_white_and_pink.html ",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1641",
+        "thumbnail": "toigo_tiered_skirt.png",
+        "type": "clothes"
+    }
+}
