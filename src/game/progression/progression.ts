@@ -2,8 +2,8 @@
 // earned titles. Stored XP is validated independently of the outer save.
 
 import {
-  CITY_EVENT_KINDS,
-  type CityEventKind,
+  CITY_ATTENDANCE_KINDS,
+  type CityAttendanceKind,
 } from "../city/events/cityEventKinds.ts";
 import { CLUB_NIGHTS, type ClubNight } from "../events/events.ts";
 import { cleanHobbyClaims } from "./hobbyMilestones.ts";
@@ -60,7 +60,7 @@ export type Progression = {
   events: Partial<Record<ClubNight["id"], number>>;
   /** The last city event of each kind joined (its slot), so a reload or a
    * second tap cannot be paid twice. */
-  city: Partial<Record<CityEventKind, number>>;
+  city: Partial<Record<CityAttendanceKind, number>>;
   /** Permanent hobby milestones already paid. */
   hobbies: string[];
 };
@@ -140,7 +140,7 @@ function fields(value: unknown): Map<string, unknown> {
 export function cleanCityClaims(value: unknown): Progression["city"] {
   const city = fields(value);
   const claims: Progression["city"] = {};
-  for (const kind of CITY_EVENT_KINDS) {
+  for (const kind of CITY_ATTENDANCE_KINDS) {
     const slot = city.get(kind);
     if (typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0)
       claims[kind] = slot;

@@ -1,22 +1,22 @@
 /**
- * Garment tucks without morph targets (#590).
+ * Garment cover masks without morph targets (#590, #1182).
  *
- * Each garment's `tuck_<garment>` shape key sinks the skin it covers
- * (doll_outfits.py `tuck`). As morph targets they all sat in the body's morph
- * texture, which three.js uploads whole, worn or not: 118 tucks made it
- * ~72 MB, growing with every garment. Instead the tucks leave the body's
- * morph attributes when it loads (`takeTucks`, once per geometry, kept as
- * sparse CPU arrays), and each doll sums the few it wears into one small
- * float texture (`TuckField`) that the skin shader adds before skinning
- * (skinShading.ts `addTuck`). The sum is what the morph influences of 1 did.
+ * Each garment's `cover_<garment>` shape key marks the skin it covers
+ * (doll_outfits.py `cover_skin`): those vertices are offset, the rest are
+ * not, and the offset itself is never shown. The body never moves to fit a
+ * garment (AGENTS.md: clothes fit the body). As morph targets they all sat in
+ * the body's morph texture, which three.js uploads whole, worn or not.
+ * Instead they leave the body's morph attributes when it loads (`takeTucks`,
+ * once per geometry, kept as sparse vertex lists under the wardrobe's
+ * `tuck_<garment>` names), and each doll writes the few it wears into one
+ * small float texture (`TuckField`), whose alpha the skin shader reads to
+ * discard covered skin (skinShading.ts `addTuck`, `addGarmentCover`).
  */
 import * as THREE from "three";
 
-/** One tuck: the vertices it moves and their offsets (xyz per vertex). */
+/** One garment's mask: the body vertices it covers. */
 export interface Tuck {
   readonly index: Uint32Array;
-  readonly delta: Float32Array;
-  readonly cover: boolean;
 }
 
 export type Tucks = ReadonlyMap<string, Tuck>;
@@ -24,34 +24,27 @@ export type Tucks = ReadonlyMap<string, Tuck>;
 function isTuckName(name: string): boolean {
   return name.startsWith("tuck_") || name.startsWith("cover_");
 }
-/** Offsets smaller than this (meters) are rounding noise from quantization. */
+/** Offsets smaller than this (meters) are rounding noise, not a mark. */
 const EPSILON = 1e-6;
 /** The tucks taken off each geometry: GLTFLoader's cache shares geometries. */
 const taken = new WeakMap<THREE.BufferGeometry, Tucks>();
 
 function sparse(
   target: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-  cover: boolean,
 ): Tuck {
   const index: number[] = [];
-  const delta: number[] = [];
   for (let i = 0; i < target.count; i++) {
     const x = target.getX(i);
     const y = target.getY(i);
     const z = target.getZ(i);
-    if (Math.abs(x) + Math.abs(y) + Math.abs(z) < EPSILON) continue;
-    index.push(i);
-    delta.push(x, y, z);
+    if (Math.abs(x) + Math.abs(y) + Math.abs(z) >= EPSILON) index.push(i);
   }
-  return {
-    index: Uint32Array.from(index),
-    delta: Float32Array.from(delta),
-    cover,
-  };
+  return { index: Uint32Array.from(index) };
 }
 
 /**
- * Moves a mesh's `tuck_*` morph targets off its geometry and returns them.
+ * Moves a mesh's `tuck_*` and `cover_*` morph targets off its geometry and
+ * returns them, each under its `tuck_<garment>` name.
  * The other targets keep their names and influences. Safe to call again, on
  * the same mesh or a clone sharing the geometry: the first call's tucks.
  */
@@ -78,13 +71,8 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
   const positions = geometry.morphAttributes.position ?? [];
   names.forEach((name, i) => {
     const target = positions[i];
-    if (isTuckName(name) && target) {
-      const cover = name.startsWith("cover_");
-      tucks.set(
-        cover ? `tuck_${name.slice("cover_".length)}` : name,
-        sparse(target, cover),
-      );
-    }
+    if (isTuckName(name) && target)
+      tucks.set(name.replace(/^cover_/, "tuck_"), sparse(target));
   });
   const morphs = geometry.morphAttributes;
   for (const key of ["position", "normal", "color"] as const) {
@@ -100,8 +88,9 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
 const WIDTH = 1024;
 
 /**
- * One doll's worn tucks as a float texture, one texel per vertex: the near
- * body's vertices first, then the far LOD body's from `farBase`. The skin
+ * One doll's worn masks as a float texture, one texel per vertex: the near
+ * body's vertices first, then the far LOD body's from `farBase`. Alpha is 1
+ * where any worn garment covers the vertex (layers union), else 0. The skin
  * shader reads texel `gl_VertexID + base`, the base set to the body shown.
  */
 export class TuckField {
@@ -132,25 +121,15 @@ export class TuckField {
     this.texture.needsUpdate = true;
   }
 
-  /** Fills the texture with the sum of the named tucks (unknown names are skipped). */
+  /** Marks the vertices the named garments cover (unknown names are skipped). */
   wear(names: readonly string[]) {
     const { data } = this;
     data.fill(0);
     const add = (tucks: Tucks | null, base: number) => {
-      for (const name of names) {
-        const tuck = tucks?.get(name);
-        if (!tuck) continue;
-        tuck.index.forEach((vertex, k) => {
-          const at = (base + vertex) * 4;
-          if (tuck.cover) {
-            data[at + 3] = 1;
-            return;
-          }
-          data[at] = (data[at] ?? 0) + (tuck.delta[k * 3] ?? 0);
-          data[at + 1] = (data[at + 1] ?? 0) + (tuck.delta[k * 3 + 1] ?? 0);
-          data[at + 2] = (data[at + 2] ?? 0) + (tuck.delta[k * 3 + 2] ?? 0);
+      for (const name of names)
+        tucks?.get(name)?.index.forEach((vertex) => {
+          data[(base + vertex) * 4 + 3] = 1;
         });
-      }
     };
     add(this.near, 0);
     add(this.far, this.farBase);

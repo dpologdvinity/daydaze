@@ -3,8 +3,8 @@
 // passes through here before use.
 
 import {
-  CITY_EVENT_KINDS,
-  type CityEventKind,
+  CITY_ATTENDANCE_KINDS,
+  type CityAttendanceKind,
 } from "../../src/game/city/events/cityEventKinds.ts";
 import {
   COURIER_DROPS,
@@ -218,9 +218,9 @@ export function parseVisit(body: unknown): { roomId: RoomId } | null {
 /** Joining a city event: its kind and which occurrence (the slot). */
 export function parseCityEvent(
   body: unknown,
-): { kind: CityEventKind; slot: number } | null {
+): { kind: CityAttendanceKind; slot: number } | null {
   const f = fields(body);
-  const kind = CITY_EVENT_KINDS.find((k) => k === f.get("kind"));
+  const kind = CITY_ATTENDANCE_KINDS.find((k) => k === f.get("kind"));
   const slot = f.get("slot");
   return kind && Number.isSafeInteger(slot) && Number(slot) >= 0
     ? { kind, slot: Number(slot) }

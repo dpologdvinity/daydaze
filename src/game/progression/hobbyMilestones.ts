@@ -48,24 +48,30 @@ import {
   mergeMuseumDonations,
 } from "../hobbies/museumDonations.ts";
 
-import type { Restoration } from "../hobbies/restoration.ts";
+import {
+  mergeRestorationProjects,
+  type RestorationProjects,
+} from "../hobbies/restoration.ts";
+import type { Stash } from "../home/stash.ts";
 
 export const ANTIQUE_RESTORATION_XP = 20;
 const ANTIQUE_RESTORATION_CLAIM = "restoration:antique-table";
+const CABINET_RESTORATION_CLAIM = "restoration:vintage-cabinet";
 
 type CropRecords = { farm: FarmSave; garden: GardenSave };
-type HobbyRecords = CropRecords & {
-  fishJournal: FishJournal;
-  pet: PetSave | null;
-  cooking: CookingSave;
-  crafts: CraftSave;
-  pots: FiredPot[];
-  pottery: FiredPot | null;
-  finds: readonly string[];
-  donations: readonly string[];
-  strainCollection: StrainCollection;
-  restoration?: Restoration;
-};
+type HobbyRecords = CropRecords &
+  RestorationProjects & {
+    fishJournal: FishJournal;
+    pet: PetSave | null;
+    cooking: CookingSave;
+    crafts: CraftSave;
+    pots: FiredPot[];
+    pottery: FiredPot | null;
+    finds: readonly string[];
+    donations: readonly string[];
+    strainCollection: StrainCollection;
+    stash: Stash;
+  };
 
 export const CROP_MILESTONES = [
   { id: "1", harvests: 1, xp: 20 },
@@ -86,6 +92,7 @@ const knownClaims = new Set(
 );
 
 knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
+knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
@@ -134,6 +141,15 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
       ? [
           {
             id: ANTIQUE_RESTORATION_CLAIM,
+            xp: ANTIQUE_RESTORATION_XP,
+            ladder: "hustle" as const,
+          },
+        ]
+      : []),
+    ...(save.cabinetRestoration?.stage === "finished"
+      ? [
+          {
+            id: CABINET_RESTORATION_CLAIM,
             xp: ANTIQUE_RESTORATION_XP,
             ladder: "hustle" as const,
           },
@@ -236,7 +252,10 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
   incoming: HobbyRecords,
   known?: KnownHobbyReceipt,
 ): T {
-  const crops = mergeCropRecords(base, incoming);
+  const crops = mergeCropRecords(
+    mergeRestorationProjects(base, incoming),
+    incoming,
+  );
   const fishJournal = mergeFishJournals(
     crops.fishJournal,
     incoming.fishJournal,

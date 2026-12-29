@@ -44,6 +44,7 @@ import {
   DEFAULT_AQUASCAPE,
   type Aquascape,
 } from "../../../game/home/aquascape.ts";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
@@ -496,6 +497,27 @@ function FloorPropGroup({
         ))}
       </>
     );
+  if (
+    group.id === "restored-natural-cabinet" ||
+    group.id === "restored-walnut-cabinet"
+  ) {
+    return (
+      <AssetSlot>
+        <PropSet
+          model="vintage_cabinet_01"
+          dir="shops"
+          width={width * 0.92}
+          depth={depth * 0.92}
+          height={height}
+          at={at}
+          allParts
+          {...(group.id === "restored-walnut-cabinet"
+            ? { shade: "#99684d" }
+            : {})}
+        />
+      </AssetSlot>
+    );
+  }
   if (
     group.id === "restored-natural-table" ||
     group.id === "restored-walnut-table"

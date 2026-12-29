@@ -91,7 +91,16 @@ test("rooms preload only the one-shots they use", () => {
     ...footstepsFor("water-park"),
     ...ROOM_DOOR_SOUND_IDS,
     "splash",
+    "waterpark-dive",
+    "waterpark-splash",
+    "waterpark-jet",
   ]);
+});
+
+test("bowling preloads the roll and pin contact sounds", () => {
+  const sounds = soundsFor("bowling");
+  assert.ok(sounds.includes("bowling-roll"));
+  assert.ok(sounds.includes("bowling-pins"));
 });
 
 test("the forest trail hears birdsong over the creek, day and night", () => {

@@ -522,3 +522,190 @@ test("home aquarium options cross the client and server packet boundary", () => 
     null,
   );
 });
+
+test("walk, vote, tally and verdict messages round-trip and reject invalid fields", () => {
+  const validClients: ClientMessage[] = [
+    { type: "walk", on: true },
+    { type: "walk", on: false },
+    { type: "vote", id: "u_walker", walk: 0, mark: "slay" },
+    { type: "vote", id: "u_walker", walk: 3, mark: "cute" },
+  ];
+  for (const msg of validClients) {
+    assert.deepEqual(decodeClientMessage(encodeClientMessage(msg)), msg);
+  }
+  for (const bad of [
+    { type: "walk", on: "yes" },
+    { type: "walk", on: 1 },
+    { type: "walk" },
+    { type: "vote", id: "u_walker", walk: 1, mark: "meh" },
+    { type: "vote", id: "u_walker", walk: 1, mark: "tally" },
+    { type: "vote", id: "", walk: 1, mark: "slay" },
+    { type: "vote", id: "   ", walk: 1, mark: "slay" },
+    { type: "vote", id: "x".repeat(33), walk: 1, mark: "slay" },
+    { type: "vote", id: 123, walk: 1, mark: "slay" },
+    { type: "vote", id: "u_walker", walk: -1, mark: "slay" },
+    { type: "vote", id: "u_walker", walk: 1.5, mark: "slay" },
+    { type: "vote", id: "u_walker", walk: "1", mark: "slay" },
+  ]) {
+    assert.equal(decodeClientMessage(bad), null);
+  }
+
+  const validServers: ServerMessage[] = [
+    { type: "walk", roomId: "catwalk", id: "u_walker", on: true, walk: 1 },
+    { type: "walk", roomId: "catwalk", id: "u_walker", on: false, walk: 1 },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_walker",
+      walk: 1,
+      voters: 1,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_walker",
+      walk: 1,
+      voters: 4,
+      slay: 2,
+      cute: 1,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_walker",
+      walk: 1,
+      slay: 2,
+      cute: 1,
+      voters: 4,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_walker",
+      walk: 0,
+      slay: 0,
+      cute: 0,
+      voters: 0,
+    },
+  ];
+  for (const msg of validServers) {
+    assert.deepEqual(decodeServerMessage(encodeServerMessage(msg)), msg);
+  }
+  for (const bad of [
+    { type: "walk", roomId: "catwalk", id: "", on: true, walk: 1 },
+    { type: "walk", roomId: "catwalk", id: "u_w", on: "true", walk: 1 },
+    { type: "walk", roomId: "catwalk", id: "u_w", on: true, walk: -1 },
+    { type: "tally", roomId: "catwalk", id: "", walk: 1, voters: 2 },
+    { type: "tally", roomId: "catwalk", id: "u_w", walk: -1, voters: 2 },
+    { type: "tally", roomId: "catwalk", id: "u_w", walk: 1, voters: -1 },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 1,
+      slay: 1,
+      cute: 0,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 0,
+      slay: 0,
+      cute: 0,
+    },
+    { type: "tally", roomId: "catwalk", id: "u_w", walk: 1, voters: 2 },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 2,
+      slay: 1,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 2,
+      cute: 1,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 2,
+      slay: -1,
+      cute: 0,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      voters: 2,
+      slay: 2,
+      cute: 1,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "",
+      walk: 1,
+      slay: 0,
+      cute: 0,
+      voters: 0,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1.2,
+      slay: 0,
+      cute: 0,
+      voters: 0,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      slay: -1,
+      cute: 0,
+      voters: 1,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      slay: 0,
+      cute: -1,
+      voters: 1,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      slay: 0,
+      cute: 0,
+      voters: -1,
+    },
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "u_w",
+      walk: 1,
+      slay: 2,
+      cute: 1,
+      voters: 2,
+    },
+  ]) {
+    assert.equal(decodeServerMessage(bad), null);
+  }
+});

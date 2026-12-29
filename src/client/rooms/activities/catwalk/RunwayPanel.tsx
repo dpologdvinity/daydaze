@@ -42,6 +42,7 @@ export function RunwayPanel(): JSX.Element {
               of {result.verdict.voters}
             </span>
             <span>Theme: {Math.round(result.match * 100)}% on theme</span>
+            {result.runwayNight && <span>Runway night: double prize</span>}
             <strong>
               Fit {result.fit} · {gradeFor("fit-check", result.fit)}
             </strong>

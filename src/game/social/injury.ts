@@ -34,13 +34,14 @@ export function injure(injury: Injury, now: number): Injury {
   };
 }
 
+/** A paid treatment update, or null when no treatment can be applied. */
 export function treatInjury(
   injury: Injury,
   now: number,
   coins: number,
 ): { injury: Injury; coins: number } | null {
   if (!isInjured(injury, now) || (injury.endsAt ?? now) <= now + TREATMENT_MS)
-    return { injury, coins };
+    return null;
   const left = spend(coins, TREATMENT_COST);
   if (left === null) return null;
   return {

@@ -3,7 +3,7 @@
 // shop panel, not in the first download.
 
 import { FURNITURE_CATALOG, FURNITURE_IDS, type FurnitureId } from "./decor.ts";
-import { RESTORED_TABLES } from "../hobbies/restoration.ts";
+import { RESTORED_CABINETS, RESTORED_TABLES } from "../hobbies/restoration.ts";
 import { ownedCount } from "./placement.ts";
 import { MAX_OWNED, type Stash } from "./stash.ts";
 import { spend } from "../economy/wallet.ts";
@@ -25,6 +25,8 @@ export const FURNITURE_PRICES = {
   "aquarium-tank": 60,
   "restored-natural-table": 25,
   "restored-walnut-table": 25,
+  "restored-natural-cabinet": 35,
+  "restored-walnut-cabinet": 35,
   "tv-flat": 85,
   fireplace: 110,
   "rug-round": 20,
@@ -70,8 +72,9 @@ const THRIFT_GROUPS = [
 /** The pieces the Thrift Temple sells, in catalog order. */
 export const THRIFT_FURNITURE: readonly FurnitureId[] = FURNITURE_IDS.filter(
   (id) =>
-    !RESTORED_TABLES.some((restored) => restored === id) &&
-    THRIFT_GROUPS.some((g) => g === FURNITURE_CATALOG[id].group),
+    ![...RESTORED_TABLES, ...RESTORED_CABINETS].some(
+      (restored) => restored === id,
+    ) && THRIFT_GROUPS.some((g) => g === FURNITURE_CATALOG[id].group),
 );
 
 /** A purchase's new coins and stash, or why it failed. */

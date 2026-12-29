@@ -177,6 +177,7 @@ function Furniture() {
       <ShopSet model="Sofa_01" width={2} depth={0.9} height={0.85} at={sofas} />
       <ShopSet
         model="vintage_cabinet_01"
+        shade="#a09987"
         width={0.9}
         depth={0.6}
         height={1.6}
