@@ -9,11 +9,8 @@ import { claimSeat, releaseSeat } from "../../rooms/shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import {
-  playCheer,
-  playSplash,
-  playThump,
-} from "../../../audio/worldSounds.ts";
+import { playCheer, playSplash } from "../../../audio/worldSounds.ts";
+import { playVolleyContact } from "../../../audio/volleyballAudio.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
 import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import {
@@ -330,10 +327,10 @@ function Rally({
     const cur = flightOf();
     if (!cur) return;
     const f = cur.f;
-    // contact: a thump as each touch leaves a hand
+    // Record each new flight on the canvas dataset; serve, hit, net, and miss
+    // audio cues fire from volleySession.ts on the corresponding transitions.
     if (heard.current !== f.n) {
       heard.current = f.n;
-      playThump(f.shot === "kill" || f.shot === "attack" ? 1 : 0.6);
       canvas.dataset.volleyBall = `${f.shot}-${f.n}`;
     }
     // landing: sand or water, and a cheer on a kill
@@ -343,6 +340,7 @@ function Rally({
       toWorld(spot, cur.end, here);
       puff.current?.fire(here[0], spot.center[1] + 0.02, here[2], 1);
       if (water) playSplash(0.35);
+      else playVolleyContact("sand", f.shot === "kill" ? 0.9 : 0.65);
       if (f.shot === "kill") playCheer(0.45);
     }
     // the player: to the dig spot for their attack, under the set for the
