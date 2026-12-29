@@ -1,5 +1,8 @@
 // The back bar's bottles, merged into four draw calls (glass, liquor, caps,
-// labels) with one BatchedMesh per material.
+// labels) with one BatchedMesh per material. Used by the back bars of the
+// nightlife rooms, the Marina and the Hotel Rooftop. At 13+ the label text reads as syrups and soft drinks
+// (`byTier` from `src/game/core/age.ts`); only the labels change, the bottle
+// shapes and the liquor colors are the same at every age.
 import { useEffect, useState } from "react";
 import { byTier } from "../../../game/core/age.ts";
 import * as THREE from "three";
@@ -136,6 +139,7 @@ const SHAPES: readonly Shape[] = [
   },
 ];
 
+/** Radial segments of each lathe and label band: low, bottles are tiny. */
 const SEGMENTS = 10;
 const lathe = (pts: readonly (readonly [number, number])[]) =>
   new THREE.LatheGeometry(
@@ -143,8 +147,9 @@ const lathe = (pts: readonly (readonly [number, number])[]) =>
     SEGMENTS,
   );
 
-/** Label designs in a 4 by 2 atlas: [paper, ink, name, small print]. */
-// At 13+ the same bottles hold syrups, tonics and juices (byTier).
+// Label designs in a 4 by 2 atlas: [paper, ink, name, small print]. The brand
+// names are invented. At 13+ the small print names syrups, tonics and sodas
+// (byTier), chosen once at module load.
 const LABELS = [
   ["#f4ead2", "#3a1a0a", "OAKHART", byTier("AGED 12 YEARS", "MAPLE SYRUP")],
   ["#141018", "#f6c46a", "No. 7", byTier("LONDON DRY", "TONIC WATER")],
@@ -236,6 +241,7 @@ const cap = (s: Shape, tall: boolean) =>
     8,
   ).translate(0, s.h - (tall ? 0.018 : 0.006), 0);
 
+// Per-instance colors, picked from `rand`: glass tint, liquor, cap.
 const GLASS_TINTS = ["#ffffff", "#2f6b3a", "#8a4a12", "#3a5aa8", "#e8f0ff"];
 const LIQUORS = [
   "#ffb02e",
@@ -259,6 +265,7 @@ export type ShelfRow = {
   count: number;
 };
 
+/** A deterministic hash of `n` into [0, 1): the same seed gives the same shelf. */
 function rand(n: number) {
   const v = Math.sin(n * 91.7 + 13.1) * 43758.5453;
   return v - Math.floor(v);
@@ -267,6 +274,9 @@ function rand(n: number) {
 /**
  * Bottles on shelves facing +z (rotate the group for other walls): glass,
  * liquor, caps and labels, each bottle's shape, label and fill from `seed`.
+ * `rows` is rebuilt-on-identity (keep it a module constant or memoized). Every
+ * bottle gets a 0.9 to 1.15 scale and a small random yaw; odd-numbered bottles
+ * stand 5 cm deeper (+z) so a row does not look ruler-straight.
  */
 export function Bottles({
   rows,

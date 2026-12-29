@@ -1,5 +1,11 @@
 // The 3D doll's face texture: makeup, brows and beard strokes drawn on a
-// canvas along landmarks baked into the model.
+// canvas along landmarks baked into the model. Also the iris and lash-card
+// textures. Used by `HumanDoll.tsx` (`acquireFace`/`acquireIris`/
+// `acquireLashes`, each with a `release`) through reference-counted caches, so
+// dolls with the same look share one texture. Browser only (canvas, Image).
+// Every random-looking placement here is seeded, so the same look paints the
+// same face every time. Coordinates are 0..1 across the 1024 px face square
+// (y down) unless a name says px.
 import * as THREE from "three";
 import {
   BLUSHES,
@@ -41,6 +47,7 @@ import { RefCache } from "./refCache.ts";
  * cheeks also get masks (R lips, G cheeks) baked from the sculpt itself.
  */
 
+/** The model's baked landmarks in face UVs (0..1, y down): the left (her left) and right lid lines, inner corner first, then the eye centers, cheeks, mouth corners and nose tip. */
 export type Marks = {
   lLidUpper: [number, number][];
   lLidLower: [number, number][];
@@ -55,10 +62,12 @@ export type Marks = {
   noseTip: [number, number];
 };
 
+/** A [number, number] of finite numbers. */
 const isPair = (v: unknown): v is [number, number] =>
   Array.isArray(v) &&
   v.length === 2 &&
   v.every((n) => typeof n === "number" && Number.isFinite(n));
+/** A polyline of at least two points. */
 const isLine = (v: unknown): v is [number, number][] =>
   Array.isArray(v) && v.length > 1 && v.every(isPair);
 
@@ -111,6 +120,7 @@ export function readMarks(json: unknown): Marks | null {
   };
 }
 
+/** Side of the face canvas in pixels. */
 const SIZE = 1024;
 
 // how much shine each finish puts on the lips
@@ -136,17 +146,22 @@ function lipInk(id: Look["lips"], skin: Look["skin"]): [string, string] {
   return [swatch, liner];
 }
 
+/** "#rrggbb" as 0..255 sRGB bytes (no validation: callers pass checked colors). */
 function hexRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+/** An `rgba()` CSS string from 0..255 channels (floored) and an alpha. */
 const rgba = ([r, g, b]: readonly number[], a = 1) =>
   `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+/** Linear blend of two channel arrays: `a` at `t` = 0, `b` at 1. */
 const mixRgb = (a: readonly number[], b: readonly number[], t: number) =>
   a.map((v, i) => v + (b[i] - v) * t);
 
-// The two face projections share decoded source images across every avatar.
+// The face's source images (the baked mask and skin detail, per body) are
+// decoded once and shared across every avatar; a failed load stays cached.
 const images = new Map<string, Promise<HTMLImageElement>>();
+/** Loads an image once by URL. */
 function loadFaceImage(url: string) {
   let image = images.get(url);
   if (!image) {
@@ -169,6 +184,7 @@ const alphaMasks = new WeakMap<
   Map<number, HTMLCanvasElement>
 >();
 
+/** `img`'s channel `ch` (0 red, 1 green) as a white canvas with that value in its alpha, cached per image. */
 function alphaMask(img: HTMLImageElement, ch: 0 | 1) {
   const perImage = alphaMasks.get(img) ?? new Map<number, HTMLCanvasElement>();
   alphaMasks.set(img, perImage);
@@ -210,6 +226,9 @@ const BINDI_INK: Record<Makeup["bindi"], string | null> = {
   plum: "#6b1f55",
 };
 
+/** A soft round (or tilted elliptical) spot: a radial gradient of `color` at
+ * alpha `a` fading to nothing, centered at (x, y) with radii `rx`, `ry` (face
+ * UV units) and rotated by `angle` radians. */
 function blob(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -233,6 +252,7 @@ function blob(
   ctx.restore();
 }
 
+/** Traces a smooth curve through `pts` (face UVs) as the current path (quadratic curves through midpoints); the caller strokes it. */
 function path(ctx: CanvasRenderingContext2D, pts: readonly [number, number][]) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0] * SIZE, pts[0][1] * SIZE);
@@ -250,7 +270,7 @@ function path(ctx: CanvasRenderingContext2D, pts: readonly [number, number][]) {
   ctx.lineTo(last[0] * SIZE, last[1] * SIZE);
 }
 
-/** The lid line, inner corner first, with a wing flicked up and out. */
+/** The lid line, inner corner first, with a wing flicked up and out by `wing` (`lift` scales its rise; negative droops). */
 function winged(
   lid: readonly [number, number][],
   wing: number,
@@ -847,6 +867,7 @@ function paintSkinMarks(
   }
 }
 
+/** Eyeshadow along an upper lid in `color` (a "#rrggbb") and `style`, as stacked blurred bands, plus a shimmer on the brow bone. */
 function paintShadow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -898,6 +919,7 @@ const LINER: Record<
   floating: [0.005, 0.03, 0.5],
 };
 
+/** Eyeliner along the upper lid (and per style the lower lid or a line above the crease) in `ink`. */
 function paintLiner(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -1044,6 +1066,9 @@ function browPoint(
   return [x, lidY - browRise(shape, t)];
 }
 
+/** One brow: a soft tapered ribbon of fill plus hundreds of fine hairs, in the
+ * design's ink (or `colorOverride`, a "#rrggbb"), pushed darker on deep skin so
+ * it reads. `lid` is that eye's upper lid line; `rand` is a shared seeded source. */
 function paintBrow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -1348,6 +1373,7 @@ type FaceFields = Pick<
 /** The look parts a face is painted from, and the key two dolls share a face by. */
 type FaceLook = FaceFields;
 
+// painted faces by "<body key>|<look json>"; idle ones are kept for 16 entries
 const faces = new RefCache<
   Promise<THREE.Texture>,
   { look: FaceLook; marks: Marks }
@@ -1373,6 +1399,7 @@ export function acquireFace(
   return { key, texture: faces.acquire(key, { look, marks }) };
 }
 
+/** Gives back one `acquireFace` (pass the `key` it returned). */
 export function releaseFace(key: string): void {
   faces.release(key);
 }
@@ -1479,8 +1506,11 @@ function poreGrain(marks: Marks, body: string, strong: boolean) {
   return canvas;
 }
 
-/** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
- * any beard. */
+/** The face texture for a look and the model's landmarks: skin and detail maps,
+ * mottling, skin details and pigment, contour, blush, bronzer, freckles, bindi,
+ * highlighter, shadow, liner, lashes, brows, scar, vitiligo and birthmarks,
+ * lips, and any beard. Resolves to an sRGB canvas texture the caller (via the
+ * cache) owns. Rejects if the source images cannot load. */
 export async function paintFace(look: FaceFields, marks: Marks) {
   const suffix = look.body === "masculine" ? "-m" : "";
   const [img, detail] = await Promise.all([
@@ -1848,7 +1878,8 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     }
     ctx.restore();
   }
-  // keep the eyes' own position free of paint: the eyeballs sit there
+  // lEye and rEye are read above; these no-ops only mark them used here (no
+  // paint is held back from the eye openings: the eyeballs sit in front of them)
   void lEye;
   void rEye;
 
@@ -1865,6 +1896,7 @@ const irisKey = (color: string, pattern: IrisPattern) => `${pattern}|${color}`;
 /** Textured irises still loading their image, by texture: see `irisReady`. */
 const irisLoads = new WeakMap<THREE.Texture, Promise<void>>();
 
+// iris textures by "<pattern>|<color>"; 12 idle ones are kept
 const irises = new RefCache<
   THREE.Texture,
   { color: string; pattern: IrisPattern }
@@ -1885,6 +1917,7 @@ export function acquireIris(
   return irises.acquire(irisKey(color, pattern), { color, pattern });
 }
 
+/** Gives back one `acquireIris` (same color and pattern). */
 export function releaseIris(
   color: string,
   pattern: IrisPattern = "painted",
@@ -1934,6 +1967,7 @@ function texturedIris(pattern: IrisPattern, color: string): THREE.Texture {
 /** The lash looks painted on the card (the mesh looks have no texture). */
 type CardLash = Exclude<Makeup["lashes"], MeshLashId>;
 
+// lash card textures by style (all of them are kept)
 const lashTextures = new RefCache<THREE.Texture, CardLash>(
   (_key, style) => paintLashes(style),
   (t) => t.dispose(),
@@ -1946,6 +1980,7 @@ export function acquireLashes(style: CardLash): THREE.Texture {
   return lashTextures.acquire(style, style);
 }
 
+/** Gives back one `acquireLashes`. */
 export function releaseLashes(style: CardLash): void {
   lashTextures.release(style);
 }
@@ -1955,7 +1990,8 @@ export function releaseLashes(style: CardLash): void {
 export const IRIS_R = 0.27;
 export const PUPIL_R = 0.085;
 
-/** Sclera, iris and pupil for the eyeballs' front planar UV. */
+/** A 512 px sclera, iris (radial fibers, limbal darkening) and pupil for the
+ * eyeballs' front planar UV, in `color`, with two small catchlights. */
 function paintIris(color: string) {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S, S);
@@ -2084,7 +2120,8 @@ function paintLashes(style: CardLash) {
     ctx.closePath();
     ctx.fill();
   }
-  // the lash line itself: a soft dark band at the roots
+  // the lash line itself: a solid 3 px band at the roots (white like the
+  // strands; the material's mascara color tints it)
   ctx.fillRect(0, H - 3, W, 3);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

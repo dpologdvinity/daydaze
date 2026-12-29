@@ -1,5 +1,6 @@
-// The jet-ski rental overlay: starts the Harbor Run, then shows the race HUD
-// and the drive controls.
+// The jet-ski rental overlay at the Marina: starts the Harbor Run (by setting
+// `driving.request`, which `./JetSkiRace.tsx` handles), then shows the race HUD
+// and the drive controls from the Speedway.
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { driving } from "../../../world/driving.ts";

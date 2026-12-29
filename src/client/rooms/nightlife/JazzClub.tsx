@@ -1,11 +1,15 @@
-// The Midnight Horn jazz club, built like a Greenwich Village basement one:
+// The Midnight Horn jazz club (uptown on Park Avenue, styled like a Greenwich
+// Village basement club):
 // brick hung with framed black-and-white photos, a low black ceiling with
 // exposed pipe, a wood stage with a four-piece band under amber spots, red
 // velvet drapes, round candlelit tables with bentwood chairs and a marble bar
 // with a wall of bottles. The shell, stage, band gear and bar are one merged
 // Kit (./jazz/build.ts); tables, chairs, stools and a radio are Poly Haven
-// models. Positions come from src/game/venues/nightlife/jazzClub.ts. Only the candle glow
-// light animates. The back wall carries a Meshy brass sculpture behind the band.
+// models. Positions come from src/game/venues/nightlife/jazzClub.ts. Only the
+// candle glow light (frozen under reduced motion) and the flickering neon sign
+// animate. The back (north) wall carries a Meshy brass sculpture behind the
+// band. There is no bartender or drink hook here; the back-bar bottles use the
+// tier-aware labels in shared/Bottles.tsx.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
@@ -88,7 +92,11 @@ const BAND_LOOKS: readonly Look[] = [
  */
 const BAND_MOVES = ["chatting", "groove", "clap", "groove"] as const;
 
-/** The back-bar's shelves, against the east wall behind the counter. */
+/**
+ * The back-bar's shelves, against the east wall behind the counter. Rows are
+ * in <Bottles>' frame: x runs along the wall (room z, hence BAR.z0..z1), z out
+ * from it; y is shelf height in meters.
+ */
 const SHELF_ROWS = [1.3, 1.85, 2.4].map((y) => ({
   x0: BAR.z0 + 0.3,
   x1: BAR.z1 - 0.3,
@@ -111,7 +119,7 @@ export function JazzClub({ onPick }: { onPick: PickHandler }): JSX.Element {
   }, []);
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
-    // candlelight breathing over the room
+    // candlelight breathing over the room: intensity 4 +/- 0.4, about 4.8 s a cycle
     if (glow.current && !calm)
       glow.current.intensity = 4 + Math.sin(clock.elapsedTime * 1.3) * 0.4;
   });
@@ -223,6 +231,8 @@ export function JazzClub({ onPick }: { onPick: PickHandler }): JSX.Element {
         <group
           key={m.part}
           position={[m.at[0], STAGE.height, m.at[1]]}
+          // the pianist (first) faces north to her piano; the rest face south
+          // toward the room
           rotation-y={i === 0 ? Math.PI : 0}
         >
           <CrowdFigure

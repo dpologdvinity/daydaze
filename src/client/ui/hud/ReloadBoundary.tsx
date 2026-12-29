@@ -9,14 +9,21 @@
 import { Card, Button } from "../kit/index.ts";
 import { Component, Suspense, type ReactNode } from "react";
 
+/**
+ * Error boundary: once a child throws (render error or a failed lazy import),
+ * it stays on the card until the boundary itself unmounts. `onContinue`, when
+ * given, adds a Continue button and a close icon that call it.
+ */
 export class ReloadBoundary extends Component<
   { children: ReactNode; onContinue?: (() => void) | undefined },
   { failed: boolean }
 > {
   override state = { failed: false };
+  // React calls this on a child error, before the next render.
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  // Log the cause so a failed chunk or a render bug is visible in the console.
   override componentDidCatch(error: Error) {
     console.error("A part of Daydaze failed to load or render", error);
   }
@@ -35,6 +42,7 @@ export class ReloadBoundary extends Component<
           : {})}
       >
         <span>Part of Daydaze didn&apos;t load.</span>
+        {/* A full page reload: fetches the current chunk names after a deploy. */}
         <Button type="button" onClick={() => location.reload()}>
           Reload
         </Button>

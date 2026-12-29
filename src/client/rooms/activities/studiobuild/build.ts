@@ -3,10 +3,11 @@
 // red recording light, free-standing gobos, mic stands on the instruments,
 // guitar amps, a rug) and, through a long double-glazed window in the back
 // wall, the control room (a mixing console with faders and a meter bridge, a
-// DAW screen, an outboard rack, soffit monitors, a couch). The instruments'
-// bodies and their playable parts stay in ../Studio.tsx, so the notes still
-// light where the session expects them. The south side stays open for the
-// camera.
+// DAW screen, an outboard rack, soffit monitors; the couch is a model in
+// ../Studio.tsx). The instruments' bodies and their playable parts stay in
+// ../Studio.tsx, so the notes still light where the session expects them. The
+// south side has no wall, so the camera can see in. Room meters; +x east, +z
+// south, so the control room is behind the north wall (z less than z0).
 
 import { BOUNDS, STATIONS } from "../../../../game/venues/outdoors/studio.ts";
 import { surface } from "../../../city/worldTexture.ts";
@@ -28,12 +29,16 @@ import { lightPool } from "../../real/bar.ts";
 import { TUBE } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Floor to ceiling in meters (exported for Studio.tsx). */
 export const HEIGHT = 4.2;
+/** Wall placement helpers for the live room: side walls at x = +/-x1, back wall at z0 (see `wallFrame`). */
 const frame = wallFrame(x1, z0);
 const { onWall } = frame;
+/** The control-room window's sill and head heights in the north wall. */
 const SILL = 1.0;
 const HEAD = 2.7;
 
+/** Exposed brick for the live room's shell, a red carpet rug and four acoustic-fabric colors. */
 const BRICK = surface("brick_wall_02", { scale: 0.6, color: "#c88a78" });
 const RUG = surface("carpet_red", { scale: 0.7, color: "#f0a898" });
 const FABRICS = ["#a1523f", "#3f737a", "#cc9c3e", "#5d4d72"] as const;
@@ -85,7 +90,7 @@ const RECORDING = sign(
   1.4,
 );
 
-/** A boom mic stand: a round base, a pole, a boom arm and a capsule, aimed at `yaw`. */
+/** A boom mic stand at (x, z): a round base, a pole `h` tall, a boom arm `boom` long and a capsule at its end, the arm pointing along `yaw` (0 is south, +z; PI/2 is east). */
 function micStand(
   kit: Kit,
   [x, z]: readonly [number, number],
@@ -108,7 +113,7 @@ function micStand(
   kit.cyl("matte", "#1b1c1f", [x + dx, h - 0.2, z + dz], 0.05, 0.05);
 }
 
-/** A free-standing acoustic gobo: a wood frame with a fabric face, on feet. */
+/** A free-standing acoustic gobo at (x, z), 1.3 m wide and 1.8 m tall, facing `yaw` (0 faces south): a wood frame with a fabric face, on two feet. */
 function gobo(
   kit: Kit,
   [x, z]: readonly [number, number],
@@ -128,7 +133,7 @@ function gobo(
     );
 }
 
-/** A combo guitar amp: black tolex, a cream grille, a chrome control strip and knobs. */
+/** A combo guitar amp at (x, z), `h` tall, its front facing `yaw` (0 south; -PI/2 faces west): black tolex, a cream grille, a chrome control strip and knobs. */
 function amp(
   kit: Kit,
   [x, z]: readonly [number, number],
@@ -156,7 +161,7 @@ function amp(
     ]);
 }
 
-/** A rack-mount cabinet of outboard gear: black rails, lit meters and knobs. */
+/** A rack-mount cabinet of outboard gear at (x, z), its front facing `yaw` (0 south): black rails with 11 units, lit meters and knobs. */
 function rack(kit: Kit, [x, z]: readonly [number, number], yaw: number) {
   const r: readonly [number, number, number] = [0, yaw, 0];
   const at = (
@@ -190,7 +195,7 @@ function rack(kit: Kit, [x, z]: readonly [number, number], yaw: number) {
   });
 }
 
-/** The live room: shell, treatment, door, gobos, mic stands, amps and rug. */
+/** The live room: brick shell with the control-room window, acoustic panels, the sound-lock door (east wall, z 3.6), gobos, mic stands, amps, ceiling clouds and the rug. */
 function liveRoom(kit: Kit) {
   const len = x1 - x0;
   const side = z1 - z0;
@@ -301,14 +306,14 @@ function liveRoom(kit: Kit) {
   ] as const)
     kit.piece("matte", DOWN, "#3a3238", [x, HEIGHT - 0.5, z], [w, 1, d]);
   kit.mat(wearMaterial(), UP, [0, 0.006, 2.6], [10, 1, 5]);
-  // rugs under the piano and the drum kit
+  // a rug under the piano
   const [px, pz] = STATIONS.piano.at;
   kit.mat(RUG, BOX, [px, 0.01, pz + 0.4], [3.4, 0.02, 3.6]);
   // gobos between the instruments, mic stands on each
   gobo(kit, [2.3, -2.2], 0.5, FABRICS[1]);
   gobo(kit, [-2.3, -2.4], -0.5, FABRICS[0]);
-  micStand(kit, [px + 1.2, pz + 0.2], 1.5, Math.PI / 2, 0.9);
-  micStand(kit, [px - 1.2, pz + 0.2], 1.5, -Math.PI / 2, 0.9);
+  micStand(kit, [px + 1.2, pz + 0.2], 1.5, -Math.PI / 2, 0.9);
+  micStand(kit, [px - 1.2, pz + 0.2], 1.5, Math.PI / 2, 0.9);
   const [dx, dz2] = STATIONS.drums.at;
   micStand(kit, [dx - 1.6, dz2 - 0.8], 1.9, Math.PI / 2, 1.0);
   micStand(kit, [dx + 1.7, dz2 - 0.8], 1.9, -Math.PI / 2, 1.0);
@@ -323,7 +328,7 @@ function liveRoom(kit: Kit) {
   ]);
 }
 
-/** The control room behind the window: console, DAW, monitors, rack, couch. */
+/** The control room behind the window: console, DAW screens, monitors, rack and a rug for the couch (the couch itself is a model in Studio.tsx). */
 function controlRoom(kit: Kit) {
   const back = z0 - 4.1;
   kit.piece(
@@ -429,7 +434,7 @@ function controlRoom(kit: Kit) {
   kit.piece("glow", BOX, TUBE, [0, 3.58, back + 0.2], [3.4, 0.05, 0.12]);
 }
 
-/** Adds the studio's live room and control room to `kit`. */
+/** Adds the studio's live room and control room to `kit` (the caller builds it). */
 export function buildStudio(kit: Kit) {
   liveRoom(kit);
   controlRoom(kit);

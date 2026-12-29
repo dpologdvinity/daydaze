@@ -1,6 +1,9 @@
-// Amusement Park decor coordinates. Ride tuning and paths live in
-// src/game/venues/water/amusementPark.ts; the midway walks x -9..9 and z -8..7.5, and the
-// rides stand just behind its back edge at z -8.
+// Amusement Park decor coordinates (meters, room space; +z is south). Ride
+// tuning and paths live in src/game/venues/water/amusementPark.ts; the midway
+// floor spans x -9..9 and z -8..7.5, and the rides stand just behind its back
+// (north) edge at z -8. The six side booths below stand at x +-11.5, outside
+// that floor rectangle. Used by `../AmusementPark.tsx`, `./Midway.tsx` and
+// `./Fairground.tsx`.
 
 // the turning rides stand where the game logic puts them (their seats too)
 export {
@@ -13,6 +16,8 @@ export {
 // The entrance arch stands just outside the exit portal at z 6.9.
 export const ENTRANCE_Z = 7.4;
 
+/** A midway booth: its sign text, its main color and accent, where it stands
+ * ([x, z]) and the turn that points its counter at the midway. */
 export type Booth = {
   sign: string;
   color: string;
@@ -22,6 +27,8 @@ export type Booth = {
   rot: number;
 };
 
+/** The six booths, three down each side of the midway (west ones face east,
+ * east ones face west). */
 export const BOOTHS: readonly Booth[] = [
   {
     sign: "TICKETS",

@@ -1,7 +1,8 @@
 // The dev panel's half inside the Canvas: samples gl.info twice a second,
 // applies the view switches (wireframe, grid, half res, pause, free cam),
 // handles shift+click picking (the inspector's selection, outlined in
-// yellow), the teleport and "look at", and exposes `__dd` to the console. Development only; see DevTools.tsx.
+// yellow), the teleport and "look at", and exposes `__dd` to the console.
+// Development only; see DevTools.tsx.
 import { OrbitControls, TransformControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -40,6 +41,12 @@ import {
   useFreeCam,
 } from "./store.ts";
 
+/**
+ * Mounted inside the Canvas by World (development only). `player` and `area`
+ * are the current room's, so teleports clamp to its walkable area. Renders
+ * the overlays, the free-camera controls and the transform gizmo; everything
+ * else is side effects on the store (`patch`, `canvas`, `actions`).
+ */
 export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
@@ -55,7 +62,9 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     selection,
     gizmoMode,
   } = useDev();
+  // frames counted since `since` (ms), for the twice-a-second stats sample
   const tick = useRef({ frames: 0, since: performance.now() });
+  // a camera preset flight under way: where to end up, and seconds left
   const presetAnim = useRef<{
     eye: THREE.Vector3;
     look: THREE.Vector3;
@@ -78,6 +87,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [scene, box, selection]);
   useEffect(() => () => box.dispose(), [box]);
+  // per frame: keep the selection outline on its object, drive the free
+  // camera (preset flight or turntable), then sample the stats every 500 ms
   useFrame(({ camera, controls }, delta) => {
     const cur = devState();
     const sel = cur.selection;
@@ -145,6 +156,7 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     // reapplied each tick so meshes that stream in join the wireframe
     if (devState().wireframe) applyWireframe(scene, true);
   });
+  // wireframe on or off for the whole scene when the switch changes
   useEffect(() => applyWireframe(scene, wireframe), [scene, wireframe]);
   useEffect(() => {
     if (!helpers) return;
@@ -162,9 +174,11 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       axes.dispose();
     };
   }, [scene, helpers]);
+  // a new scene (room) restarts the memory baselines from its first sample
   useEffect(() => {
     patch({ geoBaseline: null, texBaseline: null });
   }, [scene]);
+  // pixel-ratio override (or 0.5 for half res), restored on cleanup
   useEffect(() => {
     if (dprOverride === null && !halfRes) return;
     const before = get().viewport.dpr;
@@ -321,6 +335,7 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       actions.teleportToNearestNpc = null;
     };
   }, [player, area, get]);
+  // step one frame while paused, and reset the leak-watch baselines
   useEffect(() => {
     actions.stepFrame = () => {
       if (devState().paused) {
@@ -370,6 +385,7 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       };
       aim();
     };
+    // fly the free camera to a preset around the selection (or the player)
     actions.applyPreset = (preset) => {
       const sel = devState().selection;
       const target = sel

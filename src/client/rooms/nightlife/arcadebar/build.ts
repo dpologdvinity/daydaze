@@ -1,10 +1,12 @@
-// Player 2 as a Brooklyn arcade bar, built into one Kit: dark painted brick
+// Player 2, styled like a Brooklyn arcade bar, built into one Kit: dark painted brick
 // over a black wainscot, a dark ceiling with ducts and warm bar bulbs, a
 // dark-wood bar with tap towers and a chalkboard tap list (beer at 18+, soda
 // at 13+, game/venues/nightlife/arcadeBar.ts), a token machine,
 // a high-score screen, game flyers and scuffed checkered floor wear. The
 // cabinets, pinball and air hockey stay in ../ArcadeBar.tsx. The south side
-// stays open for the camera.
+// stays open for the camera. Merged by ../ArcadeBar.tsx into one group.
+// Note the chalkboard "on tap" list is not tier-aware (unlike the bottle
+// labels), so it shows beer names to every age.
 
 import { BAR, tapBoard } from "../../../../game/venues/nightlife/arcadeBar.ts";
 import { surface } from "../../../city/worldTexture.ts";
@@ -35,6 +37,7 @@ import { poster } from "../../shared/details.ts";
 import { hdr } from "../../shared/materials.ts";
 import { activeTier } from "../../../../game/core/age.ts";
 
+/** Ceiling height in meters. */
 export const HEIGHT = 3.4;
 /**
  * Inner faces in meters: side walls at x = ±X, back wall at z = BACK, open
@@ -44,7 +47,9 @@ const X = 6.1;
 const BACK = -5.9;
 const FRONT = 6;
 const frame = wallFrame(X, BACK);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room depth (z extent) and its center z, meters. */
 const SIDE = FRONT - BACK;
 const ZC = (FRONT + BACK) / 2;
 
@@ -63,6 +68,7 @@ const TOP = surface("marble_01", {
   color: "#2a2a2e",
   roughness: 0.3,
 });
+/** Tap handle colors (sRGB hex); only the first two are used per tower. */
 const TAP_COLORS = [
   "#c8a028",
   "#2a6a48",
@@ -122,7 +128,7 @@ export function buildArcade(kit: Kit) {
   kit.mat(wearMaterial(), UP, [4.6, 0.006, 1], [1.6, 1, 6.4]);
   lightPool(kit, [4.7, 1], 5, "#ff9a4a", 0.14);
 
-  // ---- bar: dark wood front, steel kick, marble top, tap towers ----
+  // ---- bar (east side, x from BAR.front to BAR.back): dark wood front, steel kick, marble top, tap towers ----
   const bl = BAR.z1 - BAR.z0;
   const bcz = (BAR.z0 + BAR.z1) / 2;
   const bcx = (BAR.front + BAR.back) / 2;

@@ -6,9 +6,10 @@
 import type { ReactNode } from "react";
 import { onRadioKeyDown } from "../controls.tsx";
 
+/** One mood: `id` picks the glyph (`idle`, `pose`, `dance`), `label` is the radio's name. */
 type Option<T extends string> = { id: T; label: string };
 
-// 20 px grid, 1.75 px round stroke, in the style of icons.tsx
+// A 24 px grid drawn at 20 px, 1.75 px round stroke, in the style of icons.tsx
 function Glyph({ children }: { children: ReactNode }) {
   return (
     <svg
@@ -54,12 +55,14 @@ const DanceGlyph = () => (
   </Glyph>
 );
 
+// Glyph by option id; an id without an entry renders the label only.
 const GLYPHS: Readonly<Record<string, () => ReactNode>> = {
   idle: IdleGlyph,
   pose: PoseGlyph,
   dance: DanceGlyph,
 };
 
+/** Radiogroup of moods with arrow-key support (see `onRadioKeyDown` in controls.tsx). */
 export function MoodSwitch<T extends string>({
   options,
   value,

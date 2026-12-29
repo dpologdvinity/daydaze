@@ -1,10 +1,11 @@
 // The Haunted House as a boardwalk walk-through haunt, built into one Kit:
-// black-painted plywood corridors with panel seams, cheesecloth sheets and
-// fake cobwebs, a painted plywood floor splattered with UV paint, red and
-// green strobe pools, a violet blacklight, a hand-lettered "enter at your
-// own risk" sign and a few scary-fair set pieces (a gothic bed, a cabinet,
-// a statue and a dead tree) placed in ../HauntedHouse.tsx. Walls come from
-// the blockers in src/game/rooms.ts, so the route stays the same.
+// black-painted plywood corridors with panel seams, fake cobwebs, a painted
+// plywood floor splattered with UV paint, red and green strobe pools, a violet
+// blacklight and a hand-lettered "enter at your own risk" sign. The cheesecloth
+// sheet ghosts and the scary-fair set pieces (a gothic bed, a cabinet, a
+// statue and a dead tree) are placed in ../HauntedHouse.tsx. Walls come from
+// the blockers in src/game/rooms.ts, so the route stays the same. Room
+// meters; +x east, +z south (the back corners, with the webs, are north).
 
 import * as THREE from "three";
 import { surface } from "../../../city/worldTexture.ts";
@@ -23,16 +24,17 @@ import { canvasTex } from "../../shared/materials.ts";
 /** Wall height: plywood haunts run 2.4 to 3 m under a black cloth ceiling. */
 export const WALL_H = 2.8;
 
-/** One wall block: center and size on the floor plan. */
+/** One wall block: center (x, z) and size (`w` along x, `d` along z) on the floor plan, in meters. */
 export type Wall = { x: number; z: number; w: number; d: number };
 
+/** The wall plywood: a dark violet-gray wood texture. */
 const PLY = surface("dark_wood", {
   scale: 1.1,
   color: "#85758f",
   roughness: 0.9,
 });
 
-/** Spider web: fan lines and sagging arcs from the top-left corner. */
+/** Spider web (one shared material): fan lines and sagging arcs from the top-left corner, on a transparent 128 px canvas. */
 const WEB = (() => {
   const m = new THREE.MeshBasicMaterial({
     map: canvasTex(128, 128, (ctx) => {
@@ -67,7 +69,7 @@ const WEB = (() => {
   return m;
 })();
 
-/** Fluorescent paint splatter: magenta, lime and cyan blots on clear. */
+/** Fluorescent paint splatter on a `w` by `h` px canvas: 46 magenta, lime, cyan and yellow blots with flicks on clear, from the seeded `seed` so it never changes. A new material each call. */
 function splatter(w: number, h: number, seed: number) {
   const rnd = seeded(seed);
   return new THREE.MeshBasicMaterial({
@@ -106,6 +108,7 @@ function splatter(w: number, h: number, seed: number) {
   });
 }
 
+/** The floor splatter (13 m by 11 m) and the wall blots, made once (module state, never disposed). */
 const FLOOR_SPLAT = splatter(256, 224, 17);
 const WALL_SPLAT = splatter(128, 96, 5);
 
@@ -141,7 +144,7 @@ const WEBS: readonly (readonly [number, number, number, number])[] = [
   [6.89, -5.2, -Math.PI / 2, 1],
 ];
 
-/** Adds the haunt's walls, floor paint, lights and signs to `kit`. */
+/** Adds the haunt's walls (one block per `walls` entry, with plywood seams and a black cap), cobwebs, floor and wall paint, light pools and the entrance sign to `kit`. */
 export function buildHaunt(kit: Kit, walls: readonly Wall[]) {
   for (const w of walls) {
     kit.mat(PLY, BOX, [w.x, WALL_H / 2, w.z], [w.w, WALL_H, w.d]);
@@ -165,7 +168,8 @@ export function buildHaunt(kit: Kit, walls: readonly Wall[]) {
   kit.mat(FLOOR_SPLAT, UP, [0, 0.007, 0], [13, 1, 11]);
   kit.mat(WALL_SPLAT, FACE, [-3, 1.5, -5.89], [3, 2.2, 1]);
   kit.mat(WALL_SPLAT, FACE, [4.6, 1.4, -5.89], [3, 2.2, 1]);
-  // the hand-lettered sign over the middle wall's front
+  // the hand-lettered sign over the middle wall's front (a fixed spot: 1.23 m
+  // south of the room origin, facing south)
   kit.mat(ENTER, FACE, [1.75, 2.42, 1.23], [3.2, 0.7, 1]);
   // strobe pools: red by the back bed, green in the middle corridor, violet by the door
   lightPool(kit, [-4.6, -4.5], 5, "#ff2a3a", 0.35);

@@ -1,7 +1,11 @@
 // Photon Zone laser tag scene, plus the Rivals and Beams components that
 // Paintball.tsx reuses for any TagGame session. The room ticks the shared
 // laserTag session each frame from the player's position and leaves the game on
-// unmount.
+// unmount. Rules and the AI are `src/game/minigames/laserTag.ts`, the session
+// `./lasertag/session.ts`, the fit-out `./lasertag/build.ts` and the firing
+// range `./lasertag/Range.tsx`. Frame: the arena is the box `ARENA` (x east, z
+// south), the check-in desk at the south by the door, the sign on the back
+// (north) wall.
 
 import { buildLaserTag } from "./lasertag/build.ts";
 import { Range } from "./lasertag/Range.tsx";
@@ -39,17 +43,22 @@ import { VenuePeople } from "../shared/VenuePeople.tsx";
 import { Sparkles } from "../shared/Sparkles.tsx";
 import { laserTag, type TagGame } from "./lasertag/session.ts";
 
+/** Team colors, one per rival (also the cover's edge strips). */
 const RIVAL_COLORS = laserTag.colors;
 
+/** Arena bounds in meters, its width (x) and depth (z), and the wall height. */
 const { x0, x1, z0, z1 } = ARENA;
 const W = x1 - x0;
 const D = z1 - z0;
 const H = 4.4;
+/** How long a beam stays visible after a shot, seconds of round time. */
 const BEAM_SECONDS = 0.18;
 
+/** Dark purple concrete for the arena walls. */
 const WALL = surface("concrete_wall_008", { scale: 0.5, color: "#2a1a4a" });
 
-/** Black-light splatter for the walls. */
+/** Black-light splatter for the walls: 70 deterministic neon blobs with
+ * drips on near-black, repeating 3 x 1. */
 function splatter() {
   return canvasTex(
     512,
@@ -75,7 +84,11 @@ function splatter() {
   );
 }
 
-/** The arena: splattered walls, cover with glowing edges, a lit ceiling grid. */
+/** The arena shell: the three outer walls, a splatter-painted lining on each
+ * (glowing a little through its emissive map), and a glowing strip round the
+ * top and base of each cover block in a team color. Cover heights follow the
+ * same rule as the models: 1.25 m for wide blocks (over 2 m either way), else
+ * 2.4 m. Materials created here are not disposed. */
 function useShell(paint: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
@@ -136,7 +149,8 @@ function useShell(paint: THREE.Texture) {
   }, [paint]);
 }
 
-/** Solid cover remains visible while its model loads. */
+/** Plain purple boxes at every cover footprint, shown while the crate model
+ * loads so the arena is never open. */
 function CoverFallback() {
   const cover = useMemo(() => {
     const batch = new Batch();
@@ -158,7 +172,9 @@ function CoverFallback() {
   return <primitive object={cover} />;
 }
 
-/** Sci-fi crates fitted to the same cover footprints used by line of sight. */
+/** Sci-fi crates fitted to the same cover footprints used by line of sight:
+ * the model's first mesh, stretched to each footprint and height, as one
+ * instanced mesh. Throws if the model has no mesh or bounds. */
 function CoverModels() {
   const { scene } = useGLTF("/models/props/scifi-crate.glb");
   const mesh = useMemo(() => {
@@ -208,7 +224,8 @@ function CoverModels() {
   return <primitive object={mesh} />;
 }
 
-/** Who each rival is, by her place in the game: both bodies, both skin tones. */
+/** Who each rival is, by her place in the game: both bodies, both skin tones
+ * (cycled if a game has more rivals than entries). */
 const OPPONENT_LOOKS = [
   { sex: "f", tone: "light" },
   { sex: "m", tone: "dark" },
@@ -218,25 +235,31 @@ const OPPONENT_LOOKS = [
 ] as const;
 /** How fast a rival runs between cover and her peek spot, meters a second. */
 const RUN_SPEED = 6;
-/** How fast she turns, per second (how much of the angle left each second). */
+/** How fast she turns: the share of the remaining angle closed per second,
+ * capped at the whole angle per frame. */
 const TURN = 12;
 
 /** What one rival has done, to tell shots and tags apart from one frame to
  * the next: where she stands, and when she last fired. */
 type RivalTrack = {
+  /** False until the first frame places her at her hiding spot. */
   ready: boolean;
   x: number;
   z: number;
   yaw: number;
+  /** The round clock last frame; a smaller value means a new round. */
   t: number;
+  /** The pop-out whose shot was last seen (-1 for none). */
   window: number;
+  /** Round time of her last shot at you. */
   shotAt: number;
 };
 
 /** A tag game's rivals, each a Universal Base Character in her team's colors
  * with a pistol, running between cover and her peek spot. The AI
- * (laserTag.ts) says where she is, when she fires and when she goes down;
- * game/social/opponents.ts turns that into a clip. A tap target rides along. */
+ * (`src/game/minigames/laserTag.ts`) says where she is, when she fires and
+ * when she goes down; `src/game/social/opponents.ts` turns that into a clip.
+ * A tap target rides along. */
 export function Rivals({
   game,
   glow = true,
@@ -254,9 +277,11 @@ export function Rivals({
   );
 }
 
+/** One rival (number `i` of the game's field); see `Rivals`. */
 function Rival({ game, i, glow }: { game: TagGame; i: number; glow: boolean }) {
   const { store: tag, you, fire, colors } = game;
   const spot = game.field.rivals[i];
+  // per-rival memory between frames (position, facing, last shot)
   const track = useRef<RivalTrack>({
     ready: false,
     x: 0,
@@ -275,6 +300,8 @@ function Rival({ game, i, glow }: { game: TagGame; i: number; glow: boolean }) {
     }),
     [i, colors, glow],
   );
+  // Called every frame by `Opponent`: moves her toward her target, turns her,
+  // and fills in the pose senses the animation reads.
   const drive = (dt: number, pose: OpponentPose) => {
     if (!spot) return;
     const { round, phase } = tag.get();
@@ -344,7 +371,6 @@ function Rival({ game, i, glow }: { game: TagGame; i: number; glow: boolean }) {
   );
 }
 
-/** Your shots and theirs: a beam that flashes for a moment. */
 /** A tag game's shots, yours and theirs: a beam that flashes a moment. */
 export function Beams({ game, player }: { game: TagGame; player: Player }) {
   const { store: tag, colors } = game;
@@ -368,11 +394,14 @@ export function Beams({ game, player }: { game: TagGame; player: Player }) {
     },
     [geo, mat],
   );
+  // hit count, each rival's last pop-out, and the time and rival of the last
+  // hit on you, to tell a new hit from the last frame's
   const lastHits = useRef(0);
   const lastFired = useRef<number[]>([]);
   const hitAt = useRef(-10);
   const hitBy = useRef(0);
   useFrame(() => {
+    // one reused Line: the player's eye to the rival, flashed for 0.18 s
     const l = beam;
     const { round, shot } = tag.get();
     // a new hit on you: the rival whose last shot just changed fired it
@@ -412,7 +441,8 @@ export function Beams({ game, player }: { game: TagGame; player: Player }) {
 /**
  * Photon Zone, laser tag in the old flea market hall on Gallery Row: a
  * black-lit arena of glowing cover and paint-splattered walls. Suit up from
- * the panel; four rivals pop out of cover to shoot.
+ * the panel; four rivals pop out of cover to shoot. `onPick` is the
+ * floor-click handler; `player` supplies the position the game aims at.
  */
 export function LaserTag({
   onPick,

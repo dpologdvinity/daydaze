@@ -2,6 +2,11 @@
 import { Panel } from "../../ui/kit/index.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 import { busMotion, busRide } from "./busRide.ts";
+/**
+ * Dock panel for the Line 1 bus: hidden unless she stands near a stop or is
+ * riding. Boarding and leaving are only requests (`busMotion.request`) that
+ * CityTransit validates against the live bus pose.
+ */
 export function BusPanel() {
   const s = busRide.use();
   if (!s.riding && s.near < 0) return null;

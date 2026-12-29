@@ -5,6 +5,8 @@
 // placards, candles and
 // glasses, a distant water tower. The sky, light and skyline are RoofSky.
 // Models (stools, tables, planters) and the fire pit are in ../RooftopBar.tsx.
+// Note the chalk "tonight" menu names drinks and prices and is not tier-aware
+// (unlike the bottle labels), so every age reads it.
 
 import {
   BAR,
@@ -37,16 +39,20 @@ import {
 import { hdr } from "../../shared/materials.ts";
 
 /**
- * Deck bounds in meters: glass rails at x = ±RAIL_X and z = RAIL_Z, the lobby
- * door wall at z = LOBBY_Z, and the street far below at y = STREET_Y.
+ * Deck bounds in meters: glass rails at x = ±RAIL_X and z = RAIL_Z (north),
+ * the lobby door wall at z = LOBBY_Z (south), and the street far below at
+ * y = STREET_Y. Exported for ../RooftopBar.tsx's floor, skyline and sky.
  */
 export const RAIL_X = 8.2;
 export const RAIL_Z = -6;
 export const LOBBY_Z = 7.1;
 export const STREET_Y = -30;
+/** Deck depth (z extent) and its center z, meters. */
 const SIDE = LOBBY_Z - RAIL_Z;
 const MID_Z = (LOBBY_Z + RAIL_Z) / 2;
 
+// Materials: painted stucco parapet, reclaimed wood bar, darker back cabinet,
+// white marble, pergola timber, and the water tower's staves.
 const STUCCO = surface("white_plaster_02", {
   scale: 0.6,
   color: "#e8e2d8",
@@ -81,10 +87,14 @@ const TANK = surface("wood_plank_wall", {
 /** Where the chalk menu's A-frame stands along the bar. */
 const MENU_X = -6;
 
-/** The bar-back's bottle rows' heights, shared with RooftopBar.tsx. */
+/** The bar counter body's height in meters (the marble top sits just above it). */
 export const COUNTER_Y = 1.04;
 
-/** Adds the roof's parapet, pergola, bar, signs and water tower to `kit`. */
+/**
+ * Adds the roof's parapet and glass rails (south rail only from the kiosk
+ * east), the pergola over the bar, patio heaters, the bar and back cabinet,
+ * high tables, the chalk menu, placards and the distant water tower to `kit`.
+ */
 export function buildRoof(kit: Kit) {
   kit.mat(wearMaterial(), UP, [-1, 0.006, -3.2], [7, 1, 1.6]);
   kit.mat(wearMaterial(), UP, [0, 0.006, 5.5], [8, 1, 2.4]);

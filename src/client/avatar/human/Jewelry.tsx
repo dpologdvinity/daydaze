@@ -1,5 +1,6 @@
 // Piercing jewelry for the human doll: reads the piercing anchors baked into
-// the model and attaches small studs and rings at those spots.
+// the model and attaches small studs and rings at those spots. Mounted by
+// `HumanDoll.tsx`; worn (necklace, ear, wrist...) jewelry is `WornJewelry.tsx`.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { BONE } from "./anims.ts";
@@ -10,8 +11,10 @@ import {
   PiercingStyle,
 } from "../../../game/avatar/look.ts";
 
-/** A piercing spot on the doll, in the model's own space (Y up). */
+/** A piercing spot on the doll, in the model's own space (Y up): `p` the
+ * skin point (meters) and `n` the outward unit normal. */
 export type Anchor = { p: THREE.Vector3; n: THREE.Vector3 };
+/** The anchors the model has, by spot; a missing spot shows no piercing. */
 export type Anchors = Partial<Record<PiercingSpot, Anchor>>;
 
 const isTriple = (v: unknown): v is [number, number, number] =>
@@ -19,7 +22,8 @@ const isTriple = (v: unknown): v is [number, number, number] =>
   v.length === 3 &&
   v.every((x) => typeof x === "number" && Number.isFinite(x));
 
-/** The model's piercing anchors (Blender, Z up) as Y-up vectors. */
+/** The model's piercing anchors (Blender, Z up) as Y-up vectors. `meta` is the
+ * model's `extras` JSON string; anything malformed gives no (or fewer) anchors. */
 export function readAnchors(meta: unknown): Anchors {
   const out: Anchors = {};
   if (typeof meta !== "string") return out;
@@ -47,11 +51,14 @@ export function readAnchors(meta: unknown): Anchors {
   return out;
 }
 
+// Shared geometry (meters): a stud, a lip/nose hoop, a navel hoop and a navel gem.
 const STUD = new THREE.SphereGeometry(0.0022, 10, 8);
 const RING = new THREE.TorusGeometry(0.0045, 0.0007, 6, 18);
 const NAVEL_RING = new THREE.TorusGeometry(0.007, 0.0011, 6, 20);
 const GEM = new THREE.SphereGeometry(0.0032, 10, 8);
 
+// Shared materials, never disposed (used by every doll). Despite the name, this
+// holds stone materials too.
 const METAL = {
   silver: new THREE.MeshStandardMaterial({
     color: "#e8eaf2",
@@ -84,7 +91,7 @@ const METAL = {
   }),
 };
 
-/** The material a style is made of. */
+/** The material a style is made of, by the style id's prefix (silver when none matches). */
 function metalOf(style: PiercingStyle): THREE.MeshStandardMaterial {
   if (style.startsWith("rose")) return METAL.rose;
   if (style.startsWith("gold")) return METAL.gold;
@@ -92,6 +99,7 @@ function metalOf(style: PiercingStyle): THREE.MeshStandardMaterial {
   if (style.startsWith("opal")) return METAL.opal;
   return METAL.silver;
 }
+// The pink gem on a navel piercing.
 const GEMSTONE = new THREE.MeshStandardMaterial({
   color: "#ff5fc8",
   emissive: "#ff2f9a",
@@ -107,9 +115,11 @@ const SPOT_BONE: Record<PiercingSpot, string> = {
   navel: BONE.spine,
 };
 
+// Axis a hoop's plane faces (sideways).
 const X = new THREE.Vector3(1, 0, 0);
 
-/** One piece of jewelry at a spot, as a group in model space. */
+/** One piece of jewelry at a spot, as a group in model space: a bar of two
+ * beads for the brow, a stud or ring elsewhere (the navel's is a ring with a gem, or a gem alone). */
 function piece(spot: PiercingSpot, style: PiercingStyle, at: Anchor) {
   const metal = metalOf(style);
   const ring = style.endsWith("ring");
@@ -149,7 +159,10 @@ function piece(spot: PiercingSpot, style: PiercingStyle, at: Anchor) {
 
 /**
  * The doll's piercings, parented to her head and body bones so they move
- * with every pose.
+ * with every pose. `piercings` is her chosen style per spot, `anchors` where
+ * each sits (see `readAnchors`), `bones` her skeleton by name and
+ * `restInverse` each bone's inverse rest matrix (to move model-space groups
+ * into the bone's frame). Renders nothing itself.
  */
 export function Jewelry({
   piercings,

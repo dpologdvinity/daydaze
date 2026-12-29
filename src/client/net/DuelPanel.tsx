@@ -14,10 +14,13 @@ import {
 import { otherSeat } from "../../game/cards/duel.ts";
 import { answer, duel, leaveTable, move } from "./duel.ts";
 
+/** Spoken suit names for the screen-reader labels, in `SUITS` order. */
 const SUIT_NAMES = ["spades", "hearts", "diamonds", "clubs"] as const;
 
 /** Crazy Eights with another player: their invite, your waiting, and the
- * table itself, your hand from your side. */
+ * table itself, your hand from your side. `eight` holds the index of an
+ * eight in your hand while you pick the suit to call; cards are disabled
+ * unless it is your turn, the game is on, and the card is `playable`. */
 export function DuelPanel(): JSX.Element | null {
   const s = duel.use();
   const [eight, setEight] = useState<number | null>(null);

@@ -17,11 +17,12 @@ export const studio = createStore<{
   last: null,
 });
 
+/** Picks an instrument on the panel (no change, and no re-render, if it is already picked). */
 export function pick(station: Station) {
   if (studio.get().station !== station) studio.set({ station });
 }
 
-/** Plays note 0..7 on the picked instrument. */
+/** Plays note 0..7 on the picked instrument and records it (with a `performance.now()` ms stamp) so the scene can light that instrument. */
 export function play(note: number) {
   const { station } = studio.get();
   playInstrumentNote(station, note);

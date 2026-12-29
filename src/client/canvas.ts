@@ -1,5 +1,5 @@
-// Creates offscreen 2D canvases for painted textures. Throws when the browser
-// has no 2D context.
+// Creates offscreen 2D canvases for the client's painted textures (signs,
+// decals, dolls). Throws when the browser has no 2D context.
 
 /**
  * A canvas of the given pixel size and its 2D context, set up for frequent

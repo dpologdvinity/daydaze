@@ -1,5 +1,10 @@
 // The bowling lane's session store: the game state, with its rolls and pins,
-// shared by the 3D lane and the score panel.
+// shared by the 3D lane (Bowling.tsx) and the score panel (BowlingPanel.tsx).
+// A hand-rolled external store (module-level `lane`, subscribed through
+// `useSyncExternalStore`) rather than `shared/store.ts`; there is one lane, so
+// one module-level state. Lane space (x across, z from the foul line toward
+// the pins) maps to the room as x + lane x, FOUL_Z - lane z, so the pins are
+// north and "left" is -x.
 import { useSyncExternalStore } from "react";
 import {
   bowl,
@@ -35,13 +40,13 @@ export type Lane = {
   standing: readonly boolean[];
   /** Sideways slide along the foul line, meters; clamped to THROW_LIMITS. */
   offset: number;
-  /** Hook setting: -1 curls left, 0 straight, 1 curls right. */
+  /** Hook setting: -1 curls left (toward -x as you face the pins), 0 straight, 1 curls right. */
   hook: -1 | 0 | 1;
   /** Aim angle locked in at the second press, radians; 0 until then. */
   angle: number;
   /** When the current sweep (aim or power) started, performance.now() ms. */
   sweepAt: number;
-  /** Period of the current meter, held constant for the full sweep. */
+  /** Milliseconds one pass of the current meter takes (center to far end for aim, 0 to 1 for power), held constant for the full sweep. */
   sweepPeriod: number;
   /** The ball in flight (from the pure physics), or null between rolls. */
   roll: Roll | null;
@@ -93,19 +98,19 @@ export function useLane(): Lane {
   return useSyncExternalStore(subscribeLane, getLane, getLane);
 }
 
-/** The aim's sweep, radians, at `now`: a slow swing either side. */
+/** The aim's sweep, radians, at `now` (ms) since `since`: a slow swing either side of straight, starting centered, reading the current sweep period. */
 export function aimAt(now: number, since: number): number {
   return (
     Math.sin(((now - since) / lane.sweepPeriod) * Math.PI) * THROW_LIMITS.angle
   );
 }
 
-/** The power's swing, 0..1, at `now`. */
+/** The power's swing, 0..1, at `now` (ms) since `since`: starts at 0 and reaches 1 after one sweep period. */
 export function powerAt(now: number, since: number): number {
   return 0.5 - Math.cos(((now - since) / lane.sweepPeriod) * Math.PI) * 0.5;
 }
 
-/** Curl strength applied to the ball per hook step (-1, 0 or 1). */
+/** Sideways pull in m/s² for a full hook (THROW_LIMITS.hook is 1.4); the setting -1, 0 or 1 scales it. */
 const HOOK = 0.45;
 
 /** Begin a fresh game at the foul line. */
@@ -164,7 +169,12 @@ export function press(now: number) {
   } else if (lane.phase === "over") startGame();
 }
 
-/** The scene calls this when a roll has played out: score it, rack up. */
+/**
+ * The scene calls this when a roll has played out: scores the knocked pins,
+ * resets the rack when the game says a fresh frame starts (else keeps the
+ * pins still up), records the call for the panel and, when the tenth frame
+ * ends, awards the final total to the prize desk once.
+ */
 export function settle() {
   if (lane.phase !== "rolling" || !lane.roll) return;
   const pins = lane.roll.knocked.length;

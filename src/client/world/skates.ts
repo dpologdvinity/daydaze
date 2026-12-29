@@ -10,12 +10,13 @@ export const SKATE_ROOMS: ReadonlySet<RoomId> = new Set<RoomId>([
   "skatepark",
 ]);
 
-/** How much faster than walking she rolls on skates. */
+/** Speed multiplier applied to the walk while skates are on. */
 export const SKATE_SPEED = 1.5;
 
 /** Whether the player has her roller skates on. */
 export const skates = createStore({ on: false });
 
+/** Puts skates on or off, notifying subscribers only when the state changes. */
 export function setSkates(on: boolean) {
   if (skates.get().on !== on) skates.set({ on });
 }

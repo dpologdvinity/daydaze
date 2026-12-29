@@ -27,7 +27,8 @@ export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "top-knot",
 ]);
 
-/** The hair file to load: the 1024 px twin on low model detail, else `url`. */
+/** The hair file to load: the 1024 px twin (`-1k.glb`) on low model detail when
+ * that style has one, else `url` unchanged. `url` ends "/hair-<style>[-m].glb". */
 export function hairTextureUrl(url: string, detail: "low" | "high"): string {
   if (detail !== "low") return url;
   const m = /\/hair-([a-z0-9-]+?)(-m)?\.glb$/.exec(url);

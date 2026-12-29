@@ -20,11 +20,15 @@ import {
 } from "../../game/effects/substances.ts";
 import { hasAlcohol } from "./drunk.ts";
 
+// Doses still working, oldest first; `ageHigh` drops each one once it is spent.
 const taken: Taken[] = [];
 /** Seconds of play: doses are timed on it, so a hidden tab doesn't age them. */
 let clock = 0;
+/** Per-substance meters, refilled in place by `readMeters` each frame. */
 const meters: Meters = soberMeters();
+// Redraw listeners from `onHighChange`.
 const listeners = new Set<() => void>();
+// Shows a harm-reduction hint; the food store registers it.
 let doseToastListener: ((text: string) => void) | null = null;
 const changed = () => {
   for (const listen of listeners) listen();
@@ -46,8 +50,9 @@ export const liveHigh: HighLook = {
  * reads them every frame, so this is the object itself, not a copy. */
 export const getMeters = (): Readonly<Meters> => meters;
 
-/** Takes one of the lounge's items (a weed dose may name its strain; none is
- * hybrid). Returns whether it was taken. */
+/** Takes one dose (a weed dose may name its strain; none is hybrid). Returns
+ * false at 13+, where nothing happens; true once it is queued and its onset
+ * timer starts. May toast a hint and play a sound for a joint, vape or edible. */
 export function take(dose: Dose, strain?: Strain): boolean {
   if (!allows(activeTier(), "drugs")) return false;
   const hint =
@@ -62,7 +67,7 @@ export function take(dose: Dose, strain?: Strain): boolean {
   return true;
 }
 
-/** Registers a listener to show harm-reduction hints when doses are taken. */
+/** Registers (replaces) the single listener that shows harm-reduction hints when doses are taken. */
 export function setDoseToastListener(
   listener: ((text: string) => void) | null,
 ): void {
@@ -103,6 +108,7 @@ export function clearDoses(): void {
   changed();
 }
 
+/** Lets the canvas redraw when a dose is taken, skipped or cleared; returns the unsubscribe. */
 export function onHighChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

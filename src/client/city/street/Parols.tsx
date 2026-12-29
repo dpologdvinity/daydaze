@@ -1,4 +1,6 @@
 // Little Manila's parol lanterns: swaying stars strung across the avenue.
+// Pure client decoration with no gameplay; the street layout (WEST_EDGE,
+// MANILA_X) comes from game/city/layout.ts.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -8,25 +10,26 @@ import { VIEW_RADIUS } from "../../../game/city/tuning.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { hdr } from "../../rooms/shared/materials.ts";
 
-/**
- * Parol lanterns strung across Little Manila's stretch of the avenue: a wire
- * between the shopfronts every 12 m, five lit stars hanging from each, swaying
- * along the wire. One draw for the stars, one for the wires, and neither is
- * drawn unless the camera is in or near Little Manila.
- */
+// Parol lanterns strung across Little Manila's stretch of the avenue: a wire
+// between the shopfronts every 12 m, five lit stars hanging from each, swaying
+// along the wire. One draw for the stars, one for the wires, and neither is
+// drawn unless the camera is within VIEW_RADIUS of the strung stretch.
 
+/** Star colors, cycled over the instances (boosted to glow). */
 const COLORS = ["#ff2f4f", "#ffd84f", "#4fe3ff", "#7dff6b", "#ff4fb3"];
 /** Strings run from the west edge to Downtown, clear of the crossing. */
 const STRING_X: number[] = [];
 for (let x = WEST_EDGE + 8; x < -200; x += 12)
   if (Math.abs(x - MANILA_X) > 10) STRING_X.push(x);
 const EAST = STRING_X[STRING_X.length - 1];
+/** Wire height above the street (m). */
 const WIRE_Y = 7.5;
 /** The wire spans the avenue and its sidewalks, building to building. */
 const WIRE_HALF = 14;
+/** The five stars' z offsets (m) across each wire, from the avenue's middle. */
 const ACROSS = [-8, -4, 0, 4, 8];
 
-/** A five-pointed star with two tails, hung from its top point. */
+/** A five-pointed star with two tails, hung from its top point, as one geometry (exported for tests). */
 export function parolGeometry() {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
@@ -53,18 +56,20 @@ export function parolGeometry() {
   return g.translate(0, -0.55, 0).rotateY(Math.PI / 2);
 }
 
+/** One star: its place across a string, how far it hangs below the wire (m) and its sway phase. */
 type Spot = { x: number; z: number; drop: number; phase: number };
 
 const SPOTS: Spot[] = STRING_X.flatMap((x, s) =>
   ACROSS.map((z, i) => ({
     x,
     z,
-    // the wire sags towards the middle of the street
+    // the stars hang longest at mid-street (the wire boxes themselves are straight)
     drop: 0.3 + 0.8 * (1 - (z / WIRE_HALF) ** 2),
     phase: s * 1.3 + i * 0.7,
   })),
 );
 
+/** Sway axis: along x tilts the star in the wire's z direction. */
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const scratch = {
   m: new THREE.Matrix4(),
@@ -73,6 +78,7 @@ const scratch = {
   one: new THREE.Vector3(1, 1, 1),
 };
 
+/** The strings and stars; drawn only near the strung stretch. */
 export function Parols() {
   const calm = useReducedMotion();
   const group = useRef<THREE.Group>(null);

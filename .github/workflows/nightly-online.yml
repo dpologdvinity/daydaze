@@ -1,6 +1,14 @@
 # The two-player multiplayer suite (npm run test:e2e:online) against a local
 # Worker. The browser tests are split across runners and run nightly
 # on main and by hand. A failure opens (or comments on) an issue so it is seen.
+#
+# Required check: no. online-test.yml runs the same suite on PRs that touch the net
+#   code; this nightly catches what slipped through and flaky regressions on main.
+# Concurrency: one nightly at a time, never cancelled.
+# Permissions: contents read; `issues: write` for the failure issue (GITHUB_TOKEN).
+#   No other secrets. Scheduled runs use the default branch, so no `--ref` is needed.
+# Related: scripts that start the local Worker (npm run test:e2e:online) and
+#   docs/agents/README.md.
 name: nightly-online
 on:
   schedule:
@@ -15,8 +23,10 @@ permissions:
 jobs:
   online-shard:
     strategy:
+      # let both shards finish so a failure shows everything that broke
       fail-fast: false
       matrix:
+        # keep in step with the `--shard=N/2` denominator in the test step
         shard: [1, 2]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -30,15 +40,21 @@ jobs:
       - uses: ./.github/actions/install-chromium
       # Leave time to upload traces when the browser step runs out of time.
       - timeout-minutes: 32
-        run: npm run test:e2e:online -- --shard=${{ matrix.shard }}/2
+        env:
+          # this shard's slice by recorded duration (e2e/config/playwright.online.config.ts)
+          ONLINE_SHARD: ${{ matrix.shard }}
+          ONLINE_TOTAL_SHARDS: 2
+        run: npm run test:e2e:online
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # traces for a failed or timed-out shard (a timeout cancels the step)
         if: ${{ failure() || cancelled() }}
         with:
           name: playwright-report-online-${{ matrix.shard }}
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
-  # Preserve the single online check and fail it if any shard fails.
+  # Preserve the single online check and fail it if any shard fails. `!cancelled()`
+  # keeps it running when a shard failed, so the job can report the failure.
   online:
     needs: online-shard
     if: ${{ !cancelled() }}
@@ -54,6 +70,7 @@ jobs:
             exit 1
           fi
       - name: Report the failure as an issue
+        # only the nightly files issues; a manual rerun just goes red
         if: ${{ failure() && github.event_name == 'schedule' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

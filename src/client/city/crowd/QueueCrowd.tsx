@@ -1,7 +1,8 @@
 // The people waiting outside the clubs (src/game/city/crowd/queues.ts): doll people
 // baked standing by art/crowd/ (the near tier), one instanced mesh per look.
-// Only the queues near the player are placed, when the plan reloads; nothing
-// runs per frame.
+// Only the queues near the player are placed, and only when the plan reloads
+// (`cityFurniture.at` changes); the one per-frame job is the dev "COLD" label
+// visibility, plus whatever ColdCrowd does for the cold sim.
 
 import {
   useCallback,
@@ -36,7 +37,7 @@ import { useDetail } from "../../world/quality.ts";
 import { cityFurniture } from "../street/CityFurniture.tsx";
 import { useIndoorWalkIn } from "../here.ts";
 
-/** Standing on the forecourt slab. */
+/** Height (meters) of the forecourt slab the queued people stand on. */
 const GROUND = 0.1;
 
 const url = (look: QueueLook) => crowdUrl(look, "idle", "near");
@@ -48,11 +49,14 @@ const spotsOf = (look: QueueLook) =>
   QUEUE_SPOT_ENTRIES.filter((s) => s.look === look);
 const dummy = new THREE.Object3D();
 
-/** One look: an instanced mesh of the queued people wearing it who are near. */
 // looks whose model has loaded: only their figures stand in the queue, so
 // only they join the cold sim (a failed or loading model shows nobody)
 const shownLooks = new Set<QueueLook>();
 
+/**
+ * One look: an instanced mesh of the queued people wearing it who are within
+ * `near` meters of `at` (and, inside a walk-in, in its sightline).
+ */
 function Look({
   look,
   near,
@@ -102,13 +106,15 @@ function Look({
   );
 }
 
-/**
- * Club-queue bystanders in the cold sim (ColdCrowd: infection, germ clouds,
- * sneezes and coughs) plus their dev "COLD" labels.
- */
+// Whether queue spot `i` wears a female look (picks the cough and sneeze voice).
 const queueFemale = (i: number): boolean =>
   QUEUE_SPOTS[i].look.startsWith("female-");
 
+/**
+ * Club-queue bystanders in the cold sim (ColdCrowd: infection, germ clouds,
+ * sneezes and coughs) plus their dev "COLD" labels. Only spots whose model has
+ * loaded and that are near (and visible from inside a walk-in) take part.
+ */
 function QueueSneezes({
   near,
   at,
@@ -178,6 +184,7 @@ function QueueSneezes({
   );
 }
 
+/** Mounts every club queue near the player: the figures and their cold sim. */
 export function QueueCrowd(): JSX.Element {
   const low = useDetail() === "low";
   const indoor = useIndoorWalkIn(low);

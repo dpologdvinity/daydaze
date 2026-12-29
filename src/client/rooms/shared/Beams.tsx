@@ -1,13 +1,16 @@
 // Club light beams: additive shader cones that fake volumetric light, since
-// real lights are the main per-pixel cost in forward shading.
+// real lights are the main per-pixel cost in forward shading. Used by the
+// club rooms in `../nightlife/` plus the plaza, roller rink, amusement park
+// and Sugar Rush.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "../../motion.ts";
 import { hdr } from "./materials.ts";
 
-// Fake volumetric beams: additive cones, no real lights (forward-shaded
-// lights are the main per-pixel cost here).
+// One shared 6.5 m cone. The apex sits at the mesh origin (the lamp) and the
+// open base points down +z, which is the axis `Object3D.lookAt` aims at the
+// target, so a beam always opens away from its lamp toward the aim point.
 const BEAM_GEO = (() => {
   const g = new THREE.ConeGeometry(0.85, 6.5, 32, 1, true);
   g.translate(0, -3.25, 0);
@@ -15,6 +18,9 @@ const BEAM_GEO = (() => {
   return g;
 })();
 
+// Fragment brightness: strongest where the surface faces the viewer (`core`, so
+// the cone has soft edges) and toward the apex (uv.y = 1 there; fades as the
+// cone widens). Additive, no depth write, so overlapping beams just add up.
 function beamMat(color: string) {
   return new THREE.ShaderMaterial({
     uniforms: { uColor: { value: hdr(color, 0.9) } },
@@ -38,9 +44,13 @@ function beamMat(color: string) {
   });
 }
 
+/** One light beam: where the lamp is, its color, and where it is in the sweep. */
 export type Beam = {
+  /** The lamp (cone apex), in the parent's local space, meters. */
   position: [number, number, number];
+  /** CSS color; boosted to HDR for bloom. */
   color: string;
+  /** Radians offset into the sweep, so beams do not move in lockstep. */
   phase: number;
   /** Stretches the 6.5 m cone. */
   length?: number;
@@ -48,7 +58,9 @@ export type Beam = {
 
 /**
  * Spotlight cones sweeping around `aim` (x, z) at height `aimY`; they hold
- * still under reduced motion.
+ * still under reduced motion. Each beam's target moves on an ellipse about
+ * `aim` with half-axes `spread` = [x, z] meters. `beams` must be stable: its
+ * identity rebuilds the shader materials.
  */
 export function Beams({
   beams,
@@ -71,6 +83,7 @@ export function Beams({
   );
   const target = useMemo(() => new THREE.Vector3(), []);
   const calm = useReducedMotion();
+  // Beam i turns to look at its own target each frame; `target` is reused.
   useFrame(({ clock }) => {
     const t = calm ? 0 : clock.elapsedTime;
     const list = refs.current;

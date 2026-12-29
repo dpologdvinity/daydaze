@@ -31,6 +31,7 @@ import { cityFurniture, dimMeshes, partsOf } from "../street/CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "../dispose.ts";
 
+// Public URL folder of the seasonal glTF models (pumpkin, bat, lantern, tree).
 const MODELS = "/models/seasons";
 /** Models are drawn this close to where the plan was cut (meters), less on the low tier. */
 const NEAR = 110;
@@ -38,6 +39,7 @@ const NEAR_LOW = 60;
 /** The most pieces of one model drawn at once. */
 const CAPACITY = 160;
 
+// Scratch objects reused by every placement so no per-piece objects are made.
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
@@ -134,6 +136,11 @@ function PlazaTree(): JSX.Element {
   );
 }
 
+/**
+ * Draws every dressing in `active` (from `useDressings`): bulb strings, the
+ * Plaza tree, and the pumpkin, bat and lantern models. CityScene hides it
+ * inside walk-ins on the low tier.
+ */
 export function SeasonalDressing({
   active,
 }: {

@@ -23,6 +23,7 @@ import {
   useLane,
 } from "./session.ts";
 
+/** The main button's label per phase ("off" has its own panel). */
 const ACTION: Record<string, string> = {
   place: "Aim",
   aim: "Lock aim",
@@ -31,6 +32,7 @@ const ACTION: Record<string, string> = {
   over: "Play again",
 };
 
+/** The hook choices, in the lane's sign: -1 curls left, 1 right. */
 const HOOKS = [
   { id: -1, label: "Hook left" },
   { id: 0, label: "Straight" },
@@ -58,6 +60,7 @@ function useNow(running: boolean): number {
   return now;
 }
 
+/** The ten-frame card: each frame's balls (X, /, pins) and running total, with the current frame marked. */
 function Scoreboard(): JSX.Element {
   const lane = useLane();
   const shown = marks(lane.game);

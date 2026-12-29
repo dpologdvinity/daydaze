@@ -1,6 +1,6 @@
 // Placing a downloaded model at a handful of spots as instanced meshes, for
 // the park's dog yard and farmers market (a few of each prop: a fence, the
-// stalls, produce piles). A thin layer over `partsOf` (CityFurniture.tsx):
+// stalls, produce piles). A thin layer over `partsOf` (street/CityFurniture.tsx):
 // one InstancedMesh per model part with each spot's matrix written once, and
 // an optional per-spot color for the parts whose material `tinted` picks
 // (the stalls' awnings). The meshes own their materials, so the night's
@@ -21,7 +21,8 @@ export type PropSpot = {
   color?: THREE.Color;
 };
 
-// Scratch objects reused across calls so placing spots allocates nothing.
+// Scratch objects reused across calls, so writing each spot's matrix creates
+// no new vector, quaternion or matrix.
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();

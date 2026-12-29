@@ -1,7 +1,9 @@
 name: sw-test
 # Runs the service-worker Playwright suite (e2e/sw.spec.ts) against a fresh
 # production build (`vite build && vite preview`). Path-filtered so unrelated
-# PRs do not allocate a runner. On push to main the concurrency group below
+# PRs do not allocate a runner. On a pull request it is called from Tests
+# (playwright.yml) only when the PR opts in (the run-browser label or a change
+# to test infrastructure) and touches the service worker or its spec. On push to main the concurrency group below
 # never cancels: one run executes, one waits and older waiting runs are
 # dropped, so a burst of merges costs two runs (docs/agents/README.md, "Runner
 # budget").
@@ -18,23 +20,14 @@ on:
       - .nvmrc
       - .github/actions/install-chromium/**
       - .github/workflows/sw-test.yml
-  pull_request:
-    branches: [main]
-    paths:
-      - public/sw.js
-      - e2e/sw.spec.ts
-      - e2e/config/playwright.sw.config.ts
-      - vite.config.ts
-      - package.json
-      - package-lock.json
-      - .nvmrc
-      - .github/actions/install-chromium/**
-      - .github/workflows/sw-test.yml
+  # a pull request reaches it through Tests (playwright.yml), only when the PR
+  # opts in (label or test infrastructure) and touches what this suite exercises
+  workflow_call:
   workflow_dispatch:
 # pull requests: a newer push cancels the old run. main: never cancel, so one run
 # executes and one waits (GitHub drops older waiting runs).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: sw-test-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read

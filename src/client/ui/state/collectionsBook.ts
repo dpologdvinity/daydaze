@@ -16,7 +16,9 @@ export const COLLECTION_TABS = [
 type Tab = (typeof COLLECTION_TABS)[number];
 
 // Open flag plus current page. Any entry point (menu, pet zoo, Clay Day)
-// sets `open`/`tab`; the Collections panel reads and clears it.
+// sets `open`/`tab`; the Collections panel (`../panels/Collections.tsx`) reads
+// both, sets `open` back to false on close, and leaves `tab` as the last page
+// viewed (so the book reopens there unless an entry point sets another).
 export const collectionsBook = createStore<{ open: boolean; tab: Tab }>({
   open: false,
   tab: "Album",

@@ -1,7 +1,11 @@
 // Crazy Eights between two players over the room's game relay: invites,
 // answers, numbered moves and quits, kept in the duel store. Both sides deal
 // from the same seed and apply each other's moves, so only legal moves are sent
-// and a move is applied only if its number is next.
+// and a move is applied only if its number is next. The rules, codec and
+// deal are in `src/game/cards/`; `DuelPanel.tsx` is the UI. Each handler
+// checks the sender against the stored opponent, so a stranger's `accept`,
+// `quit` or move is ignored. Note both clients hold the whole table (including
+// the other hand) so the exchange is not cheat-proof.
 
 import { deal, type Table, type Who } from "../../game/cards/crazyEights.ts";
 import {
@@ -15,6 +19,8 @@ import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** The other player (network id and name); named `Who2` because `Who` is the
+ * card game's seat type imported above. */
 type Who2 = { id: string; name: string };
 
 /** Crazy Eights with another player: an invite either way, then the game. */
@@ -24,17 +30,21 @@ export const duel = createStore<{
   game: (Who2 & { seat: Who; table: Table; moves: number }) | null;
   note: string;
 }>({
-  /** Someone asked you to play. */
+  /** Someone asked you to play (`seed` is the deal they chose). */
   invite: null,
   /** You asked someone, and they haven't answered. */
   asked: null,
+  /** The game on: your `seat`, the shared `table`, and `moves`, the number of
+   * moves applied so far (the next move to apply has `n === moves`). */
   game: null,
   note: "",
 });
 
+/** Sends a duel message to one player; falsy when it could not be sent. */
 const send = (to: string, m: DuelMessage) =>
   onlineSession()?.sendGame(to, encodeDuel(m));
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 

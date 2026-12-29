@@ -3,7 +3,9 @@
 // falling to a glowing line on the beat; every hit bursts on the line, sings
 // the note through the jukebox and flashes the stage's light strips; four
 // right in a row and the crowd cheers. The session (./session.ts) keeps the
-// song; this only draws it.
+// song; this only draws it. Mounted by ../Karaoke.tsx (SingStage, with the big
+// screen's position) and ./Npcs.tsx (useCrowdCheering). Rooms use meters and
+// radians, y up, +z south; the screen hangs on the north (back) wall.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -22,11 +24,14 @@ import { useGameShot } from "../../shared/game3d/useGameShot.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import { karaoke, reachedMic, songNow } from "./session.ts";
 
-/** Where the big screen hangs: its size, center height and wall z. */
+/** Where the big screen hangs: its width and height, its center height (y)
+ * and the z of the wall it hangs on, all in meters. */
 export type ScreenSpot = { w: number; h: number; y: number; z: number };
 
+/** One color per lane (low, mid, high; sRGB hex). */
 const LANE_COLORS = ["#4fd8ff", "#ffe066", "#ff5fc8"] as const;
-/** How far apart the lanes sit on the screen, and where the line is. */
+/** Screen-local meters: x distance between lane centers, and the y of the
+ * hit line (below the screen's center). */
 const LANE_GAP = 0.78;
 const LINE_Y = -0.78;
 /** Screen units a note falls per second: it shows ~1.8 s ahead. */
@@ -36,7 +41,9 @@ const PACE = 1.6;
 /** How long the crowd cheers, s. */
 const CHEER_SECONDS = 3;
 
-// a little off-center from the booths' side, the singer and the whole screen
+// The game camera while a song is on: a little right of center, 1.9 m up and
+// 6.6 m south of the mic, aimed just north of the mic at screen height, so the
+// singer and the whole screen are in frame.
 const EYE: Vec3 = [1.1, 1.9, MIC[1] + 6.6];
 const TARGET: Vec3 = [0, 2.05, MIC[1] - 1];
 
@@ -63,6 +70,8 @@ const LANES_TEX = canvasTex(512, 268, (ctx) => {
   });
 });
 
+// Scratch objects reused by NoteLanes' per-frame loop (no allocation in
+// useFrame): `zero` scale hides a note without removing the instance.
 const m = new THREE.Matrix4();
 const v = new THREE.Vector3();
 const q = new THREE.Quaternion();
@@ -70,7 +79,13 @@ const one = new THREE.Vector3(1, 1, 1);
 const zero = new THREE.Vector3(0, 0, 0);
 const tint = new THREE.Color();
 
-/** The note lanes over the big screen while a song is on. */
+/**
+ * The note lanes over the big screen while a song is on: a backdrop, the hit
+ * line and one instanced circle per upcoming note, falling at FALL units a
+ * second. Notes already sung (index below the song so far) are hidden. A right
+ * note (perfect or good timing, on its lane) bursts on the line and flashes it
+ * (the flash is skipped under reduced motion).
+ */
 function NoteLanes({
   screen,
   burst,
@@ -159,7 +174,11 @@ function NoteLanes({
   );
 }
 
-/** Two tall light strips flanking the screen that flash on every hit. */
+/**
+ * Two tall light strips flanking the screen that flash on every hit. Only the
+ * left strip's material is wired to the flash (see `ref` below), so the right
+ * strip stays at its base color.
+ */
 function LightStrips({ screen }: { screen: ScreenSpot }) {
   const calm = useReducedMotion();
   const base = useMemo(() => hdr("#ff6ac8", 1.6), []);
@@ -256,7 +275,12 @@ function useWalkToMic(player: Player): boolean {
   return arrived;
 }
 
-/** Karaoke on stage: the singer, the lanes, the light strips and the camera. */
+/**
+ * Karaoke on stage: the singer, the lanes, the light strips and the camera.
+ * Also mirrors the hit count and phase onto the canvas as `data-karaoke-hits`
+ * and `data-karaoke-phase` (for the Playwright specs) and plays a cheer when
+ * the session starts a new cheer.
+ */
 export function SingStage({
   player,
   screen,
@@ -296,7 +320,8 @@ export function SingStage({
   );
 }
 
-/** True while the crowd should be cheering the singer's streak. */
+/** True for CHEER_SECONDS after the session sets `cheerAt` (a streak of four
+ * right notes), while a song is on. Polled each frame; re-renders only on change. */
 export function useCrowdCheering(): boolean {
   const [on, setOn] = useState(false);
   useFrame(() => {

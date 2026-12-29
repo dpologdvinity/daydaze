@@ -1,10 +1,15 @@
 // Sets the joint rotations of the stylized doll's rig each frame from its mood,
-// gait and dance pose. Called from `useFrame`, so it must not allocate.
+// gait and dance pose. Called from `useFrame` every frame, so it avoids
+// per-frame garbage (it sets rotations in place, and `rv` sets from a sampled
+// triple instead of spreading it); only the dance groove builds two tiny
+// leg/shin arrays. Also used by the 3D doll (`human/`) for the moods and the
+// walk it has no baked clip for.
 import type * as THREE from "three";
 import type { Mood } from "../../game/avatar/look.ts";
 import { JOINTS, type Pose } from "../../game/dance/moves.ts";
 import { GAITS, type Gait } from "../../game/avatar/gaits.ts";
 
+/** The rig's bones: `body` is hips and chest at once, `pony` the ponytail. */
 type JointName =
   | "body"
   | "head"
@@ -21,8 +26,10 @@ type JointName =
   | "pony";
 
 type Joint = THREE.Group | null | undefined;
+/** The doll's joint groups by name; any may be missing (a hairstyle with no ponytail, a model with fewer bones). */
 export type Rig = Partial<Record<JointName, THREE.Group | null>>;
 
+/** Sets a joint's Euler rotation (radians) in place; a missing joint is skipped. */
 function r(j: Joint, x = 0, y = 0, z = 0) {
   j?.rotation.set(x, y, z);
 }
@@ -35,6 +42,9 @@ function rv(j: Joint, v: readonly [number, number, number]) {
 /**
  * Poses the rig. A dance move's sampled `dance` pose wins over the mood's
  * own dance; `wobble` (0..1, from the buzz) tips the body on top of any mood.
+ * `t` is seconds (any clock; it only drives the sways), `ph` the walk phase
+ * in radians (used only for "walk"), `calm` drops bounces and grooves for
+ * reduced motion, and `gait` shapes the walk.
  */
 export function pose(
   j: Rig,
@@ -54,6 +64,7 @@ export function pose(
   body.position.x += wobble * 0.02 * Math.sin(t * 1.1);
 }
 
+/** The mood's pose before the drunk wobble; resets the body's position and scale first, then sets every joint the mood uses. */
 function poseMood(
   j: Rig,
   mood: Mood | "walk",
@@ -79,8 +90,9 @@ function poseMood(
     if (j.lArm) j.lArm.rotation.z -= ARM_IN;
     if (j.rArm) j.rArm.rotation.z += ARM_IN;
     if (calm || !dance.groove) return;
-    // a groove under every move: a soft knee dip on each beat (120 bpm), with
-    // the head nodding into it, so the whole body moves to the music
+    // a groove under every move: a soft knee dip on each beat (a fixed 120 bpm,
+    // not the club's tempo), with the head nodding into it, so the whole body
+    // moves to the music
     const dip = 0.5 - 0.5 * Math.cos(t * Math.PI * 4);
     body.position.y -= dip * 0.018;
     for (const leg of [j.lLeg, j.rLeg]) if (leg) leg.rotation.x -= dip * 0.07;
@@ -153,11 +165,11 @@ function poseMood(
   r(j.head, Math.sin(t * 0.4) * 0.04, Math.sin(t * 0.27) * 0.18, shift * 0.06);
 }
 
-/** How far sitting lowers the hips; every seat is built to this height. */
+/** How far (meters, negative is down) sitting lowers the hips; every seat is built to this height. */
 export const SIT_DROP = -0.33;
 
 // the 3D doll's arms rest angled out to clear her hips; this much inward
-// brings them to hang naturally at her sides
+// (radians of shoulder roll) brings them to hang naturally at her sides
 const ARM_IN = 0.14;
 
 /**

@@ -1,5 +1,5 @@
-// Downtown's square dressing: the fountain with falling drops, the benches
-// round it, and the bus shelter whose board shows a painted city map and opens
+// Downtown's square dressing (mounted by CityScene): the fountain with falling
+// drops, the benches around it, and the bus shelter whose board shows a painted city map and opens
 // the full map on click.
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -22,12 +22,17 @@ import { canvasTex, hdr } from "../../rooms/shared/materials.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { requestCityMap } from "../../ui/state/cityMapRequest.ts";
 
+// Water drops in the fountain's arc, drawn as one instanced mesh.
 const DROPS = 48;
+// Reused Object3D for composing instance matrices, so nothing is allocated per frame.
 const scratch = {
   o: new THREE.Object3D(),
 };
 
-/** The city map, painted once for the bus stop's board. */
+/**
+ * The city map, painted once for the bus stop's board: the plan's surfaces from
+ * above (north up, since +z is south) with a pink dot at the stop.
+ */
 function mapTexture() {
   const [[x0, z0], , [x1, z1]] = CITY_BOUNDS;
   const w = 256;
@@ -85,7 +90,8 @@ function Fountain() {
     const { o } = scratch;
     for (let i = 0; i < DROPS; i++) {
       const a = (i / DROPS) * Math.PI * 2;
-      // each drop's flight: up out of the jet and over into the basin
+      // each drop's flight, `k` 0..1 (frozen mid-flight under reduced motion):
+      // up out of the jet, over and down into the basin
       const k = calm ? 0.5 : (t * 0.7 + (i % 6) / 6) % 1;
       const reach = 0.3 + k * (r - 1.1);
       o.position.set(
@@ -158,7 +164,7 @@ function Fountain() {
   );
 }
 
-/** Benches round the fountain: a slatted seat and back on iron legs. */
+/** Benches around the fountain: a slatted seat and back on iron legs. */
 function Benches() {
   const seats = useMemo(() => {
     const geo = new THREE.BoxGeometry(1.8, 0.08, 0.45);
@@ -262,8 +268,10 @@ function BusStop() {
 }
 
 /**
- * Downtown Plaza's square: the fountain in the middle, benches facing it,
- * and the bus stop on the avenue side whose board is the city map.
+ * Downtown Plaza's square: the fountain in the middle, benches around it,
+ * and the bus stop on the avenue side whose board is the city map. The
+ * square's strolling folk (VenueFolk) stand in only while the player is near
+ * (`squareFolkNear`).
  */
 export function SquareLife({ player }: { player: Player }) {
   const [near, setNear] = useState(() =>

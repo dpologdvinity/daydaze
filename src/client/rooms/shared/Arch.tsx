@@ -1,6 +1,8 @@
 // A carnival entrance arch: two neon tubes, outer and inner, rising from the
 // ground and over the top, with a marquee neon sign above. The arch's size is
-// fixed; `width` only sizes the sign.
+// fixed; `width` only sizes the sign. Built from `Neon.tsx` pieces for the
+// amusement park and the plaza's amusement gate; it lies flat in the local XY
+// plane.
 
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -13,7 +15,10 @@ import { MARQUEE, Neon, NeonText } from "./Neon.tsx";
 const RADIUS = 1.5;
 const SPRING = 3.2;
 
-// A round arch from the ground on the left, over the top, down to the ground on the right.
+// A round arch in the local XY plane: up from the ground at x = -r, a 16-step
+// half circle centered at height SPRING (so the posts are straight lines from
+// y = 0 to SPRING), down to the ground at x = +r. `scale` shrinks the radius
+// only; SPRING stays fixed so the inner tube nests inside the outer one.
 function archPoints(scale: number): THREE.Vector3[] {
   const r = RADIUS * scale;
   const points = [new THREE.Vector3(-r, 0, 0)];
@@ -27,7 +32,11 @@ function archPoints(scale: number): THREE.Vector3[] {
   return points;
 }
 
-/** A lit carnival arch with a neon sign over it. The arch faces +z. */
+/**
+ * A lit carnival arch with a neon sign over it. The sign reads from +z. `sign`
+ * is the marquee text, `position` the arch's ground center, `width` the sign's
+ * width in meters, `color` the outer tube and `accent` the inner tube and sign.
+ */
 export function Arch({
   sign,
   position,

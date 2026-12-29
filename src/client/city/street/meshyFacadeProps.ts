@@ -1,5 +1,5 @@
 // The Meshy street props whose spots come from the facade recipes
-// (realFacade.ts), which src/game cannot import. MeshyStreet.tsx draws them
+// (buildings/realFacade.ts), which src/game cannot import. MeshyStreet.tsx draws them
 // with the layout's STREET_PROPS (src/game/city/street/meshyStreet.ts), and
 // meshyFacadeProps.test.ts prices them on top of the low-tier budget. Split out
 // of the component so a Node test can load it without React.
@@ -12,7 +12,8 @@ import {
 } from "../buildings/realFacade.ts";
 
 /** Roof clutter, water tanks, cornices, doors, and the window units and fire
- * escapes hung on the walls as chunks build. */
+ * escapes hung on the walls as chunks build (those two have no spots here:
+ * `live` marks them as placed by RealBuildings as each chunk builds). */
 export function facadeStreetProps(): Prop[] {
   const roofs = roofSpots();
   const doors = doorSpots();

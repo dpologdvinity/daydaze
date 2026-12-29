@@ -3,7 +3,9 @@
 // the friend gets in and is carried along. Each frame `keepSeat` (run by
 // OnlinePeers) puts the passenger in the driver's passenger seat, from the
 // driver's own moves; a driver who parks, leaves or stops the ride lets the
-// passenger out by the door. One passenger per car.
+// passenger out by the door. One passenger per car. Rides are for friends
+// only (checked against a fresh list), and each handler checks the sender
+// against the stored partner. The panel is `RidePanel.tsx`.
 
 import {
   encodeRide,
@@ -19,8 +21,10 @@ import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** A player as the ride UI shows them: network id and display name. */
 type Who = { id: string; name: string };
 
+/** The ride state: offers each way, and the current driver/passenger pair. */
 export const ride = createStore<{
   offer: Who | null;
   offered: Who | null;
@@ -39,15 +43,19 @@ export const ride = createStore<{
   note: "",
 });
 
+/** Sends a ride message to one player; false when it could not be sent. */
 const send = (to: string, m: RideMessage) =>
   onlineSession()?.sendGame(to, encodeRide(m)) ?? false;
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
 /** Whether this player is behind the wheel of their own car in the city. */
 const atTheWheel = () => driving.session?.kind === "city";
 
+/** `ride-offer`: show it only for an unmuted friend while you are not driving
+ * or riding; everyone else gets `ride-stop` (a decline). */
 async function onOffer(from: string) {
   const s = ride.get();
   // a muted player's offers never show; anyone busy driving or riding says no
@@ -70,7 +78,7 @@ async function onOffer(from: string) {
 }
 
 /** Lets a passenger out: on the pavement by the door if the car is still
- * here, else where they are. */
+ * here (the driver's last sampled position), else where they are. */
 function letOut(player: Player | null, note: string) {
   const s = ride.get();
   const at = s.driver && onlineSession()?.sample(s.driver.id);
@@ -82,11 +90,14 @@ function letOut(player: Player | null, note: string) {
   ride.set({ driver: null, note });
 }
 
-/** The player the frame loop keeps seated; set while OnlinePeers runs. */
+/** The player the frame loop keeps seated; set by `keepSeat` (while
+ * OnlinePeers runs) and not cleared on unmount. */
 let seated: Player | null = null;
 /** The frame loop's seat point, reused. */
 const seat: [number, number] = [0, 0];
 
+/** `ride-stop` (or that player left): withdraws or declines whichever offer,
+ * ride or passenger it came from. */
 function onStop(from: string) {
   const s = ride.get();
   if (s.offer?.id === from) ride.set({ offer: null });

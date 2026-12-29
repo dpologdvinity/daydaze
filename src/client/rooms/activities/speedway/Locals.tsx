@@ -1,6 +1,9 @@
-// The Speedway's staff: two pit-crew dolls and two box-figure staff who talk
-// when tapped. Polls the driving session every 200 ms so the first pit-crew
-// member says one line when each race finishes.
+// The Speedway's staff, part of `activities/speedway` (mounted by
+// `../Speedway.tsx`): two pit-crew dolls and two box-figure staff who talk
+// when tapped. Lines come from the handwritten banks (`src/game/dialogue/`)
+// for the `speedway` venue, picked by role. Polls the driving session every
+// 200 ms so the first pit-crew member says one line when each race finishes.
+// Positions are room meters (+z south; yaw 0 faces south).
 
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -20,6 +23,7 @@ import type { RaceSession } from "../../../../game/speedway/session.ts";
 import { Doll } from "../../../avatar/Doll.tsx";
 import { driving } from "../../../world/driving.ts";
 
+/** A full doll staff member: look, pose, where she stands and her dialogue role. */
 type Local = {
   look: Look;
   mood: Mood;
@@ -28,6 +32,7 @@ type Local = {
   role: DialogueRole;
 };
 
+/** The two pit-crew dolls (index 0 is the one who speaks when a race ends). */
 const LOCALS: readonly Local[] = [
   {
     // pit crew, by the garage door
@@ -65,7 +70,8 @@ const LOCALS: readonly Local[] = [
   },
 ];
 
-// Staff who talk but stay simple: a box figure costs two draw calls, a doll about 57.
+/** Staff who talk but stay simple: a box figure costs two draw calls, a doll about 57. */
+// (`rot` is a yaw: -PI/2 faces west, PI/2 faces east)
 const STAFF: readonly {
   at: [number, number, number];
   rot: number;
@@ -88,13 +94,19 @@ const STAFF: readonly {
   },
 ];
 
+/** How long a spoken line shows, and how often a finished race is checked for, ms. */
 const BUBBLE_MS = 4500;
 const RACE_CHECK_MS = 200;
 // The first local is the pit crew, who speaks when a race finishes.
 const PIT_CREW = 0;
 const STAFF_BASE = LOCALS.length;
 
-/** Speedway staff: tap one and they talk; a finished race gets a pit-crew line. */
+/**
+ * Speedway staff: tap one and they say a line for their role (a few seconds
+ * in a bubble above them); the first pit-crew member also says one when a race
+ * finishes (the "event-ride-ended" lines). Indices 0..1 are the dolls and 2..3
+ * the box figures, one shared bubble at a time.
+ */
 export function Locals() {
   const [said, setSaid] = useState<{ index: number; text: string } | null>(
     null,
@@ -146,6 +158,8 @@ export function Locals() {
     say(index, "tapped");
   };
 
+  // the speech bubble over figure `index`, raised for a standing figure
+  // (`sitting` is never true at present, so only the 2.05 m height is used)
   const bubble = (index: number, sitting: boolean) =>
     said?.index === index && (
       <Html

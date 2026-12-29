@@ -1,6 +1,7 @@
 // Pulse's people: the DJ, the bartender (her tap calls `onDrink`), the bouncer,
 // coat check, podium dancers and a regular, plus a background crowd of cheap
-// CrowdFigures.
+// CrowdFigures. Positions are room-local meters, yaw in radians (0 faces
+// south, +z); layout comes from ./layout.ts. Mounted by ../Pulse.tsx.
 
 import type { JSX } from "react";
 import type { Look } from "../../../../game/avatar/look.ts";
@@ -9,6 +10,7 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 import { BAR_X, DJ_BOOTH, PODIUM_TOP, PODIUMS } from "./layout.ts";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "pulse",
   neighborhood: "nightlife-row",
@@ -98,7 +100,13 @@ const REGULAR_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** Pulse's staff and dancers. `onDrink` is the hook the bartender's tap calls; see Pulse. */
+/**
+ * Pulse's staff and dancers: Dez (DJ, behind the booth), Lou (bartender
+ * behind the west bar), Bree (bouncer at the open front), Juno (coat check),
+ * Kiki and Tana on the podiums and Mo leaning by the east banquettes.
+ * `onDrink` is the hook the bartender's tap calls (see ../Pulse.tsx;
+ * age-gated by drink()).
+ */
 export function PulseNpcs({ onDrink }: { onDrink?: () => void }): JSX.Element {
   return (
     <>
@@ -181,7 +189,7 @@ export function PulseNpcs({ onDrink }: { onDrink?: () => void }): JSX.Element {
   );
 }
 
-/** Background dancers and drinkers that give the floor a crowd; a full doll costs too many calls. */
+/** Background dancers and drinkers that give the floor a crowd (a full doll costs too many draw calls); `at` is [x, y, z] meters. */
 const CROWD: readonly {
   look: Look;
   at: readonly [number, number, number];

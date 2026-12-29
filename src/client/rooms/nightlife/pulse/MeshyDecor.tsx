@@ -1,8 +1,10 @@
 // Pulse's Meshy decor: the Ion Ribbon DJ booth, the Citrus Voltage portal over
 // the street door and the Cherry Circuit light crown above the dance floor.
-// Each model is optional: AssetBoundary lets the room carry on without it. The
-// booth falls back to a plain desk so the decks never float, and the portal to
-// plain footings so its blockers are never invisible.
+// Each model is optional: AssetSlot (shared/AssetBoundary.tsx) lets the room
+// carry on without it. The booth falls back to a plain desk so the decks never
+// float, and the portal to plain footings so its blockers are never invisible.
+// Placements come from PULSE_DECOR in src/game/venues/nightlife/pulseDecor.ts;
+// mounted by ../Pulse.tsx.
 import {
   BLOCKERS,
   PULSE_DECOR,
@@ -18,10 +20,10 @@ import { Prop } from "../../shared/Prop.tsx";
 // space) and lower the metal.
 const PORTAL_LIFT = new Color(3.2, 3.2, 3.2);
 
-/** The crown model's height, from the top of its hanging rods to the jewels. */
+/** The crown model's height in meters, from the top of its hanging rods to the jewels (the prop hangs so its top meets `crown.y`). */
 const CROWN_HEIGHT = 1.62;
 
-/** A plain desk in the booth's place while its model loads or if it fails. */
+/** A plain desk in the booth's place while its model loads or if it fails (3.2 m wide, 1.04 m tall). */
 function Desk() {
   // the old counter's place (front at z = -5.3), where the decks and the
   // taped setlist in build.ts still sit

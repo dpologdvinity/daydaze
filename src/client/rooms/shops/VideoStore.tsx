@@ -4,7 +4,9 @@
 // counter with a till, candy and a CRT rolling color bars, a popcorn machine
 // and Tasha at the register, plus the store's minigame hotspot pads. Layout
 // comes from src/game/venues/dining/videoStore.ts; the static fit-out is one merged group
-// (video/build.ts) and the cases are one instanced mesh.
+// (video/build.ts) and the cases are one instanced mesh. Part of the shops
+// rooms (see ./README.md). Axes: +x east (the counter), +z south (the door),
+// -z north (the back wall); the room is centered on the origin.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, type JSX } from "react";
@@ -44,9 +46,11 @@ import {
 } from "./video/build.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Tasha, the clerk at the register. */
 const CLERK_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "braids",
@@ -57,6 +61,7 @@ const CLERK_LOOK: Look = {
   outfitColor: "#3fe0d0",
   shadow: "#3fe0d0",
 };
+/** The browser in the aisles, a recolor of the clerk's look. */
 const BROWSER: Look = {
   ...CLERK_LOOK,
   skin: "#f3d4c4",
@@ -67,6 +72,7 @@ const BROWSER: Look = {
   shadow: "#ff2f9a",
 };
 
+/** Jun, the regular thinking by the west gondola, a recolor of the browser. */
 const JUN_LOOK: Look = {
   ...BROWSER,
   skin: "#835b48",
@@ -76,7 +82,11 @@ const JUN_LOOK: Look = {
   shadow: "#ff8a3d",
 };
 
-/** The merged store, its cases, its ceiling, floor map and the CRT picture. */
+/**
+ * The merged store, its instanced cases, its one-sided ceiling, the floor map
+ * and the scrolling color-bars texture for the CRT, built once on mount and
+ * all disposed on unmount. Returns the whole bundle (not just the group).
+ */
 function useStore() {
   const built = useMemo(() => {
     const { group, cases } = buildVideo();
@@ -122,7 +132,7 @@ function useStore() {
  * Rewind Video on Maple Drive: blue walls, gray gondolas of cases under
  * hanging genre signs, a wall of new releases, a CRT rolling color bars on
  * the counter, the return box and a popcorn machine. Throwback Trivia waits
- * at the counter with Tasha.
+ * at the counter with Tasha: the room's minigame pads come from `hotspotsIn`.
  */
 export function VideoStore({
   onPick,
@@ -133,10 +143,13 @@ export function VideoStore({
 }): JSX.Element {
   const calm = useReducedMotion();
   const store = useStore();
+  // roll the CRT's color bars up the screen (the texture offset, no allocation)
   useFrame((_, dt) => {
     if (!calm) store.bars.offset.y = (store.bars.offset.y + dt * 0.15) % 1;
   });
   const ccz = (COUNTER.z0 + COUNTER.z1) / 2;
+  // the TV on the counter faces south (yaw 0) toward shoppers; the till at its
+  // east end faces north (yaw PI) toward Tasha
   const tv = useMemo(() => [[4.95, 1.03, ccz + 0.05, 0]] as const, [ccz]);
   const till = useMemo(
     () => [[6.8, 1.03, ccz - 0.05, Math.PI]] as const,

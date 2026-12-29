@@ -6,7 +6,10 @@ import { useEffect } from "react";
 import type { GameClipId } from "../../../../game/dance/moves.ts";
 import { createStore } from "../store.ts";
 
-/** The clip playing now and which game set it, or nothing. */
+/**
+ * The clip playing now and which game set it, or nothing. `move` is the clip
+ * id; `by` the name of the game that set it (so only it can clear it).
+ */
 export const gameClip = createStore<{
   move: GameClipId | null;
   by: string | null;
@@ -17,7 +20,9 @@ export const gameClip = createStore<{
 
 /**
  * Plays `move` on the player's doll while it is set; `null` hands the doll
- * back. Only clears a clip this game set, so two games can't fight over it.
+ * back. Only clears a clip this game set (and on unmount), so a game that
+ * stops never wipes another game's clip. A game that sets a clip while another
+ * is playing replaces it. `by` names the caller ("fishing", "diving").
  */
 export function useGameClip(by: string, move: GameClipId | null): void {
   useEffect(() => {

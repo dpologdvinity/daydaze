@@ -1,7 +1,10 @@
 // The Ferris wheel at the boardwalk's Fairground end: Arif's animated model
 // (Poly Pizza, CC-BY; public/models/beach/ferris-animated.glb), turning slowly
-// on its own clips. One instance, drawn only when the player is within
-// DRAWN meters; it faces the sea along the boardwalk.
+// on its own clips. One instance, drawn only when the city plan's center
+// (`cityFurniture.at`, refreshed as the player walks far enough to reload the
+// plan, not every frame) is within DRAWN meters; it turns quarter-way around
+// to face along the boardwalk. Its motor hum is mixed by the same distance
+// (audio/rideAudio.ts).
 
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useRef, type JSX } from "react";
@@ -15,17 +18,20 @@ import { FERRIS } from "../../../game/city/buildings/boardwalk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cityFurniture } from "../street/CityFurniture.tsx";
 
+/** Arif's animated Ferris wheel (CC-BY, Poly Pizza). */
 const URL = "/models/beach/ferris-animated.glb";
 /** The model is 6.2 m tall; the wheel stands 26 m. */
 const SCALE = 4.2;
 /** Its lowest point sits 3.77 m below its origin. */
 const BASE = 3.77 * SCALE;
+/** The boardwalk deck height (m). */
 const GROUND = 0.14;
-/** Meters from the player past which it is left out. */
+/** Meters from the plan center past which it is left out. */
 const DRAWN = 280;
 /** How fast the clips play: a slow, restful turn. */
 const SPEED = 0.25;
 
+/** The model, with its clips playing slowly (stopped under reduced motion). */
 function Wheel(): JSX.Element {
   const gltf = useGLTF(URL);
   const { actions } = useAnimations(gltf.animations, gltf.scene);
@@ -47,6 +53,7 @@ function Wheel(): JSX.Element {
   );
 }
 
+/** The wheel and its motor loop; the wheel mounts only within `DRAWN`. */
 export function BoardwalkFerris(): JSX.Element | null {
   const { at } = cityFurniture.use();
   const reduced = useReducedMotion();

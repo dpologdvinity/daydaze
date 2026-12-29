@@ -7,8 +7,10 @@
 
 import { clipOf } from "../../game/dance/clips.ts";
 
+/** The baked jump clips: standing, moving, and sprinting. */
 export type JumpClipId = "jump" | "jump-run" | "jump-sprint";
 
+/** What canTriggerJump needs to know about a keypress and the player's state. */
 export type JumpGateInput = {
   isJumpKey: boolean;
   repeat: boolean;
@@ -48,6 +50,7 @@ export function canTriggerJump(input: JumpGateInput): boolean {
   return true;
 }
 
+/** When the current jump ends (ms timestamp; 0 = none), whether walking cancels it, and how many minigames own Space. */
 let until = 0;
 let cancelOnMove = true;
 let spaceClaimers = 0;

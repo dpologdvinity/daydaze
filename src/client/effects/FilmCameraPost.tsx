@@ -1,4 +1,7 @@
-// Subtle film-camera and sun-shaft post effects for Realistic mode.
+// Subtle film-camera and sun-shaft post effects for Realistic mode: god rays,
+// player-focused depth of field, a driving radial blur, and film grain with lens
+// dirt. Each export is a component mounted inside the composer in
+// `../world/Effects.tsx`, which decides by quality tier and settings which run.
 // cspell:words bokeh
 import { useFrame } from "@react-three/fiber";
 import { DepthOfField, GodRays } from "@react-three/postprocessing";
@@ -22,14 +25,18 @@ import { useReducedMotion } from "../motion.ts";
 import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 
+// Scratch vectors reused every frame by CityGodRays (no per-frame allocation).
 const CAM_DIR = new Vector3();
 const SUN_DIR = new Vector3();
 
-/** Screen-space crepuscular sun rays occluded by city buildings. */
+/** Screen-space crepuscular sun rays occluded by city buildings. Renders nothing
+ * until the city publishes its sun mesh; each frame it retunes the ray strength
+ * from the live sun, weather and how directly the camera faces the sun. */
 export function CityGodRays() {
   const { sunMesh } = sunMeshStore.use();
   const effectRef = useRef<GodRaysEffect>(null);
   const look = useMemo(() => createSunShaftsLook(), []);
+  // reused input record for `sunShaftsLook`, filled in place each frame
   const lookParams = useMemo(
     () => ({ sun: 0, golden: 0, rain: 0, storm: false, alignment: 0 }),
     [],
@@ -72,10 +79,13 @@ export function CityGodRays() {
   );
 }
 
-/** Subtle photographic depth of field keeping the active subject sharp. */
+/** Subtle photographic depth of field keeping the active subject sharp: focus
+ * follows the vehicle while driving, else the seated or standing player's
+ * chest (1.2 m above her feet). */
 export function PlayerDepthOfField({ player }: { player: Player }) {
   const effectRef = useRef<DepthOfFieldEffect>(null);
   const target = useMemo(() => new Vector3(), []);
+  // camera near/far last given to the effect, so `mainCamera` is reassigned only when they change
   const lastNear = useRef(-1);
   const lastFar = useRef(-1);
 
@@ -103,6 +113,8 @@ export function PlayerDepthOfField({ player }: { player: Player }) {
   );
 }
 
+// Radial blur: averages the pixel with six taps pulled toward the screen center,
+// stronger toward the edges (the center stays sharp) and scaled by `uBlur`.
 const DRIVING_BLUR_SHADER = /* glsl */ `
 uniform float uBlur;
 
@@ -122,6 +134,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** The radial blur effect; `uBlur` is the 0..1 strength from `drivingBlurStrength`. A convolution (samples neighbors), so it takes its own pass. */
 class DrivingBlurEffectImpl extends Effect {
   readonly uBlur: Uniform<number>;
 
@@ -148,6 +161,8 @@ export function DrivingMotionBlur() {
   return <primitive object={effect} />;
 }
 
+// Film grain (re-rolled 24 times a second, frozen when `uMotion` is 0) and faint
+// lens dirt that shows only on bright pixels. Both are a few percent of the image.
 const FILM_SHADER = /* glsl */ `
 uniform float uTime;
 uniform float uMotion;
@@ -189,6 +204,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** The grain and lens-dirt effect; `uTime` is the clock, `uMotion` 0 under reduced motion. */
 class FilmEffectImpl extends Effect {
   readonly uTime: Uniform<number>;
   readonly uMotion: Uniform<number>;

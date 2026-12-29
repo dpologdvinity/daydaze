@@ -13,7 +13,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { CITY_BOUNDS, WATER_Z } from "../../../game/city/layout.ts";
 import { groundMaps, worldMapped } from "../worldTexture.ts";
 
-/** How far the grass runs past the city's edge (the fog hides the end). */
+/** How far (m) the grass runs past the city's edge (the fog hides the end). */
 const REACH = 900;
 
 /** The land inside which the city's own ground is drawn: its bounds plus a margin. */
@@ -36,8 +36,10 @@ function strip(x0: number, z0: number, x1: number, z1: number) {
   return g;
 }
 
-// The grass ring around CITY_LAND as three merged strips (north, west, east;
-// the south edge is the sea), one draw call.
+/**
+ * The grass ring around `CITY_LAND` as three merged strips (north, west, east;
+ * the south edge is the sea), one draw call.
+ */
 export function Outskirts(): JSX.Element {
   const { x0, x1, z0, z1 } = CITY_LAND;
   const geometry = useMemo(() => {

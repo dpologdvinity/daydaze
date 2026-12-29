@@ -8,7 +8,12 @@
 // hatch in the east wall onto a parking lot with painted stalls, two parked
 // cars, order posts with menus and a tray hung on a driver's window. Servers
 // glide the loop on skates; tap the cook at the pass to order. Throws at
-// render if the venue is missing from FOOD_VENUES.
+// render if the venue is missing from FOOD_VENUES. The layout (floor, counter,
+// stools, booths, jukebox, cook, skater loop) is src/game/venues/dining/
+// skateDiner.ts; the shell and lights come from the shared big-lot `Hall`
+// (food/wave3/Hall.tsx). Part of the shops rooms (see ./README.md). Axes: +x
+// east (the open carhop wall and the lot beyond it), +z south (the door), -z
+// north (the counter and back bar).
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
@@ -62,7 +67,9 @@ import { CarMesh } from "../activities/speedway/CarMesh.tsx";
 
 const VENUE = FOOD_VENUES.find((v) => v.id === "drive-in-skate-diner");
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
+/** Floor to ceiling, in meters. */
 const H = 3.2;
+/** Signature colors: cherry red vinyl and trim, mint neon and skate wheels. */
 const CHERRY = "#b3202a";
 const MINT = "#7fe8d0";
 /** The counter top's height and the counter's middle line. */
@@ -71,6 +78,8 @@ const CCX = (COUNTER.x0 + COUNTER.x1) / 2;
 const CCZ = (COUNTER.z0 + COUNTER.z1) / 2;
 const CW = COUNTER.x1 - COUNTER.x0;
 const CD = COUNTER.z1 - COUNTER.z0;
+/** A fixed walk-speed ref handed to each server's `Doll` so it plays its walk
+ * cycle while gliding (the position is driven by the loop, not the doll). */
 const GLIDE = { current: { speed: 1.4 } };
 /** The picture windows in the east wall, as [from z, to z]; the pickup hatch
  * is in the pier between them. */
@@ -78,7 +87,9 @@ const WINDOWS = [
   [-4.6, -0.2],
   [1.0, 5.0],
 ] as const;
+/** The pickup hatch's [from z, to z], in the pier between the windows. */
 const HATCH = [0.15, 0.85] as const;
+/** Window sill and head heights above the floor, in meters. */
 const SILL = 0.95;
 const HEAD = 2.6;
 /** The cars parked nose-in to the window, by the z of each stall. */
@@ -87,6 +98,7 @@ const PARKED = [
   { z: 2.8, id: "vespera-gt", color: "#3a8fa8" },
 ] as const;
 
+/** Settings for the shared `Hall` shell: checkerboard floor, cream walls over tile, panel ceiling, two point lights, east wall open to the lot. */
 const SHELL: HallSpec = {
   room: "skate-diner",
   bounds: FLOOR_BOUNDS,
@@ -123,8 +135,10 @@ const SHELL: HallSpec = {
   open: { east: true },
 };
 
-/** The black-and-white floor: a 2 x 2 tile map, a hair of wear and the grout
- * lines, repeated every 1.22 m over the whole floor. */
+/**
+ * The black-and-white floor: a 2 by 2 tile map, a hair of wear and the grout
+ * lines, repeated every 1.22 m (two 2 ft tiles) over the whole floor.
+ */
 function checker(): THREE.Texture {
   const w = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
   const d = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
@@ -229,7 +243,12 @@ function drawTubes(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fill();
 }
 
-/** The static room, merged per material. */
+/**
+ * The static room merged per material: ceiling tubes and pendants, back bar,
+ * counter and stools, booths, jukebox, skate rack, signs, the carhop side
+ * (the east wall built around its windows and hatch) and the lot outside.
+ * Nothing in it takes clicks. The caller disposes it (`disposeGroup`).
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(31);
@@ -385,7 +404,7 @@ function buildKit(): THREE.Group {
     kit.cyl("metal", "#2a2724", [mx, CT + 0.08, CCZ - 0.2], 0.012, 0.2);
     kit.cyl("metal", "#b8bcc0", [mx, CT + 0.14, CCZ - 0.12], 0.09, 0.14);
   }
-  // pie case: a glass dome over three pies on a steel stand
+  // pie case: a glass dome over two pies on a steel stand
   kit.cyl("metal", "#c4c8cc", [1.55, CT + 0.02, CCZ], 0.5, 0.04);
   kit.cyl("metal", "#c4c8cc", [1.55, CT + 0.2, CCZ], 0.04, 0.35);
   for (const [py, pc] of [
@@ -406,7 +425,7 @@ function buildKit(): THREE.Group {
     kit.cyl("gloss", "#2a1a12", [cx, CT + 0.1, CCZ - 0.1], 0.13, 0.16);
     kit.cyl("matte", "#e8742a", [cx, CT + 0.2, CCZ - 0.1], 0.07, 0.04);
   }
-  // soda guns' pass-through to the kitchen: a steel ticket rail over the pass
+  // a steel ticket rail over the cook's pass, with order slips clipped to it
   kit.box("metal", "#aeb2b6", [COOK[0], 1.75, z0 + 0.3], [1.6, 0.03, 0.04]);
   for (let i = 0; i < 6; i++)
     kit.box(
@@ -637,8 +656,9 @@ function buildKit(): THREE.Group {
   const [hz, hd] = span(HATCH[0], HATCH[1]);
   kit.mat(WALL, BOX, [wx, (SILL + 1.05) / 2, hz], [0.2, 1.05 - SILL, hd]);
   kit.mat(WALL, BOX, [wx, (2.05 + HEAD) / 2, hz], [0.2, HEAD - 2.05, hd]);
-  // the hatch: a steel frame, a sliding glass pane and an outside shelf; the
-  // pier above and below it is already solid, so cut it with the frame only
+  // the hatch: steel rails along its sill and head and a CARHOP PICKUP sign;
+  // it is an open opening (no glass), the wall pieces above and below stop at
+  // its edges
   kit.box(
     "metal",
     "#cfd2d6",
@@ -764,7 +784,7 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** The sky past the lot: a backdrop tinted by the city's hour. */
+/** The sky past the lot: a big unlit backdrop plane tinted by `windowSky` for the city's hour. */
 function Backdrop(): JSX.Element {
   const c = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (
@@ -775,6 +795,7 @@ function Backdrop(): JSX.Element {
   );
 }
 
+/** The two skating servers: look, and a starting angle on the loop (opposite sides of it). */
 const SERVERS: readonly { look: Look; phase: number }[] = [
   {
     phase: 0,
@@ -804,7 +825,11 @@ const SERVERS: readonly { look: Look; phase: number }[] = [
   },
 ];
 
-/** A server gliding the loop on skates, tray in hand. */
+/**
+ * A server gliding the loop (an ellipse, `LOOP`) on skates, tray in hand: each
+ * frame sets position and yaw from the loop angle (yaw is the tangent
+ * direction); frozen at its phase when the player prefers reduced motion.
+ */
 function Server({
   look,
   phase,
@@ -839,7 +864,7 @@ function Server({
   );
 }
 
-/** The cars in the lot, nose to the window. */
+/** The cars in the lot, nose to the window, drawn with the speedway car mesh (hidden until its ref makes it visible). */
 function Cars(): JSX.Element {
   return (
     <>
@@ -866,7 +891,8 @@ function Cars(): JSX.Element {
  * The Skate-Up Drive-In Diner: red vinyl booths and a chrome counter on a
  * checkerboard floor, a glowing jukebox, neon EAT, a carhop window onto the
  * lot and servers gliding between the tables on roller skates. Tap the cook
- * at the pass to order; the menu comes round a dish at a time.
+ * at the pass to order; each tap puts the next dish on the menu in your hand
+ * (`holdItem`). Servers skate only while the diner is open.
  */
 export function SkateDiner({
   onPick,

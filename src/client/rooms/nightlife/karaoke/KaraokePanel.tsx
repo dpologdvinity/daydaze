@@ -1,7 +1,9 @@
 // The Karaoke Loft's mic panel: the songbook to pick from, the score, the
-// call and the three sing buttons (or J, K and L). The notes themselves come down the big screen on
-// stage (./Stage.tsx). Also ticks the session from its own animation-frame
-// clock, so the song runs even when the 3D view is paused.
+// call and the three sing buttons (or J, K and L). The notes themselves come
+// down the big screen on stage (./Stage.tsx). Also ticks the session from its
+// own animation-frame clock, so the song runs even when the 3D view is paused,
+// and shows online duet invites (src/client/net/karaokeDuet.ts). Mounted for
+// the "karaoke" room by ui/panels/RoomPanels.tsx; the state is ./session.ts.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { ONLINE } from "../../../net/online.ts";
@@ -30,6 +32,7 @@ import {
   tick,
 } from "./session.ts";
 
+/** Display names for the songbook's genre groups (one optgroup each). */
 const GENRE_NAMES: Record<Genre, string> = {
   classical: "Classical",
   folk: "Folk",
@@ -54,7 +57,7 @@ const GENRE_NAMES: Record<Genre, string> = {
   celtic: "Irish, Scottish and Welsh",
 };
 
-/** The songbook: every song, by genre. */
+/** The songbook: every song, by genre, with the pick's credit line (all are public domain). */
 function SongPicker(): JSX.Element {
   const { id } = songPick.use();
   const song = songById(id);
@@ -77,9 +80,12 @@ function SongPicker(): JSX.Element {
   );
 }
 
+/** Button labels for the three lanes (index = lane 0..2). */
 const LANE_NAMES = ["Low", "Mid", "High"] as const;
+/** Keyboard shortcuts: KeyboardEvent.code to lane index. */
 const KEYS: Record<string, number> = { KeyJ: 0, KeyK: 1, KeyL: 2 };
 
+/** The status line for the last graded note, by timing. */
 const CALL = {
   perfect: "Perfect pitch!",
   good: "Nice",
@@ -87,7 +93,12 @@ const CALL = {
   late: "Missed it",
 } as const;
 
-/** The mic: the melody comes down three lanes; sing each one on time. */
+/**
+ * The mic: the melody comes down three lanes; sing each one on time. Renders
+ * one of four panels: a duet invite (when an online partner asks while idle or
+ * done), the idle songbook, or the live/finished session. Escape puts the mic
+ * down while singing (not during the count-in).
+ */
 export function KaraokePanel(): JSX.Element {
   const s = karaoke.use();
   // online duets: asks and answers arrive here, in the mic's own panel
@@ -95,6 +106,7 @@ export function KaraokePanel(): JSX.Element {
   useEffect(() => (ONLINE ? listenForDuets() : undefined), []);
   const singing = s.phase === "singing";
   const live = singing || s.phase === "cueing";
+  // an animation-frame clock while a song is live; each tick advances the session
   const now = useNow(live);
   useEffect(() => {
     if (live) tick();

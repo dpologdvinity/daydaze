@@ -11,7 +11,11 @@ export type Paint = (
   h: number,
 ) => void;
 
-/** A 0..1 generator that repeats for a seed, so the canvas art is the same every visit. */
+/**
+ * A 0..1 generator that repeats for a seed, so the canvas art is the same
+ * every visit. A small Lehmer generator: use a seed from 1 up to 2^31 - 2
+ * (0 would return 0 forever); the result is in [0, 1).
+ */
 export function seeded(seed: number): () => number {
   let s = seed;
   return () => {
@@ -21,8 +25,11 @@ export function seeded(seed: number): () => number {
 }
 
 /**
- * A canvas texture painted once per `key`. `key` must name everything the paint
- * depends on, since the paint function is not compared.
+ * A canvas texture painted once per `key` (and size and `repeat`) and
+ * disposed on unmount. `key` must name everything the paint depends on, since
+ * the paint function is not compared. `repeat` sets repeat wrapping on both
+ * axes (set it for tiling textures). If the browser gives no 2D context the
+ * texture stays blank rather than throwing.
  */
 export function useCanvasTexture(
   key: string,

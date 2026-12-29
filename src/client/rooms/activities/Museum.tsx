@@ -1,8 +1,12 @@
 // Museo ng Little Manila scene: eight exhibits on plinths. The bahay kubo,
 // jeepney, banig and sari-sari store are Meshy models (the old simple shapes
-// stand in while they load); the rest are built from simple shapes. Tapping a plaque starts the guided view (./museum/tour.ts):
-// the Guide moves the player to the viewpoint and takes the camera through
-// cameraHold while an exhibit is in focus.
+// stand in while they load); the rest are built from simple shapes. Tapping a
+// plaque starts the guided view (`./museum/tour.ts`): the Guide moves the
+// player to the exhibit's viewpoint and takes the camera through `cameraHold`
+// while an exhibit is in focus. Mounted by the room switch in
+// `src/client/rooms/`; exhibit layout and rules live in
+// `src/game/venues/outdoors/museum.ts`, the fit-out in `./museum/shop.ts`.
+// Hall frame: x -8..8 (+x east), z -6..6 (+z south, toward the door), y up.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -50,7 +54,9 @@ import { ShopSet } from "../real/ShopSet.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { useEmbedded } from "../shared/embedded.ts";
 
+/** Gold of the MUSEO sign and the portal pads. */
 const GOLD = "#ffd166";
+/** Hall width (x) and depth (z) in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 
@@ -66,7 +72,9 @@ const NARRA = surface("wood_veneer", {
 });
 const LEATHER = surface("brown_leather", { scale: 2, color: "#c08a6a" });
 
-/** Wainscot, a gallery of framed pictures, a viewing bench, rugs, plants. */
+/** Wainscot (1 m narra panels on three walls with a gilt rail), a gallery of
+ * framed pictures, a viewing bench, a rug and plants, batched into one group.
+ * Built once; the caller owns the result. */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -86,7 +94,8 @@ function buildDressing() {
       rotation: [0, ry, 0],
       scale: [ry ? D : W, 0.04, 0.03],
     });
-  // pictures between the exhibits, hung salon-style
+  // pictures between the exhibits, hung salon-style: each row is [z, y, poster
+  // design, size]; the east wall mirrors z so the two walls do not match
   for (const [z, y, d, s] of [
     [-2, 2.2, 1, 0.9],
     [1.6, 2.4, 7, 0.7],
@@ -129,7 +138,8 @@ function buildDressing() {
   return b.build();
 }
 
-/** A woven banig: bright bands plaited in a diamond pattern. */
+/** A woven banig texture: five bright colors in a diamond plait over a 16 x 16
+ * grid of 16 px cells (256 px square). */
 function banigTexture() {
   return canvasTex(256, 256, (ctx) => {
     const colors = ["#e63946", "#ffd166", "#2a9d8f", "#9b5cff", "#f4a261"];
@@ -144,7 +154,7 @@ function banigTexture() {
   });
 }
 
-/** The islands: Luzon, the Visayas and Mindanao as green shapes on blue. */
+/** The islands texture (256 x 320): Luzon, the Visayas and Mindanao as green shapes on blue. */
 function islandsTexture() {
   return canvasTex(256, 320, (ctx) => {
     ctx.fillStyle = "#1d4e89";
@@ -168,8 +178,9 @@ function islandsTexture() {
   });
 }
 
-/** Baybayin-style brush strokes: a wall of characters in the script's
- * rounded hand (drawn as strokes, not a font). */
+/** Baybayin-style brush strokes: a 4 x 4 wall of characters in the script's
+ * rounded hand (drawn as strokes, not a font; the glyphs are decorative, not
+ * real Baybayin text). */
 function scriptTexture() {
   return canvasTex(256, 256, (ctx) => {
     ctx.fillStyle = "#f4ead5";
@@ -196,6 +207,7 @@ function scriptTexture() {
   });
 }
 
+/** The barong exhibit's two display figures: a plain blouse look ... */
 const MANNEQUIN: Look = {
   skin: "#c48d68",
   hairStyle: "sleek-bob",
@@ -207,6 +219,7 @@ const MANNEQUIN: Look = {
   shadow: "#ffd1f0",
 };
 
+/** ... and the same figure restyled in the terno's sequined pink. */
 const TERNO: Look = {
   ...MANNEQUIN,
   hairStyle: "top-knot",
@@ -244,7 +257,9 @@ function Piece({ kind }: { kind: ExhibitKind }) {
   );
 }
 
-/** A piece on an exhibit's plinth, built from simple shapes. */
+/** A piece on an exhibit's plinth, built from simple shapes. Plinth top is
+ * 0.8 m, so groups sit at y 0.8 to 0.9; flat pieces float above it at 1.6 to
+ * 1.9 m like wall hangings. Local +z is toward the viewer. */
 function ShapePiece({ kind }: { kind: ExhibitKind }) {
   const banig = useMemo(banigTexture, []);
   const islands = useMemo(islandsTexture, []);
@@ -370,9 +385,11 @@ function ShapePiece({ kind }: { kind: ExhibitKind }) {
   }
 }
 
-/** Frames the exhibit the guide has picked, walking her to its viewpoint.
+/** Frames the exhibit the guide has picked, walking her to its viewpoint
+ * (two meters in front of the plinth).
  * The plan is in room coordinates; in the city the room stands placed and
  * turned, so every point goes through the room's own world transform. */
+// Renders only an empty group, used as the room's world transform.
 function Guide({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);
@@ -404,9 +421,11 @@ function Guide({ player }: { player: Player }) {
     const e = EXHIBITS[focus];
     const [vx, vz] = viewpoint(e);
     g.localToWorld(stand.set(vx, 0, vz));
+    // teleport on the first frame, or when she has wandered more than 3 m off
     if (!was || player.pos.distanceTo(at.set(stand.x, 0, stand.z)) > 3)
       placePlayer(player, stand.x, stand.z);
-    // over her shoulder, at the piece
+    // over her shoulder, at the piece: 1.6 m back along the exhibit's facing,
+    // 2.2 m up, nudged 0.6 m east in room space (not turned with the yaw)
     g.localToWorld(
       eye.set(
         vx + Math.sin(e.yaw) * 1.6 + 0.6,
@@ -415,6 +434,7 @@ function Guide({ player }: { player: Player }) {
       ),
     );
     g.localToWorld(at.set(e.at[0], 1.4, e.at[1]));
+    // frame-rate independent ease; reduced motion snaps
     camera.position.lerp(eye, calm ? 1 : 1 - Math.exp(-dt * 3));
     camera.lookAt(at);
   });
@@ -426,6 +446,8 @@ function Guide({ player }: { player: Player }) {
  * and a gold MUSEO sign; eight exhibits round the walls (a bahay kubo, a
  * jeepney, a parol, Baybayin, a banig, the islands, a barong and terno, a
  * sari-sari store), each on a plinth with a plaque you read from the guide.
+ * `onPick` is the floor-click handler; `player` is the shared player the
+ * Guide moves.
  */
 export function Museum({
   onPick,
@@ -434,7 +456,8 @@ export function Museum({
   onPick: PickHandler;
   player: Player;
 }): JSX.Element {
-  // inside its city building the NPC would greet from down the street
+  // inside its city building the NPC would greet from down the street, so
+  // she greets only when the museum is its own room
   const embedded = useEmbedded();
   const dressing = useMemo(buildDressing, []);
   const fitout = useMemo(buildMuseumShop, []);
@@ -462,7 +485,8 @@ export function Museum({
         onPick={onPick}
       />
       <PortalPads room={ROOMS.museum} color={GOLD} />
-      {/* the walls */}
+      {/* the walls: 0.2 m plaster slabs just outside the floor edge on the
+          north and both side walls; the south (door) side is open */}
       {(
         [
           [0, FLOOR_BOUNDS.z0 - 0.1, W + 0.4, 0.2],
@@ -513,7 +537,8 @@ export function Museum({
           <mesh position-y={0.4} material={NARRA}>
             <boxGeometry args={[1.3, 0.8, 1.3]} />
           </mesh>
-          {/* the plaque on the plinth's front, tappable */}
+          {/* the plaque on the plinth's front, tilted 0.3 rad toward the viewer,
+              tappable; the cue plays only when the focus actually changes */}
           <mesh
             position={[0, 0.55, 0.66]}
             rotation-x={-0.3}

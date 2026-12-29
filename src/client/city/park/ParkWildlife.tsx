@@ -17,6 +17,7 @@ import { WanderingCreature } from "../../creatures/Wanderer.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useDetail } from "../../world/quality.ts";
 
+/** The park's animals, mounted only near the park (`wildlifeNear`); `tier` thins the set on low. */
 export function ParkWildlife({
   player,
 }: {

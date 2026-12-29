@@ -6,7 +6,11 @@
 // a furniture row, a counter with a glass case and a "no returns" sign,
 // velvet-curtained fitting rooms, and the find of the day on its pedestal
 // under a small stained-glass rose window (the store's nod to its name).
-// Built once in `useMemo`.
+// Built once in `useMemo` by ../ThriftTemple.tsx, which draws the garments,
+// hangers, shoes and books as instanced meshes from the returned spine lists.
+// Layout (rails, counter, fitting rooms, pedestal) comes from
+// src/game/venues/dining/thriftTemple.ts. Axes: +x east (the furniture row),
+// +z south (the door), -z north (the back wall and pedestal).
 
 import * as THREE from "three";
 import { OUTFIT_COLORS } from "../../../../game/avatar/look.ts";
@@ -50,13 +54,16 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to the drop ceiling. */
+/** Floor to the drop ceiling, in meters. */
 export const H = 2.9;
+/** Chrome for rails, posts and hooks. */
 const CHROME = "#c9ccd0";
 /** The sale-tag colors the wall band is painted in. */
 const TAGS = ["#d8402f", "#f2c230", "#3a9d5d", "#2f6db0"];
+/** Palette for the shoe wall's instanced pairs (indexed by each spine's `color`). */
 const SHOE_COLORS: readonly string[] = [
   "#f1ede2",
   "#1d1d20",
@@ -72,7 +79,11 @@ const SHOE_COLORS: readonly string[] = [
 /** A chunky 8-sided cylinder for cups, pots and pegs. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 
-/** A stained, speckled drop ceiling, one 0.6 m tile per repeat. */
+/**
+ * A stained, speckled drop ceiling, one 0.6 m tile per texture repeat (so
+ * every tile carries the same water stain). The caller owns the material and
+ * its map (dispose both).
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   const rnd = seeded(31);
   const map = canvasTex(
@@ -85,7 +96,7 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
         ctx.fillStyle = `rgba(70,64,52,${0.04 + rnd() * 0.1})`;
         ctx.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 2, 1);
       }
-      // a brown water stain on one tile in three
+      // a brown water stain (repeated on every tile)
       ctx.fillStyle = "rgba(140,100,50,0.1)";
       ctx.beginPath();
       ctx.ellipse(44, 52, 26, 16, 0.5, 0, Math.PI * 2);
@@ -99,7 +110,7 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
 }
 
-/** The stained-glass rose over the pedestal: petals round a gold center. */
+/** The stained-glass rose behind the pedestal: three rings of colored petals round a gold center, unlit (it reads as backlit glass). */
 function roseMaterial(): THREE.MeshBasicMaterial {
   const map = canvasTex(256, 256, (ctx) => {
     const glass = ["#d8402f", "#2f9aa8", "#e0b84a", "#7a4a9a", "#5f9a4a"];
@@ -133,7 +144,11 @@ function roseMaterial(): THREE.MeshBasicMaterial {
   });
 }
 
-/** Garment spines for one straight rail, hue-sorted along its length. */
+/**
+ * Garment spines for the straight rail centered at (cx, z), hue-sorted along
+ * its length with a little noise so neighbors mix. `rack` offsets the starting
+ * hue per rail. The garments hang from the rail at 1.55 m.
+ */
 function railGarments(
   cx: number,
   z: number,
@@ -164,7 +179,7 @@ function railGarments(
   }));
 }
 
-/** A ring of garments on a round rack at (cx, cz). */
+/** A ring of 30 garments hung on a round rack at (cx, cz), each facing outward; `rack` offsets the starting hue. */
 function roundGarments(
   cx: number,
   cz: number,
@@ -219,7 +234,12 @@ function straightRack(kit: Kit, cx: number, z: number, rnd: () => number) {
   });
 }
 
-/** Everything in the shop; the spines are the garments and the shoes. */
+/**
+ * Everything in the shop as one merged group (no ceiling; see
+ * `ceilingMaterial`) plus the spine lists the room draws as instanced meshes:
+ * shirts (`garments`, each with a matching entry in `hangers`), folded
+ * `pants`, `shoes` and paperback `books`. The caller owns and disposes it all.
+ */
 export function buildThrift(): {
   group: THREE.Group;
   garments: Spine[];
@@ -696,4 +716,5 @@ export function buildThrift(): {
 
 /** The garments' color list as the instanced mesh's palette. */
 export const GARMENT_PALETTE = GARMENT_COLORS;
+/** The shoes' color list as their instanced mesh's palette. */
 export const SHOE_PALETTE = SHOE_COLORS;

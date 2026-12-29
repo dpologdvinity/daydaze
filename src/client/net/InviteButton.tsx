@@ -7,6 +7,10 @@ import { useEffect, useState } from "react";
 import { inviteLink } from "../flags.ts";
 import { onlineSession } from "./online.ts";
 
+/** The button and its status line. `at` follows the session's current room
+ * copy (refreshed on every `snapshot`); the copied note resets when the
+ * room or copy changes, since the link then differs. Renders nothing until
+ * you are in a copy. */
 export function InviteButton() {
   const session = onlineSession();
   const [at, setAt] = useState(() => session?.room() ?? null);

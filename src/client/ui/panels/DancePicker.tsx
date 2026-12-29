@@ -1,5 +1,7 @@
 // The dance picker shown while the Dance mood is on: styles, the moves of the
-// chosen style, and social emotes. Keyboard: Tab, then Space or Enter.
+// chosen style, and social emotes; plus the pose and sit hold picker. Both are
+// rows of `Chips` radiogroups (arrow keys move between chips) lazy-loaded by
+// `hud/Overlay.tsx` into the dock. Move ids and groups: `src/game/dance/`.
 import { useState } from "react";
 import {
   DANCE_GROUPS,
@@ -56,7 +58,10 @@ export function DancePicker({
   );
 }
 
-/** Held poses for the Pose and Sit moods: the built one, then motion capture. */
+/**
+ * Held poses for the Pose and Sit moods: the built one ("Classic"), then the
+ * motion-capture stills for `kind`. `hold` is the chosen id.
+ */
 export function HoldPicker({
   kind,
   hold,

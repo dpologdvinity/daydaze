@@ -2,9 +2,13 @@
 // wainscot, a drop ceiling with cool troffers, a ward bed with a monitor and
 // IV pole, a nurses' station, double doors, a window with blinds, a waiting
 // sofa under a news TV. The shell and fittings are one merged Kit
-// (./hospital/build.ts); the ward bed, sofa, chair, plant, wheelchair, crutches, medication, first-aid box, fire alarm and clipboard are models. Treatment runs in
-// the HUD, not here; the bed, counter and sofa keep the blockers in
-// src/game/rooms.ts.
+// (./hospital/build.ts); the ward bed, sofa, chair, plants, wheelchair,
+// crutches, medication, first-aid box, fire alarm, clipboard, supply cart and
+// bin are models loaded here (the folders are under public/models/: `hospital`,
+// `home`, `nightlife`). Treatment runs in the HUD, not here; the bed, counter
+// and sofa keep the blockers in src/game/rooms.ts. Lights: a hemisphere fill
+// and two point lights (of the room's four real lights). The floor spans
+// x -6 to 6 and z -4 (north, back) to 4.
 
 import { Suspense, useMemo } from "react";
 import { ROOMS } from "../../../game/rooms.ts";
@@ -17,7 +21,8 @@ import { ShopSet } from "../real/ShopSet.tsx";
 import { VenueChats } from "../shared/VenueChats.tsx";
 import { VenuePeople } from "../shared/VenuePeople.tsx";
 
-/** Daydaze Hospital, with its sign, ward bed, nurses' station and waiting area. */
+/** Daydaze Hospital, with its sign, ward bed, nurses' station and waiting area.
+ * `onPick` receives a click on the floor (a walk order). */
 export function Hospital({ onPick }: { onPick: PickHandler }) {
   const room = useMemo(() => {
     const kit = new Kit();

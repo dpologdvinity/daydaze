@@ -4,7 +4,14 @@ import { useState, type Dispatch, type JSX, type SetStateAction } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import { account, signIn, signOut } from "./account.ts";
 
-/** Sign up, log in or log out, inside the Friends panel. */
+/** Sign up, log in or log out, inside the Friends panel.
+ *
+ * `save` and `onSave` are the player's local save and its React setter.
+ * They go to `account.ts`: signing up uploads the guest save as the new
+ * account's, logging in leaves the account's save to `cloudSave.ts` to
+ * load, and logging out detaches a guest copy of the local save. Guests
+ * (`me.isGuest`) see the form; Enter submits a login. The name field allows
+ * 16 characters and the password 128, matching the server's limits. */
 export function AccountPanel({
   save,
   onSave,

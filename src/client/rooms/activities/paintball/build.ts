@@ -3,8 +3,10 @@
 // and a grass apron beyond, corner stacks of tires and barrels, team flags at
 // the back, the banner sign, a woodland edge of pines, and the staging area
 // outside the east net: a canopy, a table of markers, a gear rack, a pair of
-// air tanks on a compressor, goggle bins (a model) and the rules board.
-// The bunkers, rivals and beams are Paintball.tsx's. Built once in `useMemo`.
+// air tanks on a compressor and the rules board (Paintball.tsx adds crates
+// and benches there as models). The bunkers, rivals and beams are
+// Paintball.tsx's. Built once in `useMemo`. Room meters; +x east, +z south
+// (the back net, flags and banner are north, at z0).
 
 import * as THREE from "three";
 import { BUNKERS, PAINT_ARENA } from "../../../../game/minigames/paintball.ts";
@@ -24,6 +26,7 @@ import { wireGeometry, wireMaterial } from "../../real/outdoor.ts";
 import { drawSplat } from "./splat.ts";
 
 const { x0, x1, z0, z1 } = PAINT_ARENA;
+/** Height of the safety net and its posts, meters. */
 const NET_H = 5;
 /** The net posts: dull, matte galvanized steel. */
 const POST = "#5d6168";
@@ -31,10 +34,13 @@ const POST = "#5d6168";
 const PAINT = ["#e63946", "#2e7dff", "#ffd84f", "#ff4fb3", "#2fbf71"] as const;
 /** Real paintball marks on sand: mostly pale orange, yellow and green. */
 const MARKS = ["#f3b27a", "#efd966", "#8fcf78"] as const;
+/** The odd pink and blue marks (one in five). */
 const OTHER = ["#f29bb5", "#8fb8f0"] as const;
 
+/** Splat materials by color and shape, shared across builds (never disposed). */
 const splats = new Map<string, THREE.MeshStandardMaterial>();
-/** One old splat in `color`, transparent around it, in one of three shapes. */
+/** One old splat in `color` (a white drawing tinted by the material color), transparent around it, in one of three shapes (0 to 2; the shape
+ * seeds the random blob and sets its radius). Cached by color and shape. */
 function splatMaterial(color: string, shape: number) {
   const key = `${color}${shape}`;
   const cached = splats.get(key);
@@ -95,7 +101,7 @@ function banner() {
   });
 }
 
-/** A stack of `n` tires. */
+/** A stack of `n` tires at (x, z), each 0.22 m high, every other one nudged 3 cm. */
 function tires(kit: Kit, x: number, z: number, n: number) {
   for (let i = 0; i < n; i++) {
     kit.cyl(
@@ -115,13 +121,13 @@ function tires(kit: Kit, x: number, z: number, n: number) {
   }
 }
 
-/** A plastic barrel with two molded rings. */
+/** A plastic barrel (0.9 m tall) with two molded rings, at (x, z). */
 function barrel(kit: Kit, x: number, z: number, color: string) {
   kit.cyl("gloss", color, [x, 0.45, z], 0.58, 0.9);
   for (const y of [0.25, 0.65]) kit.cyl("gloss", color, [x, y, z], 0.62, 0.05);
 }
 
-/** A pine: a trunk and three stacked cones. */
+/** A pine at (x, z): a trunk and three stacked cones, all scaled by `s`. */
 function pine(kit: Kit, x: number, z: number, s: number) {
   kit.cyl("matte", "#4a3322", [x, 0.8 * s, z], 0.3 * s, 1.6 * s);
   for (let i = 0; i < 3; i++)
@@ -134,7 +140,7 @@ function pine(kit: Kit, x: number, z: number, s: number) {
     );
 }
 
-/** Everything the field adds. */
+/** Everything the field adds, as one merged group in room coordinates (meters). */
 export function buildPaintball(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(7717);
@@ -171,7 +177,8 @@ export function buildPaintball(): THREE.Group {
     }
   }
 
-  // the net: 5 m, dark, posts every 3 m with a cable along the top
+  // the net: 5 m, dark, posts every 3 m with a cable along the top. Each side
+  // is [center x, center z, length, yaw]; a yaw of PI/2 runs it along z.
   const sides: readonly (readonly [number, number, number, number])[] = [
     [cx, z0 - 0.1, x1 - x0 + 0.4, 0],
     [cx, z1 + 0.1, x1 - x0 + 0.4, 0],

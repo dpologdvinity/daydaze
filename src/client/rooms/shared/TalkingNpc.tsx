@@ -4,7 +4,9 @@
 // its role. Remembers its recent lines so taps rarely repeat; greets once per
 // mount, as a stranger, a regular or someone back from afar by what it
 // remembers of the player (game/social/npcMemory.ts), and uses their name once it
-// knows them.
+// knows them. The lines are handwritten banks in `src/game/dialogue/`, loaded
+// lazily on the first tap or greeting. Shop staff go off duty with the venue's
+// service hours (`ScheduledNpc`). Every venue and shop uses this one.
 
 import {
   isServiceId,
@@ -50,14 +52,18 @@ import { Doll } from "../../avatar/Doll.tsx";
 import { useWander } from "../../world/useWander.ts";
 import { CrowdFigure } from "./CrowdFigure.tsx";
 
+/** How long a speech bubble stays up, milliseconds. */
 const BUBBLE_MS = 6000;
 
 /**
  * A standing doll that speaks from its dialogue role. It says `situation`
  * when tapped, and `greet` once when the player arrives (a situation id says
- * that one instead of the usual greeting, such as the Catwalk's theme lines). `onTap` runs after
- * the line, so a venue can hang an action on the tap. `figure="crowd"` swaps
- * the full doll for a cheap CrowdFigure, for background people.
+ * that one instead of the usual greeting, such as the Catwalk's theme lines).
+ * `onTap` runs after the line, so a venue can hang an action on the tap.
+ * `figure="crowd"` swaps the full doll for a cheap CrowdFigure, for background
+ * people. `at` is [x, y, z] meters and `rot` a yaw in radians about +y; `seed`
+ * varies her idle and wander; `context` (venue and so on) picks the lines and
+ * keys her memory of the player as `npcKey(venue, name)`.
  */
 function Npc({
   name,
@@ -169,7 +175,8 @@ function Npc({
           )
         : null;
     // a player who is drunk, high or tripping gets the line for it first; the
-    // meters stay 0 at 13+, so only 18+ players ever hear these
+    // meters stay 0 at 13+ (the substances are not reachable there), so only
+    // 18+ players ever hear these
     const state = stateSituation(getMeters(), getBuzz());
     say(state ?? (event && Math.random() < 0.7 ? event : situation));
     onTap?.();
@@ -230,9 +237,12 @@ function Npc({
   );
 }
 
+/** A rejection handler that does nothing: a failed load of the line banks is
+ * retried on the next tap, so it needs no error handling here. */
 const ignore = () => {};
 
-/** How far staff step from their station, in meters. */
+/** How far an NPC steps from her station, in meters (read at render, so its
+ * place after the component is fine). */
 const STATION_RADIUS = 0.35;
 
 /** A talking clip id as the dance move the doll plays (undefined if unknown). */
@@ -261,6 +271,11 @@ function ScheduledNpc({
     />
   );
 }
+/**
+ * The talking NPC. When `context.venue` is a shop or service with opening
+ * hours (a `ServiceId`), she is off duty while it is closed, unless she is a
+ * guard or `afterHours` is set (a night host who works after hours).
+ */
 export function TalkingNpc({
   afterHours,
   ...props
