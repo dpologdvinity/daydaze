@@ -342,7 +342,7 @@ function Greenhouse(): JSX.Element {
     for (const sz of [-1, 1])
       b.add(new THREE.BoxGeometry(w, 0.03, panel), GLASS, {
         position: [gx, h + 0.45, gz + sz * (d / 4)],
-        rotation: [-sz * slope, 0, 0],
+        rotation: [sz * slope, 0, 0],
       });
     b.add(new THREE.BoxGeometry(w + 0.1, 0.08, 0.08), WOOD_WHITE, {
       position: [gx, h + 0.9, gz],
@@ -370,7 +370,7 @@ function Greenhouse(): JSX.Element {
         position: [fx, 0.2, fz - 0.6],
       });
       b.add(new THREE.BoxGeometry(2.6, 0.7, 0.08), WOOD, {
-        position: [fx, 0.35, fz + 0.6],
+        position: [fx, 0.21, fz + 0.6],
         scale: [1, 0.6, 1],
       });
       for (const sx of [-1, 1])
@@ -379,7 +379,7 @@ function Greenhouse(): JSX.Element {
         });
       b.add(new THREE.BoxGeometry(2.6, 0.03, 1.3), GLASS, {
         position: [fx, 0.5, fz],
-        rotation: [-0.28, 0, 0],
+        rotation: [0.28, 0, 0],
       });
     }
     return b.build();
