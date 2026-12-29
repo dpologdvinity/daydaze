@@ -1,0 +1,307 @@
+[
+  {
+    "name": "gallery-44-mango-fold",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/gallery-44-mango-fold.glb",
+    "tris": 8460,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      0.549,
+      1.8,
+      0.563
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/vinyl-vault-sound-crown.glb",
+    "tris": 7000,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      2.24,
+      2.944,
+      0.727
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "espresso-lab-celestial-roaster",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/espresso-lab-celestial-roaster.glb",
+    "tris": 8962,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      1,
+      1.13,
+      0.543
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "sucre-patisserie-ribbon-counter",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/sucre-patisserie-ribbon-counter.glb",
+    "tris": 8758,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      1.063,
+      0.751
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "thrift-temple-rail",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/thrift-temple-rail.glb",
+    "tris": 7344,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      1.532,
+      1.8,
+      0.811
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "petal-parlor-botanical-fan",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/petal-parlor-botanical-fan.glb",
+    "tris": 8510,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      2.4,
+      1.638,
+      0.218
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "rewind-video-moon-display",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/rewind-video-moon-display.glb",
+    "tris": 7372,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      1.041,
+      1.6,
+      0.459
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "glow-bowl-celestial-strike",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/glow-bowl-celestial-strike.glb",
+    "tris": 4500,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.167,
+      0.3,
+      0.154
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "karaoke-moonnote",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/karaoke-moonnote.glb",
+    "tris": 4634,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.153,
+      0.28,
+      0.147
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "lagoon-links-shell-cup",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/lagoon-links-shell-cup.glb",
+    "tris": 4540,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.166,
+      0.24,
+      0.125
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "daydaze-cookoff-golden-leaf",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/daydaze-cookoff-golden-leaf.glb",
+    "tris": 4630,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.142,
+      0.28,
+      0.105
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "daydaze-inshore-catch",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/daydaze-inshore-catch.glb",
+    "tris": 4690,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.163,
+      0.3,
+      0.122
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "boardwalk-arcade-star-roll",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/boardwalk-arcade-star-roll.glb",
+    "tris": 4678,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512",
+      "emit 512x512"
+    ],
+    "vramMb": 5.33,
+    "bboxMeters": [
+      0.135,
+      0.28,
+      0.205
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "starlight-race-comet-cup",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/starlight-race-comet-cup.glb",
+    "tris": 4518,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.34,
+      0.3,
+      0.155
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "surf-shack-pearl-crest",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/surf-shack-pearl-crest.glb",
+    "tris": 4616,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.122,
+      0.3,
+      0.122
+    ],
+    "warnings": [],
+    "status": "passed"
+  }
+]

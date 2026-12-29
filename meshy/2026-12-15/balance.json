@@ -1,0 +1,10 @@
+{
+  "initial_expiring": 2285,
+  "expiring_spent": 2285,
+  "final": {
+    "balance": 1500,
+    "monthly_credits": 0,
+    "permanent_credits": 1500,
+    "monthly_resets_at": 1797406759000
+  }
+}

@@ -1,0 +1,232 @@
+[
+  {
+    "name": "lagoon-links-pearl-obstacle",
+    "measurements": [
+      {
+        "y": 0.025,
+        "centerClear": true,
+        "centerWidth": 0.27
+      },
+      {
+        "y": 0.045,
+        "centerClear": true,
+        "centerWidth": 0.27
+      },
+      {
+        "y": 0.09,
+        "centerClear": true,
+        "centerWidth": 0.27
+      },
+      {
+        "y": 0.15,
+        "centerClear": true,
+        "centerWidth": 0.27
+      },
+      {
+        "y": 0.25,
+        "centerClear": false,
+        "centerWidth": 0
+      }
+    ]
+  },
+  {
+    "name": "galleria-celestial-runway-backdrop",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 2.58
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.58
+      }
+    ]
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.98
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.15
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.93
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.23
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.33
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 2.4
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 2.5
+      }
+    ]
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.28
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.4
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.68
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.08
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 1.96
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.84
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.72
+      }
+    ]
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.39
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.39
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.61
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 2.06
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 2.11
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.97
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.79
+      }
+    ]
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "measurements": [
+      {
+        "y": 0.06,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 0.18,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 0.5,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 1,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 1.6,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 1.85,
+        "centerClear": true,
+        "centerWidth": 1.32
+      },
+      {
+        "y": 2.05,
+        "centerClear": true,
+        "centerWidth": 1.3
+      }
+    ]
+  }
+]

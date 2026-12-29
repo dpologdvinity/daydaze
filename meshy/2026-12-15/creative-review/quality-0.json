@@ -1,0 +1,302 @@
+[
+  {
+    "name": "orrery-crown",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/orrery-crown.glb",
+    "tris": 10882,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      6.714,
+      7.118,
+      4.436
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "comet-spire",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/comet-spire.glb",
+    "tris": 9420,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3.208,
+      12.339,
+      2.287
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "botanical-finial",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/botanical-finial.glb",
+    "tris": 6952,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.31,
+      4,
+      0.638
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "celestial-bay",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/celestial-bay.glb",
+    "tris": 7470,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3.081,
+      6,
+      0.93
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "moon-glass-cupola",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/moon-glass-cupola.glb",
+    "tris": 10350,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      8,
+      7.23,
+      7.505
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "terrace-sundial",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/terrace-sundial.glb",
+    "tris": 8654,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      5,
+      4.442,
+      5.004
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "twilight-ziggurat",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/twilight-ziggurat.glb",
+    "tris": 9304,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      8,
+      9.238,
+      6.421
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "copper-leaf-canopy",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/copper-leaf-canopy.glb",
+    "tris": 8186,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      5,
+      1.587,
+      1.84
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "catalpa-roof-planter",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/catalpa-roof-planter.glb",
+    "tris": 6612,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.444,
+      3,
+      1.308
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "starwell-grille",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/starwell-grille.glb",
+    "tris": 5180,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2,
+      1.108,
+      0.165
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "meteor-roof-pavilion",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/meteor-roof-pavilion.glb",
+    "tris": 9080,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      5,
+      4.388,
+      4.985
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "golden-hour-cornice",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/golden-hour-cornice.glb",
+    "tris": 4780,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      1.211,
+      0.237
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "celestial-roof-stone-blockout",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/celestial-roof-stone-blockout.glb",
+    "tris": 2237,
+    "draws": 2,
+    "materials": 2,
+    "textures": [],
+    "vramMb": 0,
+    "bboxMeters": [
+      1.687,
+      3,
+      0.567
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "velvet-crescent-banquette",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/velvet-crescent-banquette.glb",
+    "tris": 8640,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3.2,
+      1.082,
+      2.082
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/velvet-moon-stage-crown.glb",
+    "tris": 8500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      5,
+      4.769,
+      0.393
+    ],
+    "warnings": [],
+    "status": "passed"
+  }
+]

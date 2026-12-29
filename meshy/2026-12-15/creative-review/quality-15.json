@@ -1,0 +1,309 @@
+[
+  {
+    "name": "velvet-scalloped-bar",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/velvet-scalloped-bar.glb",
+    "tris": 9546,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      4,
+      1.301,
+      1.358
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "pulse-ribbon-dj-booth",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/pulse-ribbon-dj-booth.glb",
+    "tris": 8652,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      3,
+      1.072,
+      0.994
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/pulse-faceted-portal.glb",
+    "tris": 6736,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      4,
+      3.503,
+      1.255
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "pulse-suspended-light-crown",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/pulse-suspended-light-crown.glb",
+    "tris": 7340,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      3,
+      1.619,
+      2.949
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "orbit-saturn-lounge-island",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/orbit-saturn-lounge-island.glb",
+    "tris": 9782,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4,
+      1.007,
+      3.999
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "orbit-orrery-pendant",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/orbit-orrery-pendant.glb",
+    "tris": 7066,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      1.2,
+      1.346,
+      1.132
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "violet-hour-vitrine",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/violet-hour-vitrine.glb",
+    "tris": 8046,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.999,
+      2.4,
+      0.602
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "la-noche-marigold-proscenium",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/la-noche-marigold-proscenium.glb",
+    "tris": 9372,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      6,
+      5.451,
+      1.296
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "skylark-feather-bar",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/skylark-feather-bar.glb",
+    "tris": 10080,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4.5,
+      1.482,
+      2.662
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "skylark-star-pergola",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/skylark-star-pergola.glb",
+    "tris": 9804,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.57,
+      3,
+      2.113
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "jazz-club-brass-wall-sculpture",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "tris": 8292,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      1.446,
+      0.375
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "back-room-sunburst-fireplace",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/back-room-sunburst-fireplace.glb",
+    "tris": 8400,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.4,
+      1.868,
+      0.611
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "mermaid-cove-shell-throne",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/mermaid-cove-shell-throne.glb",
+    "tris": 9120,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.085,
+      2.4,
+      1.447
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/mermaid-cove-coral-gate.glb",
+    "tris": 8500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4.066,
+      4.2,
+      0.931
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/mermaid-cove-pearl-luminaire.glb",
+    "tris": 6638,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      0.398,
+      1.6,
+      0.258
+    ],
+    "warnings": [],
+    "status": "passed"
+  }
+]

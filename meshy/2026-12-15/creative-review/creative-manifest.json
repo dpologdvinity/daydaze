@@ -1,0 +1,1913 @@
+[
+  {
+    "name": "orrery-crown",
+    "title": "Eclipse Engine",
+    "finish": "lacquer",
+    "colors": [
+      "151B34",
+      "B5BEDB",
+      "DE805B",
+      "8254AA"
+    ],
+    "ops": "plinth:round,.83,1.01,.12;orbit:1,.59,.22,.56,.009,.55",
+    "summary": "Old copper rings around a violet eclipse, with a new tilted lilac orbit and a stepped slate platform.",
+    "pieces": 3,
+    "triangles": 896,
+    "details": [
+      "plinth",
+      "orbit"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/orrery-crown.glb",
+    "file": "variants/creative/skyline/orrery-crown.glb",
+    "sourceSha256": "9c5948d286ea1ecaf5a0da3d80856aad49a85ac3ec3ef652e64978f35c05a7d6",
+    "sha256": "616224184c8049d47fd6e571cd2198bc5404b0fcfe468381c734098263dbbd36",
+    "bytes": 766876
+  },
+  {
+    "name": "comet-spire",
+    "title": "Redshift Beacon",
+    "finish": "enamel",
+    "colors": [
+      "2D1428",
+      "F3BA9B",
+      "FFA138",
+      "AC194C"
+    ],
+    "ops": "top:diamond,0,.994,0,.11,.10,.18",
+    "summary": "Ox-blood and ember enamel with a faceted signal crystal at the crown.",
+    "pieces": 1,
+    "triangles": 8,
+    "details": [
+      "top"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/comet-spire.glb",
+    "file": "variants/creative/skyline/comet-spire.glb",
+    "sourceSha256": "c2e37c4dc25358bd5e6b92ffb0e2259a9140e77c1de2e937aa68c59018f5a95f",
+    "sha256": "39a8e49bfd65ab567f421216e88aee60c8fd0a0ea96555d62f9982bb98a7f5bc",
+    "bytes": 404296
+  },
+  {
+    "name": "botanical-finial",
+    "title": "Moonmint Ginkgo",
+    "finish": "patina",
+    "colors": [
+      "103B47",
+      "B3D1CB",
+      "FAB38F",
+      "44C6A4"
+    ],
+    "ops": "plinth:hex,.38,.94,.085",
+    "summary": "A mint patina, peach mounting blocks, and a compact hexagonal planter shoe.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/botanical-finial.glb",
+    "file": "variants/creative/skyline/botanical-finial.glb",
+    "sourceSha256": "1140079e7096a693403f36795cc9677218399355e50101b52afad4bd87bd169c",
+    "sha256": "5d5804bc4261f5a998f0fd97b80fc220d98afb646fe9cad6a278b5d9e591b2ac",
+    "bytes": 680336
+  },
+  {
+    "name": "celestial-bay",
+    "title": "Cassiopeia Bay",
+    "finish": "stone",
+    "colors": [
+      "292033",
+      "D9B8D1",
+      "AB7448",
+      "56377D"
+    ],
+    "ops": "studs:5,-.32,.32,.88,.037,0",
+    "summary": "Lilac stone tracery and dark blackberry glass for the theater streets. Row of rose-bronze inset points above the window heads.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/celestial-bay.glb",
+    "file": "variants/creative/skyline/celestial-bay.glb",
+    "sourceSha256": "aebee4e640753d957e02f75e99f5932ee843d11d0a74e9619d56d73358a3807a",
+    "sha256": "77e9f22c450ab0d31c0db244d3552f20a6ea5b96fc60f57abb70bece3f93b25c",
+    "bytes": 526304
+  },
+  {
+    "name": "moon-glass-cupola",
+    "title": "Aurora Dome",
+    "finish": "lit",
+    "colors": [
+      "12262E",
+      "B4E6DB",
+      "F4AB70",
+      "4ADCAB"
+    ],
+    "ops": "crest:8,.40,.023,1",
+    "summary": "Replace sapphire glazing with aurora-green lights and champagne ribs. Circlet of gilded cap fasteners around the dome's stone ledge.",
+    "pieces": 8,
+    "triangles": 640,
+    "details": [
+      "crest"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/moon-glass-cupola.glb",
+    "file": "variants/creative/skyline/moon-glass-cupola.glb",
+    "sourceSha256": "df63e2d0ce6c4538679a1cfbd77f85d01bee6ffebdadfe2073a4fc16353e69a7",
+    "sha256": "c6d4d82581b68d2ef7879b3c99c3b66ce71f1c00ecf24f15bfd1da06e2495a59",
+    "bytes": 769640
+  },
+  {
+    "name": "terrace-sundial",
+    "title": "The Longest Day",
+    "finish": "satin",
+    "colors": [
+      "262247",
+      "D9E2FE",
+      "C45682",
+      "7466DA"
+    ],
+    "ops": "plinth:round,.98,.99,.055",
+    "summary": "A dusk-blue dial with raspberry metalwork and a low stone turntable.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/terrace-sundial.glb",
+    "file": "variants/creative/skyline/terrace-sundial.glb",
+    "sourceSha256": "bc909a2fc49c3b47746573b36ccb8d25fcb1b3e9db881c533c4465d4d6a16b60",
+    "sha256": "1cbdf55146e85ffb45fd41c37c24b196cbdfb0dcf7f47a5c35086ae32be499d7",
+    "bytes": 586752
+  },
+  {
+    "name": "twilight-ziggurat",
+    "title": "Dusk Exchange",
+    "finish": "stone",
+    "colors": [
+      "321D32",
+      "F0AB8B",
+      "A66D4F",
+      "4B2A61"
+    ],
+    "ops": "studs:5,-.36,.36,.18,.019,1",
+    "summary": "A warm terracotta crown with blackberry recesses and dusty bronze detailing. Five blackberry enamel points on the lower facade.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/twilight-ziggurat.glb",
+    "file": "variants/creative/skyline/twilight-ziggurat.glb",
+    "sourceSha256": "c1ff3db01c5d88f7f862dc4c544670fe30741b10ffaa35ed18ab6ea4fd211c30",
+    "sha256": "db2d06918a540ea7b06bb74197e968c5cab3e4fe0e7ba20fbbdea8c7dfa31a83",
+    "bytes": 687716
+  },
+  {
+    "name": "copper-leaf-canopy",
+    "title": "Lilyglass Marquise",
+    "finish": "lacquer",
+    "colors": [
+      "11313B",
+      "A5E2CA",
+      "F0CD8F",
+      "48AEAB"
+    ],
+    "ops": "hang:3,-.31,.31,.16,.14,1",
+    "summary": "A sea-glass lily canopy edged with honey-toned mounting hardware. Three sea-glass drops hang from the leaf canopy.",
+    "pieces": 6,
+    "triangles": 96,
+    "details": [
+      "hang"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/copper-leaf-canopy.glb",
+    "file": "variants/creative/skyline/copper-leaf-canopy.glb",
+    "sourceSha256": "f2634b71f0bd6a87cbd7a20f4a1ad0222eaeedf380956eb93de163d4b8f13380",
+    "sha256": "3613b51505bd17a8520c00ac78fa8f96367d0b0302a4a24bee1fb1a1a610e881",
+    "bytes": 540480
+  },
+  {
+    "name": "catalpa-roof-planter",
+    "title": "Autumn Catalpa",
+    "finish": "satin",
+    "colors": [
+      "412932",
+      "DACBC1",
+      "D46846",
+      "B54237"
+    ],
+    "ops": "plinth:round,.55,.93,.055",
+    "summary": "Russet catalpa leaves in a warm ash planter with a separate saucer base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/catalpa-roof-planter.glb",
+    "file": "variants/creative/skyline/catalpa-roof-planter.glb",
+    "sourceSha256": "5dced97516dcd82ee2805500a33455be45966d78c6df18c0fe16e6c2586c59cc",
+    "sha256": "aadaa49855bfbb71b92172abe696c5f8169c91f4f288d20f3cee7f445b668ff1",
+    "bytes": 867344
+  },
+  {
+    "name": "starwell-grille",
+    "title": "Rose Compass",
+    "finish": "patina",
+    "colors": [
+      "242235",
+      "D7BFDB",
+      "CF6591",
+      "725F9E"
+    ],
+    "ops": "studs:5,-.43,.43,.96,.018,0",
+    "summary": "Blackened bronze rail with a rose-copper compass and orchid inset. Inset rose-bronze bosses along the upper rail.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/starwell-grille.glb",
+    "file": "variants/creative/skyline/starwell-grille.glb",
+    "sourceSha256": "f95e4e702641d994b673aa0a3c512bfd516d0dac1acf4fe72b589fa2c8e199ce",
+    "sha256": "b94ced0a0618b2b76bd2abda0c14530764e2185356de3c48d4caae8859357369",
+    "bytes": 541576
+  },
+  {
+    "name": "meteor-roof-pavilion",
+    "title": "Prism Rain",
+    "finish": "lacquer",
+    "colors": [
+      "182440",
+      "C6D7EA",
+      "ECAD80",
+      "616EBE"
+    ],
+    "ops": "crest:4,.30,.027,1",
+    "summary": "Iridescent periwinkle roof planes and limestone supports. The pavilion keeps its open sides. Four periwinkle roof rivets fit across the folded roof seams.",
+    "pieces": 4,
+    "triangles": 320,
+    "details": [
+      "crest"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/meteor-roof-pavilion.glb",
+    "file": "variants/creative/skyline/meteor-roof-pavilion.glb",
+    "sourceSha256": "a17817aa0361d0bf1c7abdea4706373791c411f5a403284846ad51107548b0c1",
+    "sha256": "29eda247e46b06fd765fa036775b147fcefbb4459db706728a6a45137e0c645d",
+    "bytes": 593232
+  },
+  {
+    "name": "golden-hour-cornice",
+    "title": "Blue-Hour Frieze",
+    "finish": "stone",
+    "colors": [
+      "252947",
+      "A2A7C4",
+      "7D609F",
+      "263C76"
+    ],
+    "ops": "studs:7,-.39,.39,.63,.026,1",
+    "summary": "Moonstone cornice with indigo relief and muted lilac metal inlays. Indigo inset cabochons between the repeated rays.",
+    "pieces": 7,
+    "triangles": 560,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "skyline",
+    "source": "variants/placement/skyline/golden-hour-cornice.glb",
+    "file": "variants/creative/skyline/golden-hour-cornice.glb",
+    "sourceSha256": "3b562d10020ae9c1c41517602d6b3d2aa90c075de2522d0723cc368a3e783119",
+    "sha256": "e0172e88d3de23e4ee6df7e9b7884a470bc7b464bb95705db8c8820625763d6a",
+    "bytes": 460644
+  },
+  {
+    "name": "celestial-roof-stone-blockout",
+    "title": "Folded Obsidian",
+    "finish": "obsidian",
+    "colors": [
+      "141121",
+      "5D576E",
+      "A66C9B",
+      "8D79AC"
+    ],
+    "ops": "plinth:square,.80,.99,.06",
+    "summary": "A dark polished obsidian interpretation of the folded moonflower with a squared footing.",
+    "pieces": 2,
+    "triangles": 24,
+    "details": [
+      "plinth"
+    ],
+    "graded": 0,
+    "group": "skyline",
+    "source": "variants/placement/skyline/celestial-roof-stone-blockout.glb",
+    "file": "variants/creative/skyline/celestial-roof-stone-blockout.glb",
+    "sourceSha256": "773812db71fd6f721efa393f0a0650c4a71b3a275c1dcf19a7d881a3eb432d6f",
+    "sha256": "cd1296689dc697872f97f6c4429229c71f8d4a371fb6a8780ffa954cceefc186",
+    "bytes": 13032
+  },
+  {
+    "name": "velvet-crescent-banquette",
+    "title": "Black Cherry Salon",
+    "finish": "velvet",
+    "colors": [
+      "261024",
+      "EDB8C8",
+      "C99075",
+      "BF3359"
+    ],
+    "ops": "plinth:oval,.82,.93,.05",
+    "summary": "Black-cherry upholstery, rose-brass shell and a low lacquer toe-kick.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/velvet-crescent-banquette.glb",
+    "file": "variants/creative/nightlife/velvet-crescent-banquette.glb",
+    "sourceSha256": "98ce8a58d605f3f02258ab8e0967505ac377d1108f752ea8392226037470ebdd",
+    "sha256": "218576cc5d2a6ad0169b432d97856ec5501da1ed1ef48e5ae228038894b54c70",
+    "bytes": 318332
+  },
+  {
+    "name": "velvet-moon-stage-crown",
+    "title": "Champagne Eclipse",
+    "finish": "satin",
+    "colors": [
+      "231F3C",
+      "F5E3AD",
+      "DEA354",
+      "7044A7"
+    ],
+    "ops": "-",
+    "summary": "Champagne-edged indigo crescents using the wider passage from the repaired version.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/geometry/nightlife/velvet-moon-stage-crown.glb",
+    "file": "variants/creative/nightlife/velvet-moon-stage-crown.glb",
+    "sourceSha256": "baeac126576691e86f94fcfab88074ba6cf3488f49e99d5ac9da225d76c8fdc4",
+    "sha256": "c6eb50d87875478754b646394801b7ddbe09e914281f764b066cfdfcf373a3ea",
+    "bytes": 413852
+  },
+  {
+    "name": "velvet-scalloped-bar",
+    "title": "Smoke & Amber",
+    "finish": "lacquer",
+    "colors": [
+      "311D2F",
+      "F3D6AE",
+      "E6A04A",
+      "716188"
+    ],
+    "ops": "studs:5,-.28,.28,.27,.022,0;inlay:0,-.35,.35,.35,.008",
+    "summary": "Amber moon phases in plum lacquer, a smoky pink top, and a continuous copper bead along the fascia.",
+    "pieces": 8,
+    "triangles": 1064,
+    "details": [
+      "studs",
+      "inlay"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/velvet-scalloped-bar.glb",
+    "file": "variants/creative/nightlife/velvet-scalloped-bar.glb",
+    "sourceSha256": "5f50393da8c01c947d656053e48c36cfd228c38c61c92338c8d666d5a72f2096",
+    "sha256": "fadfb1343d6181547fd33d07e408f37503584554978f1cfde6df1f45790c3919",
+    "bytes": 527632
+  },
+  {
+    "name": "pulse-ribbon-dj-booth",
+    "title": "Ion Ribbon",
+    "finish": "lit",
+    "colors": [
+      "202243",
+      "D1DEFD",
+      "F7A13C",
+      "5D53FA"
+    ],
+    "ops": "studs:5,-.35,.35,.55,.029,0;inlay:0,-.36,.36,.34,.010",
+    "summary": "Electric violet folds, tangerine signal lamps and a black-violet worktop.",
+    "pieces": 3,
+    "triangles": 240,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/pulse-ribbon-dj-booth.glb",
+    "file": "variants/creative/nightlife/pulse-ribbon-dj-booth.glb",
+    "sourceSha256": "5377094fc78c95e30e3c6511c632447652a9f92b0fd40e8e8987468abc644aa5",
+    "sha256": "b8172eb87edf144f2c2e571e116a2eedbcbcd4c091f26afecd87b8ff60a9ed2b",
+    "bytes": 619256
+  },
+  {
+    "name": "pulse-faceted-portal",
+    "title": "Citrus Voltage",
+    "finish": "lit",
+    "colors": [
+      "122C2B",
+      "C2E6D2",
+      "FBB554",
+      "2FBC93"
+    ],
+    "ops": "studs:2,-.40,.40,.12,.032,0",
+    "summary": "Citrus light strips set into bottle-green panels and nickel trim. Two amber marker lights set into the outer footings.",
+    "pieces": 2,
+    "triangles": 160,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/pulse-faceted-portal.glb",
+    "file": "variants/creative/nightlife/pulse-faceted-portal.glb",
+    "sourceSha256": "5120c12f9b3f9d08f29e275bbcfb46ee4544b315cd5ec5b64a72f664b391702c",
+    "sha256": "fa28cb62b1adaf818135ecbe070e8b3dde9c165f2e681cb2b62a205b64f3ec54",
+    "bytes": 318980
+  },
+  {
+    "name": "pulse-suspended-light-crown",
+    "title": "Cherry Circuit",
+    "finish": "lit",
+    "colors": [
+      "2B142C",
+      "EED9DD",
+      "FE6948",
+      "C13A85"
+    ],
+    "ops": "hanglow:2,-.35,.35,.29,.24,1;hanglow:2,-.35,.35,-.29,.24,0",
+    "summary": "Rose enamel and hot-coral inserts on the suspended lighting ring, with jewel drops underneath.",
+    "pieces": 4,
+    "triangles": 64,
+    "details": [
+      "hanglow",
+      "hanglow"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/pulse-suspended-light-crown.glb",
+    "file": "variants/creative/nightlife/pulse-suspended-light-crown.glb",
+    "sourceSha256": "3a1ccd9c73a511a5a542292beea9610d8485887f2b9958e2fe9a21a4c51de742",
+    "sha256": "312b4f2e97d0d58afd3053df3c11187bcfce2d7ad9dbaa8a079fdb3de419828e",
+    "bytes": 420384
+  },
+  {
+    "name": "orbit-saturn-lounge-island",
+    "title": "Amethyst Ring",
+    "finish": "velvet",
+    "colors": [
+      "241432",
+      "EAD6EA",
+      "D29E91",
+      "9A47C3"
+    ],
+    "ops": "-",
+    "summary": "Amethyst seats and blush-gold orbital edging around a cloudy lavender center table.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/orbit-saturn-lounge-island.glb",
+    "file": "variants/creative/nightlife/orbit-saturn-lounge-island.glb",
+    "sourceSha256": "224d420e10ffc62d4ca00deaea40f08456f39e643d9b8f581cd18c7e6a6527b1",
+    "sha256": "9c285cb89d6b84ac3fa2e0fbd3d110ce111ded53e2eb0525a812b9da82ba9eea",
+    "bytes": 286640
+  },
+  {
+    "name": "orbit-orrery-pendant",
+    "title": "Copper Europa",
+    "finish": "lit",
+    "colors": [
+      "28203A",
+      "EBD0A7",
+      "F18E50",
+      "784FA3"
+    ],
+    "ops": "studs:3,-.18,.18,.53,.034,0",
+    "summary": "A honey-glass planet inside copper and smoky aubergine rings. Warm copper registration dots on the visible ring.",
+    "pieces": 2,
+    "triangles": 160,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/orbit-orrery-pendant.glb",
+    "file": "variants/creative/nightlife/orbit-orrery-pendant.glb",
+    "sourceSha256": "65d5a472a5f21b460d0d86cb84b43f03391f0da2730ef5556cd10ef31263b930",
+    "sha256": "323111b05d67a0fb54278240cc0b70a335f7af3875ff9a4099cd9586d2c904bc",
+    "bytes": 358744
+  },
+  {
+    "name": "violet-hour-vitrine",
+    "title": "Dark Iris",
+    "finish": "velvet",
+    "colors": [
+      "21132B",
+      "DFCBE2",
+      "B390C6",
+      "782E77"
+    ],
+    "ops": "plinth:square,.95,.98,.035;studs:3,-.24,.24,.85,.024,1",
+    "summary": "Iris-purple woodwork, orchid metallic stems and a shallow beveled plinth. Amethyst studs on the cabinet's upper fascia.",
+    "pieces": 5,
+    "triangles": 264,
+    "details": [
+      "plinth",
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/violet-hour-vitrine.glb",
+    "file": "variants/creative/nightlife/violet-hour-vitrine.glb",
+    "sourceSha256": "b2a999921b4e4d325ced466ad1aa712d54ba9c0eb5b19ecf725ee340195bdfb9",
+    "sha256": "fd2a0b7b092647e92841c09331048969b84bc7d78b6cb376c476acd11b3045cf",
+    "bytes": 500544
+  },
+  {
+    "name": "la-noche-marigold-proscenium",
+    "title": "Jade Marigold",
+    "finish": "lit",
+    "colors": [
+      "18343A",
+      "F1D5A5",
+      "F4AA50",
+      "1EAC98"
+    ],
+    "ops": "studs:2,-.39,.39,.14,.036,0",
+    "summary": "Turquoise glaze around orange marigold rims for an outdoor dance stage. Orange enamel fixtures on the two plinths.",
+    "pieces": 2,
+    "triangles": 160,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/la-noche-marigold-proscenium.glb",
+    "file": "variants/creative/nightlife/la-noche-marigold-proscenium.glb",
+    "sourceSha256": "530d79b20623552eb3e5dee582a0aff0bbe7152c297fb8ecbf4ff6237a67791d",
+    "sha256": "28c63d2a3766aba3813d18b265da328fac916777d27d1ed6298945c5fdbd733c",
+    "bytes": 949368
+  },
+  {
+    "name": "skylark-feather-bar",
+    "title": "Pink Heron Bar",
+    "finish": "satin",
+    "colors": [
+      "392337",
+      "F4D2BE",
+      "E58E91",
+      "5E726F"
+    ],
+    "ops": "studs:7,-.35,.35,.34,.028,0;inlay:0,-.36,.36,.26,.008",
+    "summary": "Flamingo-copper feathers with a rose-brass seam under a bone-pink countertop.",
+    "pieces": 10,
+    "triangles": 1224,
+    "details": [
+      "studs",
+      "inlay"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/skylark-feather-bar.glb",
+    "file": "variants/creative/nightlife/skylark-feather-bar.glb",
+    "sourceSha256": "582ba7692225435ff7dfef88fca592a70b4f7f7fbca62083a89eeeb7c8e644dd",
+    "sha256": "a5d47f688bbf6cbffc3f79323c653b68d5b9e05cece57afdf7e9671e1becd187",
+    "bytes": 609980
+  },
+  {
+    "name": "skylark-star-pergola",
+    "title": "Astral Veranda",
+    "finish": "patina",
+    "colors": [
+      "233047",
+      "DBD4E3",
+      "C093BA",
+      "737BD6"
+    ],
+    "ops": "crest:5,.32,.025,0",
+    "summary": "Periwinkle roof with violet patina and clean champagne-ivory columns. Gold roof pinheads around the scalloped copper shell.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "crest"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/skylark-star-pergola.glb",
+    "file": "variants/creative/nightlife/skylark-star-pergola.glb",
+    "sourceSha256": "e93ea95502206621a656ab9e08a1c8b6973ea2687964c17503a5cf48a60a91d3",
+    "sha256": "45717afe74f93443a3febe87e0f459491c995fed4cc9c81b35341c1f73c3ad43",
+    "bytes": 638300
+  },
+  {
+    "name": "jazz-club-brass-wall-sculpture",
+    "title": "Blue Note Brass",
+    "finish": "satin",
+    "colors": [
+      "182840",
+      "DCC7BC",
+      "E6A653",
+      "3C8FA9"
+    ],
+    "ops": "studs:4,-.36,.36,.50,.028,0",
+    "summary": "A smoky blue-green backplate and deep amber tubes for the jazz room. Gold key caps catch light across the blue waveform.",
+    "pieces": 4,
+    "triangles": 320,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "file": "variants/creative/nightlife/jazz-club-brass-wall-sculpture.glb",
+    "sourceSha256": "0c3799ad2e51b5529cce52b68ac79871dc92d6977dc0ccd6ac07463be80b0083",
+    "sha256": "632c288d5788b889eb80e6484890593aa2d5a44e36159df69237aff76b26adb3",
+    "bytes": 587012
+  },
+  {
+    "name": "back-room-sunburst-fireplace",
+    "title": "Cinder Rose",
+    "finish": "stone",
+    "colors": [
+      "362437",
+      "F0BEBD",
+      "D18170",
+      "7F496E"
+    ],
+    "ops": "studs:5,-.31,.31,.89,.030,0",
+    "summary": "Salmon marble mantle, smoked wine terrazzo, and copper sunburst relief. Copper nailheads follow the fireplace mantle line.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "nightlife",
+    "source": "variants/placement/nightlife/back-room-sunburst-fireplace.glb",
+    "file": "variants/creative/nightlife/back-room-sunburst-fireplace.glb",
+    "sourceSha256": "bc1d3979f3560f46bb62adeb47021ecda4e1a695ff5f0143ad7511183d1c1f93",
+    "sha256": "b75cdb314128cd719ca0d3fa9e6895afe1ed6a095c7b7ea4bee1e6bb1269707e",
+    "bytes": 538120
+  },
+  {
+    "name": "mermaid-cove-shell-throne",
+    "title": "Pearl of Dusk",
+    "finish": "porcelain",
+    "colors": [
+      "333455",
+      "EBCDED",
+      "C983B8",
+      "5570AB"
+    ],
+    "ops": "plinth:oval,.86,.94,.055",
+    "summary": "Blue-lilac cushion, rose nacre shell and a compact dark-pearl dais.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/mermaid-cove-shell-throne.glb",
+    "file": "variants/creative/shore/mermaid-cove-shell-throne.glb",
+    "sourceSha256": "17b992397b41a21e43fbf85b528262dab2690bc20d2bbd955d56819deb97a337",
+    "sha256": "2c233448a77613b4471f100a2f6b6e43b4efd5232e3bf0eda466dd9ac8768848",
+    "bytes": 493856
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "title": "Coral After Rain",
+    "finish": "porcelain",
+    "colors": [
+      "53304B",
+      "FFE0D7",
+      "EC6F7E",
+      "44B6B7"
+    ],
+    "ops": "-",
+    "summary": "Watermelon coral with pale pink tips and sea-glass support blocks.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/mermaid-cove-coral-gate.glb",
+    "file": "variants/creative/shore/mermaid-cove-coral-gate.glb",
+    "sourceSha256": "5fa429875e9aba07ac44b606514acbca2ffb900b82f063aa60e08ddc0775c375",
+    "sha256": "92dc1db6bcebeb56a5db0fb1917be803b36b3507f7f938e19d55eb9807fe0936",
+    "bytes": 528964
+  },
+  {
+    "name": "mermaid-cove-pearl-luminaire",
+    "title": "Lanternfish",
+    "finish": "lit",
+    "colors": [
+      "113D49",
+      "DAFCDF",
+      "F6B666",
+      "41B6D1"
+    ],
+    "ops": "plinth:round,.99,.99,.05",
+    "summary": "A luminous chartreuse pearl on tidal blue kelp with a low circular foot.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/mermaid-cove-pearl-luminaire.glb",
+    "file": "variants/creative/shore/mermaid-cove-pearl-luminaire.glb",
+    "sourceSha256": "49c541d3dca5e1fd6ddd3e3257e9abee85d2161445a869f9e50b8007b485f332",
+    "sha256": "c7c5fa728ef757c99c7ed00e81b117e399016527eb20ef905b7220f71c30a933",
+    "bytes": 409040
+  },
+  {
+    "name": "mermaid-cove-curled-wave-fountain",
+    "title": "Pink Tide",
+    "finish": "porcelain",
+    "colors": [
+      "342D4B",
+      "F4CBCE",
+      "E6A07F",
+      "9C5CC8"
+    ],
+    "ops": "plinth:round,1.02,1.02,.058",
+    "summary": "A lavender breaker and blush porcelain catch basin standing on a wet-look slate ring.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/mermaid-cove-curled-wave-fountain.glb",
+    "file": "variants/creative/shore/mermaid-cove-curled-wave-fountain.glb",
+    "sourceSha256": "823a8e765baa3043f94d81f5bf146447cb353152d0929bd2e128d61a55200617",
+    "sha256": "74e000e5874a8d866ba3e0d4757e9de61c1ba660c33ead823bb9bb01228b9dbf",
+    "bytes": 719348
+  },
+  {
+    "name": "starboard-sail-monument",
+    "title": "Sunset Regatta",
+    "finish": "satin",
+    "colors": [
+      "332B48",
+      "F6D9BC",
+      "FF944F",
+      "7956A6"
+    ],
+    "ops": "plinth:round,.96,.96,.05",
+    "summary": "Sunset-orange sails and ultraviolet glazing over a new low harbor marker base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/starboard-sail-monument.glb",
+    "file": "variants/creative/shore/starboard-sail-monument.glb",
+    "sourceSha256": "b6a44e0267d607d5f31096b51dba3a199e89a9d9458498813a5b015c5dcb7930",
+    "sha256": "123cac88d4bb5211f68cb6edda8aae9607615500715d4936f7c57bad7b8d60a0",
+    "bytes": 309956
+  },
+  {
+    "name": "starboard-tide-gauge",
+    "title": "Tideglass",
+    "finish": "porcelain",
+    "colors": [
+      "234851",
+      "D5EBE4",
+      "F4C994",
+      "498FCE"
+    ],
+    "ops": "plinth:hex,.98,.96,.045",
+    "summary": "Stacked ultramarine tide discs over a short sea-glass hex footing.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/starboard-tide-gauge.glb",
+    "file": "variants/creative/shore/starboard-tide-gauge.glb",
+    "sourceSha256": "c1d380e308322683b8a31ab84fe408b7fbdc8ac6d877f4fd14bfe14394ea0efe",
+    "sha256": "5e5640853be9fbaa78873927901363ef40904102e6f45b698de4768171cae6ab",
+    "bytes": 427872
+  },
+  {
+    "name": "starboard-boardwalk-gateway",
+    "title": "Indigo Landfall",
+    "finish": "satin",
+    "colors": [
+      "28223F",
+      "DFC9EC",
+      "D69B9D",
+      "424DA9"
+    ],
+    "ops": "studs:2,-.41,.41,.17,.023,0",
+    "summary": "Indigo sails and rose-bronze brackets on lilac pilings. The gate stays open. Rose-brass docking markers at the two pillars.",
+    "pieces": 2,
+    "triangles": 160,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/starboard-boardwalk-gateway.glb",
+    "file": "variants/creative/shore/starboard-boardwalk-gateway.glb",
+    "sourceSha256": "86f5de7b692c54d41f06bd371aefb79044e6f7bdafe1bfddc196763d8deab1bc",
+    "sha256": "55449f527722295fdc42587f91ebd9412fab46d27f851dddd8fc8d2ff83caa47",
+    "bytes": 372232
+  },
+  {
+    "name": "beachside-conch-shower",
+    "title": "Seafoam Rinse",
+    "finish": "patina",
+    "colors": [
+      "26494A",
+      "D4F0D3",
+      "E9B68C",
+      "54BCAD"
+    ],
+    "ops": "plinth:round,.95,.95,.045",
+    "summary": "Seafoam conch, brass nozzle and a thin tile curb around the rinse pad.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/beachside-conch-shower.glb",
+    "file": "variants/creative/shore/beachside-conch-shower.glb",
+    "sourceSha256": "460e39259cdfa587352339486f53885cf505ab9c7ba4afac1f07be8b67ff3169",
+    "sha256": "7600dcc55c64c300deeb8abdbe100cbf610edfe339105dc219c5e85ac4f05368",
+    "bytes": 325360
+  },
+  {
+    "name": "beachside-shell-seat",
+    "title": "Peach Strand",
+    "finish": "porcelain",
+    "colors": [
+      "523942",
+      "FFD6B0",
+      "ED896A",
+      "69A9AE"
+    ],
+    "ops": "plinth:oval,.89,.94,.035",
+    "summary": "Apricot shell ridges with blue mosaic backs and a small matte toe-kick.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/placement/shore/beachside-shell-seat.glb",
+    "file": "variants/creative/shore/beachside-shell-seat.glb",
+    "sourceSha256": "6815d704c15458572afc3a9e7dbe9d813aace3027ea1ea77825ef984ff5c75e9",
+    "sha256": "476b5b6ece89c781acff8314571f0436bad9930eb5d248c7d5b2992bf4c2fc1d",
+    "bytes": 252232
+  },
+  {
+    "name": "lagoon-links-pearl-obstacle",
+    "title": "Black Pearl Putt",
+    "finish": "lacquer",
+    "colors": [
+      "2B244A",
+      "DEC8E5",
+      "D67D9B",
+      "5762CC"
+    ],
+    "ops": "-",
+    "summary": "Black-pearl nacre with an amethyst insert. Keeps the repaired golf passage.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "shore",
+    "source": "variants/geometry/shore/lagoon-links-pearl-obstacle.glb",
+    "file": "variants/creative/shore/lagoon-links-pearl-obstacle.glb",
+    "sourceSha256": "7e2343c1ce74adca68e79f09e9d4ce6108ac4516df0ad918d6fa770304bb3152",
+    "sha256": "1e54fc8f9f2571b4fa0fbc2595881bb298ca8784549db59f851d5d6e4064d627",
+    "bytes": 505120
+  },
+  {
+    "name": "starlight-coaster-roof-crest",
+    "title": "Cobalt Comet",
+    "finish": "lit",
+    "colors": [
+      "162F46",
+      "CBEADB",
+      "F0AD39",
+      "2CB999"
+    ],
+    "ops": "studs:5,-.34,.34,.17,.026,0",
+    "summary": "Emerald and cobalt launch crest with a sharp amber star. Amber rivet lights along the crest base.",
+    "pieces": 5,
+    "triangles": 400,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/starlight-coaster-roof-crest.glb",
+    "file": "variants/creative/fair/starlight-coaster-roof-crest.glb",
+    "sourceSha256": "14e976c94cc2279caa1018786ba403775cec0b72cbbd314a8c1359640a412569",
+    "sha256": "f783bbd9acf84d5e9112a2c6cf9b682d586f5011f2cabbaf96d5fabbc7b0de6f",
+    "bytes": 567784
+  },
+  {
+    "name": "starlight-coaster-queue-portal",
+    "title": "Night Launch",
+    "finish": "lit",
+    "colors": [
+      "1C1744",
+      "E8D4FE",
+      "E6A15F",
+      "C149BE"
+    ],
+    "ops": "studs:2,-.38,.38,.16,.028,0",
+    "summary": "Violet queue portal with pink streaks and a sunset-gold crescent. Amber reflectors outside the walk-through.",
+    "pieces": 2,
+    "triangles": 160,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/starlight-coaster-queue-portal.glb",
+    "file": "variants/creative/fair/starlight-coaster-queue-portal.glb",
+    "sourceSha256": "4f8fe583a8e288722d4b67c66158c8fd564bc454ee9360cecfa459fd2838c68f",
+    "sha256": "6165cc346ebb9e9524ca310fa6cc0dd06f613f57c87af2f86b4f0353f03ab4b6",
+    "bytes": 678992
+  },
+  {
+    "name": "starship-ride-marquee-sculpture",
+    "title": "Starship Apricot",
+    "finish": "enamel",
+    "colors": [
+      "4C203D",
+      "FAE6C0",
+      "F69D52",
+      "B55EBB"
+    ],
+    "ops": "plinth:oval,.95,.90,.08;orbit:0,.74,.41,.56,.010,.52",
+    "summary": "A sherbet-orange rocket looping a plum planet, now framed by a second slim comet trail.",
+    "pieces": 3,
+    "triangles": 896,
+    "details": [
+      "plinth",
+      "orbit"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/starship-ride-marquee-sculpture.glb",
+    "file": "variants/creative/fair/starship-ride-marquee-sculpture.glb",
+    "sourceSha256": "0ff85193e3663bf4e18821b5ec51e099e5f1f83d172bf41b3b1bed4e192b118c",
+    "sha256": "5be7e3a1ff31eb88484cd1350b9ec969eae137faf1009f6ca70b367f5299f448",
+    "bytes": 583576
+  },
+  {
+    "name": "kiddie-land-star-signal",
+    "title": "Sherbet Signal",
+    "finish": "enamel",
+    "colors": [
+      "2B6670",
+      "FFF4BE",
+      "FB787F",
+      "53C5A4"
+    ],
+    "ops": "plinth:hex,.97,.96,.06",
+    "summary": "A coral sun and mint signal post on a low waffle-pattern-colored stone footing.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/kiddie-land-star-signal.glb",
+    "file": "variants/creative/fair/kiddie-land-star-signal.glb",
+    "sourceSha256": "8575a5e2964460283c66ae9ac3ec6ff1b0b6bc0f68702766ec38e60a6c28a23c",
+    "sha256": "536333b115ae7b76f010ea9eb05db10a84e2812e6a2680db0d15d04bffda4b02",
+    "bytes": 516688
+  },
+  {
+    "name": "fairground-pride-celestial-float",
+    "title": "Sunrise Pride Float",
+    "finish": "enamel",
+    "colors": [
+      "65314F",
+      "FFF1D8",
+      "F39A5C",
+      "F06898"
+    ],
+    "ops": "-",
+    "summary": "A sunrise gradient from coral to pink to ivory, with contrasting plum detailing.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/fairground-pride-celestial-float.glb",
+    "file": "variants/creative/fair/fairground-pride-celestial-float.glb",
+    "sourceSha256": "a6c1af6509e3c572daaa344689b8198c671e1f4363615b6b75226d4d1c297c6f",
+    "sha256": "ca203ff303801421b46580d43298b76a616dd5240f6db1891fac4f9aca4457fb",
+    "bytes": 976980
+  },
+  {
+    "name": "fairground-mango-comet-cart",
+    "title": "Mango Ube Comet",
+    "finish": "enamel",
+    "colors": [
+      "482C60",
+      "FFF2C0",
+      "FFAC3D",
+      "A16BD4"
+    ],
+    "ops": "studs:5,-.32,.32,.38,.024,1;inlay:0,-.34,.34,.30,.009",
+    "summary": "Ube enamel cabinet with orange-mango topper, brass waist trim and violet rosettes.",
+    "pieces": 8,
+    "triangles": 1064,
+    "details": [
+      "studs",
+      "inlay"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/fairground-mango-comet-cart.glb",
+    "file": "variants/creative/fair/fairground-mango-comet-cart.glb",
+    "sourceSha256": "02f114e5e0513577cf717a0e586f594c083a967f7476e4412ceee3bb612d0ef0",
+    "sha256": "dcab3c90fc232dd55433f72fa9a0e17130fbe7c23d86d2c0a8512dff766d23df",
+    "bytes": 581260
+  },
+  {
+    "name": "sugar-rush-twisted-ribbon-tree",
+    "title": "Blackberry Sugar",
+    "finish": "lacquer",
+    "colors": [
+      "422A63",
+      "F3D6F6",
+      "F14C93",
+      "7366EC"
+    ],
+    "ops": "plinth:round,.64,.90,.06",
+    "summary": "Hot-pink and blue pulled-sugar curls on a violet candy pedestal.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/sugar-rush-twisted-ribbon-tree.glb",
+    "file": "variants/creative/fair/sugar-rush-twisted-ribbon-tree.glb",
+    "sourceSha256": "328dce9b031beb03661c689eb44bc073f0347d9beadaecbaaf2b0dca4685cb01",
+    "sha256": "4677c67b097e36b20cdc0a910c6af0409529a1e1e86f0edc45d7053ad993e522",
+    "bytes": 564844
+  },
+  {
+    "name": "sugar-rush-candy-moon",
+    "title": "Peach Moon",
+    "finish": "enamel",
+    "colors": [
+      "653041",
+      "FFEABD",
+      "FA6775",
+      "F4A061"
+    ],
+    "ops": "plinth:round,.84,.94,.06",
+    "summary": "Peach sugar glass with raspberry drips and a compact sorbet display base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/sugar-rush-candy-moon.glb",
+    "file": "variants/creative/fair/sugar-rush-candy-moon.glb",
+    "sourceSha256": "cc0cc057579347e66fca0ccab0b1afabf7f708ea4b49deac4e4eba37be30b3aa",
+    "sha256": "88ab9d875a61e39b8a586843c6242ba08ebbe5fd5189e99afb7a11e061c6a185",
+    "bytes": 304256
+  },
+  {
+    "name": "haunted-astronomers-clock",
+    "title": "Hour of Ivy",
+    "finish": "stone",
+    "colors": [
+      "1F2936",
+      "A5ADAB",
+      "96735E",
+      "55988F"
+    ],
+    "ops": "plinth:square,.95,.96,.035",
+    "summary": "Dark oxidized copper and green bottle-glass accents on a clean clock footing.",
+    "pieces": 2,
+    "triangles": 24,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/haunted-astronomers-clock.glb",
+    "file": "variants/creative/fair/haunted-astronomers-clock.glb",
+    "sourceSha256": "bbcb95e4855b55efe09341b04df9ce4ef79ab2c67bc29eb09a038f52b5577262",
+    "sha256": "5bd765fe115840e728df0dbae4decc9630f6d8dbbe73d5de138e8b4af92f07cb",
+    "bytes": 480904
+  },
+  {
+    "name": "haunted-mirror-transom",
+    "title": "The Burnished Pair",
+    "finish": "satin",
+    "colors": [
+      "2B1D3C",
+      "E9D3AE",
+      "C9806E",
+      "726184"
+    ],
+    "ops": "-",
+    "summary": "Tarnished coral-copper frames holding old champagne mirror blanks.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "fair",
+    "source": "variants/placement/fair/haunted-mirror-transom.glb",
+    "file": "variants/creative/fair/haunted-mirror-transom.glb",
+    "sourceSha256": "861e50664fa130e78619e76419e6ee9a4b86ba1dec061647fb64e9f0361e6869",
+    "sha256": "290a92bdb3647e1a54ea3f8de2cd7d3a2722cb455a4c502520fd760afe1ce4e4",
+    "bytes": 428568
+  },
+  {
+    "name": "little-manila-tagpi-market-canopy",
+    "title": "Capiz at Dawn",
+    "finish": "porcelain",
+    "colors": [
+      "653843",
+      "F8E7B8",
+      "E87975",
+      "56A19A"
+    ],
+    "ops": "hang:3,-.34,.34,.15,.13,0",
+    "summary": "A sunrise palette with pale capiz, dusty rose patches and blue-green brackets. Small rose-capiz drops under the central canopy edge.",
+    "pieces": 6,
+    "triangles": 96,
+    "details": [
+      "hang"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/little-manila-tagpi-market-canopy.glb",
+    "file": "variants/creative/heritage/little-manila-tagpi-market-canopy.glb",
+    "sourceSha256": "81942979072a97e749c4f75debd3632c785e812124128bcf3436c58a35b35609",
+    "sha256": "d73d261e745bd9b4c8f4b2112c7b3262ab9215b8464aa88b49c07e808f352951",
+    "bytes": 631288
+  },
+  {
+    "name": "little-manila-plaza-capiz-luminaire",
+    "title": "Sampaguita Lantern",
+    "finish": "lit",
+    "colors": [
+      "4B3543",
+      "FFF3D9",
+      "DAB15B",
+      "90BD92"
+    ],
+    "ops": "plinth:hex,.96,.94,.045",
+    "summary": "Sampaguita-white lantern petals with amber centers and a dark brass hex foot.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/little-manila-plaza-capiz-luminaire.glb",
+    "file": "variants/creative/heritage/little-manila-plaza-capiz-luminaire.glb",
+    "sourceSha256": "1bf82e5701fea3aa064419853fee63cab9e9f0ed02ac46fbc118f8bbc9e8a651",
+    "sha256": "0d064e3c86c13c6780a6252dc1bf833284a10e6649a48304a05a532cb7645279",
+    "bytes": 801648
+  },
+  {
+    "name": "little-manila-sari-sari-corner-awning",
+    "title": "Mango Street Awning",
+    "finish": "satin",
+    "colors": [
+      "536448",
+      "FFF1CC",
+      "F9AC4B",
+      "7BB978"
+    ],
+    "ops": "hang:5,-.38,.38,.22,.16,0",
+    "summary": "Mango-yellow and pandan-green outdoor cloth with cream piping. Small mango-colored weights beneath the outdoor cloth.",
+    "pieces": 6,
+    "triangles": 96,
+    "details": [
+      "hang"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/little-manila-sari-sari-corner-awning.glb",
+    "file": "variants/creative/heritage/little-manila-sari-sari-corner-awning.glb",
+    "sourceSha256": "4ea2639a5ae277e337c6e2159b2a70db3b8106e0f10db841d9edf7f1d78be7f0",
+    "sha256": "6058f631f80aa3ac71d1d322e73df7c9207db9eefaee342ef13bc0502b528a00",
+    "bytes": 401144
+  },
+  {
+    "name": "kamayan-hall-bamboo-proscenium",
+    "title": "Evening Kamayan",
+    "finish": "satin",
+    "colors": [
+      "2C4646",
+      "F3D8AB",
+      "F9A45F",
+      "2B9E80"
+    ],
+    "ops": "-",
+    "summary": "Dark pandan drapery and orange-brass leaves above an open bamboo passage.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/kamayan-hall-bamboo-proscenium.glb",
+    "file": "variants/creative/heritage/kamayan-hall-bamboo-proscenium.glb",
+    "sourceSha256": "9fa6701600113a2b415e167fbda7bedd0052fdd9c69841e4b24f9d3264faec6b",
+    "sha256": "48bb7e931e25dbf04a7dc90f672f3f8e80d94180233e8a5e3bc8e061a4f50016",
+    "bytes": 819304
+  },
+  {
+    "name": "little-manila-mango-leaf-bandstand",
+    "title": "Fiesta Canopy",
+    "finish": "patina",
+    "colors": [
+      "4A3234",
+      "F4CA9B",
+      "D75D4C",
+      "6F9E73"
+    ],
+    "ops": "-",
+    "summary": "A red-copper leaf canopy with olive patina and warm teak columns.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/little-manila-mango-leaf-bandstand.glb",
+    "file": "variants/creative/heritage/little-manila-mango-leaf-bandstand.glb",
+    "sourceSha256": "16c0ffd7678cbe945122c6915da786206d41d65577d2f41ddfa617388394fca9",
+    "sha256": "abad696d53f40fcf26a0677c217fd44d9a0d8898e0dffe1292cc71e07ecc3339",
+    "bytes": 1070628
+  },
+  {
+    "name": "kamayan-hall-feast-centerpiece",
+    "title": "Pandan Tablepiece",
+    "finish": "satin",
+    "colors": [
+      "49412D",
+      "ECC39C",
+      "CC8864",
+      "83A753"
+    ],
+    "ops": "plinth:oval,.86,.79,.045",
+    "summary": "A warm rattan bowl with pandan-green inlays and a small level serving foot.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/kamayan-hall-feast-centerpiece.glb",
+    "file": "variants/creative/heritage/kamayan-hall-feast-centerpiece.glb",
+    "sourceSha256": "11c9f7e2d558fbcaead5acdecd6e612e5553987d26feb98b4e0f57bab87083f4",
+    "sha256": "a58e2ad95b1587aa34cec6bf0345dc9e9c5c673faf5e7f9c0db397605858eec2",
+    "bytes": 846600
+  },
+  {
+    "name": "halo-halo-haus-sundae-pediment",
+    "title": "Calamansi Swirl",
+    "finish": "enamel",
+    "colors": [
+      "44552F",
+      "FFF9C7",
+      "F4C84F",
+      "99B942"
+    ],
+    "ops": "studs:3,-.29,.29,.27,.026,0",
+    "summary": "Lime and pineapple enamel swirl for the dessert shop's summer fascia. Pineapple enamel accents across the lower fascia.",
+    "pieces": 3,
+    "triangles": 240,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/halo-halo-haus-sundae-pediment.glb",
+    "file": "variants/creative/heritage/halo-halo-haus-sundae-pediment.glb",
+    "sourceSha256": "dedae8d7207ed182dddf4b8f182382dc245cdf7cdf91701736f4ed8788359d5f",
+    "sha256": "2db203270524278e022f07172163638fb3622eb5f63e89d6376fece84272b7d4",
+    "bytes": 414112
+  },
+  {
+    "name": "purple-pandesal-ube-display",
+    "title": "Pandan & Pearl",
+    "finish": "porcelain",
+    "colors": [
+      "45513B",
+      "F8EDD3",
+      "D9B270",
+      "62A477"
+    ],
+    "ops": "plinth:square,.97,.98,.04",
+    "summary": "Pale ceramic display shelves and pandan glaze over a simple non-slip base.",
+    "pieces": 2,
+    "triangles": 24,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/purple-pandesal-ube-display.glb",
+    "file": "variants/creative/heritage/purple-pandesal-ube-display.glb",
+    "sourceSha256": "2ed50397673a9cd039001fa07f62aa5348cc38fe3998a58132a4472b81e7bc5b",
+    "sha256": "c9767ec9e5fc6183a1259df80844570c6f4de3f35665df49f4c585683a429c26",
+    "bytes": 352400
+  },
+  {
+    "name": "east-district-celestial-lantern-finial",
+    "title": "Jade Evening Tower",
+    "finish": "lit",
+    "colors": [
+      "283F43",
+      "EFDFB9",
+      "F19B38",
+      "24A991"
+    ],
+    "ops": "plinth:square,.99,.98,.025;studs:3,-.22,.22,.17,.024,0",
+    "summary": "Jade roof tiers and persimmon lantern windows on a low cream footing. Amber pinheads along the lantern base.",
+    "pieces": 5,
+    "triangles": 264,
+    "details": [
+      "plinth",
+      "studs"
+    ],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/placement/heritage/east-district-celestial-lantern-finial.glb",
+    "file": "variants/creative/heritage/east-district-celestial-lantern-finial.glb",
+    "sourceSha256": "2dc6928a7ffa6185b1bd75ca5fa50feacd9ce8c41608f90ad2ec7e783068310f",
+    "sha256": "c88db778a5bd358304177b582ccc8384074cfb05d51e35c2a383cd8201cc089a",
+    "bytes": 1024128
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "title": "Reef Moon Gate",
+    "finish": "porcelain",
+    "colors": [
+      "315768",
+      "F5D3C2",
+      "F5A27F",
+      "53A6A7"
+    ],
+    "ops": "-",
+    "summary": "Salt-glazed turquoise tiles, peach clouds, and the enlarged open arch.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "heritage",
+    "source": "variants/geometry/heritage/east-district-jade-tile-moon-gate.glb",
+    "file": "variants/creative/heritage/east-district-jade-tile-moon-gate.glb",
+    "sourceSha256": "2144b53beca226f5d03b06f8ed7293e8a663944ebba9d8e1bb9fe0b09c87f0a2",
+    "sha256": "79351567b3f9f0cd23c349d9268f799158be823fe18dd43aa96036a7a32b1b7c",
+    "bytes": 489008
+  },
+  {
+    "name": "galleria-celestial-runway-backdrop",
+    "title": "Black Orchid Show",
+    "finish": "lacquer",
+    "colors": [
+      "282137",
+      "E3B7E7",
+      "E27E9A",
+      "663AAF"
+    ],
+    "ops": "-",
+    "summary": "Black-orchid lacquer, lilac metallic folds and the wider runway aperture.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/geometry/arts/galleria-celestial-runway-backdrop.glb",
+    "file": "variants/creative/arts/galleria-celestial-runway-backdrop.glb",
+    "sourceSha256": "5d0fb7d60050c9a92d4ab4ea738531ee05ce0791687b71120c1ab81b290d3b76",
+    "sha256": "b955c3608efdd175e7cb121ec341c6d314df951c4cf76f173ddde22024186298",
+    "bytes": 434560
+  },
+  {
+    "name": "galleria-halo-pedestal",
+    "title": "Pearl Sample Stand",
+    "finish": "satin",
+    "colors": [
+      "363D50",
+      "FFF1DE",
+      "DDAC8C",
+      "9AA8D0"
+    ],
+    "ops": "plinth:round,.76,.82,.045;studs:3,-.25,.25,.26,.025,0",
+    "summary": "A pearly column and pink-brass halo with a low hidden floor mount. Pink-brass fasteners in the pedestal fluting.",
+    "pieces": 5,
+    "triangles": 432,
+    "details": [
+      "plinth",
+      "studs"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/galleria-halo-pedestal.glb",
+    "file": "variants/creative/arts/galleria-halo-pedestal.glb",
+    "sourceSha256": "ce6ce38f0c243bd77e06b1c28cb3ab2db2bb0c47e0804fb19248b71f3807e8aa",
+    "sha256": "075a725d7a73a3bd38be2a1f424be96ee95610096e633d0535a99cb1c29b1d7c",
+    "bytes": 238720
+  },
+  {
+    "name": "gallery-44-dawn-mobile",
+    "title": "After the Storm",
+    "finish": "satin",
+    "colors": [
+      "293746",
+      "D3C7E3",
+      "E28585",
+      "606BDC"
+    ],
+    "ops": "-",
+    "summary": "Copper-rose sails catch light over rain-blue and violet hanging weights.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/gallery-44-dawn-mobile.glb",
+    "file": "variants/creative/arts/gallery-44-dawn-mobile.glb",
+    "sourceSha256": "c4022f92aeb3c7b31783f0736bd09f852bf410de1774cfde3c0c8eb0fdcaac69",
+    "sha256": "7c3151a95b9a5b613a6e9679e56e2bd6fa0694103c0d1035e9a1c47da348e3cf",
+    "bytes": 267812
+  },
+  {
+    "name": "gallery-44-mango-fold",
+    "title": "Viridian Fold",
+    "finish": "lacquer",
+    "colors": [
+      "243D35",
+      "DEE8CB",
+      "DF8460",
+      "1EA58E"
+    ],
+    "ops": "plinth:square,.83,.91,.05;studs:3,-.23,.23,.25,.030,0",
+    "summary": "Viridian folded stone with a coral interior on a broad square gallery foot. Three coral provenance buttons embedded in the granite stand.",
+    "pieces": 4,
+    "triangles": 184,
+    "details": [
+      "plinth",
+      "studs"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/gallery-44-mango-fold.glb",
+    "file": "variants/creative/arts/gallery-44-mango-fold.glb",
+    "sourceSha256": "9d7ea21171c11efff53eef1829a66c44dbc6769c003b5e263517c7962fbdb6ae",
+    "sha256": "369beeb3ff181ac90035acd676dce8de895c26104f76a93a6a68ea2ace7fffd9",
+    "bytes": 322584
+  },
+  {
+    "name": "vinyl-vault-sound-crown",
+    "title": "Pressed Plum",
+    "finish": "lacquer",
+    "colors": [
+      "281A47",
+      "DCB4D3",
+      "C8799D",
+      "5F5198"
+    ],
+    "ops": "-",
+    "summary": "Plum vinyl grooves and rose-copper waveform details around the enlarged surround.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/geometry/arts/vinyl-vault-sound-crown.glb",
+    "file": "variants/creative/arts/vinyl-vault-sound-crown.glb",
+    "sourceSha256": "3e0e356cb7bb201b13369862f16575011e9d0f95002cc4e6f3ddb5c6132db986",
+    "sha256": "4d03b9d2c81a0fa748b0df7d3fb4225efc2e7f3c4a81ea1991e86ee8ece99d0c",
+    "bytes": 327480
+  },
+  {
+    "name": "espresso-lab-celestial-roaster",
+    "title": "Astro Roast No. 2",
+    "finish": "satin",
+    "colors": [
+      "48312F",
+      "EDDCC3",
+      "AB7454",
+      "528597"
+    ],
+    "ops": "plinth:round,.85,.92,.035;studs:4,-.29,.29,.16,.031,0",
+    "summary": "Deep mocha metal, warm copper hardware and a blue ceramic instrument base. Copper dial caps across the front of the instrument.",
+    "pieces": 6,
+    "triangles": 512,
+    "details": [
+      "plinth",
+      "studs"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/espresso-lab-celestial-roaster.glb",
+    "file": "variants/creative/arts/espresso-lab-celestial-roaster.glb",
+    "sourceSha256": "719cd43ab49988d420d7c072e6768c5d642c9e17ef17a4aaf4d84e3fff32f76d",
+    "sha256": "24e273faff6d2fc9e2a8677bfed490a8cdb7380955b129ab4771a6fc5a531d0a",
+    "bytes": 605828
+  },
+  {
+    "name": "sucre-patisserie-ribbon-counter",
+    "title": "Pistachio Ribbon",
+    "finish": "porcelain",
+    "colors": [
+      "4A6047",
+      "F5E9D3",
+      "E4AC93",
+      "83B896"
+    ],
+    "ops": "studs:7,-.33,.33,.20,.029,0;inlay:0,-.38,.38,.33,.010",
+    "summary": "Pistachio stone cladding with a raised apricot ribbon and ceramic cabochons.",
+    "pieces": 10,
+    "triangles": 1224,
+    "details": [
+      "studs",
+      "inlay"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/sucre-patisserie-ribbon-counter.glb",
+    "file": "variants/creative/arts/sucre-patisserie-ribbon-counter.glb",
+    "sourceSha256": "a79af92c2af2bb4929a5cc911bd8199c6b4e055d67399ff3e3b50d4a744962df",
+    "sha256": "972638897b7eb48b935b4f88f9e7530edd89d2106a6bbd4665b301fec50a89fe",
+    "bytes": 363252
+  },
+  {
+    "name": "thrift-temple-rail",
+    "title": "Orchid Rail",
+    "finish": "satin",
+    "colors": [
+      "333642",
+      "E7D5D9",
+      "B58BB1",
+      "539C9A"
+    ],
+    "ops": "-",
+    "summary": "Orchid-toned aged brass and turquoise enamel finials against a nickel rail.",
+    "pieces": 0,
+    "triangles": 0,
+    "details": [],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/thrift-temple-rail.glb",
+    "file": "variants/creative/arts/thrift-temple-rail.glb",
+    "sourceSha256": "59e5f6ba537e883e6eb3bf341018b743587199eb65bc8752b820c04562a0b3a1",
+    "sha256": "2084702de5170f8ecb43497c6963dec7b7eecb92d2f92953f8a1ba4aedc08e67",
+    "bytes": 621300
+  },
+  {
+    "name": "petal-parlor-botanical-fan",
+    "title": "Night-Bloom Fan",
+    "finish": "lacquer",
+    "colors": [
+      "35213F",
+      "EDD1E3",
+      "E287C8",
+      "7A58AA"
+    ],
+    "ops": "plinth:square,.45,.94,.04",
+    "summary": "Magenta, lilac and deep plum glass petals in a dark wood mount.",
+    "pieces": 2,
+    "triangles": 24,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/petal-parlor-botanical-fan.glb",
+    "file": "variants/creative/arts/petal-parlor-botanical-fan.glb",
+    "sourceSha256": "9a92d1d5c8536d1cb0ef8eec70f4c76a1d30dcc343f3c8cf3148f8dc555dc5a7",
+    "sha256": "be7efc54150d8407f12ddaa6cf24523803b07d833a581371f3993081bb694abe",
+    "bytes": 955864
+  },
+  {
+    "name": "rewind-video-moon-display",
+    "title": "Laserdisc Crescent",
+    "finish": "lit",
+    "colors": [
+      "202841",
+      "DAE5EE",
+      "F86A87",
+      "46B9DA"
+    ],
+    "ops": "studs:3,-.20,.20,.87,.028,0",
+    "summary": "Ice-blue inserts and a scarlet pink fascia on graphite shelves. Red fascia LEDs highlight the crescent's front face.",
+    "pieces": 3,
+    "triangles": 240,
+    "details": [
+      "studs"
+    ],
+    "graded": 1,
+    "group": "arts",
+    "source": "variants/placement/arts/rewind-video-moon-display.glb",
+    "file": "variants/creative/arts/rewind-video-moon-display.glb",
+    "sourceSha256": "9a3633b4488711b82305f94091e096c78da1bf35ceb06105a404bd7ebea9a726",
+    "sha256": "6007f3858b06e89dbe18de128f5863d5a44d3f5aab5cda5015dce1830f23a871",
+    "bytes": 349772
+  },
+  {
+    "name": "glow-bowl-celestial-strike",
+    "title": "Strawberry Strike",
+    "finish": "enamel",
+    "colors": [
+      "44243D",
+      "FFDBDF",
+      "FB7A8B",
+      "866FBC"
+    ],
+    "ops": "plinth:hex,.98,.99,.07",
+    "summary": "Pink pin enamel, rose orbit and a tapered hexagonal trophy base.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/glow-bowl-celestial-strike.glb",
+    "file": "variants/creative/trophies/glow-bowl-celestial-strike.glb",
+    "sourceSha256": "9441d67cca8e8a91869eb5369ce52d69de4745c3ff4636c6ff254c87b76502d8",
+    "sha256": "58be385ca5ab9fceda4685cea8e25e699486843725ae9fed7970f46c3ce8d2a6",
+    "bytes": 139704
+  },
+  {
+    "name": "karaoke-moonnote",
+    "title": "Sapphire Encore",
+    "finish": "satin",
+    "colors": [
+      "1F315C",
+      "DADFF3",
+      "A882C9",
+      "617FDA"
+    ],
+    "ops": "plinth:round,.99,.97,.075",
+    "summary": "Sapphire crescent, lilac-brass microphone and a stepped blue base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/karaoke-moonnote.glb",
+    "file": "variants/creative/trophies/karaoke-moonnote.glb",
+    "sourceSha256": "dc255386c156afa59b64453e0e533330bc02e3341b47e5433ffea59f7a316311",
+    "sha256": "430ad03d63037726caf62c34761b4af7998bb8cc40894be2a512e5eb0d62342e",
+    "bytes": 175924
+  },
+  {
+    "name": "lagoon-links-shell-cup",
+    "title": "Copper Open",
+    "finish": "patina",
+    "colors": [
+      "493432",
+      "F2DBB6",
+      "E7804F",
+      "90AC7F"
+    ],
+    "ops": "plinth:hex,.91,.97,.10",
+    "summary": "Antique copper shell cradling a pale gold ball above a dark hexagonal plinth.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/lagoon-links-shell-cup.glb",
+    "file": "variants/creative/trophies/lagoon-links-shell-cup.glb",
+    "sourceSha256": "d9713302ff8d048105ef5553a5e21ba239c054c63ec4db64d0f9dae8994a7b56",
+    "sha256": "e5a43bb0f974df91064ff68230b4c9fa9e48419ee735c80817875f0496b29beb",
+    "bytes": 160780
+  },
+  {
+    "name": "daydaze-cookoff-golden-leaf",
+    "title": "Fireleaf Prize",
+    "finish": "satin",
+    "colors": [
+      "4A2027",
+      "F3CC90",
+      "F27751",
+      "738A57"
+    ],
+    "ops": "plinth:round,.58,.96,.10",
+    "summary": "Flame-orange leaves and a terracotta foot for the cook-off prize.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/daydaze-cookoff-golden-leaf.glb",
+    "file": "variants/creative/trophies/daydaze-cookoff-golden-leaf.glb",
+    "sourceSha256": "88ceb4b7274798ee6cb1977b48fc45ff9a650fa0f0205a6831d32f9fd60ab550",
+    "sha256": "f3373cc1e6b47475593d1fd65bba98cb468c8fb105fb6b9bd46303dac4fec77d",
+    "bytes": 153680
+  },
+  {
+    "name": "daydaze-inshore-catch",
+    "title": "Jade Flyer",
+    "finish": "patina",
+    "colors": [
+      "204340",
+      "D6DAC2",
+      "A8B379",
+      "399F9F"
+    ],
+    "ops": "plinth:oval,.94,.97,.09",
+    "summary": "Jade-metal flying fish over a deep green wave seal and a stone base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/daydaze-inshore-catch.glb",
+    "file": "variants/creative/trophies/daydaze-inshore-catch.glb",
+    "sourceSha256": "530b4fdc56e3b418e7408a60dbe813a0e6b0146a03a16388b0e48c64be005500",
+    "sha256": "b8d6407ac9b524b91adafac9e55b4e35d0d0de9eec0305ee8b9fca239ca593ae",
+    "bytes": 230824
+  },
+  {
+    "name": "boardwalk-arcade-star-roll",
+    "title": "Blacklight Roll",
+    "finish": "lacquer",
+    "colors": [
+      "171740",
+      "DBD2F7",
+      "F455B8",
+      "5457DA"
+    ],
+    "ops": "plinth:round,.98,.94,.08",
+    "summary": "Blacklight-purple cups with hot-pink rims and a squat arcade pedestal.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/boardwalk-arcade-star-roll.glb",
+    "file": "variants/creative/trophies/boardwalk-arcade-star-roll.glb",
+    "sourceSha256": "cc7809c638ace768fe78c3d2bb697b377b1a4954325e037bb353d62926122d16",
+    "sha256": "64e18a0d2b89499e4fc58ad5419fb1a344870ed320578cfe89828a9722056dc5",
+    "bytes": 271184
+  },
+  {
+    "name": "starlight-race-comet-cup",
+    "title": "Turbine Trophy",
+    "finish": "satin",
+    "colors": [
+      "333741",
+      "DFE1D7",
+      "D18C56",
+      "49A7AB"
+    ],
+    "ops": "plinth:hex,.53,.89,.085",
+    "summary": "Brushed graphite and teal checks on a bronze-rimmed race trophy.",
+    "pieces": 2,
+    "triangles": 48,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/starlight-race-comet-cup.glb",
+    "file": "variants/creative/trophies/starlight-race-comet-cup.glb",
+    "sourceSha256": "5c1924d73a2c27cd8f4b9303ef06f2e5019546da717e68ff1bb2720866083a00",
+    "sha256": "3f9dd333a6589d0d873575adfc89264bac31850a80a06ceda11f9cdb7ef00b47",
+    "bytes": 172288
+  },
+  {
+    "name": "surf-shack-pearl-crest",
+    "title": "Sunset Barrel",
+    "finish": "enamel",
+    "colors": [
+      "663F4E",
+      "FFDEBD",
+      "FA9567",
+      "7E72B9"
+    ],
+    "ops": "plinth:round,.99,.97,.08",
+    "summary": "Apricot board in a violet wave with a sunset-enamel base.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/surf-shack-pearl-crest.glb",
+    "file": "variants/creative/trophies/surf-shack-pearl-crest.glb",
+    "sourceSha256": "8f37cc1bdc3e74b0a4490b28d96f76f5f2c16fec6c1886e278ae57e9a89e7adc",
+    "sha256": "d129b0d3d9d98016a1763f8545bce7b892013f36c8d06b8120d3b61b5e0ca164",
+    "bytes": 174112
+  },
+  {
+    "name": "daydaze-catwalk-golden-step",
+    "title": "Obsidian Runway",
+    "finish": "obsidian",
+    "colors": [
+      "271D35",
+      "8B7391",
+      "3A254A",
+      "6AA4AB"
+    ],
+    "ops": "plinth:round,.99,.99,.07",
+    "summary": "Polished dark heel, orchid highlights and a taller violet base ring.",
+    "pieces": 2,
+    "triangles": 192,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/daydaze-catwalk-golden-step.glb",
+    "file": "variants/creative/trophies/daydaze-catwalk-golden-step.glb",
+    "sourceSha256": "43f940782b0c70866b9fb1f1d29569e0c283b89910c95828f50ad0214ddc8f0a",
+    "sha256": "d43a5e707f140fd379606132403b07c73c14848f5322b5d5bec4067ff9cc9f28",
+    "bytes": 116868
+  },
+  {
+    "name": "daydaze-skatepark-moonshot",
+    "title": "Tangerine Halfpipe",
+    "finish": "enamel",
+    "colors": [
+      "39333C",
+      "FAE6B7",
+      "F29449",
+      "53A8A0"
+    ],
+    "ops": "plinth:square,.94,.97,.065",
+    "summary": "Orange deck and mint transition with a thin dark skatepark trophy slab.",
+    "pieces": 2,
+    "triangles": 24,
+    "details": [
+      "plinth"
+    ],
+    "graded": 1,
+    "group": "trophies",
+    "source": "variants/placement/trophies/daydaze-skatepark-moonshot.glb",
+    "file": "variants/creative/trophies/daydaze-skatepark-moonshot.glb",
+    "sourceSha256": "7bd74613f553ea0eaffd20d5fc4904954d1b8e384a99c8c7516669f4c70e0239",
+    "sha256": "63fcacddf021e93faf2208947770d8180d611ec589138c7d4661d2cc8c899c2a",
+    "bytes": 105272
+  }
+]

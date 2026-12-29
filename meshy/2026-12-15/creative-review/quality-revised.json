@@ -1,0 +1,256 @@
+[
+  {
+    "name": "copper-leaf-canopy",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/skyline/copper-leaf-canopy.glb",
+    "tris": 8186,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      5,
+      1.587,
+      1.84
+    ],
+    "warnings": [],
+    "sha256": "3613b51505bd17a8520c00ac78fa8f96367d0b0302a4a24bee1fb1a1a610e881",
+    "status": "passed"
+  },
+  {
+    "name": "pulse-suspended-light-crown",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/nightlife/pulse-suspended-light-crown.glb",
+    "tris": 7340,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      3,
+      1.619,
+      2.949
+    ],
+    "warnings": [],
+    "sha256": "312b4f2e97d0d58afd3053df3c11187bcfce2d7ad9dbaa8a079fdb3de419828e",
+    "status": "passed"
+  },
+  {
+    "name": "mermaid-cove-shell-throne",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/mermaid-cove-shell-throne.glb",
+    "tris": 9120,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.085,
+      2.4,
+      1.447
+    ],
+    "warnings": [],
+    "sha256": "2c233448a77613b4471f100a2f6b6e43b4efd5232e3bf0eda466dd9ac8768848",
+    "status": "passed"
+  },
+  {
+    "name": "mermaid-cove-coral-gate",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/mermaid-cove-coral-gate.glb",
+    "tris": 8500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4.066,
+      4.2,
+      0.931
+    ],
+    "warnings": [],
+    "sha256": "92dc1db6bcebeb56a5db0fb1917be803b36b3507f7f938e19d55eb9807fe0936",
+    "status": "passed"
+  },
+  {
+    "name": "starboard-sail-monument",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/starboard-sail-monument.glb",
+    "tris": 9280,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3.746,
+      7,
+      3.738
+    ],
+    "warnings": [],
+    "sha256": "123cac88d4bb5211f68cb6edda8aae9607615500715d4936f7c57bad7b8d60a0",
+    "status": "passed"
+  },
+  {
+    "name": "beachside-conch-shower",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/beachside-conch-shower.glb",
+    "tris": 7158,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.855,
+      2.5,
+      0.841
+    ],
+    "warnings": [],
+    "sha256": "7600dcc55c64c300deeb8abdbe100cbf610edfe339105dc219c5e85ac4f05368",
+    "status": "passed"
+  },
+  {
+    "name": "beachside-shell-seat",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/shore/beachside-shell-seat.glb",
+    "tris": 7258,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2.5,
+      1.298,
+      0.572
+    ],
+    "warnings": [],
+    "sha256": "476b5b6ece89c781acff8314571f0436bad9930eb5d248c7d5b2992bf4c2fc1d",
+    "status": "passed"
+  },
+  {
+    "name": "fairground-pride-celestial-float",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/fair/fairground-pride-celestial-float.glb",
+    "tris": 13996,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      7,
+      4.259,
+      2.97
+    ],
+    "warnings": [],
+    "sha256": "ca203ff303801421b46580d43298b76a616dd5240f6db1891fac4f9aca4457fb",
+    "status": "passed"
+  },
+  {
+    "name": "fairground-mango-comet-cart",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/fair/fairground-mango-comet-cart.glb",
+    "tris": 9014,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2,
+      1.966,
+      0.952
+    ],
+    "warnings": [],
+    "sha256": "dcab3c90fc232dd55433f72fa9a0e17130fbe7c23d86d2c0a8512dff766d23df",
+    "status": "passed"
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/east-district-jade-tile-moon-gate.glb",
+    "tris": 9500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4.48,
+      3.19,
+      0.638
+    ],
+    "warnings": [],
+    "sha256": "79351567b3f9f0cd23c349d9268f799158be823fe18dd43aa96036a7a32b1b7c",
+    "status": "passed"
+  },
+  {
+    "name": "sucre-patisserie-ribbon-counter",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/sucre-patisserie-ribbon-counter.glb",
+    "tris": 8758,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      1.063,
+      0.751
+    ],
+    "warnings": [],
+    "sha256": "972638897b7eb48b935b4f88f9e7530edd89d2106a6bbd4665b301fec50a89fe",
+    "status": "passed"
+  },
+  {
+    "name": "daydaze-catwalk-golden-step",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/daydaze-catwalk-golden-step.glb",
+    "tris": 4652,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.147,
+      0.27,
+      0.113
+    ],
+    "warnings": [],
+    "sha256": "d43a5e707f140fd379606132403b07c73c14848f5322b5d5bec4067ff9cc9f28",
+    "status": "passed"
+  }
+]

@@ -1,0 +1,305 @@
+[
+  {
+    "name": "haunted-astronomers-clock",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/fair/haunted-astronomers-clock.glb",
+    "tris": 9376,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.606,
+      2.3,
+      0.42
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "haunted-mirror-transom",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/fair/haunted-mirror-transom.glb",
+    "tris": 7516,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.658,
+      1.7,
+      0.13
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "little-manila-tagpi-market-canopy",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/little-manila-tagpi-market-canopy.glb",
+    "tris": 8170,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      1.219,
+      0.542
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "little-manila-plaza-capiz-luminaire",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/little-manila-plaza-capiz-luminaire.glb",
+    "tris": 7528,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      1.035,
+      2.8,
+      0.882
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "little-manila-sari-sari-corner-awning",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/little-manila-sari-sari-corner-awning.glb",
+    "tris": 7822,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3.4,
+      1.312,
+      1.669
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "kamayan-hall-bamboo-proscenium",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/kamayan-hall-bamboo-proscenium.glb",
+    "tris": 9488,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4,
+      4.022,
+      0.559
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "little-manila-mango-leaf-bandstand",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/little-manila-mango-leaf-bandstand.glb",
+    "tris": 10500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      6,
+      5.261,
+      5.996
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "kamayan-hall-feast-centerpiece",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/kamayan-hall-feast-centerpiece.glb",
+    "tris": 8684,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.7,
+      0.767,
+      0.496
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "halo-halo-haus-sundae-pediment",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/halo-halo-haus-sundae-pediment.glb",
+    "tris": 7130,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      3,
+      2.9,
+      0.627
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "purple-pandesal-ube-display",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/purple-pandesal-ube-display.glb",
+    "tris": 7440,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.8,
+      0.755,
+      0.496
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "east-district-celestial-lantern-finial",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/east-district-celestial-lantern-finial.glb",
+    "tris": 7260,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      1.12,
+      4,
+      1.116
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "east-district-jade-tile-moon-gate",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/heritage/east-district-jade-tile-moon-gate.glb",
+    "tris": 9500,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      4.48,
+      3.19,
+      0.638
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "galleria-celestial-runway-backdrop",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/galleria-celestial-runway-backdrop.glb",
+    "tris": 10000,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024",
+      "emit 1024x1024"
+    ],
+    "vramMb": 21.33,
+    "bboxMeters": [
+      6,
+      5.304,
+      1.842
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "galleria-halo-pedestal",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/galleria-halo-pedestal.glb",
+    "tris": 5492,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      0.701,
+      1.4,
+      0.577
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "gallery-44-dawn-mobile",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/arts/gallery-44-dawn-mobile.glb",
+    "tris": 7620,
+    "draws": 1,
+    "materials": 1,
+    "textures": [
+      "base 1024x1024",
+      "normal 1024x1024",
+      "orm 1024x1024"
+    ],
+    "vramMb": 16,
+    "bboxMeters": [
+      2,
+      2.303,
+      0.382
+    ],
+    "warnings": [],
+    "status": "passed"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "daydaze-catwalk-golden-step",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/daydaze-catwalk-golden-step.glb",
+    "tris": 4652,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.147,
+      0.27,
+      0.113
+    ],
+    "warnings": [],
+    "status": "passed"
+  },
+  {
+    "name": "daydaze-skatepark-moonshot",
+    "file": "~/Downloads/daydaze-meshy-2026-12-15/variants/creative/trophies/daydaze-skatepark-moonshot.glb",
+    "tris": 4278,
+    "draws": 2,
+    "materials": 2,
+    "textures": [
+      "base 512x512",
+      "normal 512x512",
+      "orm 512x512"
+    ],
+    "vramMb": 4,
+    "bboxMeters": [
+      0.199,
+      0.27,
+      0.119
+    ],
+    "warnings": [],
+    "status": "passed"
+  }
+]
