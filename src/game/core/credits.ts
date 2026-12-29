@@ -740,6 +740,22 @@ export const CREDITS: readonly {
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
       {
+        title: "Birds in the Slovenian Forest (Looped)",
+        author: "GammaGool",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/GammaGool/sounds/850505/",
+        usedFor:
+          "Forest Trail birdsong ambience loop. Trimmed, high-passed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "park_atmosphere",
+        author: "sonica33",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/sonica33/sounds/667136/",
+        usedFor:
+          "City park atmosphere ambience loop. High-passed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
         title: "Door closing and opening",
         author: "shaunhillyard",
         license: "CC0 1.0",
