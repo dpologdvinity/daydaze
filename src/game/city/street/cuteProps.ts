@@ -161,7 +161,7 @@ export const CUTE_ROWS: readonly CuteRow[] = [
   {
     file: "lambis_shell",
     dir: "/models/water",
-    height: 0.05,
+    height: 0.18,
     hoods: ["beachside"],
     only: /^(beach-|boardwalk-shop-)/,
     odds: 0.08,
