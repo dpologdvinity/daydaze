@@ -1,5 +1,8 @@
 // The park's midway: game booths with neon signs, poles and the bulb strings
-// hung between them.
+// hung between them. Booth positions are `BOOTHS` in `./layout.ts`; the bulb
+// string curves are `stringPoints` in
+// `src/game/venues/water/amusementPark.ts`. Used by `../AmusementPark.tsx`.
+// Meters, room space (+z south); the Wire geometry is not disposed on unmount.
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -14,14 +17,17 @@ import { merged } from "./models.ts";
 import { LACQUER } from "../../shared/materials.ts";
 import { MARQUEE, NeonText } from "../../shared/Neon.tsx";
 
-// Strings of bulbs strung between the poles along the midway. Each is
-// [from, to, sag] and the bulbs follow stringPoints.
+// Strings of bulbs strung between the poles along the midway, each running
+// across it (west to east) at one z. Each is [from, to, sag] (sag in meters)
+// and the bulbs follow stringPoints, one every 0.5 m.
 const STRINGS: readonly [Vec3, Vec3, number][] = [
   [[-12, 6.2, -7.5], [12, 6.2, -7.5], 1.6],
   [[-12, 5.6, 0], [12, 5.6, 0], 1.4],
   [[-12, 5.2, 5.5], [12, 5.2, 5.5], 1.2],
 ];
+// Every bulb position on the three strings, for the one instanced `Bulbs`.
 const BULBS = STRINGS.flatMap(([a, b, sag]) => stringPoints(a, b, 0.5, sag));
+// The six poles (x, z) the strings hang from, at both ends of each string.
 const POLES: readonly [number, number][] = [
   [-12, -7.5],
   [12, -7.5],
@@ -71,6 +77,8 @@ const GIFT = merged([
     at: [0, 0.07, 0],
   },
 ]);
+// Prize colors, cycled by booth and slot; counter slot x offsets are in the
+// booth's own frame, and the lists collect each prize's world placement.
 const PRIZE_COLORS = ["#ff6ac8", "#3fe0d0", "#ffb02e", "#9b5cff", "#3dff9a"];
 const COUNTER_SLOTS = [-0.9, -0.3, 0.3, 0.9];
 const PLUSH_ITEMS: Copy[] = [];
@@ -91,6 +99,8 @@ BOOTHS.forEach((booth, b) =>
   }),
 );
 
+/** A thin dark wire drooping `sag` meters at its middle between `a` and `b`
+ * (the strings' bulbs hang on it). */
 function Wire({ a, b, sag }: { a: Vec3; b: Vec3; sag: number }) {
   const geometry = useMemo(() => {
     const mid = new THREE.Vector3(
@@ -112,9 +122,11 @@ function Wire({ a, b, sag }: { a: Vec3; b: Vec3; sag: number }) {
   );
 }
 
+// One material for every prize, tinted per copy.
 const PRIZE = new THREE.MeshStandardMaterial({ roughness: 0.6 });
 
-// Kenney's Coaster Kit stalls (CC0), one look per booth in turn
+// Kenney's Coaster Kit stalls (CC0, credited in docs/assets.md), one look per
+// booth in turn, scaled up by `STALL_SCALE`.
 const STALLS = ["stall-food", "stall-drinks", "stall-information"] as const;
 const STALL_SCALE = 2.3;
 
@@ -125,7 +137,8 @@ function Stall({ kind }: { kind: (typeof STALLS)[number] }) {
   return <primitive object={root} scale={STALL_SCALE} />;
 }
 
-/** One booth: a stall with a neon sign over its roof. */
+/** One booth: a stall with a neon sign over its roof, turned by its `rot` so
+ * the counter faces the midway. */
 function Booth({
   sign,
   color,
