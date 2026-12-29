@@ -20,7 +20,10 @@ Playwright browser tests, run against the Vite dev server (or a build, or a loca
 | `online.teardown.ts`      | Global teardown for the online suite: deletes its local D1 and Durable Object state                                                                                                                                                                            | (by the online config)                                               |
 | `client-helpers.ts`       | Shared helpers (`LOW`, `STILL`, `VELVET`, `collectErrors`, `skipOnboarding`, `seedSave`, `readSave`, `fromMenu`, etc.) used by the split client specs                                                                                                          | (imported by specs)                                                  |
 | `dock.ts`                 | Helper `dockAction(page, name)`: finds a dock action whether it is the pill or inside the "More actions" menu                                                                                                                                                  | (imported by specs)                                                  |
-| `test-map.ts`             | `recordTestMap(test)`: records which source and public files each test loaded, for test selection                                                                                                                                                              | (called by specs)                                                    |
+| `test-map.ts`             | `recordTestMap(test)`: records which source and public files each test loaded, for test selection; also caps a retry's timeout at 180 s                                                                                                                        | (called by the client specs)                                         |
+| `barista.ts`              | Helper `completeBaristaShift(panel)`: fulfills a barista shift's eight tickets from the recipes                                                                                                                                                                | (imported by specs)                                                  |
+| `fishing.ts`              | Helper `castOnce(panel)`: casts a fishing line and waits until its catch lands                                                                                                                                                                                 | (imported by specs)                                                  |
+| `config/`                 | The Playwright configs, one per suite (see its README)                                                                                                                                                                                                         |                                                                      |
 
 ## Test-map selection
 
@@ -29,7 +32,8 @@ PRs run only the browser tests their changes can reach. On `main`, the Tests wor
 ## Notes
 
 - A new spec file in the client suite must be added to `CLIENT_SPECS` in `scripts/client-specs.ts` and call `recordTestMap(test)` like the existing client specs do.
-  It also caps a retry's timeout at 180 s (a first-attempt timeout is not retried at full budget).
+  `recordTestMap` also caps a retry's timeout at 180 s, so a test that timed out is not retried at full budget. The minigames, service worker and online specs have their own configs and do not call it.
+- Tag a test `@city`, `@avatar` or `@net` in its title to put it in that area's smoke set.
 - Do not use `waitForTimeout`; wait on `data-*` attributes on the canvas (`data-frames` reaches `10`), and use role locators and the `?debug=1` room buttons.
 - Run only the tests you need locally (for example `npx playwright test -c e2e/config/playwright.config.ts -g "<title>"`), or use `gh workflow run browser-test.yml --ref <branch> -f grep="<title>"`. A cold first-run failure is usually a flake; rerun once.
 - Stop dev servers and delete `test-results/` when done.
