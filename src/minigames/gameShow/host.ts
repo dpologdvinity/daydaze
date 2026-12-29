@@ -1,10 +1,15 @@
 // The game-show host's patter on game-show night: handwritten lines for the
 // welcome, a buzz, a right answer, a wrong one, each wedge the wheel can land
 // on, and the closing word by score. Each bank has ten or more; hostLine walks
-// a bank by index so neighboring rounds never repeat a line. Pure.
+// a bank by index so neighboring rounds never repeat a line. Pure. Used by
+// `GameShow.tsx`; the lines are handwritten, never generated. The wedge
+// moments mirror the wedge kinds in `src/game/events/gameShow.ts`.
 
 import { WEDGES } from "../../game/events/gameShow.ts";
 
+/** Every moment the host speaks at: the show's open, a buzz, a right or wrong
+ * answer, one per wheel wedge kind (`cash`, `bonus`, `double`, `bankrupt`,
+ * `free-spin`), a second free spin in a row, and the closing word. */
 export const HOST_MOMENTS = [
   "open",
   "buzz",
@@ -21,6 +26,7 @@ export const HOST_MOMENTS = [
 ] as const;
 export type HostMoment = (typeof HOST_MOMENTS)[number];
 
+/** The handwritten bank per moment (10 lines each). */
 export const HOST_LINES: Record<HostMoment, readonly string[]> = {
   open: [
     "Welcome to the show, contestant! The lights are warm and the wheel is hungry.",
@@ -168,20 +174,23 @@ export const HOST_LINES: Record<HostMoment, readonly string[]> = {
   ],
 };
 
-/** The host's line for a moment; `n` (a round number, say) walks the bank. */
+/** The host's line for a moment; `n` (a round number, say) walks the bank,
+ * wrapping around (negatives too; a non-finite `n` falls back to line 0). */
 export function hostLine(moment: HostMoment, n: number): string {
   const bank = HOST_LINES[moment];
   const i = ((Math.trunc(n) % bank.length) + bank.length) % bank.length;
   return bank[i] ?? bank[0] ?? "";
 }
 
-/** The closing moment for a total: 1600 points (a grade A) or more is high. */
+/** The closing moment for a total: 1600 points or more is high (the "game-show"
+ * grade-A bar in `src/game/economy/prizes.ts`). */
 export function hostClosing(totalPoints: number): "high" | "low" {
   return totalPoints >= 1600 ? "high" : "low";
 }
 
-/** The host's reaction to a round's wheel landings: the last wedge's kind, or
- * its own line when a free spin lands on a free spin. */
+/** The host's reaction to a round's wheel landings (wedge indices into
+ * `WEDGES`): the last wedge's kind, or its own line when a free spin lands on
+ * a free spin. Falls back to `cash` when there are no landings. */
 export function wheelMoment(landings: readonly number[]): HostMoment {
   const kinds = landings.map((i) => WEDGES[i]?.kind);
   const last = kinds[kinds.length - 1];
