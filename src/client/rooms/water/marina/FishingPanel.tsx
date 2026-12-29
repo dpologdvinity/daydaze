@@ -73,7 +73,7 @@ export function FishingPanel({
           Fishing journal
         </button>
         {vehicleNotice && <p role="status">Leave the car before fishing.</p>}
-        {vehicleNotice && driving.session && (
+        {vehicleNotice && (driving.session || driving.passenger) && (
           <button
             type="button"
             onClick={() => {
@@ -99,7 +99,8 @@ export function FishingPanel({
         <span>{tripKg(s.trip)} kg</span>
         <span>
           {Math.min(
-            s.trip.catches.length + (s.phase === "over" ? 0 : 1),
+            s.trip.catches.length +
+              (s.phase === "over" || s.phase === "result" ? 0 : 1),
             CASTS,
           )}
           /{CASTS}

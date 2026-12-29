@@ -1,8 +1,9 @@
 name: online-test
 # Runs the two-player multiplayer Playwright suite (e2e/online.spec.ts)
-# against a local Worker on pull requests that touch networking, server, or
-# online-test files. Path-filtered so unrelated PRs do not allocate a runner.
-# The same paths also run it on push to main, in a concurrency group that never
+# against a local Worker. On a pull request it is called from Tests
+# (playwright.yml) only when the PR opts in (the run-browser label or a change
+# to test infrastructure) and touches networking, server, or online-test files.
+# On push to main it runs when those paths change, in a concurrency group that never
 # cancels: one run executes, one waits and older waiting runs are dropped, so a
 # burst of merges costs two runs and the last tests main's head (the runner
 # budget, docs/agents/README.md). nightly-online.yml still runs nightly on main.
@@ -20,24 +21,14 @@ on:
       - .nvmrc
       - .github/actions/install-chromium/**
       - .github/workflows/online-test.yml
-  pull_request:
-    branches: [main]
-    paths:
-      - src/net/**
-      - server/**
-      - e2e/online.spec.ts
-      - e2e/online.teardown.ts
-      - e2e/config/playwright.online.config.ts
-      - package.json
-      - package-lock.json
-      - .nvmrc
-      - .github/actions/install-chromium/**
-      - .github/workflows/online-test.yml
+  # a pull request reaches it through Tests (playwright.yml), only when the PR
+  # opts in (label or test infrastructure) and touches what this suite exercises
+  workflow_call:
   workflow_dispatch:
 # pull requests: a newer push cancels the old run. main: never cancel, so one run
 # executes and one waits (GitHub drops older waiting runs).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: online-test-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
@@ -59,7 +50,11 @@ jobs:
       - uses: ./.github/actions/install-chromium
       # Leave time to upload traces when the browser step runs out of time.
       - timeout-minutes: 32
-        run: npm run test:e2e:online -- --shard=${{ matrix.shard }}/2
+        env:
+          # this shard's slice by recorded duration (e2e/config/playwright.online.config.ts)
+          ONLINE_SHARD: ${{ matrix.shard }}
+          ONLINE_TOTAL_SHARDS: 2
+        run: npm run test:e2e:online
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() || cancelled() }}
         with:

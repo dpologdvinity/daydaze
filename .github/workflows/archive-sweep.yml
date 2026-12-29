@@ -4,6 +4,16 @@
 # Daily, since the shortest-lived of them are kept 7 days; by hand:
 #   gh workflow run archive-sweep.yml
 # It skips runs already archived, so a sweep that times out resumes next time.
+#
+# Required check: no (scheduled and manual only).
+# Concurrency: a single `archive-sweep` group that never cancels, so a long first
+#   sweep is not cut short by the next tick; the later run waits.
+# Permissions: `actions: read` to list and download other runs' artifacts,
+#   `contents: read` for checkout. The write access to daydaze-artifacts comes from
+#   the ARTIFACTS_TOKEN secret (a PAT scoped to that repo), not from GITHUB_TOKEN.
+# Cost: one runner a day, usually minutes; the 350-minute cap only matters for the
+#   first backfill.
+# Related: scripts/ci/archive-run.sh archives a single run; docs/agents/README.md.
 name: Archive sweep
 on:
   schedule:
@@ -27,5 +37,7 @@ jobs:
           node-version-file: .nvmrc
       - run: node --experimental-strip-types scripts/ci/archive-sweep.ts
         env:
+          # reads artifacts of this repo's runs
           GH_TOKEN: ${{ github.token }}
+          # write access to dpologdvinity/daydaze-artifacts releases
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
