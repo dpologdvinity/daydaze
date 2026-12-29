@@ -486,9 +486,9 @@ function useBody(
   look: Look,
   eyeColor: Face["eyeColor"],
   eyeColorRight: Face["eyeColorRight"],
-  irisPattern: Face["irisPattern"],
   irisSize: number,
   limbalRing: number,
+  irisPattern: Face["irisPattern"],
 ) {
   // women and men are separate dolls, each with its own skeleton
   const m = modelSuffix(look);
@@ -1883,9 +1883,9 @@ export function HumanDoll({
     painted,
     face.eyeColor,
     face.eyeColorRight,
-    face.irisPattern,
     face.irisSize,
     face.limbalRing,
+    face.irisPattern,
   );
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
