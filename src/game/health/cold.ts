@@ -928,8 +928,9 @@ export function takeMedicine(
 
 /** Drinking water/tea/drinks helps hydration, boosts energy, and speeds healing slightly. */
 export function drinkForCold(cold: ColdSave, now: number): ColdSave {
-  const hydratedUntil =
-    Math.max(cold.hydratedUntil ?? now, now) + WATER_HYDRATE_MS;
+  // Water only speeds healing and boosts energy once per hydration window.
+  if (cold.hydratedUntil !== null && cold.hydratedUntil > now) return cold;
+  const hydratedUntil = now + WATER_HYDRATE_MS;
   const endsAt =
     isSick(cold, now) && cold.endsAt !== null
       ? Math.max(now + 5_000, cold.endsAt - WATER_REDUCTION_MS)
