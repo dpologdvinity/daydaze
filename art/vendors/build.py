@@ -1,5 +1,9 @@
 # Restyle downloaded Kenney van + Quaternius cone and merge the downloaded cart.
 # Run through scripts/import-vendors.sh; all inputs are credited in docs/assets.md.
+# Args after `--`: <source dir> <out.glb> <kind>. kind "truck" restyles <source>/van.glb (blue paint to mint and
+# strawberry, pale glass to dark teal) and puts <source>/cone.glb on its roof; kind "cart" merges <source>/cart.glb
+# scaled to 2.4 m, drops tiny parts and decimates to about 1,400 triangles. Colors end up in a `Color` vertex layer
+# read by one `Pastel street food` material.
 import bpy, sys
 from mathutils import Matrix, Vector
 source, output, kind = sys.argv[sys.argv.index('--') + 1:]

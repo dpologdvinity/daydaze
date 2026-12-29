@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Pack the normalized Sketchfab vendors from import_street_food.py.
+# Usage: bash art/street/pack-street-food.sh <DIR>   (DIR holds <name>.glb and <name>-lo.glb)
+# Compresses (meshopt, WebP 1024 px) into public/models/meshy/street/. Triangles were
+# already reduced in Blender, so --simplify false.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 for name in ny-hotdog-cart avika-grill hotdog-van icecream-van; do

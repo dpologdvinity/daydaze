@@ -25,6 +25,7 @@ CX, CY, MPP = 4.12, 1.92, 8.4 / 1800
 
 
 def at_px(px, py):
+    """Top-view pixel (px, py) to world (x, y) meters on the pack's floor plane."""
     return Vector((CX + (px - 900) * MPP, CY - (py - 600) * MPP))
 
 

@@ -27,6 +27,7 @@ os.makedirs(OUT, exist_ok=True)
 
 
 def meshes():
+    """All mesh objects in the scene."""
     return [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
 
@@ -73,6 +74,7 @@ def put(o, s, x, y, z=0.0, turn=0.0):
 
 
 def copy_of(o):
+    """Duplicate an object with its own mesh data and link it into the scene."""
     c = o.copy()
     c.data = o.data.copy()
     bpy.context.scene.collection.objects.link(c)
@@ -80,6 +82,7 @@ def copy_of(o):
 
 
 def finish(name):
+    """Join the scene's meshes and export them as <name>.glb."""
     ms = meshes()
     bpy.ops.object.select_all(action="DESELECT")
     for o in ms:
@@ -94,6 +97,7 @@ def finish(name):
 
 
 def reset():
+    """Empty the scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -112,6 +116,7 @@ bushes = {o.name: o for o in load("anthurium_botany_01", keep=("anthurium_botany
 # decimate; the planter is then compressed without gltf-transform's simplify (one
 # ratio for every part would flatten the box).
 def cut(o, tris):
+    """Decimate an object to about tris triangles and apply the modifier."""
     d = o.modifiers.new("d", "DECIMATE")
     d.ratio = tris / sum(len(p.vertices) - 2 for p in o.data.polygons)
     bpy.context.view_layer.objects.active = o

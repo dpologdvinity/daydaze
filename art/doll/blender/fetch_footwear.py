@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Download the MakeHuman proxy sources selected for the Daydaze closet: the
-shoes, legwear, hats and bags in src/footwear.json, the glasses in
-src/eyewear.json and the pinned community garments
-(garments-community.json) and community hair (hair-community.json)."""
+"""Downloads the proxy sources the doll's closet is built from, into the
+git-ignored art/doll/blender/.cache/mhassets/.
+
+    python3 art/doll/blender/fetch_footwear.py
+
+The shoes, legwear, hats and bags in src/footwear.json, the glasses in
+src/eyewear.json, the pinned community garments (garments-community.json) and
+community hair (hair-community.json), the hats' and belts' textures and the
+non-proxy hats of fitted_hats.py. Every download is verified against a pinned
+SHA-256 first; markers make a rerun skip what is already fetched. (src/ here
+is art/doll/blender/src/.) Plain Python, no Blender. Run once before
+build_doll.py.
+"""
 
 from hashlib import file_digest
 import json
@@ -14,6 +23,7 @@ from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE / ".cache" / "mhassets"
+# MakeHuman asset-pack archive -> expected SHA-256.
 CHECKSUMS = {
     "equipment03_cc-by": "9513ab6059363778f8f657375dee56f6329b86b0fb3ccad04f8c42dbd658420a",
     "glasses01_cc0": "f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd",
@@ -28,11 +38,13 @@ CHECKSUMS = {
 
 
 def verify(path, checksum):
+    """True when the file's SHA-256 equals `checksum`."""
     with path.open("rb") as content:
         return file_digest(content, "sha256").hexdigest() == checksum
 
 
 def download_verified(url, path, checksum):
+    """Downloads `url` to `path` and raises ValueError if its hash differs."""
     with urlopen(url, timeout=90) as source, path.open("wb") as dest:
         shutil.copyfileobj(source, dest)
     if not verify(path, checksum):
@@ -40,6 +52,7 @@ def download_verified(url, path, checksum):
 
 
 def fetch_community():
+    """Downloads every pinned file of the three community sources files."""
     sources = {}
     # footwear-community.json for shoes and hats, garments-community.json
     # for the downloaded garments (garments.py), hair-community.json for the
@@ -64,6 +77,7 @@ def fetch_community():
 
 
 def fetch_fitted_hats():
+    """The beret, straw hat (OpenGameArt) and cowboy hat that fitted_hats.py uses."""
     target = DESTINATION / "wardrobe-props"
     target.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as temp:
@@ -130,6 +144,7 @@ TEXTURES = {
 
 
 def fetch_textures():
+    """The two ambientCG JPEG maps (TEXTURES), extracted from their zips."""
     target = DESTINATION / "wardrobe-props"
     target.mkdir(parents=True, exist_ok=True)
     for name, (asset, kind, checksum) in TEXTURES.items():
@@ -161,6 +176,7 @@ def fetch_textures():
 
 
 def main():
+    """Fetches everything, then each footwear/eyewear pack's needed folders."""
     fetch_community()
     fetch_fitted_hats()
     fetch_textures()

@@ -18,6 +18,7 @@ import ref_match as rm  # noqa: E402
 
 
 def main() -> None:
+    """Crop and zoom the photo (GRID_Z env, default 2x), draw the labeled grid and optional polygon, save the PNG."""
     a = sys.argv[sys.argv.index("--") + 1 :]
     img = rm.load_image(a[0])
     x0, y0, x1, y1 = (int(v) for v in a[2:6])

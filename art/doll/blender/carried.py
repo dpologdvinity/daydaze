@@ -36,9 +36,11 @@ import accessories  # noqa: E402
 import jewelry  # noqa: E402
 import proxies  # noqa: E402
 
+# Where fetch_hair.sh puts the downloaded models (git-ignored); HAIR_DOWNLOADS overrides.
 DOWNLOADS = Path(
     os.environ.get("HAIR_DOWNLOADS", Path(__file__).resolve().parents[3] / "local-assets" / "downloads")
 )
+# The one bone every carried-bag vertex is bound to, at full weight.
 HAND = "mixamorig:RightHand"
 
 # id: download folder, real width in meters, grip ("handle" holds the
@@ -90,6 +92,7 @@ def load(folder):
 
 
 def coords(ob):
+    """The mesh's vertex positions as a (n, 3) float32 array."""
     co = np.empty(len(ob.data.vertices) * 3, np.float32)
     ob.data.vertices.foreach_get("co", co)
     return co.reshape(-1, 3)
@@ -154,6 +157,7 @@ def shape(ob, width, grip):
     at the origin: the handle top (drawn together) or the clutch's top edge,
     centered in X and Y."""
     co = coords(ob)
+    # models come in either orientation: turn the longer horizontal side to X
     if np.ptp(co[:, 1]) > np.ptp(co[:, 0]):
         co[:, :2] = co[:, [1, 0]] * (1, -1)
     co *= width / np.ptp(co[:, 0])
@@ -172,6 +176,7 @@ def shape(ob, width, grip):
 
 
 def decimate(ob, faces):
+    """Collapse-decimates to about `faces` faces (no-op when already under)."""
     if len(ob.data.polygons) > faces:
         mod = ob.modifiers.new("Decimate", "DECIMATE")
         mod.ratio = faces / len(ob.data.polygons)
@@ -254,6 +259,7 @@ def hand_frame(ctx, grip, thick):
     if palm.dot(at("Thumb2") - wrist) < 0:
         palm = -palm
     up = -down
+    # (width, palm, up) are the hand frame's axes: bag X, Y, Z
     width = palm.cross(up)
     rot = Matrix((width, palm, up)).transposed().to_4x4()
     length = (knuckles - wrist).length
@@ -269,6 +275,8 @@ def hand_frame(ctx, grip, thick):
 
 
 def bag(ctx, bag_id):
+    """Builds one Bag_<id>: import, strip, shape, decimate, place in the hand,
+    dye, and bind rigidly to the hand bone."""
     spec = BAGS[bag_id]
     grip = spec.get("grip", "handle")
     ob = load(spec["folder"])

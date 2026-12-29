@@ -4,6 +4,7 @@ import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   APARTMENT_SOUND_IDS,
+  ARCADE_SOUND_IDS,
   COURIER_SOUND_IDS,
   FUEL_SOUND_IDS,
   PET_SOUND_IDS,
@@ -211,6 +212,7 @@ export function soundsFor(
       "shop-checkout",
     );
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "boardwalk-arcade") sounds.push(...ARCADE_SOUND_IDS);
   if (room === "gym") sounds.push("gym-mat-land", "gym-stumble", "fight-cheer");
   if (room === "skatepark") sounds.push(...SKATE_SOUND_IDS);
   if (room === "city")

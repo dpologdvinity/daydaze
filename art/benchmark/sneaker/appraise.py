@@ -20,6 +20,7 @@ import ref_match as rm  # noqa: E402
 
 
 def main() -> None:
+    """Score the cut-out side render against the flipped photo, using the traced outline as the reference mask."""
     a = sys.argv[sys.argv.index("--") + 1 :]
     frame = rm.Frame(1920, 1080, sb.S * 1000, (1919 - sb.X_HEEL_PX + 0.5, sb.Y_FLOOR_PX), "side")
     mask_ref = rm.rasterize_outline(sb.outline_world(), frame)

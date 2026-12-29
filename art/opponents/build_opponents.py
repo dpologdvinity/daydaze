@@ -18,7 +18,7 @@ four meshes on one rig:
          textures are written beside it as 512 px JPEGs (skin-<f|m>-<tone>.jpg)
          for the client to put on it
   Eyes   the pack's eyes (own texture)
-  Cloth  jersey, pants, shoes and helmet in one mesh; a white-to-grey vertex
+  Cloth  jersey, pants, shoes and helmet in one mesh; a white-to-gray vertex
          color says which is which, and the client tints it per team
   Vest   a chest and back plate over the jersey, its own mesh so it can glow
   Gun    Quaternius' Sci-Fi Essentials pistol (CC0), cut down and skinned whole
@@ -67,6 +67,7 @@ def skins(sex):
 
 
 def clear():
+    """Empty the scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -100,7 +101,7 @@ def load(sex):
 
 
 KIT = os.path.join(os.environ.get("KIT_DIR", "/tmp/kit"), "glTF")
-# the pistol's length in metres, and how it sits in the hand: its center's
+# the pistol's length in meters, and how it sits in the hand: its center's
 # offset from the hand bone's head in the T-pose (x runs along the bone, away
 # from the body), and a turn about z in degrees
 GUN_LENGTH = 0.21
@@ -160,7 +161,7 @@ def decimate(body, keep):
 
 def shell(body, name, pick, push, color, clamp=None):
     """A new skinned object of the body's faces `pick(center, weights)` chooses,
-    pushed out `push` metres and painted `color`. `clamp(vertex_co)` may move a
+    pushed out `push` meters and painted `color`. `clamp(vertex_co)` may move a
     cut edge flat onto a hem line."""
     me = body.data
     bm = bmesh.new()
@@ -207,9 +208,10 @@ def hide(body, tests):
 
 
 def build(sex):
+    """Build one sex's opponent: keep the rig, cut the body into cloth pieces and fit the vest."""
     rig, body, eyes = load(sex)
     top = max(v.co.z for v in body.data.vertices)
-    # landmarks from the rig, in metres (the pack's bones are the same on both)
+    # landmarks from the rig, in meters (the pack's bones are the same on both)
     z = lambda bone: rig.data.bones[bone].head_local.z
     waist, _, _, ankle = z("spine_01") - 0.02, z("pelvis"), z("calf_l"), z("foot_l")
     chest0, neck = z("spine_03") - 0.05, z("neck_01")
@@ -280,12 +282,13 @@ def build(sex):
 
 
 def paint(ob, value):
-    """Vertex color `value` (grey) on every corner, named Color."""
+    """Vertex color `value` (gray) on every corner, named Color."""
     attr = ob.data.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
     attr.data.foreach_set("color", [value, value, value, 1.0] * len(attr.data))
 
 
 def export(sex, rig, parts):
+    """Export the rigged opponent as a GLB with at most four influences per vertex."""
     for ob in parts:
         # glTF skins carry four influences a vertex: keep the strongest, normalized
         bpy.ops.object.select_all(action="DESELECT")
@@ -313,9 +316,10 @@ def export(sex, rig, parts):
 
 
 def main():
+    """Build and export both opponents (female and male) and their team-color materials."""
     for sex in ("Female", "Male"):
         rig, body, eyes, pieces, vest = build(sex)
-        # the cloth pieces become one mesh: white for the team's color, greys
+        # the cloth pieces become one mesh: white for the team's color, grays
         # for the dark parts
         for ob, value in pieces:
             paint(ob, value)

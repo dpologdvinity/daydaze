@@ -46,6 +46,7 @@ def stand(objs: list[bpy.types.Object]) -> float:
 
 
 def main() -> None:
+    """Build or import the watch, stand it on a floor and render the requested views."""
     argv = sys.argv[sys.argv.index("--") + 1:]
     tier, out_dir = argv[0], Path(argv[1])
     src = argv[2] if len(argv) > 2 else "high"

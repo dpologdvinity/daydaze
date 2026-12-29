@@ -1,4 +1,10 @@
 // Assemble complete gallery shards into a self-contained Actions artifact.
+// Run by appearance-gallery.yml after the shard jobs:
+//   node scripts/appearance/appearance-gallery.ts [shards-dir] [out-dir]
+// Inputs: `appearance-shard-*` folders (PNGs plus manifest.json) written by
+// appearance-shots.ts; defaults `appearance-shards` and `character-appearance`.
+// Output: the PNGs, a manifest.json of the case catalog and a static index.html.
+// Fails if any catalog case is missing, duplicated, unknown or empty.
 import {
   copyFile,
   mkdir,
@@ -15,6 +21,7 @@ import {
 
 import { setActiveTier } from "../../src/game/core/age.ts";
 
+/** Escapes text for HTML element and attribute contexts. */
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -24,11 +31,13 @@ function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
+/** PNG file name for a case ID; rejects IDs that could escape the folder. */
 function pngName(id: string): string {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`Unsafe gallery ID: ${id}`);
   return `${id}.png`;
 }
 
+/** Buckets cases by a key, keeping first-seen order. */
 function groupCases(
   cases: readonly AppearanceCase[],
   keyFor: (row: AppearanceCase) => string,
@@ -43,6 +52,7 @@ function groupCases(
   return groups;
 }
 
+/** Static gallery page: a feature nav plus one image grid per feature. */
 export function galleryHtml(cases: readonly AppearanceCase[]): string {
   const sections = groupCases(cases, (row) => row.feature);
   const links = Array.from(
@@ -82,6 +92,7 @@ export function galleryHtml(cases: readonly AppearanceCase[]): string {
 </html>\n`;
 }
 
+/** Verifies shard manifests cover the catalog exactly, then writes the gallery; returns the capture count. */
 export async function assembleGallery(
   cases: readonly AppearanceCase[],
   shards: readonly string[],

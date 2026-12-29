@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 # Bake only validated refit styles; leave output in runner scratch space.
+# Run by .github/workflows/hair-bake.yml after preflight.py and validate.py.
+# Env (all required): HAIR_STYLES (comma-separated style IDs), HAIR_SEX
+# (female|male|both), DOLL_OUT (Blender output dir), DOLL_OPT_OUT (optimized
+# GLBs). Builds each body with Blender, optimizes, checks that the near and
+# `-lo` GLBs are non-empty and writes gltf-transform `inspect` reports to
+# `<DOLL_OUT>/../reports/`.
 set -euo pipefail
 : "${HAIR_STYLES:?}" "${HAIR_SEX:?}" "${DOLL_OUT:?}" "${DOLL_OPT_OUT:?}"
 mkdir -p "$DOLL_OUT" "$DOLL_OPT_OUT" "$(dirname "$DOLL_OUT")/reports"

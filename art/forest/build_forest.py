@@ -15,6 +15,7 @@ import os
 
 import bpy
 
+# Root of the unpacked Quaternius packs (untrusted data, only imported).
 PACKS = os.environ.get("FOREST_PACKS", "/tmp/forest")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache", "out")
 NATURE = "Ultimate_Nat/Ultimate Nature Pack - Jun 2019/FBX"

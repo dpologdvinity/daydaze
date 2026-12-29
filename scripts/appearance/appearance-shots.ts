@@ -1,4 +1,11 @@
 // Capture one character gallery shard from the local Vite doll lab.
+// Run by appearance-gallery.yml against a dev server:
+//   node scripts/appearance/appearance-shots.ts
+// Environment: BASE_URL (default http://localhost:5173), APPEARANCE_SHARD_INDEX /
+// APPEARANCE_SHARD_COUNT (this shard, default 0 of 1), APPEARANCE_CASES
+// (comma-separated case IDs to capture), APPEARANCE_OUTPUT (default
+// test-results/appearance). Writes `<id>.png` per case and a manifest.json of
+// captured IDs, which appearance-gallery.ts later assembles.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type BrowserContext } from "@playwright/test";
@@ -11,6 +18,7 @@ import { setActiveTier } from "../../src/game/core/age.ts";
 
 const TIMEOUT = 90_000;
 
+/** This shard's slice (round-robin by index) of the cases, optionally filtered to `only`; throws on a bad shard or unknown ID. */
 export function selectCases(
   cases: readonly AppearanceCase[],
   index: number,
@@ -33,6 +41,7 @@ export function selectCases(
   return selection.filter((_, i) => i % count === index);
 }
 
+/** Loads one case in the lineup page and saves its settled WebGL canvas as a PNG; any page error fails the case. */
 async function capture(
   context: BrowserContext,
   entry: AppearanceCase,

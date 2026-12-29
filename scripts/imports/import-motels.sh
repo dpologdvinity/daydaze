@@ -4,6 +4,7 @@
 # Quaternius's building packs (CC0, unpacked under $MOTELS_SRC, default
 # /tmp/daydaze-city/q): Blender joins and normalizes each building
 # (art/motels/build_motels.py) and keeps it under 5300 triangles; gltf-transform compresses it.
+# Run (needs blender): MOTELS_SRC=<pack folder> bash scripts/imports/import-motels.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 blender --background --factory-startup --python-exit-code 1 --python art/motels/build_motels.py > /dev/null

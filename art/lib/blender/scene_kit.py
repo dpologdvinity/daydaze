@@ -114,7 +114,7 @@ def export_scene(
     if hidden:  # select_set raises or the exporter silently skips them: fail with the names instead
         raise ValueError(f"cannot export hidden or out-of-view-layer objects (unhide them first): {', '.join(sorted(hidden))}")
     holders = (bpy.context.scene, roots[0]) if extras else ()
-    _MISSING = object()
+    _MISSING = object()  # sentinel: the key did not exist before, so the finally block deletes it instead of restoring a value
     prior = {(id(h), k): h.get(k, _MISSING) for h in holders for k in (extras or {})}
     saved_sel = [o for o in bpy.context.scene.objects if o.select_get()]
     saved_active = view.objects.active
@@ -174,6 +174,7 @@ def _new_light(
     scene: Any, name: str, kind: str, energy: float, color: tuple[float, float, float],
     location: Vector, direction: Vector | None, parent: Any | None,
 ) -> Any:
+    """Create a light datablock and object (energy in W, color linear RGB), aim it along ``direction`` if given, link it to the scene."""
     data = bpy.data.lights.new(name, kind)
     data.energy, data.color = energy, color
     o = bpy.data.objects.new(name, data)

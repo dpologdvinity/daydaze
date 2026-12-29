@@ -19,6 +19,7 @@ import export_pipeline as ep  # noqa: E402
 
 
 def join(objs: list[bpy.types.Object], name: str) -> bpy.types.Object:
+    """Join objs into one object called name."""
     for o in bpy.context.scene.objects:
         o.select_set(False)
     for o in objs:
@@ -30,6 +31,7 @@ def join(objs: list[bpy.types.Object], name: str) -> bpy.types.Object:
     return objs[0]
 
 
+# Part names that go into the sole atlas; everything else goes into the upper atlas.
 SOLE_PARTS = ("sole", "insole", "tread", "lugs")
 
 
@@ -41,6 +43,7 @@ def split_groups(parts: list[bpy.types.Object], tag: str) -> tuple[bpy.types.Obj
 
 
 def unwrap(ob: bpy.types.Object, mat_name: str) -> None:
+    """Give the object one material and UV unwrap it for baking."""
     ob.data.materials.clear()
     ob.data.materials.append(bpy.data.materials.new(mat_name))
     for p in ob.data.polygons:
@@ -53,6 +56,7 @@ def unwrap(ob: bpy.types.Object, mat_name: str) -> None:
 
 
 def main() -> None:
+    """Build high and low sneakers, bake, export the GLB and save a .blend into the out dir."""
     a = sys.argv[sys.argv.index("--") + 1 :]
     out, size = a[0], int(a[1]) if len(a) > 1 else 1024
     sb.clear()

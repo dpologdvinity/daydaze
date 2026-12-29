@@ -1,4 +1,10 @@
 # Convert Quaternius' CC0 sailboat from the downloaded Ships pack to glTF.
+#
+# Early marina script, kept for the sailboat only (the fleet is built by build_fleet.py).
+#   blender --background --factory-startup --python art/marina/build_ships.py
+# Input: the Ships FBX pack unpacked under /tmp/daydaze-city/q (see `root` below).
+# Output: /tmp/daydaze-marina/BoatWSail.glb, with every material forced opaque (the FBX ships
+# translucent materials) and dithered blending, ready for gltf-transform optimize.
 import bpy
 from pathlib import Path
 

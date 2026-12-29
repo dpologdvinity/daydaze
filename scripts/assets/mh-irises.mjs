@@ -20,6 +20,8 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import sharp from "sharp";
 
+// Constants: S is the output square in px; IRIS_R the iris radius as a fraction of it;
+// SCLERA the RGB the whole sheet outside the iris is filled with.
 const S = 512; // output size, px
 const IRIS_R = 0.27; // keep equal to faceCanvas.ts
 const SCLERA = [0xf4, 0xec, 0xe8];
@@ -72,7 +74,9 @@ const LABELS = {
   mtknife_violet_eyes: "Violet",
 };
 
+// CLI: three positional directories, then optional flags (--out, --sheet) read by `opt`.
 const [sysDir, dir01, dir03, ...rest] = process.argv.slice(2);
+/** Value following a flag in the remaining args, or `fallback`. */
 const opt = (name, fallback) => {
   const i = rest.indexOf(name);
   return i >= 0 ? rest[i + 1] : fallback;
@@ -201,6 +205,8 @@ function findIris({ w, data, ch }) {
   return { cx, cy, r: radii[radii.length >> 1] ?? 0.115 * w, bg };
 }
 
+// Main: resample every source iris into the doll layout, write <id>.webp, optionally a
+// contact sheet (8 columns of 160 px), and print the catalog rows as JSON on stdout.
 mkdirSync(outDir, { recursive: true });
 const rows = [];
 const tiles = [];

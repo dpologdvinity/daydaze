@@ -1,8 +1,10 @@
 // The short HUD line that explains why online play is reconnecting, offline or
-// closed, with a specific message for each final server close code.
+// closed, with a specific message for each final server close code. Part of
+// the browser client library (src/net/client); the HUD calls it each frame.
 
 import type { SessionStatus } from "./OnlineSession.ts";
 
+/** Message per final server close code (see CLOSE_CODES in networkProtocol.ts). */
 const CLOSED: Record<number, string> = {
   4000: "The server turned this connection away. Playing offline.",
   4001: "This room is full. Playing offline.",

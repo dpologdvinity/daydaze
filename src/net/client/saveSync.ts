@@ -1,15 +1,23 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
+// Also holds the pure rules for merging a fetched cloud save with local edits.
+// Used by the client's save loop; api.ts does the actual PUT/GET.
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
 
+/** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
 type Timers = {
   set: (fn: () => void, ms: number) => number;
   clear: (id: number) => void;
 };
 
+/**
+ * A debouncer for save uploads: `push` replaces the waiting value and restarts
+ * the `delayMs` timer; `flush` uploads now (for example on page hide);
+ * `cancel` discards the waiting value (sign-out).
+ */
 export function createSaveSync<T>({
   put,
   delayMs,
@@ -19,8 +27,10 @@ export function createSaveSync<T>({
   delayMs: number;
   timers: Timers;
 }) {
+  // The newest value not yet uploaded; wrapped so a falsy T still counts as waiting.
   let waiting: { value: T } | null = null;
   let timer: number | null = null;
+  // Clears the pending timer without touching the waiting value.
   const stop = () => {
     if (timer !== null) timers.clear(timer);
     timer = null;

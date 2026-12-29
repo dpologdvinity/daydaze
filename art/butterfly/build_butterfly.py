@@ -20,8 +20,10 @@ import os
 import bpy
 from mathutils import Vector
 
+# SRC and OUT come from the environment (see the header); the source is untrusted data and is only imported.
 SRC = os.environ["SRC"]
 OUT = os.environ["OUT"]
+# Triangle budget of the shipped butterfly (the source has about 9k).
 TARGET_TRIS = int(os.environ.get("TRIS", "160"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

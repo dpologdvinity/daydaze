@@ -4,6 +4,11 @@
 //
 // Usage:
 //   node --experimental-strip-types scripts/capture-city-map.ts --url http://127.0.0.1:5197 [--only "0,0;1,1"]
+//
+// Flags: --url is the dev server (default http://127.0.0.1:5197); --only is a
+// `;`-separated list of `col,row` tiles to recapture (no overview is rebuilt then).
+// Outputs: public/map/tiles/<col>-<row>.webp and public/map/city-sat-overview.webp.
+// Needs the dev-only `window.__dd` handle (scene, renderer, THREE, player).
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -11,6 +16,8 @@ import { chromium, type Page } from "@playwright/test";
 import sharp, { type OverlayOptions } from "sharp";
 import { CITY_BOUNDS } from "../src/game/city/layout.ts";
 
+// Minimal structural types for the parts of three.js reached through `window.__dd`;
+// the script runs in Node, so it cannot import the page's three.js types.
 type VecLike = {
   x: number;
   y: number;
@@ -96,6 +103,7 @@ declare global {
   }
 }
 
+// CLI flag parsing: `--url <base>` and `--only "c,r;c,r"` (tile subset).
 const URL_ARG = process.argv.indexOf("--url");
 const BASE_URL =
   URL_ARG >= 0 && process.argv[URL_ARG + 1]
@@ -108,12 +116,14 @@ const ONLY =
     ? new Set(process.argv[ONLY_ARG + 1].split(";"))
     : null;
 
+/** Start time, so `log` prints elapsed seconds. */
 const T0 = Date.now();
 const log = (msg: string) => {
   const s = ((Date.now() - T0) / 1000).toFixed(1);
   console.log(`[${s}s] ${msg}`);
 };
 
+// The city's world rectangle (meters), split into a COLS x ROWS grid of tiles.
 const [X0, Z0] = CITY_BOUNDS[0];
 const [X1, Z1] = CITY_BOUNDS[2];
 const WORLD_W = X1 - X0; // 896 m
@@ -127,6 +137,7 @@ const TILE_H = 504; // exact match to 224 / 176 ≈ 1.2727
 const OUT_DIR = path.resolve("public/map");
 const TILE_DIR = path.join(OUT_DIR, "tiles");
 
+/** Resolves after `count` animation frames, so streamed chunks and shadows settle. */
 const waitFrames = async (page: Page, count: number) => {
   await page.evaluate(
     (n) =>
@@ -142,6 +153,8 @@ const waitFrames = async (page: Page, count: number) => {
   );
 };
 
+/** Opens the city at a fixed afternoon hour on the low tier and waits until the
+ * first frames render and the building chunks have streamed in (triangle count). */
 async function loadCityAt(page: Page, cx: number, cz: number) {
   const url = `${BASE_URL}/?room=city&time=13:30&quality=low&at=${cx},${cz}`;
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -168,6 +181,10 @@ async function loadCityAt(page: Page, cx: number, cz: number) {
   await waitFrames(page, 2);
 }
 
+/** Captures every tile, then stitches the overview. Per tile the page is made
+ * map-like (no fog, sky, clouds; double-sided materials; a sun shadow camera
+ * fitted to the tile), rendered with an orthographic top-down camera, and
+ * everything is restored afterwards. */
 async function main() {
   await mkdir(TILE_DIR, { recursive: true });
 
@@ -214,6 +231,7 @@ async function main() {
         const cx = (minX + maxX) / 2;
         const cz = (minZ + maxZ) / 2;
 
+        // First tile, or after a page error: (re)load the page; later tiles just teleport.
         if (!loaded || fatalError) {
           fatalError = null;
           log(`Loading city at (${cx},${cz})...`);
@@ -347,6 +365,7 @@ async function main() {
               20,
               300,
             );
+            // Top-down view with north (-z) up the image.
             ortho.up.set(0, 0, -1);
             ortho.position.set(cx, 200, cz);
             ortho.lookAt(cx, 0, cz);
@@ -390,6 +409,7 @@ async function main() {
           `Tile (${col},${row}) (${cx},${cz}) | tris=${result.tris} calls=${result.calls} → ${(tileWebp.length / 1024).toFixed(1)} KB`,
         );
 
+        // A near-empty WebP means the render came out blank (streaming failed).
         if (tileWebp.length < 3000) {
           throw new Error(
             `Tile (${col},${row}) looks blank (${tileWebp.length} bytes)`,
@@ -398,6 +418,7 @@ async function main() {
       }
     }
 
+    // A partial recapture only refreshes tiles; the overview needs all of them.
     if (ONLY) return;
 
     const fullW = TILE_W * COLS;

@@ -1,10 +1,11 @@
-"""Self-check for proxies.flatten_light: broad painted light is levelled.
+"""Self-check for proxies.flatten_light: broad painted light is leveled.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_flatten_light.py
 
 A strand texture under a broad highlight band (rows 20-40) and a dark patch
 must come out with the band and patch gone, the mean kept, and the
-strand-to-strand detail inside a row kept.
+strand-to-strand detail inside a row kept. Run in Blender only because
+proxies.py imports bpy at the top.
 """
 
 import importlib
@@ -16,6 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 proxies = importlib.import_module("proxies")
 
+# synthetic texture: random strands under a bright band and a dark patch
 rng = np.random.default_rng(1156)
 strands = 0.5 + 0.2 * rng.random((128, 128))
 light = np.ones((128, 128))

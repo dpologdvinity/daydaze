@@ -1,12 +1,17 @@
 // Fixed-path development writer: validated JSON and optimistic concurrency.
+// Used by appearance-lab-plugin.ts to save the character lab's settings into
+// src/client/avatar/appearance.json. A save must quote the source text it
+// was based on (`previous`); if the file changed, it is refused (409).
 import { open, readFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import {
   cleanAppearance,
   isRecord,
 } from "../../src/client/avatar/appearanceSettings.ts";
+/** Repo-relative path of the saved appearance settings. */
 export const APPEARANCE_PATH = "src/client/avatar/appearance.json";
 
+/** HTTP-style outcome: status plus the new source text or an error message. */
 export type WriteResult = {
   status: number;
   body: { source?: string; error?: string };

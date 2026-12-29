@@ -3,6 +3,7 @@
 # (Quaternius, CC0) into public/models/forest/: Blender writes one GLB each
 # (art/forest/build_forest.py), then meshopt shrinks them. Flatten, palette and
 # attribute pruning stay off so COLOR_0 and the UVs survive.
+# Run (needs blender): bash scripts/imports/import-forest.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 blender --background --factory-startup --python-exit-code 1 --python art/forest/build_forest.py

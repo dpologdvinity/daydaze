@@ -2,6 +2,17 @@
 
 import type { FootstepId } from "./footstepIds.ts";
 
+/** Retro Boardwalk Arcade one-shots, preloaded inside boardwalk-arcade. */
+export const ARCADE_SOUND_IDS = [
+  "arcade-select",
+  "arcade-hit",
+  "arcade-coin",
+  "arcade-bonus",
+  "arcade-fail",
+  "arcade-win",
+  "arcade-gameover",
+] as const;
+
 /** Green Haze one-shots, also used wherever an adult carries the pouch. */
 export const WEED_SOUND_IDS = [
   "strain-purchase",
@@ -125,6 +136,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof ARCADE_SOUND_IDS)[number]
   | (typeof PET_SOUND_IDS)[number]
   | (typeof SHORELINE_SOUND_IDS)[number]
   | (typeof PHONE_SOUND_IDS)[number]
