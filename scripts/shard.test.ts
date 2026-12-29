@@ -1,4 +1,6 @@
-// Tests for round-robin Playwright browser test sharding (scripts/shard.ts).
+// Tests for Playwright browser test sharding (scripts/shard.ts): title
+// extraction, round-robin and duration-balanced splits, and the committed
+// duration table (e2e/config/test-durations.json).
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +13,10 @@ import {
   computeShardGrep,
   extractAllClientTestTitles,
   extractTestTitles,
+  parseDurationTable,
+  readCommittedDurations,
   readTestDurations,
+  shardDurations,
 } from "./shard.ts";
 
 test("extractTestTitles reads the real spec's titles, non-empty and unique", () => {
@@ -214,26 +219,23 @@ async function listShard(
   shard: number,
   total: number,
   testMapDir = "",
+  config = "e2e/config/playwright.config.ts",
+  shardEnv: Record<string, string> = {
+    SHARD: shard === 0 ? "" : String(shard),
+    TOTAL_SHARDS: String(total),
+  },
 ): Promise<string[]> {
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const { stdout } = await promisify(execFile)(
     process.execPath,
-    [
-      cli,
-      "test",
-      "-c",
-      "e2e/config/playwright.config.ts",
-      "--list",
-      "--reporter=json",
-    ],
+    [cli, "test", "-c", config, "--list", "--reporter=json"],
     {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
       // Keep the child's spec imports out of this run's coverage report.
       env: {
         ...process.env,
-        SHARD: shard === 0 ? "" : String(shard),
-        TOTAL_SHARDS: String(total),
+        ...shardEnv,
         PW_GREP: "",
         TEST_MAP_DIR: testMapDir,
         NODE_V8_COVERAGE: "",
@@ -255,11 +257,6 @@ test("every Playwright test is selected by exactly one shard", async () => {
   );
   assert.equal(everyTest.length, titles.length, "extractor missed a test");
 
-  shards.forEach((ids, i) => {
-    const expected =
-      Math.floor(titles.length / total) + (i < titles.length % total ? 1 : 0);
-    assert.equal(ids.length, expected, `shard ${i + 1} test count`);
-  });
   const all = shards.flat();
   assert.equal(new Set(all).size, all.length, "a test ran in two shards");
   assert.deepEqual(all.sort(), everyTest.sort(), "a test ran in no shard");
@@ -348,4 +345,102 @@ test("every Playwright test is selected by exactly one shard with TEST_MAP_DIR",
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("the committed duration table parses and covers every current test", () => {
+  const committed = readCommittedDurations();
+  const titles = [
+    ...extractAllClientTestTitles(),
+    ...extractTestTitles("e2e/online.spec.ts"),
+  ];
+  const missing = titles.filter((t) => !committed.has(t));
+  assert.deepEqual(
+    missing,
+    [],
+    "rerun `node --experimental-strip-types scripts/ci/shard-durations.ts`",
+  );
+});
+
+test("parseDurationTable keeps positive numbers and rejects a malformed table", () => {
+  const table = parseDurationTable(
+    JSON.stringify({ durations: { a: 5, b: 0, c: -1, d: "x", e: 7.5 } }),
+  );
+  assert.deepEqual(
+    [...table],
+    [
+      ["a", 5],
+      ["e", 7.5],
+    ],
+  );
+  assert.throws(() => parseDurationTable("{}"), /no `durations`/);
+  assert.throws(
+    () => parseDurationTable('{"durations": []}'),
+    /no `durations`/,
+  );
+  assert.throws(() => parseDurationTable("not json"));
+});
+
+test("readCommittedDurations treats a missing file as an empty table", () => {
+  assert.equal(readCommittedDurations("/nonexistent/durations.json").size, 0);
+});
+
+test("shardDurations lets the committed table win and live data fill the gaps", () => {
+  const dir = mkdtempSync(join(tmpdir(), "shard-live-"));
+  try {
+    writeFileSync(
+      join(dir, "1-0.jsonl"),
+      '{"title":"old","durationMs":999}\n{"title":"new","durationMs":42}\n',
+    );
+    const merged = shardDurations(dir, new Map([["old", 10]]));
+    assert.equal(merged.get("old"), 10);
+    assert.equal(merged.get("new"), 42);
+    assert.equal(shardDurations(undefined, new Map([["x", 1]])).get("x"), 1);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+/** The summed committed duration of each shard of a split, in ms. */
+function shardLoads(titles: readonly string[], total: number): number[] {
+  const durations = readCommittedDurations();
+  return Array.from({ length: total }, (_, i) => {
+    const re = computeShardGrep(titles, i + 1, total, undefined, durations);
+    return titles
+      .filter((t) => re.test(`chromium spec.ts ${t}`))
+      .reduce((sum, t) => sum + (durations.get(t) ?? 0), 0);
+  });
+}
+
+test("the committed durations split the client suite into four near-equal shards", () => {
+  const loads = shardLoads(extractAllClientTestTitles(), 4);
+  assert.ok(
+    Math.max(...loads) / Math.min(...loads) < 1.02,
+    `unbalanced client shards: ${loads.join(", ")}`,
+  );
+});
+
+test("the committed durations split the online suite into two near-equal shards", () => {
+  const loads = shardLoads(extractTestTitles("e2e/online.spec.ts"), 2);
+  assert.ok(
+    Math.max(...loads) / Math.min(...loads) < 1.1,
+    `unbalanced online shards: ${loads.join(", ")}`,
+  );
+});
+
+test("every online test is selected by exactly one of the two online shards", async () => {
+  const online = "e2e/config/playwright.online.config.ts";
+  const env = (shard: number) => ({
+    ONLINE_SHARD: shard === 0 ? "" : String(shard),
+    ONLINE_TOTAL_SHARDS: "2",
+  });
+  const [everyTest = [], one = [], two = []] = await Promise.all(
+    [0, 1, 2].map((i) => listShard(i, 2, "", online, env(i))),
+  );
+  assert.equal(
+    everyTest.length,
+    extractTestTitles("e2e/online.spec.ts").length,
+    "extractor missed a test",
+  );
+  assert.ok(one.length > 0 && two.length > 0, "a shard has no tests");
+  assert.deepEqual([...one, ...two].sort(), everyTest.sort());
 });

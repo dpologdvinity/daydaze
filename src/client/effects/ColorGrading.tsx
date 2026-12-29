@@ -1,11 +1,17 @@
 // Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look.
-// Runs in the post chunk after ToneMapping so shadows, mid tones, and
-// highlights are graded in display-referred 0..1 space without extra passes.
+// Mounted by `../world/Effects.tsx` right after ToneMapping, only when that look
+// is on. It merges into the composer's single effect pass (no extra render
+// pass), so shadows, mid tones and highlights are graded in display-referred
+// 0..1 space. The per-hour numbers come from `useColorGrade` in
+// `../city/weather/daylight.ts`.
 import { BlendFunction, Effect } from "postprocessing";
 import { useEffect, useMemo } from "react";
 import { Uniform, Vector3 } from "three";
 import { useColorGrade } from "../city/weather/daylight.ts";
 
+/** Splits the picture by luminance into shadow, mid and highlight weights (they
+ * overlap in the middle), multiplies each band by its tint,
+ * then scales saturation around the graded luminance. */
 const SHADER = /* glsl */ `
 uniform vec3 shadows;
 uniform vec3 mids;
@@ -25,6 +31,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** The postprocessing effect; `params` are its live uniforms (all neutral at 1). */
 class ColorGradingEffect extends Effect {
   readonly params: {
     shadows: Uniform<Vector3>;

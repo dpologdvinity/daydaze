@@ -1,13 +1,15 @@
 // Shared Water Park materials and textures: cached toon materials per color,
 // the vertex-colored PROPS material, candy stripes, the lesbian pride flag
 // colors, and the tileable caustic and ripple textures for the pool shader. The
-// pool textures are built once, lazily, and shared.
+// pool textures are built once, lazily, and shared. Everything here is
+// module-level and never disposed. Used across this folder.
 
 import * as THREE from "three";
 import { gradientMap } from "../../../avatar/toon.ts";
 import { makeCanvas } from "../../../canvas.ts";
 import { canvasTex } from "../../shared/materials.ts";
 
+// One toon material per color, so repeated props share a material.
 const cache = new Map<string, THREE.MeshToonMaterial>();
 
 /** A shared flat toon material per color, like the doll's shading. */
@@ -49,6 +51,8 @@ export const SUNSET_FLAG = [
   "#a30262",
 ] as const;
 
+/** One cosine wave: integer frequencies `kx`, `ky` (cycles across the
+ * texture, so it tiles), a phase in radians and an amplitude. */
 type Wave = { kx: number; ky: number; phase: number; amp: number };
 
 /** Seeded cosine waves on whole-number frequencies, so a texture built from them tiles. */
@@ -101,6 +105,7 @@ function waveTex(
   return tex;
 }
 
+// Lazily built, shared textures (see `causticTex` and `rippleTex`).
 let caustic: THREE.Texture | null = null;
 /** Bright net lines of light on the pool floor, grayscale. */
 export function causticTex() {

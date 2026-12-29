@@ -59,8 +59,10 @@ import {
 import { useCityWeather } from "../weather/daylight.ts";
 import { injuryDesk } from "../../world/injury.ts";
 
+// The car drawn when the saved car id is no longer on the roster.
 const FALLBACK = ROAD_CARS[0];
 
+// The save-file form of a driving session: where the car stands, its fuel and wear.
 function parkedSession(s: CitySession): ParkedCar {
   return {
     ...s.mods,
@@ -73,6 +75,8 @@ function parkedSession(s: CitySession): ParkedCar {
   };
 }
 
+// Hands a session's pending crash results to the rest of the game once: courier
+// cargo damage, impact sounds, the injury cue and police heat, then clears them.
 function publishCrashEffects(s: CitySession): void {
   if (s.cargoDamage > 0) {
     courierImpact.report?.(s.cargoDamage);
@@ -162,6 +166,7 @@ export function PlayerCar({
   // made once per render so the frame loop allocates no callback
   const walkToCar = (pt: Vec2) => walkTo(player, CITY_AREA, pt);
 
+  // Starts a driving session from the parked car (unless she sits in a bus or taxi seat).
   const getIn = () => {
     if (!spec || (player.seat && !player.sitting)) return;
     player.seat = null;
@@ -190,6 +195,7 @@ export function PlayerCar({
     releaseControls();
   };
 
+  // Ends the session: parks the car where it stands and puts her on the sidewalk side.
   const getOut = (s: CitySession) => {
     publishCrashEffects(s);
     driving.session = null;
@@ -203,6 +209,8 @@ export function PlayerCar({
     onParkRef.current(parkedSession(s));
   };
 
+  // Draws the scuffs and smoke for the car's damage at its pose; `yaw` is the
+  // walk convention (0 faces +z), like the car group's rotation.
   function drawDamage(
     x: number,
     z: number,

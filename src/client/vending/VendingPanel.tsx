@@ -1,12 +1,14 @@
 // Load the vending menu only near a machine; most visits never need it.
-import { lazy, Suspense, type JSX } from "react";
+import { type JSX } from "react";
+import { LazyPanel } from "../ui/hud/ReloadBoundary.tsx";
+import { lazy } from "react";
 import { vendingNear } from "./vendingNear.ts";
 
 const VendingMenu = lazy(() =>
   import("./VendingMenu.tsx").then((m) => ({ default: m.VendingMenu })),
 );
 
-/** Renders the menu (lazily) only while the player stands at a machine. */
+/** Renders the menu (lazily) only while the player stands at a machine; props are passed straight to `VendingMenu`. */
 export function VendingPanel({
   coins,
   onSpend,
@@ -16,8 +18,8 @@ export function VendingPanel({
 }): JSX.Element | null {
   const { near } = vendingNear.use();
   return !near ? null : (
-    <Suspense fallback={null}>
+    <LazyPanel>
       <VendingMenu coins={coins} onSpend={onSpend} />
-    </Suspense>
+    </LazyPanel>
   );
 }

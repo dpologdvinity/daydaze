@@ -1,7 +1,10 @@
 // The Plaza's carnival gate to the Amusement Park: an `Arch` with its sign.
+// Placed by `../Plaza.tsx` at the matching portal of `ROOMS.plaza`.
 import { Arch } from "../../shared/Arch.tsx";
 
-/** The carnival arch on the Plaza curb that leads to the Amusement Park. */
+/** The carnival arch that leads to the Amusement Park. `at` is the portal's
+ * [x, z] in room coordinates (on the east side of the street); the arch
+ * stands on the ground there. */
 export function AmusementGate({ at }: { at: readonly [number, number] }) {
   return (
     <Arch

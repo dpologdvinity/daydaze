@@ -1,5 +1,8 @@
-// The Amusement Park room: the midway and its rides, with each ride's state
-// stepped by the pure rules in `game/venues/water/amusementPark.ts`.
+// The Amusement Park room (`amusement-park` in `src/game/rooms.ts`): a night
+// midway composed from `./amusementpark/*` (rides, dressing, NPCs, photo
+// booth). This file owns the ride state machine: it steps the pure rules in
+// `src/game/venues/water/amusementPark.ts` every frame, seats the player on the
+// moving ride (`player.seat`), and drives the ferris-wheel and coaster audio.
 import { Environment, Html, Lightformer } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -71,6 +74,8 @@ import { canvasTex, hdr } from "../shared/materials.ts";
 import { Scrambler, Starship, SuperSlide } from "./amusementpark/MoreRides.tsx";
 
 // A starfield over the back of the park, fixed so the scene never reshuffles.
+// Deterministic hash of the index (no Math.random): x spans -45..45, y 11..31
+// above the floor, all on the z = -44 plane (north, behind the back arch).
 const STARS: [number, number, number][] = Array.from(
   { length: 180 },
   (_, i) => {
@@ -81,16 +86,24 @@ const STARS: [number, number, number][] = Array.from(
     return [x, y, -44];
   },
 );
+// White, warm and icy tints the `Bulbs` helper cycles through.
 const STAR_COLORS = ["#ffffff", "#fff1c8", "#bff6ff"];
 
+// Two searchlight beams at the south (entrance) corners, z = 6.5; `length` is
+// meters and `phase` offsets each beam's sweep so the two are out of step.
 const BEAMS: readonly Beam[] = [
   { position: [-8.5, 0.1, 6.5], color: "#ff2f9a", phase: 0, length: 30 },
   { position: [8.5, 0.1, 6.5], color: "#3fe0d0", phase: 2.1, length: 30 },
 ];
 
-// How close the doll must walk to its ring before it is seated.
+// How close (meters, XZ plane) the doll must walk to its ring before it is seated.
 const ARRIVE_METRES = 0.3;
 
+/**
+ * A glowing boarding ring on the floor plus a floating name button over it.
+ * `at` is the ring's [x, z] (the ride's `spot`); `onBoard` starts the walk to
+ * the ring. Both the ring mesh and the button call it.
+ */
 function Ring({
   at,
   color,
@@ -130,14 +143,17 @@ function Ring({
   );
 }
 
-/**
- * The Amusement Park: a night midway with a ferris wheel, carousel, coaster,
- * drop tower, swing ride and teacups. The ferris wheel and coaster board from
- * their rings. Riding is a small state machine (idle, boarding, riding,
- * exiting); the seat position is a pure function of time.
- */
+// Ring colors, cycled by the ride's index in `RIDE_IDS`.
 const RING_COLORS = ["#3fe0d0", "#ff2f9a", "#ffb02e", "#9b5cff", "#3dff9a"];
 
+/**
+ * The Amusement Park: a night midway with a ferris wheel, carousel, coaster,
+ * drop tower, swing ride, teacups and more. Every ride boards from its ring
+ * (`RIDES[id].spot`). Riding is a small state machine (idle, boarding, riding,
+ * exiting) in `rideStep`; the seat position is a pure function of time
+ * (`seatPose`). `?ride=<id>` boards a ride on the first drawn frame (tests and
+ * screenshots). `player` is mutated: `player.seat` is set while a ride runs.
+ */
 export function AmusementPark({
   onPick,
   player,
@@ -250,7 +266,9 @@ export function AmusementPark({
     }
     dispatch({ type: "tick", now });
     const phase = ride.current;
-    // Throttle mechanical ride audio updates to ~10 Hz (zero allocations).
+    // Throttle mechanical ride audio updates to ~10 Hz. The `> now` test
+    // catches the clock restarting, which would otherwise freeze the audio
+    // until `now` caught up.
     if (now - lastAudioAt.current >= 0.1 || lastAudioAt.current > now) {
       lastAudioAt.current = now;
       const px = player.pos.x;
@@ -287,7 +305,8 @@ export function AmusementPark({
       setLoop("coaster-track", coaster.level, coaster.rate);
     }
     // a coaster's lead car (or the flume's lead log) carries the rider:
-    // tell its train where she is
+    // tell its train where she is, as meters along the track (cleared first so
+    // a ride that ended stops reserving a seat)
     delete coasterRiders.coaster;
     delete coasterRiders.starlight;
     delete coasterRiders["log-flume"];
@@ -309,6 +328,7 @@ export function AmusementPark({
     player.seat.yaw = at.yaw;
     // horses, cups and chairs sit her down until she steps off
     const seated = phase.phase !== "idle" && RIDES[phase.ride].seated;
+    // only the ferris wheel gets the glass cabin around the doll
     const standing = phase.phase !== "idle" && phase.ride === "ferris-wheel";
     player.seat.sit = seated && phase.phase === "riding";
     if (cabin.current) {

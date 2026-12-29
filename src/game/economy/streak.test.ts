@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   checkIn,
+  checkInGuarded,
   cleanStreak,
   flameTier,
   liveStreak,
   NO_STREAK,
+  resolveCheckInDay,
   STREAK_REWARDS,
   weekOf,
   type StreakSave,
@@ -178,4 +180,49 @@ test("a stored streak keeps valid fields, and anything malformed starts afresh",
   });
   // a count with no last day cannot be live
   assert.equal(cleanStreak({ count: 9, last: 0 }).count, 0);
+});
+
+test("unsynced forward jumps cannot earn milestone rewards or soft-lock last", () => {
+  // Start on MON (verified)
+  let r = checkInGuarded(NO_STREAK, MON, { synced: false });
+  assert.equal(r.fresh, true);
+  let save = r.save;
+  const lastVerified = save.last;
+  const rewards: number[] = [];
+
+  // Attempt +2, +1, +1, +1 without a server-synced clock
+  for (const day of [MON + 2, MON + 3, MON + 4, MON + 5]) {
+    r = checkInGuarded(save, day, {
+      synced: false,
+      lastVerifiedDay: lastVerified,
+    });
+    save = r.save;
+    if (r.reward) rewards.push(r.reward.day);
+  }
+  assert.deepEqual(rewards, []);
+  assert.equal(save.last, MON);
+  assert.equal(save.count, 1);
+
+  // Huge forward jump (+400 days) must not advance save.last past the verified day
+  const jumped = checkInGuarded(save, save.last + 400, { synced: false });
+  assert.equal(jumped.fresh, false);
+  assert.equal(jumped.save.last, MON);
+
+  // Normal +1 day when unsynced is allowed
+  const nextDay = checkInGuarded(save, MON + 1, { synced: false });
+  assert.equal(nextDay.fresh, true);
+  assert.equal(nextDay.save.last, MON + 1);
+  assert.equal(nextDay.save.count, 2);
+
+  // Server-synced clock may advance across any gap
+  const syncedJump = checkInGuarded(nextDay.save, MON + 10, { synced: true });
+  assert.equal(syncedJump.fresh, true);
+  assert.equal(syncedJump.save.last, MON + 10);
+  assert.equal(syncedJump.broke, true);
+
+  // resolveCheckInDay handles null baseline when unsynced
+  assert.equal(resolveCheckInDay(null, MON + 50, false), MON + 50);
+  assert.equal(resolveCheckInDay(MON, MON + 1, false), MON + 1);
+  assert.equal(resolveCheckInDay(MON, MON + 2, false), null);
+  assert.equal(resolveCheckInDay(MON, MON + 400, true), MON + 400);
 });

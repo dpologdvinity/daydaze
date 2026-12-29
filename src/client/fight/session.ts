@@ -1,5 +1,8 @@
 // A local fight or explicitly accepted room-relay challenge. Only move inputs
 // cross the relay. Each client applies the checked combat rules to its own doll.
+// Module-level state (one local fight at a time) lives in `./state.ts`; the pure
+// rules, move timing and consent checks are in `src/game/fight/`. `FightPanel`
+// drives `tickFight` on a timer and calls the actions exported here.
 import { activeTier, allows } from "../../game/core/age.ts";
 import {
   encodeStreet,
@@ -74,11 +77,18 @@ import {
 import type { ReactionId } from "../../game/social/reactions.ts";
 import { driving } from "../world/driving.ts";
 
+/** Reach in meters: a jab or shove lands only within this distance. */
 const RANGE = 1.65;
+/** Walking farther than this (meters) from the opponent ends the bout or challenge. */
 const LEAVE_RANGE = 3.5;
+/** Peer bouts simulate this many ms behind the wall clock so both sides can
+ * receive each other's moves before their time comes. */
 const DELAY = 500;
+/** Longest skew or lag (ms) a peer's move time may differ from ours before the bout is dropped. */
 const MAX_COMMIT_LAG_MS = 2_000;
+/** An unanswered challenge expires after this many ms. */
 const TIMEOUT = 30_000;
+/** The sound files preloaded when a fight or challenge starts. */
 const FIGHT_SOUNDS = [
   "fight-punch",
   "fight-fall",
@@ -88,13 +98,20 @@ const FIGHT_SOUNDS = [
   "fight-bell",
   "fight-cheer",
 ] as const;
+/** The shared wall clock in whole milliseconds; fight times are on this base for both peers. */
 const clock = () => Math.round(wallSeconds() * 1000);
+/** Meters from the player to a world point (x, z). */
 const distance = (x: number, z: number) =>
   Math.hypot(x - playerSpot.x, z - playerSpot.z);
 
+// When the open challenge was sent or last changed (clock ms), for the timeout.
 let invitationAt = 0;
+// When the last NPC encounter ended or was declined (clock ms): a 4 s cooldown.
 let lastNpc = 0;
+// Pedestrian indexes held to watch the fight; the first is the opponent when
+// the opponent is a pedestrian, so bystander reactions skip index 0.
 const witnesses: number[] = [];
+// Scratch pose reused when placing a bystander's speech bubble.
 const witnessPose: StreetPose = {
   x: 0,
   z: 0,
@@ -102,8 +119,12 @@ const witnessPose: StreetPose = {
   held: false,
   reaction: null,
 };
+// Earliest clock time the next bystander line may play (3.5 s apart).
 let witnessUntil = 0;
+// Recently used witness lines, so the picker avoids repeats.
 let recent: RecentLines = [];
+/** A random bystander gasps and says a handwritten line; needs at least one
+ * witness besides the opponent and respects the `witnessUntil` spacing. */
 function witnessReaction(now: number) {
   if (now < witnessUntil || witnesses.length < 2) return;
   const rng = seededRng(now);
@@ -126,21 +147,28 @@ function witnessReaction(now: number) {
   fightWitness.set({ bubble: { x: at.x, z: at.z, text: line.text } });
 }
 
+/** The local doll's reaction clip for each move she makes. */
 const moveReaction: Record<FightMove, ReactionId> = {
   jab: "fight-jab",
   shove: "fight-shove",
   guard: "fight-guard",
   dodge: "fight-dodge",
 };
+/** A peer's display name from the room, or "Guest". */
 const remoteName = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 export const fightPeerName = (id: string) => remoteName(id);
+/** Sends a fight message to peer `id` over the room relay; falsy when offline or the send fails. */
 const send = (id: string, message: FightMessage) =>
   onlineSession()?.sendGame(id, JSON.stringify(message));
 
+/** The peer's latest known position (their `next` pose), if they are in the room. */
 function peerPosition(id: string) {
   return onlineSession()?.remotePlayers.get(id)?.next;
 }
+/** Whether a peer bout with `id` may run right now: synced clock, both of us
+ * eligible, inside the boxing gym (room or walk-in), the relay open, the peer
+ * unmuted, on foot and within `LEAVE_RANGE`. Peer fights exist only there. */
 function allowed(id: string): boolean {
   const peer = peerPosition(id);
   const session = onlineSession();
@@ -159,11 +187,16 @@ function allowed(id: string): boolean {
   );
 }
 
+/** Starts loading the fight animation clips for both doll bodies, so the first punch does not stall. */
 export function warmClips() {
   void import("../avatar/human/anims.ts").then(({ loadPack }) =>
     Promise.all([loadPack("", "fight"), loadPack("-m", "fight")]),
   );
 }
+/** Begins a bout. `self` is the local fighter's index (0 for the one who
+ * asked and for NPC bouts, 1 for the one who accepted); `safe` makes it a sparring bout (the gym and every peer duel):
+ * no crime, no bystanders. A street bout (`!safe`) records a crime and holds up
+ * to six nearby pedestrians as witnesses. */
 function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   const now = clock();
   stopTogether();
@@ -181,7 +214,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     pending: null,
     send: 0,
     receive: 0,
-    nextNpc: now + 900,
+    nextNpc: now + 900, // the NPC waits a beat before its first move
   };
   fightHud.set({ bout, note: "" });
   fighting.set({
@@ -227,6 +260,9 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     }
   }
 }
+/** Ends any bout or challenge and clears the HUD, reactions and witnesses.
+ * `note` is shown in the HUD; `sendStop` also tells the peer (pass false when
+ * the peer ended it or left). Starts the NPC cooldown if something was running. */
 export function stopFight(note = "", sendStop = true) {
   const { challenge, bout } = fightHud.get();
   if (challenge && sendStop)
@@ -241,6 +277,11 @@ export function stopFight(note = "", sendStop = true) {
   witnessUntil = 0;
   if (challenge || bout) lastNpc = clock();
 }
+/** Starts a bout against an NPC at (x, z): `index` is a pedestrian index, -1
+ * for the gym trainer (safe sparring) or -2 for the bar patron (18+ only).
+ * Does nothing when she is ineligible, already fighting or too far. On the
+ * street a pedestrian agrees only about one in five times, and not within 4 s
+ * of the last encounter ("They walk away."). */
 export function startNpc(index: number, x: number, z: number) {
   if (
     !fightPosition.eligible ||
@@ -278,6 +319,7 @@ export function startNpc(index: number, x: number, z: number) {
   }
   start({ kind: "npc", index, x, z }, 0, safe);
 }
+/** Invites peer `id` to spar (boxing gym only); the HUD then shows "asked" until they answer or it times out. */
 export function askFight(id: string) {
   if (!allowed(id) || fightHud.get().bout || fightHud.get().challenge) return;
   const bout = crypto.randomUUID();
@@ -288,6 +330,7 @@ export function askFight(id: string) {
     fightHud.set({ challenge: { peer: id, bout, phase: "asked" }, note: "" });
   }
 }
+/** Answers an invitation: accepts (and starts as fighter 1) or declines (ends the challenge). */
 export function answerFight(yes: boolean) {
   const challenge = fightHud.get().challenge;
   if (!challenge || challenge.phase !== "invited") return;
@@ -303,6 +346,10 @@ export function answerFight(yes: boolean) {
   start({ kind: "peer", id: challenge.peer }, 1, true);
 }
 
+/** Subscribes to the room's game messages, departures and status; handles the
+ * invite/accept/stop handshake and each peer move (`fight-move`, answered with
+ * a `fight-commit` that fixes the move's shared time). Returns the unsubscribe,
+ * which also cancels an open challenge. A no-op offline. */
 export function listenForFights(): () => void {
   const session = onlineSession();
   if (!session) return () => {};
@@ -430,6 +477,9 @@ export function listenForFights(): () => void {
   };
 }
 
+/** The local player throws `move`. One move may be in flight at a time and a
+ * move must be legal for her stamina and cooldowns. Against a peer it is sent
+ * and waits in `pending` for the commit; against an NPC it is queued at once. */
 export function fightMove(move: FightMove) {
   const bout = fightHud.get().bout;
   if (
@@ -468,7 +518,9 @@ export function fightMove(move: FightMove) {
   bout.queue.push({ who: bout.self, at: now, move, inRange });
 }
 
-/** The opponent's latest world position for facing and range. */
+/** The opponent's latest world position for facing and range, or undefined
+ * when a pedestrian opponent is no longer held at the fight (or a peer is gone).
+ * Negative NPC indexes (trainer, patron) stand where they were started. */
 export function opponentPosition(bout: Bout) {
   const opponent = bout.opponent;
   if (opponent.kind === "peer") return peerPosition(opponent.id);
@@ -479,6 +531,11 @@ export function opponentPosition(bout: Bout) {
     : undefined;
 }
 
+/** One simulation step, called on `FightPanel`'s timer (not per frame). Ends
+ * the bout on walk-away, timeout or a decided winner; otherwise queues the
+ * NPC's move, applies due moves in time order, steps the engine, plays sounds,
+ * mirrors reactions onto the doll (and the NPC's clip to other players) and
+ * publishes the new `Fight`. */
 export function tickFight() {
   const { challenge, bout } = fightHud.get();
   const now = clock();
@@ -507,6 +564,7 @@ export function tickFight() {
   }
   fightPosition.x = at.x;
   fightPosition.z = at.z;
+  // peer bouts run DELAY ms behind the clock (see DELAY); NPC bouts run live
   const time = now - (bout.opponent.kind === "peer" ? DELAY : 0);
   const inRange = distance(at.x, at.z) <= RANGE;
   const previous = bout.fight;
@@ -521,6 +579,7 @@ export function tickFight() {
     bout.pending ? Math.min(time, bout.pending.at - 1) : time,
   );
   if (previous.winner !== null) {
+    // let the knockdown clip finish before the result shows
     const until = Math.max(...previous.fighters.map((f) => f.downUntil));
     if (simTime >= until)
       stopFight(
@@ -536,6 +595,7 @@ export function tickFight() {
   if (bout.opponent.kind === "npc" && now >= bout.nextNpc) {
     const other = opponentOf(bout.self);
     const rng = seededRng(now);
+    // the NPC guards against her jab 40% of the time, else jabs 70%, shoves 30%
     const move =
       previous.fighters[bout.self].action?.move === "jab" && rng() < 0.4
         ? "guard"

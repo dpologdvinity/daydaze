@@ -19,7 +19,10 @@ export type Pose = {
 /**
  * Collects static pieces and merges them into one mesh per material, so a
  * room full of trim, brass and lacquer costs a handful of draw calls.
- * Build once in `useMemo`; the result renders through `<primitive>`.
+ * Build once in `useMemo`; the result renders through `<primitive>`. The
+ * merged geometries are not disposed (rooms live as long as the page). A
+ * mirrored (negative) scale flips the winding and is not corrected. The
+ * materials are the caller's and are not copied.
  */
 export class Batch {
   private parts = new Map<THREE.Material, THREE.BufferGeometry[]>();

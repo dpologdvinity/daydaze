@@ -10,8 +10,10 @@ import {
   type Graphics,
 } from "../../game/graphics.ts";
 
+/** The three content tiers (see game/graphics.ts). */
 export type { QualityTier } from "../../game/graphics.ts";
 
+/** The default settings when no provider is mounted (tests, standalone previews). */
 const BALANCED = presetGraphics("balanced");
 
 /**

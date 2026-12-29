@@ -1,4 +1,11 @@
-// The telescope's sky journal in the room's HUD.
+// The telescope's sky journal in the room's HUD, part of `activities/stargazing`
+// and mounted over the canvas by `../../../ui/panels/RoomPanels.tsx` for the
+// Marquise rooftop. Closed it is a "Use telescope" button that asks the scene
+// (`Telescope.tsx`, through `./session.ts`) to walk the player over; open it
+// shows an eyepiece with the chosen target's star dots, the eight targets
+// with their viewing windows, and an Observe button that records a sighting
+// into the device-local journal (`./journal.ts`). Rules (targets, windows,
+// weather gate) live in `src/game/events/stargazing.ts`.
 import { useEffect, useState } from "react";
 import { cityTime } from "../../../../game/city/weather/cityClock.ts";
 import { parseDateFlag } from "../../../../game/city/weather/season.ts";
@@ -21,6 +28,11 @@ import { keepSkySighting, readSkyJournal, skyProfileKey } from "./journal.ts";
 import { telescopeDesk } from "./session.ts";
 import "./stargazing.css";
 
+/**
+ * The sky "moment" the rules judge a sighting against: the city hour (0-24),
+ * the rain amount (0..1) and the city day number (honoring a `?date=` flag),
+ * where the meteor trail shows every third day.
+ */
 function journalMoment(hour: number, rain: number) {
   return {
     hour,
@@ -29,10 +41,18 @@ function journalMoment(hour: number, rain: number) {
   };
 }
 
+/**
+ * The telescope panel. Account guard: a signed-in (non-guest) player whose
+ * cloud save has not loaded yet cannot observe (`waitingForAccount`), so a
+ * sighting is never written under a profile that is about to change. `observe`
+ * re-reads the clock, weather and profile at click time rather than trusting
+ * what was rendered, then saves through `keepSkySighting`.
+ */
 export function SkyPanel() {
   const { open, requested } = telescopeDesk.use();
   const { me, cloudReady } = account.use();
   const waitingForAccount = !!me && !me.isGuest && !cloudReady;
+  // the journal as last read from this device, and the profile key it belongs to
   const [journal, setJournal] = useState(() => readSkyJournal());
   const [profile, setProfile] = useState(skyProfileKey);
   const [selected, setSelected] = useState<(typeof SKY_TARGETS)[number]>(
@@ -42,6 +62,8 @@ export function SkyPanel() {
   const hour = useCityHour();
   const { rain } = useCityWeather();
   const available = skyAvailable(journalMoment(hour, rain));
+  // re-read the profile and journal each time the panel opens (or the account
+  // changes), and clear any stale message
   useEffect(() => {
     if (open) {
       setProfile(skyProfileKey());
@@ -60,6 +82,7 @@ export function SkyPanel() {
       setNote("This target is out of view right now.");
       return;
     }
+    // the account changed under the open panel: refuse, and ask for a re-pick
     if (profile !== skyProfileKey()) {
       setProfile(skyProfileKey());
       setJournal(readSkyJournal());
@@ -110,6 +133,7 @@ export function SkyPanel() {
           ×
         </button>
       </header>
+      {/* star dots are percent positions in the eyepiece; the moon is one big dot */}
       <div
         className="star-eyepiece"
         role="img"
@@ -147,6 +171,7 @@ export function SkyPanel() {
             >
               {target.title}
               <small>
+                {/* the viewing window, as in `skyAvailable` (city hours) */}
                 {target.window === "early"
                   ? "7 PM–midnight"
                   : target.window === "late"

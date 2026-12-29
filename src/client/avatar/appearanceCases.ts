@@ -1,4 +1,9 @@
-// The dev-only gallery catalog, generated from the same options as the mirror.
+// The dev-only gallery catalog, generated from the same options as the mirror
+// (the in-game appearance editor): one case per choosable option, on a plain
+// base look, so each can be photographed alone. Read by `lineup.tsx`
+// (`?appearance=<id>` / `?asset=<model>`) and the screenshot scripts; nothing
+// in the game uses it. Every case exists for both bodies ("feminine-<key>",
+// "masculine-<key>").
 import {
   BODY_LABELS,
   BODY_TRAITS,
@@ -99,6 +104,7 @@ import {
   type Garment,
 } from "../../game/avatar/wardrobe.ts";
 
+/** A named camera framing for a case (the actual camera numbers are `FRAMING` in `lineup.tsx`). */
 export type Framing =
   | "face"
   | "ear"
@@ -111,17 +117,25 @@ export type Framing =
   | "feet"
   | "waist"
   | "wrist";
+/** One photographable option. */
 export type AppearanceCase = {
+  /** "<body>-<key>", unique across the catalog. */
   id: string;
+  /** The group it belongs to, e.g. "Skin tone". */
   feature: string;
+  /** Its display name within the group. */
   option: string;
   look: Look;
+  /** The slider shape (the default unless the case varies a body trait). */
   body: BodyShape;
+  /** Worn instead of the outfit (for shots that need bare skin). */
   swim?: SwimLook;
   framing: Framing;
 };
 
+/** A choosable id with its display label (the shape the look tables share). */
 type Option<T extends string> = { id: T; label: string };
+/** What a case changes from the base: look fields, body shape, swimwear, framing. */
 type Changes = {
   look?: Partial<Look>;
   body?: BodyShape;
@@ -129,18 +143,23 @@ type Changes = {
   framing?: Framing;
 };
 
+// The look every case starts from: bald, in plain shorts, so each option shows by itself.
 const BASE_LOOK: Look = {
   ...DEFAULT_LOOK,
   hairStyle: "bald",
   outfit: "shorts",
   outfitColor: "#565064",
 };
+// Swimwear that leaves skin visible, for body-shape, limb and ankle cases.
 const REVEALING: SwimLook = { ...DEFAULT_SWIM, color: BASE_LOOK.outfitColor };
 
-/** Independent choices, including shop items. No save or ownership is needed. */
+/** Every case, for both bodies: independent choices, including shop items. No
+ * save or ownership is needed. Built on each call (it is only used in dev tools). */
 export function appearanceCases(): AppearanceCase[] {
   return BODIES.flatMap(({ id: body }) => {
     const cases: AppearanceCase[] = [];
+    // `add` appends one case; `options` adds one per entry of a table;
+    // `makeup` adds one per value of a field of the encoded makeup code.
     const add = (
       feature: string,
       key: string,
@@ -489,7 +508,9 @@ export function appearanceCases(): AppearanceCase[] {
   });
 }
 
-/** The same complete look used by the gallery, selected from a fitted model name. */
+/** The same complete look used by the gallery, selected from a fitted model
+ * name such as "hair-bob", "<slot>-<garment id>", "shoes-<id>" or "swim-<id>"
+ * (the public/models file names). Undefined when no case matches. */
 export function appearanceCaseForModel(
   model: string,
   body: Body,

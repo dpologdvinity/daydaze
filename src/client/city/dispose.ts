@@ -8,7 +8,7 @@ import type * as THREE from "three";
 /**
  * Frees instanced meshes built from a downloaded model (CityTrees,
  * CityFurniture, CityPark, the zoo's Scatter): the geometry each
- * copied, its instance buffers and, when `ownMaterials`, the material copies
+ * copied from the model, its instance buffers and, when `ownMaterials`, the material copies
  * it made. A shared material (drei's cached one) stays.
  */
 export function disposeInstanced(

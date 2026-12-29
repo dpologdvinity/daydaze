@@ -19,6 +19,7 @@ import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./session.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** A pending or running pairing: the other player and the emote. */
 type Ask = { id: string; name: string; e: TogetherId };
 
 /** An emote with another player: an invite either way, then the pose. */
@@ -37,9 +38,11 @@ export const pairUp = createStore<{
   note: "",
 });
 
+/** Sends a pair message to one player; falsy when it could not be sent. */
 const send = (to: string, m: PairMessage) =>
   onlineSession()?.sendGame(to, encodePair(m));
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 

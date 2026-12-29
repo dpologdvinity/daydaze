@@ -5,7 +5,8 @@
 // drives them through onMeshes). The strand styles are plain geometry; the two
 // classic cards carry their own alpha texture, kept crisp by addLashCoverage.
 // Far dolls hide them: the painted card is hidden too, but the far body's
-// face has no lashes at that distance.
+// face has no lashes at that distance. Mounted by `HumanDoll.tsx` for the
+// mesh lash styles; the painted lashes are in `faceCanvas.ts`.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -29,7 +30,8 @@ export function lashMeshUrl(style: MeshLashId, suffix: string): string {
 const DEFAULT_BLACK = "#0d0609";
 const STRAND_BLACK = "#140c0a";
 
-/** The mascara color of a look: a picked swatch id or a custom hex. */
+/** The mascara color ("#rrggbb") of a look: a custom hex as-is, a picked
+ * swatch id's color, or the default black for an unknown id. */
 export function lashTint(lashColor: Makeup["lashColor"]): string {
   return isColor(lashColor)
     ? lashColor
@@ -38,8 +40,10 @@ export function lashTint(lashColor: Makeup["lashColor"]): string {
 
 /**
  * Her mesh lashes: `style` fitted for her body (`suffix`), re-bound to
- * `bones` and tinted `color`. `far` hides them past the LOD distance and
- * `onMeshes` hands the meshes to the doll so her face sliders reach them.
+ * `bones` and tinted `color` (a "#rrggbb"). `far` hides them past the LOD
+ * distance and `onMeshes` hands the meshes to the doll so her face sliders
+ * reach them (null on unmount). The lash materials are this component's own
+ * and disposed on unmount.
  */
 export function LashMesh({
   style,

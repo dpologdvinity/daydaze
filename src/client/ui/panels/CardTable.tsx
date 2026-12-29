@@ -1,5 +1,7 @@
-// A Crazy Eights table against an NPC, used in the jail and the Back Room.
-// `onWin` runs once when you empty your hand first.
+// A Crazy Eights table against an NPC, used by `hud/JailHud.tsx` (the guard)
+// and the Back Room's `CardsPanel` (Odette). The rules and the NPC's moves are
+// pure code in `src/game/cards/crazyEights.ts`; this file draws the table and
+// forwards taps. `onWin` runs once when you empty your hand first.
 import { Panel } from "../kit/index.ts";
 import { useState, type JSX } from "react";
 import {
@@ -14,7 +16,8 @@ import {
 } from "../../../game/cards/crazyEights.ts";
 
 /** Crazy Eights against an NPC (the jail guard by default). `onWin` runs
- * once when you empty your hand first. */
+ * once when you empty your hand first. `rival` names the opponent in the
+ * text, `winLine` is the message on a win, and `onClose` backs out ("Fold"). */
 export function CardTable({
   onWin,
   onClose,
@@ -26,10 +29,12 @@ export function CardTable({
   rival?: string;
   winLine?: string;
 }): JSX.Element {
+  // A fresh deal from a random seed (the game logic itself is deterministic per seed).
   const shuffle = () => deal(Math.floor(Math.random() * 1e9), rival);
   const [table, setTable] = useState<Table>(shuffle);
   // an eight waiting for you to name its suit
   const [eight, setEight] = useState<number | null>(null);
+  // Applies a move; `onWin` fires only on the move that first makes "you" the winner.
   const move = (next: Table) => {
     setTable(next);
     if (next.winner === "you" && table.winner === null) onWin?.();

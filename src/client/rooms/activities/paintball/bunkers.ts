@@ -15,6 +15,7 @@ import { Batch } from "../../shared/batch.ts";
 import { canvasTex } from "../../shared/materials.ts";
 import { drawSplat } from "./splat.ts";
 
+/** A bunker's two vinyl colors. */
 type Palette = { readonly main: string; readonly accent: string };
 
 /** The vinyl colors, in the order the bunkers cycle through them. */
@@ -34,7 +35,9 @@ const MARKS = [
   "#efd966",
   "#e9e1c8",
 ];
+/** Texture size in pixels (square). */
 const SIZE = 512;
+/** Weld-seam and stitch line colors. */
 const SEAM = "rgba(18,16,22,0.55)";
 const STITCH = "rgba(255,255,255,0.28)";
 /** The skirt's dark vinyl. */
@@ -44,6 +47,7 @@ const SKIRT = new THREE.MeshStandardMaterial({
   metalness: 0,
 });
 
+/** Which shape a texture or skin is for. */
 type Kind = "can" | "temple" | "snake";
 type Ctx = CanvasRenderingContext2D;
 
@@ -91,8 +95,11 @@ function badge(ctx: Ctx, x: number, y: number, w: number, turn: number) {
   ctx.restore();
 }
 
-/** Dirt and speckle inside a rectangle, strongest at `strong` (0 or 1 along
- * `axis`), then old paint marks inside it. */
+/** Dirt and speckle inside the `area` rectangle, then old paint marks. The
+ * dirt gradient runs from the floor up (`axis` "y", strongest at the bottom)
+ * or across the area (`axis` "x", strongest down the middle); `place` picks
+ * the random spots for grit and marks, biased by the caller toward the dirty
+ * part. */
 function weather(
   ctx: Ctx,
   rnd: () => number,
@@ -143,8 +150,10 @@ function weather(
  * the arc length (the lathe's v), for the can's texture. */
 type CanProfile = { points: THREE.Vector2[]; wall: number; shoulder: number };
 
+/** The can's height in meters. */
 const CAN_H = 1.6;
 
+/** The can's lathe profile (rolled bottom edge, bulging wall, shoulder, top) for a radius, as spaced points from the bottom rim to the middle of the top. */
 function canProfile(radius: number): CanProfile {
   const R = radius;
   const path = new THREE.Path();
@@ -164,6 +173,7 @@ function canProfile(radius: number): CanProfile {
   };
 }
 
+/** The snake tube's radius in meters (0.84 m high). */
 const TUBE_R = 0.42;
 
 /** The snake's tube profile (bottom end cap, body, top end cap), with the
@@ -182,6 +192,7 @@ function tubeProfile(length: number) {
   };
 }
 
+/** Vinyl textures by shape, color and length, shared by every bunker that uses them (never disposed). */
 const textures = new Map<string, THREE.CanvasTexture>();
 
 /** The vinyl texture for one shape in one palette, drawn once. `u` runs round
@@ -195,6 +206,7 @@ function vinyl(kind: Kind, p: Palette, length: number): THREE.CanvasTexture {
   const rnd = seeded(kind.length * 977 + p.main.charCodeAt(1) * 31);
   const tex = canvasTex(W, H, (ctx) => {
     if (kind === "can") {
+      // every can is 1.2 m wide (radius 0.6), so the texture is laid out for that radius
       const prof = canProfile(0.6);
       const wallTop = H * (1 - prof.shoulder); // canvas y where the wall ends
       const wallBot = H * (1 - prof.wall); // ... and where it starts
@@ -264,6 +276,7 @@ function vinyl(kind: Kind, p: Palette, length: number): THREE.CanvasTexture {
   return tex;
 }
 
+/** Vinyl materials, cached like the textures. */
 const skins = new Map<string, THREE.MeshStandardMaterial>();
 
 /** The vinyl skin of one shape in one palette: slightly glossy. */
@@ -280,7 +293,7 @@ function skin(kind: Kind, p: Palette, length = 0) {
   return m;
 }
 
-/** One bunker, posed on the floor. */
+/** One bunker, posed on the floor from its collision box: `i` picks the palette (cycling) and the temple's turn, `rnd` the can's random turn. */
 function bunker(c: Bunker, i: number, rnd: () => number): THREE.Mesh {
   const w = c.x1 - c.x0;
   const d = c.z1 - c.z0;
@@ -317,7 +330,7 @@ function bunker(c: Bunker, i: number, rnd: () => number): THREE.Mesh {
   return mesh;
 }
 
-/** All the bunkers and their ground-tie skirts, as one group. */
+/** All the bunkers and their ground-tie skirts (merged into one batch), as one group. */
 export function buildBunkers(): THREE.Group {
   const group = new THREE.Group();
   const rnd = seeded(5521);

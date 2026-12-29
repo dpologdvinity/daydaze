@@ -1,14 +1,18 @@
 // Shared closet picker controls: color swatches, picture tiles, chips,
 // segmented buttons and sliders. Every picker is a radiogroup of buttons with
-// the option label as its accessible name. Also augments React's CSSProperties
-// with the `--c` swatch variable.
+// the option label as its accessible name, a roving tabindex (only the checked
+// button, or the first one, is in the tab order) and arrow-key movement via
+// `onRadioKeyDown`. Used by the wardrobe, jewelry, graphics and mood UIs; the
+// classes (`.gem`, `.tile`, `.chip`, `.seg`, `.slider`) are styled in
+// `styles/closet.css`. Also augments React's CSSProperties with the `--c`
+// swatch variable.
 
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { isColor } from "../../game/avatar/look.ts";
 
 declare module "react" {
   interface CSSProperties {
-    /** Swatch color read by `.gem` in styles.css. */
+    /** Swatch color read by `.gem` in `styles/closet.css`. */
     "--c"?: string;
   }
 }
@@ -30,14 +34,23 @@ export type Option<T extends string> = {
   readonly onShop?: (() => void) | undefined;
 };
 
+/** Props shared by every picker: `value` is the checked id, `onPick` fires on click or arrow key. */
 type PickerProps<T extends string> = {
+  /** The radiogroup's accessible name. */
   label: string;
   options: readonly Option<T>[];
   value: T;
   onPick: (id: T) => void;
 };
 
-/** Moves focus and selection between buttons in a radiogroup with arrow keys. */
+/**
+ * Arrow keys move focus and selection between the radio buttons of a group:
+ * Right/Down go to the next owned option, Left/Up to the previous one, both
+ * wrapping at the ends. `currentIndex` is the focused option's index in
+ * `options`; unowned options are skipped (Tiles renders them as plain buttons
+ * without `role="radio"`, so the focus index among the group's radios equals
+ * the index among owned options). Other keys and an all-unowned list do nothing.
+ */
 export function onRadioKeyDown<T extends string>(
   e: KeyboardEvent<HTMLButtonElement>,
   options: readonly { id: T; unowned?: boolean | undefined }[],
@@ -51,6 +64,7 @@ export function onRadioKeyDown<T extends string>(
   const currentSelectableIdx = selectable.findIndex(
     ({ i }) => i === currentIndex,
   );
+  // -1 means "not an arrow key": nothing is picked or prevented.
   let nextSelectableIdx = -1;
   if (e.key === "ArrowRight" || e.key === "ArrowDown") {
     nextSelectableIdx = (currentSelectableIdx + 1) % selectable.length;
@@ -69,7 +83,10 @@ export function onRadioKeyDown<T extends string>(
   }
 }
 
-/** Round color gems; the option label is the accessible name. */
+/**
+ * Round color gems; the option label is the accessible name. The gem's color
+ * is `swatch`, falling back to the id (so an id that is a CSS color works).
+ */
 export function Swatches<T extends string>({
   label,
   options,
@@ -102,15 +119,23 @@ export function Swatches<T extends string>({
   );
 }
 
-/** Full RGB selection alongside convenient presets; skin uses Swatches. */
+/**
+ * Preset swatches plus a free color input and a hex field. A custom color is
+ * picked as its `#RRGGBB` string, so `value` is either a preset id or a hex
+ * color. The hex field keeps a local `draft` while typing and only calls
+ * `onPick` once the text is a valid color; blur discards an invalid draft.
+ * Skin tones use plain Swatches instead.
+ */
 export function ColorPicker({
   label,
   options,
   value,
   onPick,
 }: PickerProps<string>) {
+  // Hex text being typed; null when the field mirrors `value`.
   const [draft, setDraft] = useState<string | null>(null);
   const selected = options.find((o) => o.id === value);
+  // The displayed color: the value itself if it is hex, else the preset's swatch.
   const color = isColor(value) ? value : selected?.swatch;
   return (
     <div className="color-picker">
@@ -160,10 +185,13 @@ export function ColorPicker({
 }
 
 /**
- * Option buttons. `tiles` shows each option as a picture card from
- * `/closet/<tiles>-<id>.webp` with its name under it. Options can omit
- * their image, and callers can set how many images load eagerly. `imageOf`
- * replaces the card image's path (the iris patterns show their own texture).
+ * Picture-card buttons. `tiles` names the set: each option shows
+ * `/closet/<tiles>-<id>.webp` with its label under it (an image that fails to
+ * load is hidden). Options with `thumbnail: false` are text-only. The first
+ * `eagerCount` images load eagerly, the rest lazily. `imageOf` replaces the
+ * image path (the iris patterns show their own texture). Unowned options render
+ * as dimmed shop buttons (price and store in the accessible name) that call
+ * `onShop` instead of `onPick`, and are skipped by arrow keys.
  */
 export function Tiles<T extends string>({
   label,
@@ -178,6 +206,8 @@ export function Tiles<T extends string>({
   eagerCount?: number;
   imageOf?: (id: T) => string;
 }) {
+  // Roving tabindex target: the checked owned tile, else the first owned one
+  // (an unowned `value` cannot be the tab stop).
   const selectedIndex = options.findIndex((o) => o.id === value && !o.unowned);
   const firstOwnedIndex = options.findIndex((o) => !o.unowned);
   const activeIndex =
@@ -196,6 +226,7 @@ export function Tiles<T extends string>({
       {options.map((o, idx) => {
         if (o.unowned) {
           const price = o.price;
+          // A missing price reads "free" (no price tag chip is drawn).
           const priceTag =
             price !== null && price !== undefined
               ? `${price} ${price === 1 ? "coin" : "coins"}`
@@ -333,7 +364,7 @@ export function Segmented<T extends string>({
 }
 
 /** A labeled closet slider: whole 0 to 100 by default (body shape); the
- * face sliders pass -1 to 1 in steps of 0.1. */
+ * face sliders pass -1 to 1 in steps of 0.1. Fires `onChange` on every drag step. */
 export function Slider({
   label,
   value,

@@ -20,4 +20,4 @@ The 2D heads-up display drawn over the 3D world: venue card, status readouts, th
 
 ## Connections
 
-Built from [`../kit/`](../kit/README.md); opens panels from [`../panels/`](../panels/README.md) and [`../menus/`](../menus/README.md). Styles are in `../styles/hud.css` and `dock.css`.
+`Overlay.tsx` is mounted by `App.tsx`, which also mounts the status panels (`ColdHud`, `InjuryHud`, `JailHud`, `WantedHud`, `SneezeArgHud`), `LoadingVeil` and `UpdatePrompt` directly; `main.tsx` wraps the game in `ReloadBoundary`. Built from [`../kit/`](../kit/README.md); opens panels from [`../panels/`](../panels/README.md) and [`../menus/`](../menus/README.md). Styles are in `../styles/hud.css` and `dock.css`.

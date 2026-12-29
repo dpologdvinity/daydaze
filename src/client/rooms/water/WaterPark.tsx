@@ -1,5 +1,7 @@
-// The Water Park room: composes the wave pool, slide tower, deck, dive scene
-// and water guns, each in `waterpark/`.
+// The Water Park room (`water-park` in `src/game/rooms.ts`): sets up the sky
+// color, fog, lighting and environment map, then composes the wave pool, slide
+// tower, deck, dive scene, slide race and water guns from `./waterpark/`.
+// Tuning lives in `src/game/venues/water/waterPark.ts`.
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense } from "react";
 import { useQuality } from "../../world/quality.ts";
@@ -16,12 +18,17 @@ import { DiveScene } from "./waterpark/DiveScene.tsx";
 import { SlideRace } from "./waterpark/SlideRace.tsx";
 import { WaterGuns } from "./waterpark/WaterGuns.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
-import { Sky } from "./waterpark/Sky.tsx";
+import { Sky, SUN_POSITION } from "./waterpark/Sky.tsx";
 import { SplashZone } from "./waterpark/SplashZone.tsx";
 import { Tower } from "./waterpark/Tower.tsx";
 import { Sparkles } from "../shared/Sparkles.tsx";
 
-/** The Water Park: wave pool, slide tower and a sunny deck. */
+/**
+ * The Water Park: wave pool, slide tower and a sunny deck.
+ * `onPick` is the floor click handler (walk there); `onRide(slide)` is called
+ * with the slide index when the player picks a slide at the tower; `player` is
+ * the shared player handle the minigames read.
+ */
 export function WaterPark({
   onPick,
   onRide,
@@ -37,7 +44,8 @@ export function WaterPark({
     <>
       <color attach="background" args={["#8fdcff"]} />
       <fog attach="fog" args={["#cdeefc", 40, 110]} />
-      {/* high tier: a real sky in the water and on wet skin */}
+      {/* medium and high tiers: a real sky in the water and on wet skin; the
+          low tier gets two cheap lightformers instead of loading the HDR */}
       {quality !== "low" ? (
         <Suspense fallback={null}>
           <Environment
@@ -66,7 +74,7 @@ export function WaterPark({
       )}
       <ambientLight color="#ffffff" intensity={0.45} />
       <hemisphereLight args={["#d4f1ff", "#f6c58f", 1.1]} />
-      <directionalLight position={[-8, 14, 6]} color="#fff0d2" intensity={2} />
+      <directionalLight position={SUN_POSITION} color="#fff0d2" intensity={2} />
       <Sky />
       <Deck onPick={onPick} />
       <Pool />
@@ -78,6 +86,8 @@ export function WaterPark({
       <SplashZone position={[-6, 0, 3.6]} />
       <PortalPads room={ROOMS["water-park"]} color="#3fc2ff" />
       <Locals />
+      {/* glints over the wave pool, sized to its rectangle; frozen when the
+          player asked for reduced motion */}
       <Sparkles
         count={60}
         scale={[POOL.x1 - POOL.x0, 0.4, POOL.z1 - POOL.z0]}

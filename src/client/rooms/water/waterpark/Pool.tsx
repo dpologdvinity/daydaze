@@ -1,9 +1,11 @@
 // The Water Park's wave pool: a custom shader for rolling waves, caustics,
 // glints and edge foam, the tiled coping, and inflatables that ride the waves.
-// Reduced motion freezes the water and the floats.
+// Reduced motion freezes the water and the floats. Used by `../WaterPark.tsx`;
+// the pool rectangle and water level are `POOL` in
+// `src/game/venues/water/waterPark.ts` (meters; the shallow end is south, +z).
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
 import { useReducedMotion } from "../../../motion.ts";
@@ -11,6 +13,7 @@ import { useDetail } from "../../../world/quality.ts";
 import { instanced, Props } from "./build.ts";
 import { causticTex, rippleTex, stripes, toon, PROPS } from "./materials.ts";
 
+// The pool's width (x) and depth (z) in meters.
 const W = POOL.x1 - POOL.x0;
 const D = POOL.z1 - POOL.z0;
 /**
@@ -22,7 +25,9 @@ export const POOL_CENTER: [number, number] = [
   (POOL.z0 + POOL.z1) / 2,
 ];
 
-/** The height of the wave surface at local (x, z), matching the shader. */
+/** The height of the wave surface at (x, z) relative to the pool's center and
+ * time `t` seconds, matching the shader's two main waves (the shader adds a
+ * third, 1.2 cm ripple that this leaves out). */
 export function waveAt(x: number, z: number, t: number) {
   return (
     Math.sin(z * 1.1 - t * 1.8) * 0.07 +
@@ -30,6 +35,10 @@ export function waveAt(x: number, z: number, t: number) {
   );
 }
 
+/** The water's shader material: rolling waves in the vertex stage; deep to
+ * shallow color toward +z, drifting caustics, ripple glints, crest foam and
+ * foam bands along the walls in the fragment stage. Its `uTime` advances in
+ * `Pool`. */
 function makeWater() {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -84,10 +93,13 @@ function makeWater() {
   });
 }
 
+// Float kinds, and the stripe texture of the beach balls.
 const RINGS = "ring";
 const BALLS = "ball";
 const BALL = stripes(["#ff3f9e", "#ffffff", "#ffd23f", "#ffffff", "#3fc2ff"]);
 
+/** One inflatable: where it floats [x, z] in room coordinates, its kind,
+ * tint (rings only) and a phase offset for its bobbing. */
 type Float = {
   at: [number, number];
   kind: "ring" | "ball";
@@ -104,7 +116,8 @@ const FLOATS: readonly Float[] = [
 const RING_FLOATS = FLOATS.filter((f) => f.kind === RINGS);
 const BALL_FLOATS = FLOATS.filter((f) => f.kind === BALLS);
 
-/** Places one list of inflatables at time t, reusing `dummy` so frames allocate nothing. */
+/** Places one list of inflatables at time t, riding the wave height there
+ * (rings lie flat, balls spin), reusing `dummy` so frames allocate nothing. */
 function pose(
   mesh: THREE.InstancedMesh,
   list: readonly Float[],
@@ -130,7 +143,7 @@ function pose(
 }
 
 /** Inflatables riding the waves: two instanced meshes, rings and balls. */
-function Floats() {
+function Floats({ time }: { time: { value: number } }) {
   const calm = useReducedMotion();
   const { rings, balls, dummy } = useMemo(() => {
     const dummy = new THREE.Object3D();
@@ -151,9 +164,9 @@ function Floats() {
     pose(balls, BALL_FLOATS, 0, dummy);
     return { rings, balls, dummy };
   }, []);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (calm) return;
-    const t = clock.elapsedTime;
+    const t = time.value;
     pose(rings, RING_FLOATS, t, dummy);
     pose(balls, BALL_FLOATS, t, dummy);
   });
@@ -165,21 +178,27 @@ function Floats() {
   );
 }
 
-/** The wave pool: animated water inside a tiled coping. */
+/** The wave pool: animated water inside a tiled coping. The water plane has
+ * more segments above the low detail tier. Water material and geometries are
+ * not disposed on unmount (the plane is rebuilt, leaving the old one, if the
+ * tier changes). */
 export function Pool() {
   const quality = useDetail();
   const calm = useReducedMotion();
   const water = useMemo(makeWater, []);
+  useEffect(() => () => water.dispose(), [water]);
   const geometry = useMemo(() => {
     const seg = quality !== "low" ? 2 : 1;
     const g = new THREE.PlaneGeometry(W, D, 52 * seg, 32 * seg);
     g.rotateX(-Math.PI / 2);
     return g;
   }, [quality]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const trim = useMemo(() => {
     const lip = 0.42;
     const props = new Props();
-    // coping: front, back, left, right, each with a tile strip under its lip
+    // coping: front (south), back (north), left (west), right (east), each
+    // with a tile strip under its lip
     (
       [
         [POOL_CENTER[0], POOL.z1 + lip / 2, W + lip * 2, lip],
@@ -198,8 +217,11 @@ export function Pool() {
     });
     return props.geometry();
   }, []);
+  useEffect(() => () => trim.dispose(), [trim]);
   useFrame((_, dt) => {
     // reduced motion freezes the rollers
+    // `Floats` read this same uniform, so the floats and the waves share one
+    // clock and freeze together
     if (!calm) water.uniforms.uTime.value += dt;
   });
   return (
@@ -210,7 +232,7 @@ export function Pool() {
         position={[POOL_CENTER[0], POOL.water, POOL_CENTER[1]]}
       />
       <mesh geometry={trim} material={PROPS} />
-      <Floats />
+      <Floats time={water.uniforms.uTime} />
     </group>
   );
 }

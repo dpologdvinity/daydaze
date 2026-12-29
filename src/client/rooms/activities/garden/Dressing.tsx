@@ -3,7 +3,10 @@
 // borders, a greenhouse and cold frames, the bench, scarecrow and tool rack, and
 // a few butterflies. Everything repeated is instanced (zoo/Scatter) or merged
 // into one mesh per material (shared/batch), so the whole lot costs a few
-// dozen draw calls on the low tier.
+// dozen draw calls on the low tier. Positions come from
+// src/game/venues/outdoors/garden.ts (room meters; +x east, +z south, so the
+// gate and arch are at the south edge, BOUNDS.z1). The beds, shed, compost and
+// trees are Garden.tsx's.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
@@ -39,7 +42,7 @@ export const CROP_SCALE = {
   herb: 0.84,
 } as const;
 
-/** Where the four plants of a bed stand, relative to the bed's center. */
+/** Where the four plants of a bed stand, relative to the bed's center (meters: two columns, 0.8 m apart in z). */
 export const BED_OFFSETS: readonly (readonly [number, number])[] = [
   [-0.7, -0.4],
   [0.7, -0.4],
@@ -47,19 +50,23 @@ export const BED_OFFSETS: readonly (readonly [number, number])[] = [
   [0.7, 0.4],
 ];
 
+/** Shared materials for the batched pieces (module-level, never disposed). White-painted wood: */
 const WOOD_WHITE = new THREE.MeshStandardMaterial({
   color: "#f4efe4",
   roughness: 0.7,
 });
+/** Bare timber. */
 const WOOD = new THREE.MeshStandardMaterial({
   color: "#9a6a43",
   roughness: 0.85,
 });
+/** Tomato-cage wire. */
 const WIRE = new THREE.MeshStandardMaterial({
   color: "#8d949a",
   roughness: 0.45,
   metalness: 0.6,
 });
+/** Greenhouse and cold-frame glass: 28% opaque, no depth write so plants show through. */
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#dff3ee",
   transparent: true,
@@ -68,6 +75,7 @@ const GLASS = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide,
   depthWrite: false,
 });
+/** Deep and pale rose blooms, and leaves, on the arch. */
 const ROSE = new THREE.MeshStandardMaterial({
   color: "#e8557f",
   roughness: 0.6,
@@ -87,7 +95,7 @@ const PATH = surface("wood_chips", {
   roughness: 0.95,
 });
 
-/** Cheap deterministic 0..1 noise from an integer, so scatters look the same every visit. */
+/** Cheap deterministic 0..1 noise from an integer (a sine hash), so scatters look the same every visit. */
 function noise(i: number): number {
   const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -122,7 +130,7 @@ function Fence(): JSX.Element {
   );
 }
 
-/** The gate: two white posts and an arch smothered in climbing roses. */
+/** The gate at the south edge: two white posts and a half-torus arch smothered in climbing roses (34 leaf clusters along the arch, a bloom on every other one, and 8 up each post), merged into one batch. */
 function GateArch(): JSX.Element {
   const group = useMemo(() => {
     const b = new Batch();
@@ -177,12 +185,17 @@ function GateArch(): JSX.Element {
   return <primitive object={group} />;
 }
 
-/** The neighbors' crops in every bed that is not yours yet, with tomato cages. */
+/**
+ * The neighbors' crops in every bed that is not yours yet (four plants per
+ * bed, one model per crop and stage), with tomato cages. Rebuilds only when
+ * the set of claimed beds changes.
+ */
 function NeighborBeds({
   plots,
 }: {
   plots: readonly GardenPlotState[];
 }): JSX.Element {
+  // which beds are claimed, e.g. "0110": the only part of `plots` that matters
   const key = plots.map((p) => (p.claimed ? 1 : 0)).join("");
   const groups = useMemo(() => {
     const byModel = new Map<string, Spot[]>();
@@ -313,11 +326,12 @@ function Borders(): JSX.Element {
   );
 }
 
-/** A small greenhouse (white frame, glass walls, gabled roof, a bench of plants) and two cold frames. */
+/** A small greenhouse (white frame, glass walls, gabled roof, a bench of plants) and the cold frames. */
 function Greenhouse(): JSX.Element {
   const group = useMemo(() => {
     const b = new Batch();
     const [gx, gz] = GREENHOUSE_POS;
+    // width (x), depth (z) and wall height of the greenhouse, meters
     const w = 4.2;
     const d = 3.2;
     const h = 2.1;
@@ -342,7 +356,7 @@ function Greenhouse(): JSX.Element {
     for (const sz of [-1, 1])
       b.add(new THREE.BoxGeometry(w, 0.03, panel), GLASS, {
         position: [gx, h + 0.45, gz + sz * (d / 4)],
-        rotation: [-sz * slope, 0, 0],
+        rotation: [sz * slope, 0, 0],
       });
     b.add(new THREE.BoxGeometry(w + 0.1, 0.08, 0.08), WOOD_WHITE, {
       position: [gx, h + 0.9, gz],
@@ -370,7 +384,7 @@ function Greenhouse(): JSX.Element {
         position: [fx, 0.2, fz - 0.6],
       });
       b.add(new THREE.BoxGeometry(2.6, 0.7, 0.08), WOOD, {
-        position: [fx, 0.35, fz + 0.6],
+        position: [fx, 0.21, fz + 0.6],
         scale: [1, 0.6, 1],
       });
       for (const sx of [-1, 1])
@@ -379,7 +393,7 @@ function Greenhouse(): JSX.Element {
         });
       b.add(new THREE.BoxGeometry(2.6, 0.03, 1.3), GLASS, {
         position: [fx, 0.5, fz],
-        rotation: [-0.28, 0, 0],
+        rotation: [0.28, 0, 0],
       });
     }
     return b.build();
@@ -536,6 +550,7 @@ function Furniture(): JSX.Element {
   );
 }
 
+/** How many butterflies drift over the garden (one per wing color). */
 const BUTTERFLIES = 7;
 const WING_COLORS = [
   "#ffd166",
@@ -586,6 +601,8 @@ function Butterflies(): JSX.Element {
       const phase = i * 1.9;
       const cx = (noise(i) - 0.5) * 24;
       const cz = (noise(i + 20) - 0.5) * 16 - 1;
+      // each butterfly circles its own point, a little differently, on a slow
+      // loop (a Lissajous figure) with a bob and a wing flap
       const a = t * (0.18 + 0.03 * i) + phase;
       o.position.set(
         cx + Math.cos(a) * 3.2,
@@ -608,7 +625,7 @@ function Butterflies(): JSX.Element {
   );
 }
 
-/** Everything that makes the lot a garden, besides the beds, shed, compost and trees. */
+/** Everything that makes the lot a garden, besides the beds, shed, compost and trees. `plots` is the player's save: a claimed bed loses its neighbor crops. */
 export function GardenDressing({
   plots,
 }: {

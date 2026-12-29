@@ -15,9 +15,16 @@ on:
 permissions: {}
 jobs:
   from-issues:
+    # A title or base edit never changes the links: only a body edit runs.
     if: >-
       github.event_name == 'pull_request_target' &&
+      (github.event.action != 'edited' || github.event.changes.body != null) &&
       github.event.pull_request.head.repo.full_name == github.repository
+    # The run recomputes from the issues' current labels, so only the newest
+    # event per PR needs a runner.
+    concurrency:
+      group: pr-labels-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -71,6 +78,11 @@ jobs:
     if: >-
       github.event_name == 'issues' &&
       !startsWith(github.event.label.name, 'status: ')
+    # Each run handles its own label, so only a newer event for the same
+    # issue and label (an add then a remove) cancels it.
+    concurrency:
+      group: pr-labels-issue-${{ github.event.issue.number }}-${{ github.event.label.name }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

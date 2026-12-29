@@ -4,9 +4,12 @@
 // table with a sneeze guard and orange heat lamps, rice cookers and a lit
 // price board behind the cashier, laminate four-tops on monobloc chairs, a
 // drink cooler, a flag, a grade card and a TV. The plan is the standard food
-// shell (game/city/buildings/walkInShells.ts) and the three table spots of the shared
-// seats. Throws on render if the "kain-tayo-turo-turo" venue is missing from
-// FOOD_VENUES.
+// shell (src/game/city/buildings/walkInShells.ts) and the three table spots of
+// the shared seats (src/game/seats.ts). Throws on render if the
+// "kain-tayo-turo-turo" venue is missing from FOOD_VENUES. The shell, staff and
+// lights come from ./real/RealFoodRoom.tsx. Part of the shops rooms (see
+// ../README.md). Axes: +x east, +z south (the door), -z north (the steam
+// table and back wall).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -35,11 +38,14 @@ import {
 } from "./real/kit.ts";
 import { RealFoodRoom, type ShellSpec } from "./real/RealFoodRoom.tsx";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "kain-tayo-turo-turo");
+/** Floor to ceiling, in meters. */
 const H = 2.7;
 /** A food piece: a coarse sphere, since a steam table holds a hundred. */
 const BIT = new THREE.SphereGeometry(0.5, 8, 6);
 
+/** Settings for the shared `RealFoodRoom` shell: quarry tile, mustard walls over subway-tile wainscot, a tile ceiling, fluorescents and a heat-lamp light. */
 const SHELL: ShellSpec = {
   room: "filipino-joint",
   height: H,
@@ -82,13 +88,18 @@ const SHELL: ShellSpec = {
   background: "#1b1f27",
 };
 
-/** The steam table runs from x = -3.2 to 1.7, the cashier's end to 3.4. */
+/** The steam table runs from x = -3.2 to 1.7 and the cashier's end on to 3.4 (meters). */
 const SX0 = -3.2;
 const SX1 = 1.7;
 const CX1 = 3.4;
+/** The steam table's counter top height in meters. */
 const TOP = 0.9;
 
-/** What fills each pan: a sauce color and the color of its pieces. */
+/**
+ * What fills each of the nine pans, left to right: a sauce color, the colors
+ * of its pieces, the piece count (doubled when drawn) and whether the pieces
+ * are big (rice). The trailing comment names each dish.
+ */
 const PANS: readonly {
   sauce: string;
   bits: readonly string[];
@@ -262,6 +273,7 @@ function drawMural(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Mabuhay!", w * 0.04, h * 0.2);
 }
 
+/** The flag of the Philippines on the right wall: blue over red, a white triangle and a gold sun. */
 function drawFlag(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#0038a8";
   ctx.fillRect(0, 0, w, h / 2);
@@ -279,6 +291,7 @@ function drawFlag(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fill();
 }
 
+/** A food-safety "GRADE A" card (a local copy; other rooms use `drawGrade` from ./wave2/signs.ts). */
 function drawGrade(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#1f58a0";
   ctx.fillRect(0, 0, w, h);
@@ -294,6 +307,7 @@ function drawGrade(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("DEPARTMENT OF HEALTH", w / 2, h * 0.87);
 }
 
+/** The wall TV: two figures in a drama close-up with a Filipino subtitle. */
 function drawTv(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, "#27324e");
@@ -323,6 +337,7 @@ function drawTv(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Hindi ako aalis, Mahal.", w / 2, h * 0.9);
 }
 
+/** A cork-brown bulletin board of pinned notices and a "balikbayan box" caption. */
 function drawBulletin(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#b58a56";
   ctx.fillRect(0, 0, w, h);
@@ -357,6 +372,7 @@ function drawBulletin(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Balikbayan box pick-up", 12, h - 10);
 }
 
+/** The drink cooler's header strip (juices, soda, water). */
 function drawCoolerHead(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#e8e3d3";
   ctx.fillRect(0, 0, w, h);
@@ -367,6 +383,7 @@ function drawCoolerHead(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("BUKO JUICE · SODA · TUBIG", w / 2, h / 2, w * 0.94);
 }
 
+/** The "cash only" card by the register. */
 function drawCashOnly(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#fbf6e4";
   ctx.fillRect(0, 0, w, h);
@@ -382,6 +399,7 @@ function drawCashOnly(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("ATM sa kanto", w / 2, h * 0.82);
 }
 
+/** The kitchen door's "staff only" sign with a bilingual handwashing reminder. */
 function drawStaffOnly(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#e8e4d8";
   ctx.fillRect(0, 0, w, h);
@@ -720,7 +738,11 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** The turo-turo's own pieces: the static kit and the loaded models. */
+/**
+ * The turo-turo's own pieces: the merged static kit, instanced chairs (table 1
+ * has two; the other tables are four-tops), the Meshy dishes on the tables, a
+ * register, pots and a wet-floor sign.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

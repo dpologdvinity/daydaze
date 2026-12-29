@@ -4,6 +4,7 @@
 // clear glasses or sunglasses. The frame keeps the face's shape keys, so it
 // widens with her face sliders (the doll drives them through onMeshes).
 // Glasses are a few pixels past the LOD distance, so far dolls hide them.
+// Mounted by `HumanDoll.tsx`; the model URL is `glassesUrl.ts`.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -17,15 +18,18 @@ import {
 import { isSkinnedMesh } from "../../world/guards.ts";
 import { glassesUrl } from "./glassesUrl.ts";
 
+/** A glasses frame style (any but "none"). */
 type Style = Exclude<Makeup["glasses"], "none">;
 
+// Frame colors that are polished metal (the rest are acetate).
 const METAL_FRAMES = new Set<Makeup["frameColor"]>([
   "gold",
   "silver",
   "rose-gold",
 ]);
 
-/** The frame: polished metal, or acetate (a clear one shows through). */
+/** The frame material: polished metal, or acetate (a clear one shows through).
+ * A new material each call; the caller disposes it. */
 function frameMaterial(color: Makeup["frameColor"]): THREE.Material {
   const swatch = FRAME_COLORS.find((c) => c.id === color)?.swatch ?? "#141414";
   const metal = METAL_FRAMES.has(color);
@@ -39,7 +43,8 @@ function frameMaterial(color: Makeup["frameColor"]): THREE.Material {
   });
 }
 
-/** How see-through each lens is: clear glass, tinted, or mirrored. */
+/** The lens material: how see-through each lens is (clear glass, tinted, or
+ * mirrored). A new material each call; the caller disposes it. */
 function lensMaterial(lens: Makeup["lens"]): THREE.Material {
   const swatch = LENSES.find((l) => l.id === lens)?.swatch ?? "#e8eef2";
   const mirror = lens === "gold-mirror" || lens === "silver-mirror";
@@ -58,7 +63,8 @@ function lensMaterial(lens: Makeup["lens"]): THREE.Material {
   });
 }
 
-/** Per-vertex alpha for a fade lens: full at the brow, light at the cheek. */
+/** A copy of the lens geometry with per-vertex alpha for a fade lens: most
+ * opaque (1.0) at its top, light (0.3) at its bottom. The caller disposes the copy. */
 function fade(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = geometry.clone();
   const pos = out.getAttribute("position");
@@ -80,7 +86,10 @@ function fade(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
 /**
  * Her glasses: `style` fitted for her body (`suffix`), re-bound to `bones`,
  * in `frameColor` with `lens`. `far` hides them past the LOD distance, and
- * `onMeshes` hands the meshes to the doll so her face sliders reach them.
+ * `onMeshes` hands the meshes to the doll so her face sliders reach them (and
+ * is called with null on unmount). `style` must not be "none". The frame and
+ * lens materials and any fade geometry are this component's own and are
+ * disposed on unmount.
  */
 export function Glasses({
   style,
@@ -120,7 +129,8 @@ export function Glasses({
         mesh.geometry = fade(o.geometry);
         own.push(mesh.geometry);
       }
-      // the frame and lens parts come as their own materials, by name
+      // the frame and lens parts come as their own materials, told apart by name
+      // ("lens*" is the lens, anything else the frame)
       const old = Array.isArray(o.material) ? o.material : [o.material];
       const next = old.map((m) => (m.name.startsWith("lens") ? glass : frame));
       mesh.material = next.length === 1 && next[0] ? next[0] : next;

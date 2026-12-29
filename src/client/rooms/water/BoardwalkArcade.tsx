@@ -1,7 +1,11 @@
-// The Boardwalk Arcade on Shore Boulevard: room shell, canvas ring-board and
-// carpet textures, the three Skee-Ball lanes with the animated ball on the
-// playable middle lane, claw machine, pinball and Pia at the prize counter.
-// Lane geometry comes from game/venues/water/boardwalkArcade.ts.
+// The Boardwalk Arcade on Shore Boulevard (`boardwalk-arcade` in
+// `src/game/rooms.ts`): room shell, canvas ring-board and carpet textures, the
+// three Skee-Ball lanes with the animated ball on the playable middle lane,
+// claw machine, pinball and Pia at the prize counter. Layout rectangles come
+// from `src/game/venues/water/boardwalkArcade.ts`; the Skee-Ball round state
+// is in `./boardwalk/session.ts`, its overlay in `./boardwalk/SkeePanel.tsx`.
+// Axes: the lanes' foul line is at LANE.z1 (south, toward the player) and the
+// ring boards stand at the north (-z) end.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -36,14 +40,21 @@ import { Prop } from "../shared/Prop.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { ROLL_TIME, skee, tick } from "./boardwalk/session.ts";
 
+// Room rectangle (meters) and its width (x), depth (z) and wall height.
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 const H = 4.4;
 /** The lane rises from the foul line to the ring board at the back. */
 const RISE = 0.9;
+/** z of the ring board's face, a little south of the lane's north end. */
 const BOARD_Z = LANE.z0 + 0.9;
-/** Where each ring sits on the board, as offsets from its center. */
+/**
+ * Where the ball ends up per score, as [sideways, up] offsets in meters from
+ * the lane's centerline and the ramp's top (`up` is the hop up the board,
+ * negative for the low rings). The 100 pockets sit to either side; `Ball`
+ * mirrors dx by the aim side.
+ */
 const RING_SPOTS: Record<number, [number, number]> = {
   0: [0, -0.7],
   10: [0, -0.35],
@@ -54,6 +65,8 @@ const RING_SPOTS: Record<number, [number, number]> = {
   100: [0.55, 0.62],
 };
 
+// Shared materials built once at module load (never disposed). The neon ones
+// are emissive (HDR) so they bloom.
 const WALL = surface("concrete_wall_008", { scale: 0.6, color: "#2a2040" });
 const WOOD = surface("wood_veneer", {
   scale: 1.2,
@@ -74,6 +87,7 @@ const PINK = neonMat("#ff2f9a", 2.4);
 const CYAN = neonMat("#4fe3ff", 2.4);
 const YELLOW = neonMat("#ffd84f", 2.2);
 
+// Pia's look, and a recolor of it for the second player cheering in the corner.
 const ATTENDANT_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "pigtails",
@@ -94,7 +108,9 @@ const PLAYER_2: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The ring board's face: concentric rings with their numbers. */
+/** The ring board's face: concentric rings with their numbers, plus the two
+ * 100-point corner pockets. Drawn on a 256 px canvas; rings share a center at
+ * (128, 150) and the radii map to 10 (outer) .. 50 (center). */
 function boardTex() {
   return canvasTex(256, 256, (ctx) => {
     ctx.fillStyle = "#1a1438";
@@ -131,7 +147,8 @@ function boardTex() {
   });
 }
 
-/** Confetti carpet, the arcade classic. */
+/** Confetti carpet, the arcade classic: a fixed pattern (index arithmetic, no
+ * random) tiled by `repeat` on the floor. */
 function carpetTex() {
   return canvasTex(256, 256, (ctx) => {
     ctx.fillStyle = "#1a1030";
@@ -151,6 +168,12 @@ function carpetTex() {
   });
 }
 
+/**
+ * Builds the whole static room (walls, neon stripes, lanes, claw machine,
+ * pinball tables, prize counter and shelves) as one merged object via `Batch`.
+ * `board` is the ring-board texture for the lane faces. Built once per texture;
+ * the geometries and the `FACE` material are not disposed on unmount.
+ */
 function useRoom(board: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
@@ -315,7 +338,13 @@ function useRoom(board: THREE.Texture) {
   }, [board]);
 }
 
-/** The ball up the middle lane, and where it drops in. */
+/**
+ * The ball up the middle lane, and where it drops in. It is only visible while
+ * the session is `rolling`; progress `f` is the fraction of `ROLL_TIME` elapsed
+ * (jumps to 1 under reduced motion): the first 75% rolls up the ramp, the rest
+ * hops into the ring for `session.last` points. Mounted inside a group at the
+ * middle lane's x, so its x is relative to the lane.
+ */
 function Ball() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Mesh>(null);
@@ -356,7 +385,9 @@ function Ball() {
   );
 }
 
+// Brightens the trophy model so it reads under the arcade's dim light.
 const TROPHY_SHADE = hdr("#ffffff", 1.6);
+// The glowing disc under the trophy.
 const TROPHY_PAD = new THREE.MeshBasicMaterial({
   color: hdr("#4fe3ff", 1.8),
   toneMapped: false,

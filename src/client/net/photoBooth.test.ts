@@ -38,8 +38,11 @@ if (IN_ONLINE_CHILD) {
     finishBooth,
     inviteBooth,
     listenForBooth,
+    chooseBoothPose,
+    leaveBoothRoom,
     readyBooth,
     startSoloBooth,
+    tickBooth,
   } = await import("./photoBooth.ts");
 
   const session = onlineSession();
@@ -59,6 +62,8 @@ if (IN_ONLINE_CHILD) {
     }
   >();
 
+  // flipped off by tests that need a relay send to fail
+  let sendOk = true;
   Object.assign(session, {
     room: () => ({ roomId: "amusement-park", copy: 1 }),
     remotePlayers,
@@ -66,7 +71,7 @@ if (IN_ONLINE_CHILD) {
       const m = parseBooth(data);
       assert.ok(m);
       sent.push({ to, m });
-      return true;
+      return sendOk;
     },
     on: (ev: string, fn: (payload: { from: string; data: string }) => void) => {
       handlers.set(ev, fn);
@@ -74,6 +79,12 @@ if (IN_ONLINE_CHILD) {
     },
   });
 
+  /** Fires a non-game session event (leave, status) at its handler. */
+  const emit = (ev: string, payload: unknown) => {
+    const fn = handlers.get(ev);
+    assert.ok(fn);
+    Reflect.apply(fn, undefined, [payload]);
+  };
   const emitGame = (from: string, message: BoothMessage) => {
     const fn = handlers.get("game");
     assert.ok(fn);
@@ -248,5 +259,179 @@ if (IN_ONLINE_CHILD) {
     soloBody.height = 100;
     assert.equal(booth.get().session?.self?.look.skin, lookA.skin);
     assert.equal(booth.get().session?.self?.body.height, bodyA.height);
+  });
+
+  /** Opens a hosted session with peer-1 that has accepted, now posing. */
+  function hostPosing() {
+    inviteBooth("peer-1", structuredClone(lookA), { ...bodyA });
+    const invited = booth.get().session;
+    assert.ok(invited);
+    emitGame("peer-1", { k: "booth-accept", id: invited.id, body: bodyB });
+    assert.equal(booth.get().session?.phase, "posing");
+    return invited.id;
+  }
+
+  test("a full hosted session: poses, ready, shutter, and a partner who leaves late", () => {
+    resetState();
+    const off = listenForBooth(() => ({
+      look: structuredClone(lookA),
+      body: { ...bodyA },
+    }));
+    const id = hostPosing();
+
+    // a pose change is relayed and clears readiness; the same pose is not
+    assert.equal(chooseBoothPose("pose-thinking"), true);
+    assert.equal(sent.at(-1)?.m.k, "booth-pose");
+    assert.equal(chooseBoothPose("pose-thinking"), false);
+    // the partner's pose is taken, and a repeat changes nothing
+    emitGame("peer-1", { k: "booth-pose", id, pose: "pose-lean-back" });
+    assert.equal(booth.get().session?.otherPose, "pose-lean-back");
+    emitGame("peer-1", { k: "booth-pose", id, pose: "pose-lean-back" });
+
+    // ready with a stale view of the poses is refused; with the right one, it counts
+    readyBooth();
+    assert.equal(booth.get().session?.ready, true);
+    // posing is locked once ready
+    assert.equal(chooseBoothPose("pose-relaxed"), false);
+    emitGame("peer-1", {
+      k: "booth-ready",
+      id,
+      pose: "pose-relaxed",
+      seen: "pose-thinking",
+    });
+    assert.equal(booth.get().session?.otherReady, false);
+    emitGame("peer-1", {
+      k: "booth-ready",
+      id,
+      pose: "pose-lean-back",
+      seen: "pose-thinking",
+    });
+    // the host starts the countdown and tells the guest
+    assert.equal(booth.get().session?.phase, "countdown");
+    assert.equal(sent.at(-1)?.m.k, "booth-shutter");
+
+    // the shutter is not yet due, so a tick keeps the session; a leave closes it
+    tickBooth(Date.now());
+    assert.equal(booth.get().session?.phase, "countdown");
+    off();
+  });
+
+  test("a guest starts the countdown only on the host's shutter", () => {
+    resetState();
+    const off = listenForBooth(() => ({
+      look: structuredClone(lookA),
+      body: { ...bodyA },
+    }));
+    emitGame("peer-1", { k: "booth-invite", id: "g-1", body: bodyB });
+    answerBooth(true, lookA, bodyA);
+    // a shutter before both are ready is ignored
+    emitGame("peer-1", { k: "booth-shutter", id: "g-1" });
+    assert.equal(booth.get().session?.phase, "posing");
+    readyBooth();
+    emitGame("peer-1", {
+      k: "booth-ready",
+      id: "g-1",
+      pose: "pose-relaxed",
+      seen: "pose-relaxed",
+    });
+    // the guest waits for the host
+    assert.equal(booth.get().session?.phase, "posing");
+    emitGame("peer-1", { k: "booth-shutter", id: "g-1" });
+    assert.equal(booth.get().session?.phase, "countdown");
+    off();
+  });
+
+  test("unreachable partners close the session with a note", () => {
+    resetState();
+    const off = listenForBooth(() => ({
+      look: structuredClone(lookA),
+      body: { ...bodyA },
+    }));
+    // inviting: the send fails, nothing opens
+    sendOk = false;
+    inviteBooth("peer-1", lookA, bodyA);
+    assert.equal(booth.get().session, null);
+    assert.match(booth.get().note, /could not be reached/);
+    sendOk = true;
+
+    // answering: the accept fails
+    emitGame("peer-1", { k: "booth-invite", id: "u-1", body: bodyB });
+    sendOk = false;
+    answerBooth(true, lookA, bodyA);
+    assert.match(booth.get().note, /could not be reached/);
+    sendOk = true;
+
+    // posing and readying fail the same way
+    hostPosing();
+    sendOk = false;
+    assert.equal(chooseBoothPose("pose-thinking"), false);
+    assert.match(booth.get().note, /could not be reached/);
+    sendOk = true;
+    hostPosing();
+    sendOk = false;
+    readyBooth();
+    assert.match(booth.get().note, /could not be reached/);
+    sendOk = true;
+
+    // the host's shutter send fails when the guest's ready arrives
+    const id = hostPosing();
+    readyBooth();
+    sendOk = false;
+    emitGame("peer-1", {
+      k: "booth-ready",
+      id,
+      pose: "pose-relaxed",
+      seen: "pose-relaxed",
+    });
+    assert.match(booth.get().note, /could not be reached/);
+    sendOk = true;
+    off();
+  });
+
+  test("a partner who cancels, leaves or drops ends the session; ticks time it out", () => {
+    resetState();
+    const off = listenForBooth(() => ({
+      look: structuredClone(lookA),
+      body: { ...bodyA },
+    }));
+    // a cancel from the partner
+    const cancelled = hostPosing();
+    emitGame("peer-1", { k: "booth-cancel", id: cancelled });
+    assert.equal(booth.get().session, null);
+    assert.equal(booth.get().note, "Your friend left the booth.");
+
+    // the partner leaves the room
+    hostPosing();
+    emit("leave", "peer-1");
+    assert.equal(booth.get().session, null);
+
+    // the connection drops
+    hostPosing();
+    emit("status", "open");
+    assert.ok(booth.get().session);
+    emit("status", "closed");
+    assert.equal(booth.get().note, "Your friend was disconnected.");
+
+    // the session times out
+    hostPosing();
+    tickBooth(Date.now() + 10 * 60_000);
+    assert.equal(booth.get().note, "The booth session ended.");
+
+    // the partner walks away from the booth
+    hostPosing();
+    remotePlayers.set("peer-1", { name: "Alex", look: lookB });
+    tickBooth(Date.now());
+    assert.equal(booth.get().session, null);
+
+    // a message from a stranger or for another session is dropped
+    resetState();
+    const id = hostPosing();
+    emitGame("stranger", { k: "booth-pose", id, pose: "pose-thinking" });
+    emitGame("peer-1", { k: "booth-pose", id: "other", pose: "pose-thinking" });
+    assert.equal(booth.get().session?.otherPose, "pose-relaxed");
+    // leaving the room closes it
+    leaveBoothRoom();
+    assert.equal(booth.get().session, null);
+    off();
   });
 }

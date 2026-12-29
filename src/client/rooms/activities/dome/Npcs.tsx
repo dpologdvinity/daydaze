@@ -1,5 +1,5 @@
-// The Dome's people: Bree the snack seller, dancers on the baseline and two
-// players warming up on the sideline, one of them dribbling. Positions come
+// The Dome's people: Bree the snack seller, two dancers near the hoop end and
+// two players warming up on the west sideline, one of them dribbling. Positions come
 // from src/game/venues/outdoors/dome.ts.
 
 import { useFrame } from "@react-three/fiber";
@@ -13,8 +13,10 @@ import { useReducedMotion } from "../../../motion.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: the venue key picks the dome lines. */
 const CONTEXT: DialogueContext = { venue: "dome", neighborhood: "fairground" };
 
+/** Bree, the snack seller. */
 const VENDOR_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "top-knot",
@@ -26,7 +28,7 @@ const VENDOR_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
-/** Dancers working the baseline between plays. */
+/** Dancers working the sidelines at the hoop end between plays (court x +/-6.4, z -2.8; north is -z), `at` in room x, z. */
 const DANCERS: readonly { look: Look; at: [number, number] }[] = [
   {
     look: {
@@ -76,13 +78,14 @@ const WARMUP: readonly { look: Look; at: Vec2 }[] = (
   at,
 }));
 
-/** The ball the first warm-up player bounces at her side. */
+/** The ball the first warm-up player bounces at her side (`at` is the player's x, z; the ball sits 0.35 m east and 0.15 m south of her). */
 function Dribble({ at }: { at: Vec2 }) {
   const calm = useReducedMotion();
   const ball = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!ball.current) return;
-    // a bounce every half second: fast down, slowing to the hand
+    // a bounce every half second: |sin| is fastest at the floor and slows
+    // toward the hand; reduced motion freezes it mid-air
     const f = calm ? 0.5 : (clock.elapsedTime * 2) % 1;
     ball.current.position.y = 0.12 + Math.abs(Math.sin(f * Math.PI)) * 0.72;
   });
@@ -94,8 +97,8 @@ function Dribble({ at }: { at: Vec2 }) {
   );
 }
 
-/** The Dome's snack seller courtside, dancers on the baseline and players
- * warming up on the sideline. */
+/** The Dome's snack seller courtside (southeast, facing west), dancers at the
+ * hoop end (turned slightly toward the center of the court) and players warming up on the sideline. */
 export function DomeNpcs(): JSX.Element {
   return (
     <>

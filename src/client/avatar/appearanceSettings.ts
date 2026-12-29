@@ -1,4 +1,8 @@
 // Validated, serializable character-art overrides shared by the lab and renderer.
+// The saved document is `appearance.json` beside this file (written by the
+// Character Lab, read by `human/HumanDoll.tsx`); `appearanceEdits.ts` applies
+// it. Everything read from JSON (the file or a lab import) passes through
+// `cleanAppearance`, which rejects the whole document if any part is invalid.
 import {
   BODY_TRAITS,
   DEFAULT_BODY,
@@ -11,6 +15,7 @@ import { decodeFace } from "../../game/avatar/look.ts";
 /** How a mesh is split into pieces: its disconnected islands, or body regions. */
 export type SplitMode = "islands" | "regions";
 
+/** The split choices as the lab lists them. */
 export const SPLIT_MODES: readonly { id: SplitMode; label: string }[] = [
   { id: "islands", label: "Loose pieces" },
   { id: "regions", label: "Body regions" },
@@ -20,13 +25,20 @@ export const SPLIT_MODES: readonly { id: SplitMode; label: string }[] = [
 export const isSplitMode = (value: unknown): value is SplitMode =>
   SPLIT_MODES.some((m) => m.id === value);
 
+/** Three numbers: x, y, z. */
 export type Triple = [number, number, number];
+/** One part's (or one mesh's) edit. A `null` material field means "leave the asset's own". */
 export type PartEdit = {
+  /** Meters, each axis within +-10. */
   position: Triple;
+  /** Degrees, each axis within +-360. */
   rotation: Triple;
+  /** Multipliers, each axis 0.01 to 20; 1 is unchanged. */
   scale: Triple;
   visible: boolean;
+  /** "#rrggbb" or null. */
   color: string | null;
+  /** The 0..1 material overrides. */
   opacity: number | null;
   roughness: number | null;
   metalness: number | null;
@@ -34,17 +46,22 @@ export type PartEdit = {
   doubleSided: boolean | null;
   wireframe: boolean | null;
 };
+/** The whole saved document. */
 export type AppearanceSettings = {
   version: 1;
+  /** Edits by part key (`"hair"`...) or by mesh key (`meshEditKey`). */
   parts: Record<string, PartEdit>;
+  /** Per-bone scale by "feminine/mixamorigName" or "masculine/mixamorigName", each axis 0.25 to 3. */
   bones: Record<string, Triple>;
   /** Meshes split into pieces, by the mesh's edit key (meshEditKey): each piece
    * is then a mesh of its own to move and resize (splitGeometry.ts). */
   splits?: Record<string, SplitMode>;
+  /** Art baselines per build: the neutral body shape and face the editor treats as default (see `bodyWithBaseline`). */
   defaults?: Partial<
     Record<"feminine" | "masculine", { body: BodyShape; face: string }>
   >;
 };
+/** The document with no edits. Shared: never mutate it. */
 export const EMPTY_APPEARANCE: AppearanceSettings = {
   version: 1,
   parts: {},
@@ -68,22 +85,28 @@ export function defaultPartEdit(): PartEdit {
   };
 }
 
-/** Own-property reads only; imported JSON must not supply prototype keys. */
+/** A plain object (not null, not an array). Callers read own properties only, and
+ * `safeKey` bars prototype keys, so imported JSON cannot poison prototypes. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+/** A finite number within [min, max]. */
 const finite = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+/** Three finite numbers, each within [min, max]. */
 export function isTriple(v: unknown, min: number, max: number): v is Triple {
   return (
     Array.isArray(v) && v.length === 3 && v.every((n) => finite(n, min, max))
   );
 }
+/** A usable record key: 1 to 2048 characters and not a prototype key. */
 const safeKey = (key: string) =>
   key.length > 0 &&
   key.length <= 2048 &&
   !["__proto__", "constructor", "prototype"].includes(key);
 
+/** Whether `value` is a complete, in-range `PartEdit`. Note `alphaTest` and the
+ * other material numbers are all limited to 0..1. */
 function isPartEdit(value: unknown): value is PartEdit {
   if (!isRecord(value)) return false;
   return (
@@ -101,6 +124,7 @@ function isPartEdit(value: unknown): value is PartEdit {
     )
   );
 }
+/** Validates the optional `splits` map (at most 64 entries); `{}` when absent, null when invalid. */
 function cleanSplits(value: unknown): Record<string, SplitMode> | null {
   if (value === undefined) return {};
   if (!isRecord(value) || Object.keys(value).length > 64) return null;
@@ -111,6 +135,9 @@ function cleanSplits(value: unknown): Record<string, SplitMode> | null {
   }
   return splits;
 }
+/** Validates the optional `defaults` map; `{}` when absent, null when invalid
+ * (an unknown build, a bad face code, or a body with a trait out of range or
+ * non-numeric, which `cleanBody` would silently change). */
 function cleanDefaults(value: unknown): AppearanceSettings["defaults"] | null {
   if (value === undefined) return {};
   if (!isRecord(value)) return null;
@@ -133,7 +160,8 @@ function cleanDefaults(value: unknown): AppearanceSettings["defaults"] | null {
   return defaults;
 }
 
-/** Reject a bad document as a whole rather than silently losing someone's edits. */
+/** Reject a bad document as a whole rather than silently losing someone's edits.
+ * Returns a fresh, trimmed copy (limits: 512 parts, 256 bones) or null. */
 export function cleanAppearance(value: unknown): AppearanceSettings | null {
   if (
     !isRecord(value) ||
@@ -186,7 +214,9 @@ export function cleanAppearance(value: unknown): AppearanceSettings | null {
   };
 }
 
-/** Art baselines shift the neutral shape while preserving player adjustments. */
+/** Art baselines shift the neutral shape while preserving player adjustments:
+ * each trait of `body` moves by how far `baseline` is from `DEFAULT_BODY`, then
+ * is clamped. */
 export function bodyWithBaseline(
   body: BodyShape,
   baseline: BodyShape,
@@ -209,7 +239,8 @@ export function parseAppearance(source: string): AppearanceSettings | null {
   }
 }
 
-/** Stable individual mesh keys survive reloads without leaking random scene UUIDs. */
+/** Stable individual mesh keys survive reloads without leaking random scene UUIDs.
+ * `part` is the part key, `index` the mesh's position in that part. */
 export function meshEditKey(
   part: string,
   meshName: string,

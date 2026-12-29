@@ -4,8 +4,9 @@
 // earth where feet leave the paths and rest in front of benches, and the
 // fountain's paved plaza with its wet ring. Each is one draw call: a lathed
 // bank, a water disc, instanced pads, instanced wear decals and a ring of
-// pavement. Positions come from src/game/city/park.ts. Nothing here is
-// allocated per frame.
+// pavement, plus the fountain's stone basin. Positions come from
+// src/game/city/park/park.ts. This file has no frame callback, so nothing is
+// allocated per frame; it is built once and only re-tinted as the night comes on.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -26,6 +27,7 @@ import { useDaylight } from "../weather/daylight.ts";
 import { SIDEWALK_GLOW, sidewalkMaterial } from "../buildings/sidewalkLook.ts";
 import { groundMaps, surface, worldMapped } from "../worldTexture.ts";
 
+/** Pond radius (m). */
 const R = POND.r;
 /** The pond bed, a hair above the lawn so it covers the lawn's cut-out and its corners. */
 const BED = GROUND + 0.008;
@@ -50,9 +52,9 @@ const BANK: readonly (readonly [r: number, y: number, green: number])[] = [
 const MUD = new THREE.Color(0.42, 0.3, 0.2);
 
 /**
- * The lathed bank, its vertex colors blending mud into grass. Three.js lathes
- * face the way the profile turns, so it runs from the lawn in to the middle to
- * face up.
+ * The lathed bank, its vertex colors blending mud into grass. A lathe's faces
+ * point the way its profile turns, so the profile is reversed to run from the
+ * lawn in to the middle, which makes the surface face up.
  */
 function bankGeometry(): THREE.BufferGeometry {
   const segments = 48;
@@ -72,6 +74,7 @@ function bankGeometry(): THREE.BufferGeometry {
   g.translate(POND.x, 0, POND.z);
   return g;
 }
+/** Full green: lerp target of the mud color. */
 const WHITE = new THREE.Color(1, 1, 1);
 
 /** A soft-edged, blotchy brown patch on a transparent square: trodden earth. */
@@ -141,7 +144,7 @@ function plazaGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * The fountain, one stone mesh: a round basin 0.5 m tall with a 0.4 m coping,
+ * The fountain, one stone mesh: a round basin `BASIN_RIM` (0.5 m) tall with a 0.4 m wide coping,
  * and inside it a pedestal carrying a shallow bowl and a spout (the water
  * discs and the spray that CityPark.tsx adds are placed to match).
  * Each lathe's profile runs the way its faces point: up the outer wall, across
@@ -192,7 +195,9 @@ function fountainGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** Lily pad base green, varied per pad. */
 const LILY = new THREE.Color("#3f6a30");
+/** Y axis for the pads' and wear patches' random yaw. */
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** The pond (bank, water, lily pads), the worn ground and the fountain plaza. */

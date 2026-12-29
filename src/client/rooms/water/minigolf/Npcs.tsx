@@ -1,5 +1,6 @@
 // Lagoon Links' people: Leilani the starter at the hut and two golfers waiting
-// by the tees of later holes.
+// by the tees of later holes. Placed from `src/game/venues/water/lagoonLinks.ts`
+// coordinates; used by `../MiniGolf.tsx`.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -12,11 +13,13 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+// Dialogue context for the NPCs here (lines are in `src/game/dialogue/`).
 const CONTEXT: DialogueContext = {
   venue: "mini-golf",
   neighborhood: "beachside",
 };
 
+// Leilani the starter's look.
 const STARTER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "ponytail",
@@ -28,7 +31,8 @@ const STARTER_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** Golfers waiting by the tees of the holes you aren't on yet. */
+/** Golfers waiting by the tees of the holes you aren't on yet (holes 2 and
+ * 3), as a look, an [x, z] spot in the room and a yaw in radians. */
 const GOLFERS: readonly { look: Look; at: [number, number]; rot: number }[] = [
   {
     look: {

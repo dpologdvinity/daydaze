@@ -1,6 +1,8 @@
 // Petal & Stem's bouquet builder: tap stems to add them to the counter,
 // pick a wrap and ribbon, then buy. Every control is a labeled button, so the
-// keyboard reaches all of it.
+// keyboard reaches all of it. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is in
+// ../Florist.tsx; all state is in ./session.ts and the rules in
+// src/game/venues/dining/florist.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -27,6 +29,11 @@ import {
   undoStem,
 } from "./session.ts";
 
+/**
+ * The counter bouquet builder. Basil is left out of the shop's stem buttons
+ * (it only comes from the home garden). Buying is disabled while the shop is
+ * closed, the draft is incomplete or the player cannot afford it.
+ */
 export function BouquetPanel(): JSX.Element {
   const { draft, status } = counter.use();
   const closed = useServiceStatus("florist");

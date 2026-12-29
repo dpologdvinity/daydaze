@@ -2,7 +2,8 @@
 // layout.ts, and BoothSeat, the half-round tufted oxblood seat with brass
 // piping and buttons that stands in if the Meshy banquette ("Black Cherry
 // Salon", in VelvetRoom.tsx) fails to load. Geometry is in the booth's own
-// frame (inFrame); the cocktails are in room coordinates.
+// frame (inFrame); the cocktails are in room coordinates. Both are mounted by
+// ../VelvetRoom.tsx; BoothSeat is the AssetBoundary fallback.
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -13,9 +14,12 @@ import { Cocktails } from "./Props.tsx";
 import { inFrame } from "../../shared/place.ts";
 import { BRASS_METAL, CANDLE_GLOW, VELVET, WOOD_TOP } from "./materials.ts";
 
+/** Half the crescent's angular span, radians (about 106 degrees each side). */
 const SPAN = 1.85;
+/** The tufting buttons share the brass material. */
 const BUTTON = BRASS_METAL;
 
+/** A flat annular sector in the XY plane: radii r0..r1, angles a0..a1 (radians), for extruding the seat and back panels. */
 function sectorShape(r0: number, r1: number, a0: number, a1: number) {
   const s = new THREE.Shape();
   s.absarc(0, 0, r1, a0, a1, false);
@@ -24,7 +28,8 @@ function sectorShape(r0: number, r1: number, a0: number, a1: number) {
   return s;
 }
 
-// An arc of points on the booth floor plane, at radius r and height y.
+// An arc of n + 1 points on the booth's floor plane (x, y up, z = -r sin a), at
+// radius r and height y, from angle a0 to a1: the path the piping follows.
 function arc(r: number, y: number, a0: number, a1: number, n: number) {
   return Array.from({ length: n + 1 }, (_, i) => {
     const a = a0 + ((a1 - a0) * i) / n;
@@ -96,7 +101,11 @@ export function BoothSeat() {
   return <primitive object={parts} />;
 }
 
-/** The lacquer table with its tealights, and two cocktails. */
+/**
+ * The lacquer table with its tealights, and two cocktails (instanced, from
+ * ./Props.tsx), at BOOTH. The table's geometry is in the booth frame; the
+ * glasses are in room coordinates, so both use TABLE_DX.
+ */
 export function BoothTable() {
   const parts = useMemo(() => {
     const batch = new Batch();

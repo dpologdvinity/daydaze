@@ -5,6 +5,8 @@ import { useEffect, useState, type JSX } from "react";
 import { ROOMS } from "../../game/rooms.ts";
 import { onlineSession } from "./online.ts";
 
+/** The server's list of copies of the current room, or null when it could
+ * not be fetched. */
 type Listing = Awaited<
   ReturnType<NonNullable<ReturnType<typeof onlineSession>>["copies"]>
 >;

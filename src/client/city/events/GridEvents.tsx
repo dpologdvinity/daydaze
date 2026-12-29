@@ -1,8 +1,8 @@
 // The substation the grid crew works at while a blackout is on (game/city/
-// blackout.ts): a transformer cabinet at Downtown Plaza's east edge under a
-// flickering blue-white emergency beacon, so a player in the dark can find
-// where to help out. It mounts only during a blackout (three meshes, no real
-// light: the beacon is emissive), and the flicker stands still under reduced
+// events/blackout.ts, `SUBSTATION`): a transformer cabinet under a flickering
+// blue-white emergency beacon, so a player in the dark can find where to help
+// out. It mounts only during a blackout (two meshes, no real light: the
+// beacon is an unlit material), and the flicker stands still under reduced
 // motion. The city's sagging signs and windows are in CityScene.tsx.
 
 import { useFrame } from "@react-three/fiber";
@@ -20,6 +20,7 @@ import { blackoutClock } from "./eventClocks.ts";
 /** Cabinet size (m): wide, deep, tall. */
 const CABINET: readonly [number, number, number] = [3, 2.4, 2];
 /** The beacon column's height and radius, m. */
+/** (m) */
 const BEACON_HEIGHT = 9;
 const BEACON_RADIUS = 0.18;
 

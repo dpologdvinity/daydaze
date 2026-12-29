@@ -1,5 +1,9 @@
 // The Mermaid Cove's Siren Song session: listen to a phrase, then sing it
-// back on the shells, one note longer each round.
+// back on the shells, one note longer each round. A module-level store over the
+// pure rules in `src/game/minigames/sirenSong.ts`; `../MermaidCove.tsx` calls
+// `tick(performance.now())` each frame, `./Shells.tsx` and `./Mermaid.tsx`
+// react to `lit` and `phase`, and `./SirenPanel.tsx` is the UI. All times are
+// `performance.now()` milliseconds.
 import { playShellNote } from "../../../../audio/worldSounds.ts";
 import {
   current,
@@ -29,6 +33,8 @@ const HOLD =
 const NOTE_MS = 650;
 const LEAD_MS = 700;
 
+/** The session's state. `since` is when the mermaids' phrase starts playing
+ * (it is set ahead by `LEAD_MS` so there is a pause first). */
 interface State {
   phase: Phase;
   song: Song;
@@ -47,21 +53,32 @@ const OFF: State = {
   litUntil: 0,
 };
 
+/** The live session store; `use()` in React, `get()` in frame loops. */
 export const siren = createStore(OFF);
 
-function listen(now: number, song: Song) {
-  siren.set({ phase: "listen", song, since: now + LEAD_MS, lit: -1 });
+function listen(now: number, song: Song, keepLit = false) {
+  siren.set({
+    phase: "listen",
+    song,
+    since: now + LEAD_MS,
+    ...(keepLit ? {} : { lit: -1 }),
+  });
 }
 
+/** Starts a new song (random seed) from the first round at time `now`. */
 export function start(now: number) {
   listen(now, newSong(Math.floor(Math.random() * 1e6)));
 }
 
+/** Leaves the game at once (no award), returning to the idle state. */
 export function leave() {
   siren.set(OFF);
 }
 
-/** You sing shell `shell` (0..3). */
+/** You sing shell `shell` (0..3). Ignored outside the sing phase. A wrong
+ * note ends the song and awards the rounds completed; finishing a phrase starts
+ * the next, one note longer. Note: when a note completes a round, the follow-up
+ * `listen` resets `lit`, so that last shell's glow is not shown. */
 export function singShell(now: number, shell: number) {
   const s = siren.get();
   if (s.phase !== "sing") return;
@@ -74,17 +91,23 @@ export function singShell(now: number, shell: number) {
   }
   playShellNote(shell);
   siren.set({ song, lit: shell, litUntil: now + 300 });
-  if (result === "round") listen(now, song);
+  if (result === "round") listen(now, song, true);
 }
 
-/** The scene calls this each frame: the mermaids' phrase, note by note. */
+/** The scene calls this each frame: the mermaids' phrase, note by note, each
+ * `NOTE_MS` long and lit for the first 70% of it, then hands over to "sing".
+ * Also turns off a shell the player's note lit (after 300 ms). */
 export function tick(now: number) {
   const s = siren.get();
   if (s.phase === "sing" || s.phase === "over") {
     if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
     return;
   }
-  if (s.phase !== "listen" || now < s.since) return;
+  if (s.phase !== "listen") return;
+  if (now < s.since) {
+    if (s.lit >= 0 && now > s.litUntil) siren.set({ lit: -1 });
+    return;
+  }
   const notes = current(s.song);
   const into = HOLD ? Math.min(now - s.since, NOTE_MS / 3) : now - s.since;
   const k = Math.floor(into / NOTE_MS);

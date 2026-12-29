@@ -1,6 +1,9 @@
 // The city's canvas awnings: one small sloped shape (a sheet, a short valance
 // and two side panels) baked once per awning, and the lit cloth material that
 // stripes and weaves it in the shader, so every awning costs no extra draw.
+// Used by the instanced plan meshes (../meshes.ts) and RealBuildings.tsx; the
+// per-instance `aOrigin` attribute (the awning's hang point, hashed to decide
+// stripes) is added by the instancing code that bakes the shapes.
 import * as THREE from "three";
 
 /** Awning slope: the front edge hangs this far below the wall edge, per meter out. */
@@ -72,7 +75,7 @@ export function awningGeometry(): THREE.BufferGeometry {
       [0.5, RUN],
     ],
   );
-  // the two triangular side panels, closing the frame
+  // the two side panels (trapezoids, wall edge to hem), closing the frame
   for (const s of [1, -1]) {
     const x = 0.5 * s;
     const side: number[][] = [
@@ -124,9 +127,9 @@ function weaveTexture(): THREE.DataTexture {
   return t;
 }
 
-/** Stripe width in meters, and the cream the stripes alternate with. */
+/** Stripe width in meters. */
 const STRIPE = 0.25;
-// GLSL color the stripes alternate with.
+/** GLSL color the stripes alternate with (cream). */
 const CREAM = "vec3(0.93, 0.87, 0.74)";
 
 /** Glow that keeps the cloth readable after dark, set by `awningNight`. */

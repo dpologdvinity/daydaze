@@ -18,7 +18,20 @@ import type { SaveV1 } from "../../../../game/save.ts";
 import { postPrize } from "../../../ui/state/prizeDesk.ts";
 import { craftDesk } from "./craftDesk.ts";
 
+/** A run that was committed and is waiting for the save to show it, with the
+ * prize to post once it does. */
 type Pending = { run: CraftRun; prize: ScoredPrize | null };
+
+/**
+ * Publishes `save` and a `commit` to `craftDesk`. `commit(run)` finishes the
+ * run into the save (spending materials), and, once that shows in the saved
+ * `crafts.last`, plays the ceramic sound and posts the prize. A prize is
+ * scored for every recipe, except that the paper star pays only for the
+ * first one. With an account-bound hobby history the prize goes through the
+ * account path (keyed by the run id) rather than being applied locally; a full
+ * history (offline) blocks the commit. `latest` is a ref to the freshest save
+ * and `setSave` applies a change to it.
+ */
 export function useCrafting(
   save: SaveV1,
   latest: RefObject<SaveV1>,

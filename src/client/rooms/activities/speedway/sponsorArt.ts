@@ -1,8 +1,11 @@
-// Sponsor signs for the Speedway's SAFER barriers and trackside billboards.
-// Features made-up brands in the Daydaze universe.
+// Sponsor signs for the Speedway's SAFER barriers and trackside billboards,
+// part of `activities/speedway`: the sponsor list and the canvas paint for
+// its banners (used by `SponsorSignage.tsx`). The brands are made up for the
+// Daydaze universe; `stockCarArt.ts` reuses the same names on the cars.
 
 import type { Paint } from "./canvasTextures.ts";
 
+/** A made-up sponsor: a name and tagline on a background, in three colors. */
 export type Sponsor = {
   name: string;
   tagline: string;
@@ -11,6 +14,7 @@ export type Sponsor = {
   accent: string;
 };
 
+/** The six sponsors; the order is the order of the wall signs. */
 export const SPONSORS: readonly Sponsor[] = [
   {
     name: "OCTANE",
@@ -56,7 +60,12 @@ export const SPONSORS: readonly Sponsor[] = [
   },
 ];
 
-/** Paints a wide rectangular sponsor banner for barrier walls or billboards. */
+/**
+ * Paints a wide banner (about 4:1) for barrier walls or billboards: a
+ * background, accent bars along the top and bottom and a slanted stripe at
+ * each end, the name large and the tagline under it. Proportions follow the
+ * canvas size (`w` by `h`).
+ */
 export function sponsorBannerPaint(sponsor: Sponsor): Paint {
   return (ctx, w, h) => {
     ctx.fillStyle = sponsor.bg;

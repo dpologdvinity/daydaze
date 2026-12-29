@@ -1,4 +1,6 @@
-// Palette and counter staff definitions for shared food venue rooms.
+// The counter-staff type shared by the food venue rooms: `RealFoodRoom`
+// (./real/RealFoodRoom.tsx) takes one `CounterStaff` per room. Despite the
+// file name there is no palette here. Part of the shops rooms (see ../README.md).
 import type { DialogueRole } from "../../../../game/dialogue/types.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
 

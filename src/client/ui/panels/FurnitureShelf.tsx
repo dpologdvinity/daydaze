@@ -18,6 +18,12 @@ import {
 import { ownedCount } from "../../../game/home/placement.ts";
 import type { Stash } from "../../../game/home/stash.ts";
 
+/**
+ * `coins` and `stash` are the player's wallet and owned furniture;
+ * `onBought` returns the updated pair for the caller to save. Buying is
+ * blocked while the shop is closed (`useServiceStatus`) and when `buyFurniture`
+ * refuses (not enough coins, or the stash is full).
+ */
 export function FurnitureShelf({
   coins,
   stash,
@@ -28,7 +34,9 @@ export function FurnitureShelf({
   /** Called with the new coins and stash after a purchase. */
   onBought: (coins: number, stash: Stash) => void;
 }): JSX.Element {
+  // The result line under the list (bought, too poor, or can't carry more).
   const [note, setNote] = useState("");
+  // The shop's closed message, or null while open; re-checked at click time below.
   const closed = useServiceStatus("thrift-temple");
   return (
     <Panel

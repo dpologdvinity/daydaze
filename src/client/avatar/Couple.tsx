@@ -1,5 +1,6 @@
 // Two dolls dancing one move as a couple: a lead and a follow placed either
-// side of a center point by coupleSpots.
+// side of a center point by coupleSpots (`src/game/dance/couple.ts`), facing
+// each other. Used by the nightlife rooms (`../rooms/nightlife/`) for couples dancing.
 
 import type { ThreeElements } from "@react-three/fiber";
 import { coupleSpots } from "../../game/dance/couple.ts";
@@ -8,21 +9,24 @@ import type { Look } from "../../game/avatar/look.ts";
 import { Doll } from "./Doll.tsx";
 
 type CoupleProps = {
-  /** Either partner: a player's look or an NPC's. */
+  /** The lead partner's look (a player's or an NPC's). */
   a: Look;
+  /** The follow partner's look. */
   b: Look;
   /** Ground point between the two partners. */
   center: [number, number];
   /** Direction the pair faces, as a yaw in radians. */
   facing: number;
-  /** Meters between the two partners. */
+  /** Meters between the two partners (default 0.8). */
   gap?: number;
+  /** The shared move both dolls dance, each doing its own half. */
   move: DanceMoveId;
 } & Omit<ThreeElements["group"], "children">;
 
-/** Two dolls dancing a move together, facing each other with an offset pose. */
-// Seeds 1 and 2 give the partners different idle variation; the lead and
-// follow roles pick each doll's half of the shared move.
+/** Two dolls dancing a move together, facing each other. `a` stands on the
+ * left of `facing` and leads; `b` follows. Extra props go to the wrapping group.
+ * Seeds 1 and 2 give the partners different idle variation; the lead and
+ * follow roles pick each doll's half of the shared move. */
 export function Couple({
   a,
   b,

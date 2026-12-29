@@ -10,6 +10,33 @@ name: autofix.ci
 on:
   pull_request:
     branches: [main]
+    # Only files the steps below can fix (the scope step's own patterns): a PR
+    # of assets alone takes no runner. autofix.ci is not a required check.
+    # Known gap: GitHub evaluates paths over the first 300 changed files, so a
+    # larger PR whose only formattable files come later skips autofix; CI's
+    # format check still fails it, and the author formats by hand.
+    paths:
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.json"
+      - "**/*.jsonc"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.css"
+      - "**/*.html"
+      - "**/*.md"
+      - "**/*.py"
+      - "**/ruff.toml"
+      - "**/pyproject.toml"
+      - "**/.ruff.toml"
+      - "**/.prettierignore"
+      - "**/.prettierrc*"
+      - "**/prettier.config.*"
+      - "**/.markdownlint*"
 concurrency:
   group: autofix-${{ github.ref }}
   cancel-in-progress: true
@@ -17,6 +44,9 @@ permissions:
   contents: read
 jobs:
   autofix:
+    # Dependabot's branches are not ours to reformat, and the commit autofix.ci
+    # pushes is already formatted, so its own push needs no second run.
+    if: github.actor != 'dependabot[bot]' && github.actor != 'autofix-ci[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

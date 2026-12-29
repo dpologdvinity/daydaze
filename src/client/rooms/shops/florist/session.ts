@@ -42,23 +42,33 @@ export const counter = createStore({
   status: startStatus(),
 });
 
+/** Adds one stem to the draft and clears any purchase status. */
 export function pickStem(stem: Stem) {
   counter.set({ draft: addStem(counter.get().draft, stem), status: "idle" });
 }
+/** Drops the draft's last stem and clears any purchase status. */
 export function undoStem() {
   counter.set({ draft: removeLastStem(counter.get().draft), status: "idle" });
 }
+/** Sets the wrap paper (leaves the purchase status as it was). */
 export function setWrap(wrap: Bouquet["wrap"]) {
   counter.set({ draft: { ...counter.get().draft, wrap } });
 }
+/** Sets the ribbon (leaves the purchase status as it was). */
 export function setRibbon(ribbon: Bouquet["ribbon"]) {
   counter.set({ draft: { ...counter.get().draft, ribbon } });
 }
+/** Empties the draft and clears any purchase status. */
 export function clearCounter() {
   counter.set({ draft: emptyBouquet(), status: "idle" });
 }
 
-/** Pays for the draft and sends it home; false when it is incomplete or too dear. */
+/**
+ * Pays for the draft and sends it home. Returns false, changing nothing, when
+ * the florist is closed; false with status "broke" when the draft is
+ * incomplete or too dear (`buyBouquet` returned null). On success the coins
+ * and saved bouquet are written to `floristDesk` and the app's `commit`.
+ */
 export function buyDraft(): boolean {
   if (!serviceIsOpen("florist")) return false;
   const { draft } = counter.get();

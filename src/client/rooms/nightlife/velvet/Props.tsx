@@ -1,10 +1,13 @@
-// Instanced glasses for the Velvet Room, so every glass shares one draw call.
+// Instanced glasses for the Velvet Room, so every glass shares one draw call
+// (two with the drinks). Used by ./Bar.tsx and ./Booth.tsx.
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { lathe } from "../../../avatar/dollGeometry.ts";
 import { GLASS } from "./materials.ts";
 
 // Same profiles as shared/Cocktail.tsx, kept here so every glass is instanced.
+// Lathe profiles are [y, radius] pairs (see avatar/dollGeometry.ts lathe), in
+// model units that callers scale: a stemmed coupe, then the drink inside it.
 const GLASS_GEO = lathe(
   [
     [0, 0.05],
@@ -30,6 +33,7 @@ const DRINK_GEO = lathe(
   24,
 );
 
+/** One cocktail to place: its position in the parent's space (meters), the drink color (sRGB hex; boosted 1.8x so it glows) and an optional uniform scale. */
 export type Cocktail = {
   position: [number, number, number];
   color: string;

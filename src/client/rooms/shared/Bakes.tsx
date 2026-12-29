@@ -2,7 +2,9 @@
 // decimated by art/bread/build_bread.py): trays of rolls and donuts, pies,
 // tarts and cakes. One instanced draw per material of each model, however many
 // of it stand in a room; a model's size is its own (a tray about half a meter,
-// a pie 0.3 m), fitted to the box given for it.
+// a pie 0.3 m), fitted to the box given for it. Used by the Patisserie and
+// Ube Bakery shops. The fitting and instancing is
+// `PropSet` in `Prop.tsx`; credits are in `docs/assets.md`.
 
 import { Suspense, useMemo, type JSX } from "react";
 import { PropSet } from "./Prop.tsx";
@@ -16,7 +18,11 @@ export type Bake = {
   yaw?: number;
 };
 
-/** Fit box (meters) each model is scaled to: width x, depth z, height y. */
+/**
+ * Fit box in meters per model name (the GLB's file name in `bakery/`): width
+ * along x, depth along z, height along y. The model is scaled uniformly to the
+ * tightest of the three, so one dimension may end up smaller than listed.
+ */
 export const BAKE_SIZE: Readonly<
   Record<string, readonly [number, number, number]>
 > = {
@@ -34,7 +40,11 @@ export const BAKE_SIZE: Readonly<
   "pie-lattice": [0.3, 0.3, 0.08],
 };
 
-/** Every bake in `items`, grouped by model into instanced sets. */
+/**
+ * Every bake in `items`, grouped by model into instanced sets (one `PropSet`
+ * per distinct model). A model missing from `BAKE_SIZE` gets a 0.3 x 0.3 x
+ * 0.12 m box. `yaw` is radians about +y.
+ */
 export function Bakes({ items }: { items: readonly Bake[] }): JSX.Element {
   const groups = useMemo(() => {
     const by = new Map<string, [number, number, number, number][]>();
