@@ -1332,6 +1332,17 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Big Water Splash | qubodup       | CC0 1.0 | https://freesound.org/people/qubodup/sounds/442773/       | Open Water deep entry splash. Trimmed, level-adjusted, and encoded to mono Opus. |
 | bubbles          | locontrario23 | CC0 1.0 | https://freesound.org/people/locontrario23/sounds/395914/ | Open Water surface swim stroke. Trimmed, faded, and encoded to mono Opus.        |
 
+### Phone and message recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/phone).
+
+| Title                  | Author  | License | URL                             | Used for                                                                         |
+| ---------------------- | ------- | ------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| Message Pop            | Qvantor | CC0 1.0 | https://freesound.org/s/879790/ | Plate Rush phone order confirmation. Trimmed and level-adjusted to mono Opus.    |
+| Message Received Chime | Qvantor | CC0 1.0 | https://freesound.org/s/879791/ | Incoming foreground chat message. Trimmed and level-adjusted to mono Opus.       |
+| Message Sent Swoosh    | Qvantor | CC0 1.0 | https://freesound.org/s/879792/ | Sending a chat message. Trimmed and level-adjusted to mono Opus.                 |
+| Notification Ding      | Qvantor | CC0 1.0 | https://freesound.org/s/879783/ | New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus. |
+
 ### City weather recordings
 
 `399685__tarasyoung__summer-rain-on-quiet-city-street.wav` is archived in `original-assets/audio/city/`.

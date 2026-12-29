@@ -1,5 +1,5 @@
 // The museum field notebook shows the next clue and collected evidence.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./trailPanel.css";
 import { Button, Panel } from "../../../ui/kit/index.ts";
 import {
@@ -10,6 +10,7 @@ import {
 } from "../../../../game/hobbies/museumTrails.ts";
 import type { RoomId } from "../../../../game/rooms.ts";
 import { ROOMS } from "../../../../game/rooms.ts";
+import { playMuseumCue, preloadMuseumSounds } from "./museumAudio.ts";
 
 export function TrailPanel({
   venue,
@@ -27,10 +28,19 @@ export function TrailPanel({
   const trail = id ? MUSEUM_TRAILS[id] : undefined;
   const count = id ? (journal?.steps[id] ?? 0) : 0;
   const stop = trail?.stops[count];
+  useEffect(() => {
+    if (venue === "museum" || trail) preloadMuseumSounds();
+  }, [venue, trail]);
   if (venue !== "museum" && !trail) return null;
   if (!expanded)
     return (
-      <Button className="trail-launcher" onClick={() => setExpanded(true)}>
+      <Button
+        className="trail-launcher"
+        onClick={() => {
+          playMuseumCue("notebook-open");
+          setExpanded(true);
+        }}
+      >
         Open field notebook
       </Button>
     );
@@ -40,7 +50,14 @@ export function TrailPanel({
       className="trail-notebook"
       aria-label="Museum field trails"
     >
-      <Button onClick={() => setExpanded(false)}>Hide field notebook</Button>
+      <Button
+        onClick={() => {
+          playMuseumCue("notebook-close");
+          setExpanded(false);
+        }}
+      >
+        Hide field notebook
+      </Button>
       {trail && stop && (
         <>
           <strong>
@@ -48,7 +65,13 @@ export function TrailPanel({
           </strong>
           <p>{stop.clue}</p>
           <small>Destination: {ROOMS[stop.venue].name}</small>
-          <Button disabled={venue !== stop.venue} onClick={onInspect}>
+          <Button
+            disabled={venue !== stop.venue}
+            onClick={() => {
+              playMuseumCue("note-collect");
+              onInspect();
+            }}
+          >
             Collect field note
           </Button>
           <ol>
@@ -74,7 +97,13 @@ export function TrailPanel({
                   </ol>
                 </section>
               ) : (
-                <Button disabled={key === id} onClick={() => onStart(key)}>
+                <Button
+                  disabled={key === id}
+                  onClick={() => {
+                    playMuseumCue("trail-start");
+                    onStart(key);
+                  }}
+                >
                   {journal?.steps[key] ? "Resume" : "Start"} {route.title}
                 </Button>
               )}

@@ -60,6 +60,7 @@ import { trackOrigin } from "../../game/speedway/layout.ts";
 /** Everyone else sees your race kart in the Speedway's own pink. */
 const KART_PAINT = "#ff4fb3";
 import { shownChat } from "./chatPrefs.ts";
+import { playPhoneCue } from "../../audio/phoneSounds.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
@@ -386,6 +387,7 @@ export function OnlinePeers({
       session.on("chat", ({ id, text }) => {
         // a muted player's chat never shows
         if (peerCard.get().mutes.includes(id)) return;
+        playPhoneCue("message-received", { dedupKey: `${id}:${text}` });
         setSaid((s) => ({
           ...s,
           [id]: { text: shownChat(text), at: Date.now() },

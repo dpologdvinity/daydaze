@@ -22,6 +22,10 @@ import {
   type ChatEvent,
 } from "../state/chatState.ts";
 import { Button, usePhoneLayout } from "../kit/index.ts";
+import {
+  playPhoneCue,
+  preloadPhoneSounds,
+} from "../../../audio/phoneSounds.ts";
 
 const MAX_LENGTH = 120;
 
@@ -72,6 +76,7 @@ export function ChatBar({ onSay }: { onSay: (text: string) => void }) {
     e.preventDefault();
     const said = text.trim();
     if (!said) return step("empty");
+    playPhoneCue("message-sent");
     onSay(said);
     setText("");
     step("sent");
@@ -90,7 +95,10 @@ export function ChatBar({ onSay }: { onSay: (text: string) => void }) {
         variant="icon"
         className="chat-open"
         aria-label="Chat"
-        onClick={() => step("tap")}
+        onClick={() => {
+          preloadPhoneSounds();
+          step("tap");
+        }}
       >
         <SpeechIcon />
       </Button>
@@ -112,6 +120,7 @@ export function ChatBar({ onSay }: { onSay: (text: string) => void }) {
           autoComplete="off"
           placeholder="Say something"
           onChange={(e) => setText(e.target.value)}
+          onFocus={() => preloadPhoneSounds()}
           onKeyDown={onKeyDown}
         />
         <Button variant="primary" type="submit">
