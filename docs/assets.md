@@ -1309,6 +1309,16 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### Water park recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterpark).
+
+| Title                        | Author                  | License | URL                                                        | Used for                                                                |
+| ---------------------------- | ----------------------- | ------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Water Splash                 | Sara Lana / felix.blume | CC0 1.0 | https://freesound.org/people/felix.blume/sounds/434978/    | Diving pool entry. Trimmed and encoded to mono Opus.                    |
+| WaterSplash                  | Ryanz-Official          | CC0 1.0 | https://freesound.org/people/Ryanz-Official/sounds/646568/ | Slide and water game splashes. Trimmed and level-adjusted to mono Opus. |
+| 180916 Water gun squirts.wav | TRP                     | CC0 1.0 | https://freesound.org/people/TRP/sounds/571210/            | Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.     |
+
 ### Street-food recordings
 
 | Title                                       | Author             | License   | URL                                                            | Used for                                                                                                 |

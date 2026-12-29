@@ -146,8 +146,14 @@ export function soundsFor(
     );
   else if (room === "kamayan-hall")
     sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
+  else if (room === "water-park")
+    sounds.push(
+      "splash",
+      "waterpark-dive",
+      "waterpark-splash",
+      "waterpark-jet",
+    );
   else if (
-    room === "water-park" ||
     room === "marina" ||
     room === "mermaid-cove" ||
     room === "hotel-rooftop"

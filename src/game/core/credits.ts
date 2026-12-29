@@ -322,6 +322,29 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Water Splash",
+        author: "Sara Lana / felix.blume",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/felix.blume/sounds/434978/",
+        usedFor: "Diving pool entry. Trimmed and encoded to mono Opus.",
+      },
+      {
+        title: "WaterSplash",
+        author: "Ryanz-Official",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ryanz-Official/sounds/646568/",
+        usedFor:
+          "Slide and water game splashes. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "180916 Water gun squirts.wav",
+        author: "TRP",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/TRP/sounds/571210/",
+        usedFor:
+          "Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.",
+      },
+      {
         title: "Gem Sparkle",
         author: "Qvantor",
         license: "CC0 1.0",

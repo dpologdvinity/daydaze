@@ -91,6 +91,9 @@ test("rooms preload only the one-shots they use", () => {
     ...footstepsFor("water-park"),
     ...ROOM_DOOR_SOUND_IDS,
     "splash",
+    "waterpark-dive",
+    "waterpark-splash",
+    "waterpark-jet",
   ]);
 });
 
