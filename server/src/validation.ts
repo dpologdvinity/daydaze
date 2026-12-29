@@ -1,6 +1,9 @@
 // Validates every request body, socket attachment and query parameter the
 // Worker reads, returning typed values or null. Anything from the network
-// passes through here before use.
+// passes through here before use. This is the Worker's main trust boundary:
+// parsers never throw, never trust field order or extra fields, and return
+// fresh objects so callers cannot be handed attacker-owned references. The
+// schemas themselves live in src/game and src/net; routes.ts validates paths.
 
 import {
   CITY_ATTENDANCE_KINDS,
@@ -41,6 +44,7 @@ import { isAllowedUsername } from "./chatFilter.ts";
 import { isValidPassword } from "./passwords.ts";
 import { parseCopy } from "./routes.ts";
 
+// Re-exported so the Worker imports every parser from one module.
 export { parseIdentity, type Identity };
 
 /** One copy of a room, such as Downtown #2, or someone's apartment. */
@@ -62,14 +66,18 @@ export type Attachment = RoomCopy & {
 
 /** Largest save upload accepted, in UTF-8 bytes (512 KiB). */
 export const MAX_SAVE_BYTES = 524_288;
+/** Longest report or ban reason, in UTF-16 code units. */
 const MAX_REASON_LENGTH = 200;
 
+/** Reads any JSON value as a field map; non-objects (and null) read as empty,
+ * so every parser below fails closed on a wrong shape. */
 function fields(value: unknown): Map<string, unknown> {
   return new Map(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
   );
 }
 
+/** A roomId, copy and optional apartment owner from a body or attachment. */
 function parseRoomCopy(f: Map<string, unknown>): RoomCopy | null {
   const roomId = f.get("roomId");
   const copy = parseCopy(f.get("copy"));
@@ -91,6 +99,7 @@ export function parseAttachment(value: unknown): Attachment | null {
   if (!identity || !validateLook(look) || !room) return null;
   const rawEntity = f.get("entity");
   const entity = rawEntity === undefined ? null : decodeEntityDelta(rawEntity);
+  // A stored pose that is not this player's own is dropped, not trusted.
   const matched = entity && entity.id === identity.id ? entity : null;
   return matched
     ? { ...room, identity, look: { ...look }, entity: matched }
@@ -177,7 +186,10 @@ export function parseBan(
     : null;
 }
 
-/** `room` is where both players are now, so the block applies at once. */
+/**
+ * A block: who, and optionally the room copy both players share. Sending only
+ * one of roomId/copy is invalid (null), not "no room".
+ * `room` is where both players are now, so the block applies at once. */
 export function parseBlock(
   body: unknown,
 ): { targetId: string; room: RoomCopy | null } | null {
@@ -263,6 +275,7 @@ export function parseLift(
   const f = fields(body);
   const item = f.get("item");
   const store = f.get("store");
+  // Short non-empty ids only; the catalog lookup happens in `liftable`.
   const ok = (v: unknown): v is string =>
     typeof v === "string" && v.length > 0 && v.length <= 64;
   return ok(item) && ok(store) ? { item, store } : null;
@@ -310,6 +323,7 @@ export function parseTitleChoice(
   body: unknown,
 ): { title: string | null } | null {
   const title = fields(body).get("title");
+  // null clears the chosen title.
   if (title === null) return { title };
   return typeof title === "string" && /^(street|fame|hustle):[0-9]$/.test(title)
     ? { title }

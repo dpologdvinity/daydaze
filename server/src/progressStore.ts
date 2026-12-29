@@ -1,7 +1,11 @@
-// The database side of server-owned progress: loading and seeding an account's row,
-// writing a graded score or visit together with its weekly-board rows, and
-// reading the boards. The rules live in ../progressCore.ts; this only moves
-// them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
+// The database side of server-owned progress: loading and seeding an account's
+// row, writing a graded score or visit together with its weekly-board rows, and
+// reading the boards. The rules live in ./progressCore.ts; this only moves them
+// to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite).
+// Guests have no row (their progress is local). Tables: progress,
+// weekly_scores, weekly_xp, courier_contracts, progress_shift_receipts and
+// saves (see server/migrations/). Every write is optimistic: it succeeds only
+// if the row is still at the revision (`rev`) it was read at.
 
 import {
   COURIER_DURATION,
@@ -56,7 +60,7 @@ import {
 } from "./progressCore.ts";
 import { newCourierClaimId } from "./sessions.ts";
 
-/** The slice of D1 this module uses; `env.DB` fits, and so does a test shim. */
+/** One prepared D1 statement; `env.DB.prepare(...)` fits, and so does a test shim. */
 export type Statement = {
   bind(...values: unknown[]): Statement;
   first(): Promise<Record<string, unknown> | null>;
@@ -83,6 +87,7 @@ const MAX_ATTEMPTS = 3;
 /** A progress row and the revision it was read at. */
 export type Loaded = { state: ProgressState; rev: number };
 
+/** Reads and validates the account's progress row; null if absent or damaged. */
 async function read(db: Db, userId: string): Promise<Loaded | null> {
   const row = await db
     .prepare("SELECT * FROM progress WHERE user_id = ?")
@@ -149,9 +154,13 @@ export type Outcome = Record<string, string | number | boolean>;
 export type WeeklyEffects = {
   /** The score to offer the game's board (its best this week wins). */
   score?: { game: PrizeGame; value: number };
+  /** Several scores at once (e.g. hobby scores confirmed by one upload). */
   scores?: { game: PrizeGame; value: number }[];
+  /** Hobby receipt ids being committed with this write (see hobbyMilestones). */
   receipts?: string[];
+  /** XP from newly paid hobby milestones, added to the weekly XP board. */
   hobbyXp?: Partial<Record<Ladder, number>>;
+  /** XP to add to the weekly board for one ladder. */
   xp?: { ladder: Ladder; amount: number };
   /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
   save?: SaveV1;
@@ -330,6 +339,7 @@ async function readTogether(db: Db, list: Statement, own: Statement) {
   };
 }
 
+/** One board line from a D1 row; a row with unexpected column types is dropped. */
 function entryFrom(row: Record<string, unknown>, rank: number) {
   const { name, value } = row;
   return typeof name === "string" && typeof value === "number"
@@ -337,6 +347,7 @@ function entryFrom(row: Record<string, unknown>, rank: number) {
     : [];
 }
 
+/** The caller's own rank and value, or null when they have no row this week. */
 function rankOf(row: Record<string, unknown> | null) {
   return typeof row?.value === "number" && typeof row.rank === "number"
     ? { rank: row.rank, value: row.value }
@@ -372,6 +383,8 @@ export async function scoreBoard(
       ORDER BY w.score ${order}, w.at ASC, w.user_id ASC LIMIT ${BOARD_SIZE}`,
     )
     .bind(week, game, userId, userId);
+  // Rank = 1 + the visible rows ahead: better score, then earlier time, then
+  // lower id (the same order as the list above), skipping banned and blocked.
   const own = db
     .prepare(
       `SELECT m.score AS value,
@@ -450,6 +463,7 @@ export async function ladderBoard(
   };
 }
 
+/** Which of the hobby score receipt ids this account has already been paid for. */
 async function acceptedHobbyReceipts(
   db: Db,
   userId: string,
@@ -490,12 +504,15 @@ async function settleHobbyScores(
   let coins = 0;
   for (const completion of completions) {
     const id = receiptId(completion);
+    // Each completion pays once per account: skip receipts already stored, and
+    // record the new ones (even ones that end up paying nothing below).
     if (accepted.has(id)) continue;
     accepted.add(id);
     receipts.push(id);
     // Guest progress was imported before the first account upload.
     if (!stored && (!completion.accountPending || completion.confirmed))
       continue;
+    // A practice run pays once per game until the journal says otherwise.
     if (completion.practice) {
       if (practiced.has(completion.game)) continue;
       practiced.add(completion.game);
@@ -554,6 +571,7 @@ export async function persistAccountSaveWithRev(
       .first();
     const stored =
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
+    // A hobbies-only upload needs a stored save to merge into.
     if (hobbiesOnly && !stored) return "busy";
     const known = await acceptedHobbyReceipts(
       db,
@@ -565,6 +583,7 @@ export async function persistAccountSaveWithRev(
           known.has(`${game}:${id}`),
         )
       : mergeHobbyRecords(save, save);
+    // The first upload folds the guest's local progress in; later ones don't.
     const initial = stored ? from.state : importGuestProgress(from.state, save);
     const paid = applyHobbyMilestones(initial, combined);
     const scored = await settleHobbyScores(
@@ -575,6 +594,8 @@ export async function persistAccountSaveWithRev(
       stored,
       now,
     );
+    // Hobby coins are server-owned: the upload may not raise them past what was
+    // stored; the server adds back what it paid for this upload's rewards.
     const priorCoins = stored?.hobbyCoins ?? 0;
     const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
     const base = { ...combined, hobbyCoins: included };
@@ -799,6 +820,9 @@ export async function settleCourierContract(
 > {
   const week = weekOf(now);
   const oldest = week - KEEP_WEEKS;
+  // Every statement below is guarded by "progress still at `from.rev`" and
+  // "contract still active", so a concurrent settle or progress write makes
+  // the batch a no-op and the loop re-reads.
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const row = await db
@@ -827,6 +851,8 @@ export async function settleCourierContract(
       settled.state.xp.street !== from.state.xp.street ||
       settled.state.day !== from.state.day ||
       settled.state.dayXp !== from.state.dayXp;
+    // No XP and no day change (failed, expired or zero-pay): close the contract
+    // alone, without bumping the progress revision.
     if (!progressChanged) {
       // Guard on the milestone values we read so a concurrent drop observation
       // cannot be overwritten by an expiration write; retry to re-read instead.
@@ -861,6 +887,9 @@ export async function settleCourierContract(
         };
       continue;
     }
+    // Batches are transactional: weekly rows and the contract close come first,
+    // each guarded by SQL conditions; the progress UPDATE (which bumps `rev`)
+    // comes last and is the one whose change count tells us we won the race.
     const progressAtRev =
       "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
     const contractActive =
@@ -993,8 +1022,10 @@ export async function settleShiftResult(
     if (!from) throw new Error("progress row missing after load");
     const receiptRow = receiptRes?.results[0] ?? null;
     const existing = parseShiftReceiptRow(receiptRow);
+    // A receipt row that fails validation is damaged data: refuse, don't repay.
     if (receiptRow && !existing) return null;
     if (existing) {
+      // Same id with a different payload is a forgery or a bug, not a retry.
       if (!matchesShiftReceipt(existing, job, result)) return null;
       return {
         state: from.state,
@@ -1006,6 +1037,7 @@ export async function settleShiftResult(
     const day = Math.max(dayOf(now), from.state.day);
     const checked = settleShift(from.state.shifts, job, result, day);
     if (checked.shifts === from.state.shifts) return null;
+    // Too soon after the last paid shift: tell the client when to retry.
     if (now - from.state.shiftAt < SHIFT_GAP_MS)
       return {
         cooldown: true,
@@ -1013,6 +1045,9 @@ export async function settleShiftResult(
       };
     const paid = applyShift(from.state, job, result, now);
     if (!paid) return null;
+    // Same ordering as `write`: receipt and weekly rows first, guarded by the
+    // revision and by "no receipt yet"; the revision-bumping UPDATE last, and it
+    // only applies if the matching receipt row exists.
     const progressAtRev =
       "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
     const noReceipt =

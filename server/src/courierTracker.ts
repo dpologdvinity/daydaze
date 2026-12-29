@@ -1,6 +1,11 @@
 // Pure in-memory tracker for active courier contracts watched by a city
 // RoomInstance. Tracks server-observed pickup/drop milestones and retains
-// failed D1 writes with their original timestamps until flushed.
+// failed D1 writes with their original timestamps until flushed. Rules for what
+// counts as a pickup or drop live in progressCore.ts; roomInstance.ts feeds
+// this tracker positions and writes the results through progressStore.ts.
+// State is per Durable Object instance, so restorePending rebuilds it after
+// hibernation from the SQLite rows the room host keeps.
+
 import {
   COURIER_SETTLE_GRACE_MS,
   observeCourierPosition,
@@ -20,6 +25,8 @@ export type PendingCourierMilestone = {
   observedAt: number;
 };
 
+/** One contract: the watch (route, deadline, observed times) plus milestones
+ * observed here whose D1 write has not been confirmed yet. */
 type TrackedEntry = {
   watch: ActiveCourierWatch;
   pending: Partial<ObservedCourierMilestones>;
@@ -45,6 +52,7 @@ function pendingOf(entry: TrackedEntry): PendingCourierMilestone[] {
   return out;
 }
 
+/** True while any observed milestone still awaits a successful D1 write. */
 function hasPending(entry: TrackedEntry): boolean {
   return (
     entry.pending.pickupObservedAt != null ||
@@ -54,6 +62,7 @@ function hasPending(entry: TrackedEntry): boolean {
 
 /** Tracks active courier contracts for players connected to a city room copy. */
 export class CourierTracker {
+  /** Contracts by player id; a player may hold more than one at a time. */
   private readonly byUser = new Map<string, TrackedEntry[]>();
 
   /** Restores durably persisted pending milestones after hibernation or restart. */
@@ -65,6 +74,8 @@ export class CourierTracker {
       const list = this.byUser.get(item.userId) ?? [];
       let entry = list.find((candidate) => candidate.watch.id === item.id);
       if (!entry) {
+        // Route and deadline are unknown after a restart (pickup/drop -1, endsAt
+        // 0 are placeholders); track() fills them in when D1 reports the contract.
         entry = {
           watch: {
             id: item.id,
@@ -130,6 +141,7 @@ export class CourierTracker {
       }
       return;
     }
+    // A contract already dropped in D1 needs no watching.
     if (watch.dropObservedAt !== null) return;
     this.byUser.set(watch.userId, [
       ...existingList,
@@ -233,6 +245,8 @@ export class CourierTracker {
   /** Prunes expired contracts unless they hold an unflushed drop completion timestamp. */
   prune(now: number): void {
     for (const [userId, list] of this.byUser) {
+      // Keep an entry while it is unexpired and undropped, or while any write
+      // is unflushed (dropObservedAt pending is the most valuable timestamp).
       const kept = list.filter(
         (entry) =>
           entry.pending.dropObservedAt != null ||
@@ -245,6 +259,7 @@ export class CourierTracker {
     }
   }
 
+  /** Deletes one contract, and the player's list when it becomes empty. */
   private removeEntry(userId: string, claimId: string): void {
     const list = this.byUser.get(userId);
     if (!list) return;

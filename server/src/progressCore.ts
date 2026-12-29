@@ -207,6 +207,10 @@ export type ScoreResult = {
   capped: boolean;
 };
 
+/**
+ * Adds XP on one ladder through the shared `addXp` rules and reports how much
+ * was actually added (the ladder tops out). No daily cap here; see payCapped.
+ */
 function withXp(
   state: ProgressState,
   ladder: Ladder,
@@ -454,7 +458,11 @@ export function applyShift(
   return { ...paid, ladder };
 }
 
-/** A committed shift settlement receipt row from `progress_shift_receipts`. */
+/**
+ * A committed shift settlement receipt row from `progress_shift_receipts`. A
+ * retried request with the same `settlementId` is answered from this receipt
+ * instead of paying twice.
+ */
 export type ShiftReceipt = {
   userId: string;
   settlementId: string;
@@ -540,7 +548,11 @@ export function applyLift(
   return { ...paid, ladder: "street" };
 }
 
-/** A server-issued courier contract row from `courier_contracts`. */
+/**
+ * A server-issued courier contract row from `courier_contracts`. `pickup` is
+ * null only for contracts created before migration 0012; the observed times
+ * are server clock (ms) when the accepted position first reached each zone.
+ */
 export type CourierContract = {
   id: string;
   userId: string;
@@ -571,6 +583,7 @@ export type ActiveCourierWatch = {
   dropObservedAt: number | null;
 };
 
+/** A positive safe integer (a valid millisecond timestamp). */
 function positiveWhole(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) > 0;
 }
@@ -629,6 +642,7 @@ export function observeCourierPosition(
   milestone: "pickup" | "drop";
   observedAt: number;
 } | null {
+  // Past the contract window (plus grace) nothing more is observed.
   if (!positiveWhole(now) || now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
     return null;
   if (contract.pickupObservedAt === null) {
@@ -663,6 +677,7 @@ export function mergeCourierMilestones(
   observed?: Partial<ObservedCourierMilestones>,
 ): CourierContract {
   if (contract.status !== "active" || !observed) return contract;
+  // Pending times must fall inside the window and keep pickup-before-drop order.
   const maxAt = contract.endsAt + COURIER_SETTLE_GRACE_MS;
   const pickupObservedAt =
     contract.pickupObservedAt ??
@@ -711,6 +726,7 @@ export function parseCourierContractRow(row: unknown): CourierContract | null {
     (status !== "active" && !isCourierResult(status))
   )
     return null;
+  // Pre-0012 rows have no pickup column value (null) and no observed times.
   const pickup =
     pickupRaw === undefined || pickupRaw === null ? null : pickupRaw;
   if (
@@ -784,6 +800,7 @@ export function applyCourierSettle(
       xp: 0,
       alreadySettled: true,
     };
+  // Only a delivery pays; failures just close the contract with that status.
   if (outcome !== "delivered")
     return {
       state,
@@ -805,6 +822,8 @@ export function applyCourierSettle(
         alreadySettled: false,
       };
   } else if (
+    // Tracked route: both zones must have been seen by the server. Until then
+    // the claim is incomplete (retry), unless the window has closed.
     contract.pickupObservedAt === null ||
     contract.dropObservedAt === null
   ) {
@@ -818,6 +837,7 @@ export function applyCourierSettle(
       };
     return { incomplete: true };
   } else if (contract.dropObservedAt < contract.pickupObservedAt) {
+    // Impossible order: a damaged row, so refuse rather than guess.
     return null;
   } else if (
     contract.dropObservedAt >
@@ -831,6 +851,8 @@ export function applyCourierSettle(
       alreadySettled: false,
     };
   }
+  // Cargo health scales the pay; a wrecked delivery owes nothing but is still
+  // recorded as delivered.
   const owed = courierXpForHealth(health);
   if (owed === 0)
     return {
@@ -866,7 +888,8 @@ export function applyTitle(
 }
 
 /**
- * The client-facing Progression: the server's XP, title and claims.
+ * The client-facing Progression: the server's XP, title and claims (copies, so
+ * callers cannot mutate the stored state).
  */
 export function progressionOf(state: ProgressState): Progression {
   return {
@@ -912,8 +935,9 @@ export const IMPORT_XP_CAP = 10_000;
  * The account's state with a guest's local progress folded in, at signup:
  * the larger of each ladder's XP (capped, never summed, so a place already
  * paid for isn't paid twice and a newer server total is never lowered), the
- * union of visited places, the later city-event claim per kind, the better of each best, the union of stolen items (already paid), and the guest's title if
- * the account has none and the merged XP earns it. Days and the daily cap are
+ * union of visited places, the later city-event claim per kind, the better of
+ * each best, the union of stolen items (already paid), and the guest's title
+ * if the account has none and the merged XP earns it. Days and the daily cap are
  * untouched, and the weekly boards never see an import. Returns `state`
  * itself when nothing changes.
  */
@@ -972,6 +996,8 @@ export function importGuestProgress(
   const titled =
     merged.title === null ? applyTitle(merged, save.progression.title) : null;
   const next = titled ?? merged;
+  // Cheap structural comparison so an import that changed nothing returns the
+  // same object and the caller skips a D1 write.
   const same =
     next.title === state.title &&
     next.visited.length === state.visited.length &&
@@ -992,10 +1018,12 @@ function cleanLifted(value: unknown): string[] {
   return [...ids].slice(0, MAX_LIFTED);
 }
 
+/** A non-negative safe integer: what every numeric D1 column must hold. */
 function wholeNumber(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0;
 }
 
+/** Parses a JSON text column; anything else or damaged text reads as null. */
 function parseJson(value: unknown): unknown {
   try {
     return typeof value === "string" ? JSON.parse(value) : null;

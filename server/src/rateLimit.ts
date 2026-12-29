@@ -26,6 +26,7 @@ export const EMOTE_LIMIT: RateLimit = { capacity: 3, refillPerSecond: 1 };
 
 // Per IP address. Login has a per-account bucket against password guessing and
 // a wider one against trying many accounts.
+/** Login attempts per username: a burst of 5, then one every 12 seconds. */
 export const LOGIN_ACCOUNT_LIMIT: RateLimit = {
   capacity: 5,
   refillPerSecond: 1 / 12,
@@ -43,6 +44,7 @@ export const SIGNUP_LIMIT: RateLimit = {
 /** New guest sessions per IP address: 10, then one every 30 seconds. */
 export const GUEST_LIMIT: RateLimit = { capacity: 10, refillPerSecond: 1 / 30 };
 // Per player, plus a wider budget per IP address for shared connections.
+/** Reports per player: 5, then one a minute. */
 export const REPORT_LIMIT: RateLimit = { capacity: 5, refillPerSecond: 1 / 60 };
 /** Blocks per player: 20, then one every 6 seconds. */
 export const BLOCK_LIMIT: RateLimit = { capacity: 20, refillPerSecond: 1 / 6 };
@@ -73,6 +75,7 @@ export type RateLimiter = {
   take(key: string, now: number): boolean;
   /** Milliseconds until `take` would succeed; 0 when it would now. */
   retryAfterMs(key: string, now: number): number;
+  /** Drops `key`'s bucket, so its next `take` starts from a full one. */
   forget(key: string): void;
 };
 
