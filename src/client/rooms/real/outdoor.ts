@@ -74,19 +74,21 @@ export function distantSkyline(
 
 /** Wire mesh, alpha-cut, either a galvanized chain link or a dark net. */
 export function wireMaterial(color = "#7f8a86", metalness = 0.4) {
+  const map = canvasTex(32, 32, (ctx) => {
+    ctx.clearRect(0, 0, 32, 32);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 16);
+    ctx.lineTo(16, 0);
+    ctx.lineTo(32, 16);
+    ctx.lineTo(16, 32);
+    ctx.closePath();
+    ctx.stroke();
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
   return new THREE.MeshStandardMaterial({
-    map: canvasTex(32, 32, (ctx) => {
-      ctx.clearRect(0, 0, 32, 32);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 16);
-      ctx.lineTo(16, 0);
-      ctx.lineTo(32, 16);
-      ctx.lineTo(16, 32);
-      ctx.closePath();
-      ctx.stroke();
-    }),
+    map,
     alphaTest: 0.35,
     side: THREE.DoubleSide,
     roughness: 0.6,

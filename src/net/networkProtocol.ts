@@ -10,6 +10,7 @@ import {
   validateBouquet,
   type Bouquet,
 } from "../game/venues/dining/florist.ts";
+import { MAX_WEAR_CODE } from "../game/avatar/wardrobe.ts";
 import { cleanAquascape, type Aquascape } from "../game/home/aquascape.ts";
 
 /** World-space limits also bound untrusted local/remote transport inputs. */
@@ -297,7 +298,9 @@ const MAX_JEWELRY_CODE = 352;
  * a `^` pattern index (3), then two `|#rrggbb` iris colors is 52. */
 export const MAX_FACE_CODE = 64;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
- * and values up to 48 (makeup up to 64, jewelry up to 352). */
+ * and values up to 48 (wear up to 400, jewelry up to 352, makeup up to 112,
+ * face up to 64). Each limit matches what validateLook accepts, so no valid
+ * look is refused on the wire. */
 export function isLookShape(value: unknown): value is LookShape {
   if (!record(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
@@ -316,7 +319,9 @@ export function isLookShape(value: unknown): value is LookShape {
               ? MAX_MAKEUP_CODE
               : key === "face"
                 ? MAX_FACE_CODE
-                : 48),
+                : key === "wear"
+                  ? MAX_WEAR_CODE
+                  : 48),
     )
   );
 }

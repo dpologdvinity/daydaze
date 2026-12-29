@@ -98,7 +98,7 @@ export function PetFollower({
     you.x = player.pos.x;
     you.z = player.pos.z;
     you.yaw = player.yaw;
-    const f = state.current;
+    let f = state.current;
     const inYard = room === "city" && inDogPark(you.x, you.z, 0.3);
     const desk = parkDesk.get();
     if (inYard !== desk.inYard) parkDesk.set({ inYard });
@@ -124,7 +124,10 @@ export function PetFollower({
       free.current = null;
       canvas.dataset.petFree = "0";
       pose.y = 0;
-      if (!inYard) state.current = placeBeside(you);
+      if (!inYard) {
+        f = placeBeside(you);
+        state.current = f;
+      }
     }
     // the next state is written over the last one, in place
     const cue = petCue.get();

@@ -1,12 +1,23 @@
 // The real city's facades must build and render on distinct streets without
-// shader or console errors, and a storefront's doorway must lead inside
-// without a cut. Check the low-tier render budget once the street props load.
+// shader or console errors, a walk-in venue's room must stand inside its
+// storefront (and report no venue from the sidewalk), the museum's guided tour
+// must keep the camera by the venue, and each street spot must stay within the
+// low-tier render budget once its props load. Client suite spec
+// (e2e/config/playwright.config.ts). It waits on the canvas's `data-*`
+// attributes (`data-architecture`, `data-street`, `data-frames`,
+// `data-walk-in`), never on fixed timeouts. Console and page errors are
+// collected and asserted empty at the end of each test.
 import { expect, test, type Page } from "@playwright/test";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
+/**
+ * Marks onboarding done (so the walkthrough does not cover the city) and
+ * starts collecting page errors and console errors, returning the live array.
+ * Ignores the browser's missing-audio-device complaint on headless machines.
+ */
 async function prepareCityPage(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -76,7 +87,12 @@ test("real city: the Velvet Room's room stands inside its storefront @city", asy
 });
 
 // Issue #772 tracks lighter street props. Until then, each ceiling is the
-// highest measured CI triangle count at that spot plus 10%, rounded up.
+// highest measured CI triangle count at that spot plus 10%, rounded up, so
+// some (Nightlife Row) are above the 600,000 low-tier triangle budget.
+// Draw calls use the shared 250 low-tier cap. Each tuple is
+// [spot name, `at=` x,z, triangle ceiling]; the date, weather and market are
+// pinned so the crowd and props do not vary between runs. The triangle and
+// call checks are soft so one failure reports both.
 for (const [spot, at, triangleLimit] of [
   ["downtown spawn", "8,12", 435_914],
   ["Nightlife Row", "113,9", 784_046],
@@ -104,6 +120,7 @@ for (const [spot, at, triangleLimit] of [
       timeout: 150_000,
     });
 
+    // (`data-street` above covers StreetPieces only.)
     // MeshyStreet mounts in a separate Suspense boundary from StreetPieces.
     // Range culling can leave loaded meshes with zero instances at the park;
     // wait for their mount, rather than requiring a nearby visible prop.
@@ -177,6 +194,7 @@ for (const [spot, at, triangleLimit] of [
 // The museum's guided tour steers the camera in
 // room coordinates; inside their city buildings the room is placed and turned,
 // so both must land by the venue, not at the city's origin (#874).
+/** World positions of the player and camera, plus the dev `hold` state (the tour's venue id). */
 type Spot = {
   player: [number, number, number];
   cam: [number, number, number];
@@ -212,9 +230,12 @@ async function spot(page: Page): Promise<Spot> {
   });
 }
 
+/** True when the point's x/z lies within radius `r` of (x, z); height is ignored. */
 const near = (a: [number, number, number], x: number, z: number, r: number) =>
   Math.hypot(a[0] - x, a[2] - z) < r;
 
+// Tuples: [label, `at=` start, expected venue center x/z, the button that
+// starts the tour].
 for (const [name, at, center, button] of [
   ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
 ] as const) {
@@ -241,6 +262,9 @@ for (const [name, at, center, button] of [
     const start = page.getByRole("button", { name: button }).first();
     const before = await spot(page);
     await start.click({ timeout: 120_000 });
+    // Judged from the camera: it must have moved (> 0.5 from before the tour
+    // started), the player must be within 40 of the venue and the camera
+    // within 60, and the dev hold must name the museum.
     // The exhibit panel can open before the camera takes its first tour
     // frame. Retry the assertion and keep the final state if it times out.
     await expect(async () => {

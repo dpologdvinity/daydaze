@@ -7,7 +7,7 @@
 import { gradeFor, PRIZE_GAMES, PRIZE_TABLES, type Bests } from "./prizes.ts";
 import type { PrizeGame } from "./prizes.ts";
 import { isRoomId, ROOMS, type RoomId } from "../rooms.ts";
-import type { PayGrade } from "./wallet.ts";
+import { earn, type PayGrade } from "./wallet.ts";
 
 /** Every place that gets a page in the album: all but the cells. */
 export const ALBUM_PLACES: readonly RoomId[] = Object.keys(ROOMS)
@@ -99,7 +99,11 @@ export function claimSet(
   if (save.sets.includes(id)) return { ok: false, reason: "claimed" };
   if (!setProgress(set, save.wardrobe).complete)
     return { ok: false, reason: "incomplete" };
-  return { ok: true, coins: save.coins + set.reward, sets: [...save.sets, id] };
+  return {
+    ok: true,
+    coins: earn(save.coins, set.reward),
+    sets: [...save.sets, id],
+  };
 }
 
 /** One page of the sticker book: a game and your best grade there, if any. */

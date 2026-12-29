@@ -675,9 +675,10 @@ export async function persistAccountSave(
   return result === "busy" ? "busy" : result.save;
 }
 
-/** Issues a unique server-owned contract id for a valid courier route. Only
- * expired active contracts without a recorded drop completion are marked
- * abandoned so delayed retries for completed contracts can still settle. */
+/** Issues a unique server-owned contract id for a valid courier route. A player
+ * has one run at a time, so every active contract without a recorded drop is
+ * marked abandoned (otherwise one drive would advance, and pay, all of them);
+ * contracts whose drop was seen stay so delayed settlements can still pay. */
 export async function issueCourierContract(
   db: Db,
   userId: string,
@@ -700,10 +701,9 @@ export async function issueCourierContract(
         `UPDATE courier_contracts
             SET status = 'abandoned', settled_at = ?
           WHERE user_id = ? AND status = 'active'
-            AND drop_observed_at IS NULL
-            AND ends_at + ? < ?`,
+            AND drop_observed_at IS NULL`,
       )
-      .bind(now, userId, COURIER_SETTLE_GRACE_MS, now),
+      .bind(now, userId),
     db
       .prepare(
         `INSERT INTO courier_contracts

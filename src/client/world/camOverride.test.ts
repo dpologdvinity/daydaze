@@ -90,3 +90,13 @@ test("setCamOverride updates state and notifies subscribers", () => {
 
   assert.deepEqual(calls, ["1,2,3,4,5,6", ""]);
 });
+
+test("setCamOverride preserves active override on invalid non-null input", () => {
+  setCamOverride("1,2,3,4,5,6");
+  assert.equal(setCamOverride("1,2"), null);
+  const current = getCamOverride();
+  assert.ok(current);
+  assert.deepEqual(current.eye.toArray(), [1, 2, 3]);
+  assert.deepEqual(current.look.toArray(), [4, 5, 6]);
+  clearCamOverride();
+});

@@ -5,6 +5,7 @@
 // blockers (rooms.ts), its seats, hotspots and the client's scene.
 import { ROOM_MACHINES, machineBox } from "../../economy/vending.ts";
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** The walkable floor: the cabinets' fronts at the back, the door at the front. */
 export const FLOOR_BOUNDS = { x0: -6, x1: 5.6, z0: -4.4, z1: 5.6 } as const;
@@ -67,3 +68,36 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(HOCKEY[0] - 0.5, HOCKEY[1] - 1, HOCKEY[0] + 0.5, HOCKEY[1] + 1),
   ...ROOM_MACHINES["arcade-bar"].map(machineBox),
 ];
+
+/**
+ * The chalkboard over the bar: beer on tap at the adult tier, fountain soda
+ * at 13+ (alcohol menus exist only at the adult tier, core/age.ts).
+ */
+export function tapBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "on tap",
+      lines: [
+        "Pale Ale ...... 7",
+        "Hazy IPA ...... 8",
+        "Lager ......... 6",
+        "Cider ......... 7",
+        "Stout ......... 8",
+      ],
+    },
+    {
+      title: "on tap",
+      lines: [
+        "Root Beer ..... 4",
+        "Ginger Soda ... 4",
+        "Cola .......... 3",
+        "Limeade ....... 4",
+        "Cold Brew ..... 5",
+      ],
+    },
+    tier,
+  );
+}

@@ -1,3 +1,6 @@
+// Standalone test bench for the minigames, mounted by `minigames.html` at the
+// repo root (not part of the shipped game). Opens Bassline and Last Call
+// without the 3D world and prints each game's reported result for e2e tests.
 // Sets the content tier from ?adult=1 (dev builds), like the game does.
 import "../client/adult.ts";
 import { StrictMode, useState } from "react";
@@ -7,7 +10,9 @@ import type { Result } from "./bassline/engine.ts";
 import { LastCall } from "./lastCall/LastCall.tsx";
 import type { Result as LastCallResult } from "./lastCall/engine.ts";
 
-// Standalone test bench until the 3D world launches minigames from hotspots.
+// Standalone test bench. `open` is the game currently shown; `payouts` and
+// `tips` collect every non-null result a game reports on close. `?muted`
+// silences audio; reduced motion follows the OS preference.
 function Fixture() {
   const [open, setOpen] = useState<"decks" | "bar" | null>(null);
   const [payouts, setPayouts] = useState<Result[]>([]);
