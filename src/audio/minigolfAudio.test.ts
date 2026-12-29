@@ -92,6 +92,9 @@ test("roll loop starts lazily, updates gain/filter without reallocating, fades a
     // stop() stops the source once and is idempotent.
     loop.stop();
     assert.equal(rec.stopped, 1);
+    const activeSource = bufferSources[0];
+    assert.equal(typeof activeSource.onended, "function");
+    activeSource.onended?.();
     loop.stop();
     assert.equal(rec.stopped, 1);
 
@@ -101,6 +104,51 @@ test("roll loop starts lazily, updates gain/filter without reallocating, fades a
     loop.stop();
     assert.equal(rec.stopped, 2);
   });
+});
+
+test("roll loop stops and skips starting when document becomes hidden", () => {
+  const prevDoc = Reflect.get(globalThis, "document");
+  const listeners = new Map<string, Set<() => void>>();
+  const fakeDoc = {
+    hidden: false,
+    addEventListener(type: string, fn: () => void) {
+      let set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      set.add(fn);
+    },
+    removeEventListener(type: string, fn: () => void) {
+      listeners.get(type)?.delete(fn);
+    },
+  };
+  try {
+    Reflect.set(globalThis, "document", fakeDoc);
+    withRunningAudio((rec) => {
+      const loop = createGolfRollLoop();
+      loop.setSpeed(2);
+      assert.equal(rec.started, 1);
+      assert.equal(listeners.get("visibilitychange")?.size, 1);
+
+      // Visible change does not stop the loop.
+      fakeDoc.hidden = false;
+      for (const fn of listeners.get("visibilitychange") ?? []) fn();
+      assert.equal(rec.stopped, 0);
+
+      // Hiding the document stops the loop and removes the listener.
+      fakeDoc.hidden = true;
+      for (const fn of listeners.get("visibilitychange") ?? []) fn();
+      assert.equal(rec.stopped, 1);
+      assert.equal(listeners.get("visibilitychange")?.size, 0);
+
+      // Starting while hidden is a no-op.
+      loop.setSpeed(3);
+      assert.equal(rec.started, 1);
+    });
+  } finally {
+    Reflect.set(globalThis, "document", prevDoc);
+  }
 });
 
 test("roll loop tolerates errors from broken AudioContext nodes on start and stop", () => {

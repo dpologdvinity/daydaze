@@ -194,7 +194,8 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
     p.vz *= slow;
     p.x += p.vx * DT;
     p.z += p.vz * DT;
-    const frame = Math.max(0, frames.length - 1);
+    // Associate collisions occurring between samples with the next playback frame.
+    const frame = Math.min(frames.length, Math.ceil(t * SAMPLE_RATE));
     for (let i = 0; i < w.length; i++) {
       const impact = bounceSegment(p, w[i], w[(i + 1) % w.length]);
       if (impact > 0) hits.push({ frame, kind: "rail", speed: impact });

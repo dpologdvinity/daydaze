@@ -116,3 +116,26 @@ test("putts record rail and bumper contact events in playback order", () => {
     "expected a bumper hit",
   );
 });
+
+test("collisions between samples associate with the next playback frame", () => {
+  // Wall at z = -0.1: at 6 m/s from z = 0 with radius 0.04, the ball hits
+  // around t = 0.01 s — strictly between sample 0 (t = 0) and sample 1 (1/30 s).
+  const closeRail: Hole = {
+    name: "Close Rail",
+    par: 1,
+    walls: [
+      [-0.5, 0.2],
+      [0.5, 0.2],
+      [0.5, -0.1],
+      [-0.5, -0.1],
+    ],
+    bumpers: [],
+    tee: [0, 0],
+    cup: [0.35, 0.05],
+  };
+  const r = putt(closeRail, closeRail.tee, { aim: 0, power: 1 });
+  assert.ok(r.hits.length > 0, "expected a rail hit");
+  assert.equal(r.hits[0].kind, "rail");
+  assert.equal(r.hits[0].frame, 1);
+  assert.ok(r.hits[0].frame < r.frames.length);
+});

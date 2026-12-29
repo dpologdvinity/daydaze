@@ -136,23 +136,38 @@ export function createGolfRollLoop(): GolfRollLoop {
     gain: GainNode;
   } | null = null;
 
+  const onVisibilityChange = (): void => {
+    if (typeof document !== "undefined" && document.hidden) stop();
+  };
+
+  const detachVisibility = (): void => {
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
+  };
+
   const stop = (): void => {
     const cur = active;
     if (!cur) return;
     active = null;
+    detachVisibility();
+    const disconnectAll = (): void => {
+      try {
+        cur.source.disconnect();
+        cur.filter.disconnect();
+        cur.gain.disconnect();
+      } catch {
+        /* ignore */
+      }
+    };
     try {
       const now = cur.ctx.currentTime;
+      cur.source.onended = disconnectAll;
       cur.gain.gain.setTargetAtTime(0.0001, now, 0.015);
       cur.source.stop(now + 0.02);
     } catch {
       /* ignore already-stopped nodes in test doubles */
-    }
-    try {
-      cur.source.disconnect();
-      cur.filter.disconnect();
-      cur.gain.disconnect();
-    } catch {
-      /* ignore */
+      disconnectAll();
     }
   };
 
@@ -167,6 +182,11 @@ export function createGolfRollLoop(): GolfRollLoop {
             0.03,
           );
         }
+        return;
+      }
+
+      if (typeof document !== "undefined" && document.hidden) {
+        if (active) stop();
         return;
       }
 
@@ -187,6 +207,9 @@ export function createGolfRollLoop(): GolfRollLoop {
           source.connect(filter).connect(gain).connect(dest);
           source.start(ctx.currentTime, Math.random() * 1.2);
           active = { ctx, source, filter, gain };
+          if (typeof document !== "undefined") {
+            document.addEventListener("visibilitychange", onVisibilityChange);
+          }
         } catch {
           return;
         }
