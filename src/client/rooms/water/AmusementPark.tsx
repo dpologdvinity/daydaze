@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
+  FERRIS as PARK_FERRIS,
   newPose,
   parseRide,
   RIDES,
@@ -18,6 +19,15 @@ import {
   type RideId,
   type RideState,
 } from "../../../game/venues/water/amusementPark.ts";
+import {
+  FerrisMotorLoop,
+  PARK_FERRIS_RANGE,
+  coasterLoopParams,
+  ferrisMotorParams,
+  playRideCue,
+  rideCueFor,
+} from "../../../audio/rideAudio.ts";
+import { setLoop } from "../../../audio/soundFiles.ts";
 import { areaOf } from "../../../game/area.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { Vec2 } from "../../../game/core/walk.ts";
@@ -159,6 +169,10 @@ export function AmusementPark({
     [],
   );
   const ride = useRef<RideState>({ phase: "idle" });
+  const ferrisMotor = useRef<FerrisMotorLoop | null>(null);
+  const ferrisParams = useRef({ level: 0, freq: 58 });
+  const coasterParams = useRef({ level: 0, rate: 1 });
+  const lastAudioAt = useRef(-1);
   // The walk target that means "still walking to the ring"; a new target cancels.
   const boardTarget = useRef<Vec2 | null>(null);
   const arriveNow = useRef(false);
@@ -170,6 +184,8 @@ export function AmusementPark({
     (event: RideEvent) => {
       const next = rideStep(ride.current, event);
       if (next.phase !== ride.current.phase) {
+        const cue = rideCueFor(ride.current.phase, next.phase);
+        if (cue) playRideCue(cue);
         // tests and screenshots wait on this instead of a fixed delay
         gl.domElement.dataset.rideState = next.phase;
         // and on this, which a slow frame can't skip past: rides ridden so far
@@ -208,6 +224,14 @@ export function AmusementPark({
     // all stable for the scene's life, so this runs once per visit
   }, [dispatch, gl, invalidate]);
 
+  useEffect(() => {
+    const motor = (ferrisMotor.current ??= new FerrisMotorLoop());
+    return () => {
+      motor.stop();
+      setLoop("coaster-track", 0);
+    };
+  }, []);
+
   useFrame(() => {
     const now = clock.elapsedTime;
     // a ride booked by the URL starts once the park is showing
@@ -226,6 +250,42 @@ export function AmusementPark({
     }
     dispatch({ type: "tick", now });
     const phase = ride.current;
+    // Throttle mechanical ride audio updates to ~10 Hz (zero allocations).
+    if (now - lastAudioAt.current >= 0.1 || lastAudioAt.current > now) {
+      lastAudioAt.current = now;
+      const px = player.pos.x;
+      const pz = player.pos.z;
+      const ridingId = phase.phase === "riding" ? phase.ride : null;
+      const ferrisDist = Math.hypot(
+        px - PARK_FERRIS.hub[0],
+        pz - PARK_FERRIS.hub[2],
+      );
+      const motor = ferrisMotorParams(
+        ferrisDist,
+        PARK_FERRIS_RANGE,
+        ridingId === "ferris-wheel",
+        true,
+        calm ? 0.35 : 1,
+        ferrisParams.current,
+      );
+      ferrisMotor.current?.update(motor.level, motor.freq);
+      const cometDist = Math.hypot(
+        px - RIDES.coaster.spot[0],
+        pz - RIDES.coaster.spot[1],
+      );
+      const starDist = Math.hypot(
+        px - RIDES.starlight.spot[0],
+        pz - RIDES.starlight.spot[1],
+      );
+      const coaster = coasterLoopParams(
+        cometDist,
+        starDist,
+        ridingId,
+        calm,
+        coasterParams.current,
+      );
+      setLoop("coaster-track", coaster.level, coaster.rate);
+    }
     // a coaster's lead car (or the flume's lead log) carries the rider:
     // tell its train where she is
     delete coasterRiders.coaster;
