@@ -1654,6 +1654,11 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  homeShot(
+    "apartment-restored-cabinets",
+    [at("restored-natural-cabinet", 1, 0), at("restored-walnut-cabinet", 4, 0)],
+    "0,2.1,0.5,0,0.8,-2.5",
+  ),
   // the customizable home aquarium (src/client/rooms/home/aquascape/): tank, plants,
   // hardscape and the warm tank light, beside a lamp and sofa for scale
   homeShot(

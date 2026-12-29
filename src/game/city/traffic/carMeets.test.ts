@@ -6,6 +6,7 @@ import {
   meetAt,
   upcomingMeets,
   canAttendMeet,
+  confirmCarMeet,
   recordCarMeet,
   cleanCarMeetJournal,
   mergeCarMeetJournal,
@@ -123,4 +124,13 @@ test("upcomingMeets marks attended slots from the journal", () => {
     upcomingMeets(start, 3, { slot: 6, attended: 3 }).map((m) => m.attended),
     [true, true, false],
   );
+});
+
+test("an acknowledged attendance preserves the car that changed while the request was pending", () => {
+  const save = createDefaultSave("Mango");
+  const confirmed = confirmCarMeet(save, 17);
+  assert.equal(confirmed.car, null);
+  assert.deepEqual(confirmed.carMeets, { slot: 17, attended: 1 });
+  assert.equal(confirmCarMeet(confirmed, 17), confirmed);
+  assert.equal(confirmCarMeet(confirmed, 16), confirmed);
 });

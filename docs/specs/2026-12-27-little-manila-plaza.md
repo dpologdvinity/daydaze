@@ -2,10 +2,11 @@
 
 Owner decision (2026-12-21, issue #1024, replacing #902): build a small
 Little Manila plaza with a performance nook and place the two archived
-heritage Meshy pieces in it. This spec defines the site, clearances and
-walkable routes for Slice 1 (spec, asset registration and Meshy decor
-placement). Paving, seating, greenery, stage dressing (`BandShell.tsx`),
-lighting fixtures and music-event hooks follow in Slice 2.
+heritage Meshy pieces in it. This spec defines the site, clearances, paving, furniture, festival
+lighting, stage dressing and walkable routes for both Slice 1 (asset
+registration and Meshy decor placement) and Slice 2 (paving surface,
+seating, greenery, curbs, capiz string lights, night glow pools and
+`BandShell.tsx`-inspired acoustic stage dressing).
 
 ## Look and intent
 
@@ -21,12 +22,15 @@ framing the performance nook behind it.
 All coordinates are city meters in Little Manila (`neighborhoodAt(p) ===
 "little-manila"`, i.e., `x < -192`, `z` in `[-192, 192]`).
 
-- **Plaza lot:** `x: -216..-193` (23 m wide), `z: 14..38` (24 m deep).
-- **Gathering forecourt:** `x: -215..-194`, `z: 14..25` (open directly to the
-  avenue's south sidewalk at `z: 7..11` across the open verge `z: 11..14`).
-- **Performance nook:** centered at `[-204, 0, 29]`, covered by the
+- **Plaza lot:** `x: -216..-193` (23 m wide), `z: 11..38` (27 m deep),
+  registered as a `kind: "square"` surface in `CITY_SURFACES` so it meets
+  the south avenue sidewalk (`z: 7..11`) flush at `y = 0.14` (`PLAZA_Y`).
+- **Gathering forecourt:** `x: -215..-194`, `z: 11..25` (open directly to the
+  avenue's south sidewalk across the entire width, accented by a limestone
+  runner and capiz diamond inlay).
+- **Performance nook:** centered at `[-204, 0.14, 29]`, covered by the
   mango-leaf bandstand (`6.0 × 5.261 × 5.996 m`, `x: -207..-201`,
-  `z: 26..32`).
+  `z: 26..32`) over an octagonal terracotta, jade and brass mosaic medallion.
 
 ### Clearances from existing city features
 
@@ -56,10 +60,10 @@ All coordinates are city meters in Little Manila (`neighborhoodAt(p) ===
 
 ## Slice 1 placement (`src/game/city/street/meshyDecor.ts`)
 
-| Piece id                              | Model                                 | Position `[x, y, z]` | Scale / yaw                                      | Reach (low / high) | Solid footprint                                         |
-| ------------------------------------- | ------------------------------------- | -------------------- | ------------------------------------------------ | ------------------ | ------------------------------------------------------- |
-| `little-manila-mango-leaf-bandstand`  | `little-manila-mango-leaf-bandstand`  | `[-204, 0, 29]`      | `1` / `0` rad (wide front bay faces `-z` avenue) | `60 m` / `140 m`   | 6 post discs (`r = 0.34 m`), interior and all bays open |
-| `little-manila-plaza-capiz-luminaire` | `little-manila-plaza-capiz-luminaire` | `[-209.5, 0, 20.5]`  | `1` / `Math.PI` rad (faces `-z` avenue)          | `60 m` / `140 m`   | 1 base disc (`r = 0.48 m`)                              |
+| Piece id                              | Model                                 | Position `[x, y, z]`   | Scale / yaw                                      | Reach (low / high) | Solid footprint                                         |
+| ------------------------------------- | ------------------------------------- | ---------------------- | ------------------------------------------------ | ------------------ | ------------------------------------------------------- |
+| `little-manila-mango-leaf-bandstand`  | `little-manila-mango-leaf-bandstand`  | `[-204, 0.14, 29]`     | `1` / `0` rad (wide front bay faces `-z` avenue) | `60 m` / `140 m`   | 6 post discs (`r = 0.34 m`), interior and all bays open |
+| `little-manila-plaza-capiz-luminaire` | `little-manila-plaza-capiz-luminaire` | `[-209.5, 0.14, 20.5]` | `1` / `Math.PI` rad (faces `-z` avenue)          | `60 m` / `140 m`   | 1 base disc (`r = 0.48 m`)                              |
 
 The bandstand's two front posts sit at local `(-1.87, -1.62)` and
 `(1.89, -1.64)`, giving a 3.77 m center-to-center (about 3.09 m clear)
@@ -91,10 +95,27 @@ in `src/game/city/street/meshyDecor.test.ts`:
 4. Luminaire base and all six bandstand post centers are solid; the
    bandstand center and ground just outside the luminaire base are clear.
 
-## Slice 2 follow-up (not in this PR)
+## Slice 2 additions (`src/game/city/events/littleManilaPlaza.ts`, `src/client/city/events/LittleManilaPlaza.tsx`)
 
-- Ground paving surface and border curbs in `layout.ts` / city renderer.
-- Seating facing the bandstand, tropical planters and greenery.
-- Low performance nook deck / `BandShell.tsx`-inspired dressing.
-- Nighttime capiz point/area mood and music-event integration.
-- Low-tier draw-call / triangle capture from sidewalk, nook and night views.
+- **Ground surface and curbs:** `CITY_SURFACES` square at `x: -216..-193, z: 11..38`
+  (`y = 0.14`), framed by batched terracotta border inlays, a limestone runner,
+  a forecourt diamond inlay, an octagonal bandstand mosaic medallion, and low
+  masonry curbs on the west, east and south sides with jade and brass corner caps.
+- **Seating and greenery (`PLAZA_FURNITURE` in `FURNITURE`):** 3 benches angled
+  toward the bandstand nook (6 interactive sittable seats in `CITY_ALL_SEATS`),
+  4 planters (`planter-lo.glb` on low tier), 2 flower boxes (`flower-box-lo.glb`
+  on low tier) and 4 corner palms (`palm.glb` / `palm-2.glb`), all at `y = 0.14`.
+- **Festival lighting (0 extra real lights):** 4 slim bronze corner poles
+  (`PLAZA_POLE_BLOCKERS` in `BASE_SOLIDS`), 4 perimeter sagging wires with
+  swaying instanced capiz lanterns (`>= 3.5 m` clearance above paving), and two
+  additive night glow pools under the luminaire and bandstand modulated by
+  `useDaylight()`.
+- **Acoustic stage dressing:** drum kit (`band-drum.glb`) and 2 music stands
+  (`band-stand.glb`) placed along the rear arc behind `[-204, 29]`, grounded
+  with `fitOf(scene).floor`, streamed via `usePreloadNear` inside `Suspense`
+  and `AssetSlot`. The existing Uptown park `BandShell` music event is unchanged.
+- **Low-tier streaming:** culled outside 70 m (120 m high tier). Merged static
+  architecture adds 1 draw call, perimeter wires + lanterns add 2 draw calls,
+  night glow pools add 2 draw calls when `neon > 0.05`, and stage props add
+  4 instanced primitives (~4,056 tris). Benches, planters, flower boxes and
+  palms share `CityFurniture.tsx`'s existing instanced meshes.

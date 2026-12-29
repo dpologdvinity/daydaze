@@ -171,6 +171,11 @@ test("every catalog piece has a model file and a sane footprint", async () => {
         assert.ok(
           existsSync(`public/models/city-hobbies/antique-table-${tier}.glb`),
         );
+    } else if (
+      id === "restored-natural-cabinet" ||
+      id === "restored-walnut-cabinet"
+    ) {
+      assert.ok(existsSync("public/models/shops/vintage_cabinet_01.glb"));
     } else if (!drawn.includes(id))
       assert.ok(existsSync(`public/models/home/${id}.glb`), `${id}.glb`);
     assert.ok(width >= 1 && depth >= 1 && width <= HOME_GRID.columns);

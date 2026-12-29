@@ -2,7 +2,7 @@
 // The local save is paid first, so the game works offline and a failed call
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
-import type { CityEvent } from "../../game/city/events/cityEvents.ts";
+import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
 import {
   COURIER_DROPS,
   COURIER_PICKUPS,
@@ -245,17 +245,19 @@ export async function flushVisits(adopt: Adopt, here: RoomId): Promise<void> {
  * ladder's XP (Street or Fame) once per occurrence. Paid locally first; a join that can't be sent (the
  * event ends within minutes) is lost and the next save sync drops its claim. */
 export async function reportCityEvent(
-  event: Pick<CityEvent, "kind" | "slot">,
+  event: { kind: CityAttendanceKind; slot: number },
   adopt: Adopt,
-): Promise<void> {
+): Promise<boolean> {
   const session = onlineSession();
   const id = current();
-  if (!session || !id) return;
+  if (!session || !id) return false;
   const adoptNow = inOrder(id, adopt);
   const result = await forAccount(id, () =>
     session.progress.joinCityEvent(event.kind, event.slot),
   );
-  if (current() === id && result.ok) adoptNow(result.value);
+  if (current() !== id || !result.ok) return false;
+  adoptNow(result.value);
+  return true;
 }
 
 /** Club nights already reported ("<account>:<room>:<night>:<end>"), so the

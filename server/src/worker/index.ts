@@ -29,6 +29,7 @@ import {
   applyShift,
   applyVisit,
   cityEventReachable,
+  parkedCarMeetReachable,
   courierPickupReachable,
   visitVerified,
   DAILY_XP_CAP,
@@ -683,7 +684,21 @@ async function handle(
         const position: [number, number] | null = seen
           ? [seen.x, seen.z]
           : null;
-        if (!cityEventReachable(cityEvent.kind, cityEvent.slot, now, position))
+        if (cityEvent.kind === "car-meet") {
+          const row = await env.DB.prepare(
+            "SELECT data FROM saves WHERE user_id = ?",
+          )
+            .bind(session.id)
+            .first();
+          const car =
+            typeof row?.data === "string"
+              ? loadSave(row.data, session.name).car
+              : null;
+          if (!parkedCarMeetReachable(cityEvent.slot, now, seen, car))
+            return error(409, "not-at-event");
+        } else if (
+          !cityEventReachable(cityEvent.kind, cityEvent.slot, now, position)
+        )
           return error(409, "not-at-event");
       }
       const outcome = await updateProgress(

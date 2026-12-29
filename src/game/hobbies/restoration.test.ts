@@ -8,9 +8,11 @@ import {
   cleanRestoration,
   formatProvenance,
   formatRestorationStage,
+  mergeRestorationProjects,
   restoreFurniture,
 } from "./restoration.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import { payHobbyMilestones } from "../progression/hobbyRewards.ts";
 
 const ACQUIRED_AT = Date.UTC(2026, 10, 14, 15, 0, 0);
 const CLEANED_AT = Date.UTC(2026, 10, 14, 16, 0, 0);
@@ -285,4 +287,54 @@ test("formatProvenance and formatRestorationStage produce clear deterministic la
     formatRestorationStage({ stage: "finished", finish: "natural" }),
     "Stage 4/4 · Finished",
   );
+});
+
+test("the vintage cabinet restores independently of the table and retains its own provenance", () => {
+  const start = createDefaultSave("Restorer");
+  start.coins = 100;
+  const table = restoreFurniture(start, "buy", 100);
+  assert.ok(table);
+  const cabinet = restoreFurniture(table, "buy", 200, "cabinet");
+  assert.ok(cabinet);
+  assert.equal(cabinet.restoration?.stage, "worn");
+  assert.equal(cabinet.cabinetRestoration?.acquiredAt, 200);
+  const cleaned = restoreFurniture(cabinet, "clean", 300, "cabinet");
+  assert.ok(cleaned);
+  const sanded = restoreFurniture(cleaned, "sand", 400, "cabinet");
+  assert.ok(sanded);
+  const finished = restoreFurniture(sanded, "walnut", 500, "cabinet");
+  assert.ok(finished);
+  const reloaded = loadSave(serializeSave(finished), start.name);
+  assert.deepEqual(reloaded.cabinetRestoration, {
+    stage: "finished",
+    finish: "walnut",
+    source: "Thrift Temple",
+    acquiredAt: 200,
+    finishedAt: 500,
+  });
+  assert.equal(reloaded.stash["restored-walnut-cabinet"], 1);
+  assert.equal(reloaded.restoration?.stage, "worn");
+  assert.equal(restoreFurniture(reloaded, "natural", 600, "cabinet"), null);
+});
+
+test("combining devices keeps a finished cabinet, its stash grant, and one Hustle award", () => {
+  const current = createDefaultSave("Restorer");
+  current.restoration = { stage: "finished", finish: "natural" };
+  const other = createDefaultSave("Restorer");
+  other.cabinetRestoration = { stage: "finished", finish: "walnut" };
+  other.stash = { "restored-walnut-cabinet": 1 };
+  const combined = mergeRestorationProjects(current, other);
+  assert.deepEqual(combined.cabinetRestoration, other.cabinetRestoration);
+  assert.equal(combined.stash["restored-walnut-cabinet"], 1);
+  assert.equal(mergeRestorationProjects(combined, other), combined);
+  const paid = payHobbyMilestones(combined);
+  assert.equal(paid.progression.xp.hustle, 40);
+  assert.equal(payHobbyMilestones(paid), paid);
+});
+
+test("unfinished remote projects do not carry over an unrecorded purchase", () => {
+  const current = createDefaultSave("Restorer");
+  const other = createDefaultSave("Restorer");
+  other.cabinetRestoration = { stage: "sanded" };
+  assert.equal(mergeRestorationProjects(current, other), current);
 });

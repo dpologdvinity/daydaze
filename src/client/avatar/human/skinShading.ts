@@ -58,9 +58,9 @@ export function addLashCoverage(fragmentShader: string): string {
   return insert(fragmentShader, "#include <alphatest_fragment>", COVERAGE);
 }
 
-/** The worn garments' tucks (tucks.ts `TuckField`): one texel per vertex,
- * the body shown starting at texel `uTuckBase`, added before morphs and
- * skinning as the tuck morph targets were. */
+/** The worn garments' cover masks (tucks.ts `TuckField`): one texel per
+ * vertex, the body shown starting at texel `uTuckBase`. Only the alpha is
+ * read, as `vGarmentCover`; no vertex moves (clothes fit the body, #1182). */
 const TUCK_PARS = `uniform highp sampler2D uTuck;
 uniform int uTuckBase;
 varying float vGarmentCover;
@@ -69,12 +69,11 @@ const TUCK = `
 {
   int tuckTexel = gl_VertexID + uTuckBase;
   int tuckWidth = textureSize( uTuck, 0 ).x;
-  transformed += texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).xyz;
   vGarmentCover = texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).a;
 }
 `;
 
-/** Adds the worn tucks to a standard material's vertex shader. */
+/** Adds the worn cover masks to a standard material's vertex shader. */
 export function addTuck(vertexShader: string): string {
   return insert(
     insert(vertexShader, "#include <common>", TUCK_PARS),
