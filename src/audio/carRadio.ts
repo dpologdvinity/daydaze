@@ -12,8 +12,9 @@ export const STATIONS: readonly { track: TrackId; label: string }[] = [
   { track: "player-two-chiptune", label: "8-Bit Radio (chiptune)" },
 ];
 
-/** The track after `current`: off (null) goes to the first station, the last
- * station (or an unknown track) goes back to off (null). */
+/** The track after `current`: off (null) goes to the first station and the
+ * last station goes back to off (null). An unknown track is not found, so it
+ * also selects the first station. */
 export function nextStation(current: TrackId | null): TrackId | null {
   const i = STATIONS.findIndex((s) => s.track === current);
   if (current === null) return STATIONS[0]?.track ?? null;
