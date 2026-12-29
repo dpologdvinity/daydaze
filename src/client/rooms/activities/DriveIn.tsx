@@ -1,6 +1,10 @@
 // The Starlite Drive-In lot: parked roster cars, the giant screen whose film is
 // drawn to a small canvas at 12 fps, a star field, the chrome diner and Dot the
-// carhop. The film is procedural canvas drawing, not a video file.
+// carhop. The film is procedural canvas drawing, not a video file. Layout
+// (bounds, cars, screen, diner, tables, carhop) is
+// `src/game/venues/outdoors/driveIn.ts`; the parked cars reuse the speedway's
+// `CarMesh`. Frame: x east, z south; the screen stands on the north fence and
+// the cars face it, the diner is on the west side.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
@@ -28,14 +32,18 @@ import { NeonText, SCRIPT } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
+/** Lot bounds in meters, and its width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 /** The film runs at a projector's 12 frames a second. */
 const FILM_FPS = 12;
+/** The film canvas size in pixels (stretched over the screen). */
 const FILM_W = 256;
 const FILM_H = 128;
 
+// shared lot finishes (never disposed): fence, wood, chrome, steel, screen
+// frame, lit window, pink neon and the night-sky gradient
 const FENCE = surface("wood_plank_wall", {
   scale: 0.6,
   color: "#6a5a7a",
@@ -71,6 +79,7 @@ const NIGHT = gradientTex([
   [1, "#05040e"],
 ]);
 
+/** Dot the carhop's look (also the base of the two diners' looks). */
 const CARHOP_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "ponytail",
@@ -81,6 +90,7 @@ const CARHOP_LOOK: Look = {
   outfitColor: "#ff2f9a",
   shadow: "#3fe0d0",
 };
+/** Two guests chatting by the diner: `at` is [x, y, z], `rot` her yaw. */
 const DATES: readonly {
   look: Look;
   at: [number, number, number];
@@ -113,7 +123,10 @@ const DATES: readonly {
 ];
 
 /** Draws one frame of the feature: "Moon Girls", a pink rocket's trip to
- * the moon, with title cards between the shots. */
+ * the moon, with title cards between the shots. `t` is the film clock in
+ * seconds; the feature loops every 24 s (title card 0 to 3 s, flight with the
+ * moon growing 3 to 12 s, a chapter card 12 to 14 s, then a second flight
+ * 14 to 24 s). */
 function drawFilm(ctx: CanvasRenderingContext2D, t: number) {
   const loop = t % 24;
   ctx.fillStyle = "#0a0820";
@@ -133,7 +146,8 @@ function drawFilm(ctx: CanvasRenderingContext2D, t: number) {
       82,
     );
   } else {
-    // stars streaming past, the moon coming closer, the rocket bobbing
+    // stars streaming past, the moon coming closer, the rocket bobbing;
+    // `near` (0 to 1) is how close the moon is in the current flight
     for (let i = 0; i < 40; i++) {
       const x =
         (((i * 53 - loop * (20 + (i % 5) * 8)) % FILM_W) + FILM_W) % FILM_W;
@@ -193,6 +207,9 @@ function drawFilm(ctx: CanvasRenderingContext2D, t: number) {
   }
 }
 
+/** The static lot: fences, the screen frame and posts, speaker posts, the
+ * diner with its window, stripe and awning, picnic tables and string lights,
+ * merged per material. */
 function useLot() {
   return useMemo(() => {
     const b = new Batch();
@@ -295,6 +312,8 @@ function Screen() {
     [],
   );
   useEffect(() => () => film.dispose(), [film]);
+  // the film canvas's 2D context, drawn into directly each frame (null if the
+  // texture's image is not a canvas)
   const ctx = useMemo(() => {
     const image: unknown = film.image;
     return image instanceof HTMLCanvasElement ? image.getContext("2d") : null;
@@ -303,6 +322,7 @@ function Screen() {
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (calm || !ctx) return;
+    // redraw only when the 12 fps frame number changes
     const frame = Math.floor(clock.elapsedTime * FILM_FPS);
     if (frame === last.current) return;
     last.current = frame;
@@ -330,7 +350,8 @@ function Screen() {
   );
 }
 
-/** The night sky's stars, one points mesh. */
+/** The night sky's stars: 400 points on a 150 m dome, 8 to 77 degrees above
+ * the horizon, one points mesh. */
 function Stars() {
   const geometry = useMemo(() => {
     const p = new Float32Array(400 * 3);
@@ -367,10 +388,12 @@ function Stars() {
  * The Starlite Drive-In on Maple Drive: a lot under the stars, four classic
  * cars parked facing a giant screen playing "Moon Girls", speaker posts, a
  * chrome diner with a glowing walk-up window under a striped awning, picnic
- * tables, and Dot the carhop.
+ * tables, and Dot the carhop. `onPick` is the floor-click handler.
  */
 export function DriveIn({ onPick }: { onPick: PickHandler }): JSX.Element {
   const lot = useLot();
+  // each parked car's roster spec, looked up by id (a car whose id is missing
+  // from the roster is skipped)
   const specs = useMemo(
     () => CARS.map((c) => ({ ...c, spec: ROSTER.find((r) => r.id === c.id) })),
     [],
