@@ -62,7 +62,15 @@ async function onOffer(from: string) {
   }
   // rides are for friends: check against a fresh list
   await refreshFriends();
-  if (friendship(friends.get().list, from) !== "friend") {
+  // Recheck after the await in case the player started driving or riding meanwhile.
+  const latest = ride.get();
+  if (
+    friendship(friends.get().list, from) !== "friend" ||
+    peerCard.get().mutes.includes(from) ||
+    atTheWheel() ||
+    latest.driver ||
+    latest.passenger
+  ) {
     send(from, { k: "ride-stop" });
     return;
   }
