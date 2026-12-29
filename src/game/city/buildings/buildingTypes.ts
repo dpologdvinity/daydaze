@@ -43,6 +43,7 @@ export type BuildingStyle =
 
 /** A walk-in door: trigger circle (radius in meters) and its room target. */
 export type Door = {
+  /** City (x, z) of the door's center, in meters. */
   position: Vec2;
   radius: number;
   label: string;
@@ -52,8 +53,10 @@ export type Door = {
 
 /** A hand-placed building: footprint in city meters, height in meters. */
 export type Building = {
+  /** Stable id; a venue's building takes the venue's id. */
   id: string;
   neighborhood: Neighborhood;
+  /** Corners of the (axis-aligned) footprint, in city meters. */
   footprint: readonly Vec2[];
   height: number;
   style: BuildingStyle;
@@ -63,7 +66,8 @@ export type Building = {
   /** A line of people waits on the forecourt. */
   queue?: boolean;
   door?: Door;
-  /** Which wall carries the dressing, when not the one the street or door picks. */
+  /** Which wall carries the dressing, when not the one the street or door
+   * picks: zmin is the north wall, zmax the south, xmin west, xmax east. */
   front?: "zmin" | "zmax" | "xmin" | "xmax";
 };
 
@@ -75,4 +79,5 @@ export type Surface = {
 
 /** Simple street props placed by position only. */
 export type PropKind = "lamp" | "palm" | "tree";
+/** A prop of `kind` standing at `position` (x, z in meters). */
 export type Prop = { kind: PropKind; position: Vec2 };

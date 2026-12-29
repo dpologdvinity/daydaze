@@ -21,7 +21,7 @@ import { typedKeys } from "../../core/typed.ts";
 
 /** Sidewalk tops stand this high (plan.ts), and so do the bodies' feet. */
 const SIDEWALK_TOP = 0.14;
-/** One storey, as the facades and clutter count them. */
+/** One story (m), as the facades and clutter count them. */
 export const STOREY = 3.4;
 /** A window or shop bay is this wide (the kit's two 2 m modules). */
 export const BAY_WIDTH = 4;
@@ -30,6 +30,7 @@ const BAY_GAP = 0.2;
 /** The body's front wall stands this far from its center, in model meters,
  * and its plinth is this tall (build_dream_city.py `base`). */
 const WALL_FRONT = 7.75;
+/** Model-meter height of the plinth under the flat face. */
 const PLINTH = 0.5;
 /** A bay stands this share of the model depth out, so it clears the stone
  * courses (0.15) that run across the face and reads as a surround. */
@@ -51,10 +52,13 @@ export const CORNICE_ROOM: Record<CorniceVariant, number> = {
 };
 /** Bays never touch the ground storey within this of the door's center. */
 const DOOR_CLEAR = BAY_WIDTH / 2 + 1;
+/** The most stories of bays on a column. */
 const MAX_FLOORS = 6;
-/** The scan for a free storey moves up this much at a time. */
+/** The scan for a free story moves up this much (m) at a time. */
 const SCAN = 0.2;
 
+/** The kit's module names (nodes of facade.glb) by family: windows, shop
+ * fronts, doors and cornices. */
 export const BAY_FAMILIES = {
   window: [
     "w-inset",
@@ -97,8 +101,11 @@ export const BAY_FAMILIES = {
     "c-double",
   ],
 } as const;
+/** A bay family name (window, shop, door or cornice). */
 export type BayFamily = keyof typeof BAY_FAMILIES;
+/** A cornice module name. */
 export type CorniceVariant = (typeof BAY_FAMILIES.cornice)[number];
+/** Any module name of any family. */
 export type BayVariant = (typeof BAY_FAMILIES)[BayFamily][number];
 /** Every variant: the node names in public/models/city-dream/facade.glb. */
 export const BAY_VARIANTS: readonly BayVariant[] = [
@@ -132,6 +139,7 @@ export type Style = {
   trim: number;
 };
 
+/** The eight looks a building may wear, picked by a hash of its first module. */
 export const STYLES: readonly Style[] = [
   {
     name: "brownstone",
@@ -228,6 +236,7 @@ const ENTRY_WIDTH = 3.2;
 const ENTRY_HEIGHT = 4.8;
 const DOOR_WIDTH = 2;
 const DOOR_HEIGHT = 3;
+/** The entry arch's box on the face (a little taller than ENTRY_HEIGHT: its crown). */
 const ENTRY = box(-1.6, 1.6, PLINTH, 5.4);
 
 /** What the five flat-faced bodies draw on their street face, as boxes. Keep
@@ -305,6 +314,7 @@ export type Bay = {
   trim: number;
 };
 
+/** The family a variant name belongs to (cornice if unknown). */
 const familyOf = (variant: BayVariant): BayFamily =>
   typedKeys(BAY_FAMILIES).find((f) =>
     BAY_FAMILIES[f].some((v) => v === variant),
@@ -323,6 +333,9 @@ export type Wall = {
   top: number;
 };
 
+/** The wall of a dream module: its face stands `WALL_FRONT` model meters (scaled
+ * by depth) in front of the module's center, and its top at the flat face's
+ * height scaled by the body's `sy`. */
 function wallFor(spot: DreamSpot): Wall {
   const flatTop = FLAT_FACE[spot.kind] ?? 0;
   const reach = WALL_FRONT * spot.sz;
@@ -347,7 +360,7 @@ export function wallOf(b: Building, module: string): Wall {
   return wallFor(spot);
 }
 
-/** Whether a bay of one storey with its bottom at `y`, centered `along` the
+/** Whether a bay of one story with its bottom at `y`, centered `along` the
  * wall, clears the authored features of `kind` and the door's passage
  * (`door`: where the door stands along this wall, when it does). */
 function free(
@@ -371,6 +384,8 @@ function free(
   return true;
 }
 
+/** Where the building's door is along `wall` from its middle, in meters (the
+ * door's offset on the face), or undefined without a door. */
 const doorAlong = (b: Building, wall: Wall): number | undefined => {
   if (!b.door) return undefined;
   const cos = Math.cos(wall.yaw);
@@ -506,6 +521,8 @@ export type FacadeWindow = {
   source: "authored" | BayVariant;
 };
 
+/** A row of the bodies' own windows: model-meter centers `xs` along the wall,
+ * the sill height `y0` and the window `width`, on story `floor` (0 or 1). */
 type AuthoredWindowRow = {
   floor: 0 | 1;
   xs: readonly number[];
