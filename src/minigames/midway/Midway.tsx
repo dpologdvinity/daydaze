@@ -636,7 +636,12 @@ export function Midway({ onClose }: Props) {
         grade: grade(booth, level, score),
       };
       setResult(r);
-      best.current = keepBest(best.current, r, (x) => [x.desk]);
+      // booths grade on their own bars, so a desk score only ranks rounds
+      // within one grade: the grade pay leads, then the score
+      best.current = keepBest(best.current, r, (x) => [
+        payoutFor(x.grade),
+        x.desk,
+      ]);
       setPhase("done");
     },
     [booth, level],
