@@ -1,7 +1,11 @@
 // The Starlight Galleria mall: terrazzo hall, the storefront row with its
 // clerks, the balcony and always-running escalators, cinema marquee, food
 // court, fountain and shoppers walking laps. Positions come from
-// game/venues/outdoors/galleria.ts; scratch objects keep useFrame allocation-free.
+// `src/game/venues/outdoors/galleria.ts`; scratch objects keep useFrame
+// allocation-free. The static shop fit-out is `./galleria/shop.ts`, the
+// shoppers and clerks `./galleria/Npcs.tsx`. Frame: the hall is 28 m wide
+// (x -14..14, +x east) and runs from the store wall at z -10 (north) to z 9.6;
+// the cinema is on the west wall, the food court on the east.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -45,12 +49,16 @@ import { Batch } from "../shared/batch.ts";
 import { plant, poster, tableSetting } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+/** Hall width (x), depth (z, from the store wall) and center z, in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - NORTH_Z;
 const CZ = (NORTH_Z + FLOOR_BOUNDS.z1) / 2;
+/** The Galleria's pink: sign, kiosks, banners and portal pads. */
 const PINK = "#ff4fb3";
+/** Steps visible on each escalator lane. */
 const STEPS = 14;
 
+// Scratch objects reused each frame so the escalator loop allocates nothing.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -58,7 +66,8 @@ const scratch = {
   s: new THREE.Vector3(1, 1, 1),
 };
 
-// polished terrazzo: pale chips scattered on cream
+// polished terrazzo: pale chips scattered on cream (a seeded generator, so
+// the same chips every load); repeats 28 x 20 over the floor
 const TERRAZZO = canvasTex(
   256,
   256,
@@ -97,8 +106,9 @@ const STALL = surface("wood_veneer", {
   roughness: 0.5,
 });
 
-/** Big planters between the stores and round the fountain, mall ads, and
- * condiments on the food court tables. */
+/** Big planters between the stores and round the fountain, two mall ads on
+ * the west wall, and table settings on the food court tables, batched into
+ * one group. */
 function buildDressing() {
   const b = new Batch();
   const planter = surface("terrazzo_tiles", { scale: 2, color: "#f4e8f0" });
@@ -132,8 +142,9 @@ function buildDressing() {
   return b.build();
 }
 
-/** The stores along the north wall: the glass shopfront over each dressed
- * window and fascia (./galleria/shop.ts); the balcony runs over them. */
+/** The stores along the north wall: a faint glass pane over each dressed
+ * window and fascia (./galleria/shop.ts), and marble piers between stores up
+ * to the balcony. */
 function Storefronts() {
   return (
     <>
@@ -165,8 +176,8 @@ function Storefronts() {
   );
 }
 
-/** The balcony over the stores: its slab (the steel-and-glass railing is in
- * ./galleria/shop.ts). */
+/** The balcony over the stores: its marble slab, 2.4 m deep, the width of the
+ * hall (the steel-and-glass railing is in ./galleria/shop.ts). */
 function Balcony() {
   return (
     <group position={[0, BALCONY_Y, NORTH_Z + 1.2]}>
@@ -177,10 +188,13 @@ function Balcony() {
   );
 }
 
-/** Two escalators up the west wall, their steps climbing for ever. */
+/** Two escalators up the west wall, their steps climbing for ever: one lane
+ * climbs north to the balcony, the other comes down. The steps are one
+ * instanced mesh moved each frame (still under reduced motion). */
 function Escalators() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.InstancedMesh>(null);
+  // horizontal run (z) of the escalators, in meters
   const run = ESCALATORS.z1 - ESCALATORS.z0;
   const lanes = [ESCALATORS.x0 + 0.5, ESCALATORS.x1 - 0.5];
   useFrame(({ clock }) => {
@@ -191,13 +205,15 @@ function Escalators() {
     let i = 0;
     for (const [lane, x] of lanes.entries())
       for (let k = 0; k < STEPS; k++) {
-        // one lane climbs north, the other comes down
+        // `along` is 0 at the foot (south end) and 1 at the top; wrapped into
+        // 0..1 so steps recycle. One lane climbs north, the other comes down.
         const along = (((k / STEPS + (lane ? -t : t)) % 1) + 1) % 1;
         p.set(x, 0.2 + along * BALCONY_Y, ESCALATORS.z1 - along * run);
         m.setMatrixAt(i++, mat.compose(p, q, s));
       }
     m.instanceMatrix.needsUpdate = true;
   });
+  // the rails' tilt: rising toward the north (the +x rotation lowers +z)
   const slope = Math.atan2(BALCONY_Y, run);
   return (
     <>
@@ -231,7 +247,8 @@ function Escalators() {
   );
 }
 
-/** The cinema on the west wall: poster frames, a marquee of chasing bulbs. */
+/** The cinema on the west wall: three poster frames, a marquee of chasing
+ * bulbs and the CINEMA 6 sign. */
 function Cinema() {
   const posters = useMemo(
     () =>
@@ -283,7 +300,7 @@ function Cinema() {
 }
 
 /** The food court: three stall counters on the east wall under their
- * neon, and tables with chairs in front. */
+ * neon, and three tables with two chairs each in front. */
 function FoodCourt() {
   const chairs = useMemo(
     () =>
@@ -343,7 +360,8 @@ function FoodCourt() {
   );
 }
 
-/** The atrium fountain: a round pool and a column of water lit pink. */
+/** The atrium fountain: a round pool and a column of water lit pink; the
+ * jet pulses in height (still under reduced motion). */
 function Fountain() {
   const calm = useReducedMotion();
   const jet = useRef<THREE.Mesh>(null);
@@ -382,7 +400,8 @@ function Fountain() {
   );
 }
 
-/** The hall: cream walls and banners hanging down the height of it; the
+/** The hall: cream walls (north wall behind the stores and the two side
+ * walls) and four banners hanging down the height of it, swaying; the
  * skylight roof is part of the fit-out (./galleria/shop.ts). */
 function Hall() {
   const calm = useReducedMotion();
@@ -489,6 +508,8 @@ function PresentationArea() {
   );
 }
 
+/** Two free-standing information kiosks (a counter, a post and a sign
+ * board), one pink and one cyan. */
 function Furniture() {
   return (
     <>
@@ -521,16 +542,20 @@ function Furniture() {
  * neon (Glitterbox, Gloss & Glow and Curl & Chrome sell; tap the clerks),
  * a balcony over them reached by escalators that never stop, the cinema's
  * marquee on the west wall, the food court on the east, a fountain in the
- * atrium and shoppers doing laps with their bags.
+ * atrium and shoppers doing laps with their bags. `onPick` is the
+ * floor-click handler.
  */
 export function Galleria({ onPick }: { onPick: PickHandler }) {
+  // the static fit-out (windows, fascias, balcony railing, roof), freed on
+  // unmount
   const fitout = useMemo(buildGalleriaShop, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   const benches = useMemo(() => {
     const ix = (SEATING_ISLAND.x0 + SEATING_ISLAND.x1) / 2;
     const iz = (SEATING_ISLAND.z0 + SEATING_ISLAND.z1) / 2;
     return [
-      // round the fountain, facing it
+      // round the fountain (yaw half a turn, each bench set on the ring facing
+      // it)
       ...ATRIUM_BENCHES.map(([x, z]) => [x, 0, z, Math.PI] as const),
       // the island's two long sides, facing out
       ...[-0.6, 0.6].flatMap(
