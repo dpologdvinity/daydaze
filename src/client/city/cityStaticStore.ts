@@ -1,6 +1,8 @@
 // Lazy-populated registry for static city physics solids, ground heights, and
 // interactive seats so PlayerController and Seats avoid pulling heavy city
 // data (dressing, clutter, vegetation, solidDimensions) into the initial bundle.
+// CityScene writes it (`setCityStaticData`); the walker, seats and physics read
+// it, falling back to empty or flat values before the city has mounted.
 import { useSyncExternalStore } from "react";
 import type { WalkArea } from "../../game/area.ts";
 import type { Seat } from "../../game/seats.ts";
@@ -21,7 +23,8 @@ export type Step3DFn = (
 /**
  * What the city scene publishes once its plan is built: collision solids,
  * seats, terrain height, and optional hooks for moving solids (traffic, parked
- * cars) and the 3D walk step. All fields are read-only snapshots.
+ * cars) and the 3D walk step. The fields are readonly references; the two
+ * optional hooks return live data, so callers read them each time they need it.
  */
 export type CityStaticData = {
   readonly statics: readonly SolidVolume[];
