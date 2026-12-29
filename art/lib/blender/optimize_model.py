@@ -68,6 +68,7 @@ from export_pipeline import export_glb  # noqa: E402
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 # budget -> qa_glb flags: max tris, materials, texture px, VRAM MB.
+# 1k maps are the cap: three 2048 maps are 67 MB of VRAM, over every budget here (qa_glb: 2k only with <= 2 textures).
 BUDGETS: dict[str, dict[str, int]] = {
     "hero": {"tris": 16000, "materials": 4, "tex": 1024, "vram": 48},
     "large": {"tris": 40000, "materials": 4, "tex": 1024, "vram": 48},
@@ -147,7 +148,6 @@ def disarm_hard_timeout(timer: Any) -> None:
 
     timer.cancel()
     faulthandler.cancel_dump_traceback_later()
-# 1k maps are the cap: three 2048 maps are 67 MB of VRAM, over every budget here (qa_glb: 2k only with <= 2 textures).
 
 
 

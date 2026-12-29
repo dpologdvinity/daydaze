@@ -47,6 +47,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def make_high() -> bpy.types.Object:
+    """The 40k-triangle test model: a non-uniformly scaled, noise-displaced sphere split into three material bands."""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=200, ring_count=100, radius=0.5)
     ob = bpy.context.active_object
     ob.name = "bumpy"
@@ -84,6 +85,7 @@ def scene_state(ob: bpy.types.Object) -> tuple[object, ...]:
 
 
 def counts() -> tuple[int, ...]:
+    """Datablock counts (objects, meshes, materials, images, node groups, cameras, lights) used to prove an optimizer run leaves nothing behind."""
     d = bpy.data
     return (len(d.objects), len(d.meshes), len(d.materials), len([i for i in d.images if i.name != "Render Result"]),  # Blender's own render buffer is not ours
             len(d.node_groups), len(d.cameras), len(d.lights))
@@ -171,6 +173,7 @@ sl.data.update()
 
 
 def collapsed(ob: bpy.types.Object) -> int:
+    """Number of triangles that degenerate once positions are quantized to 14 bits (what meshopt does on export)."""
     co = np.array([tuple(v.co) for v in ob.data.vertices])
     q = np.round((co - co.min(0)) / (np.ptp(co, axis=0).max() / 16383)).astype(int)
     return sum(len({tuple(q[i]) for i in p.vertices}) < 3 for p in ob.data.polygons)
@@ -270,6 +273,7 @@ import bmesh  # noqa: E402
 
 
 def _copy_of(src: bpy.types.Object, name: str) -> bpy.types.Object:
+    """Linked duplicate of `src` with its own mesh copy, so a reduction never touches the source."""
     o = src.copy()
     o.data = src.data.copy()
     o.name = name
@@ -319,6 +323,7 @@ om.AUTO_GOOD_IOU = 0.985
 
 # Foliage cards: 600 alpha-cut quads are kept whole (not decimated), counted, exported as alphaMode MASK.
 def _canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
+    """n small alpha-cut quads scattered near x=12 (foliage cards) sharing material `mat`."""
     rng = np.random.default_rng(1)
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
@@ -448,6 +453,7 @@ rng = np.random.default_rng(5)
 
 
 def make_house(noise: float) -> bpy.types.Object:
+    """Box with a gable roof, subdivided and jittered by `noise` meters, for the planar-dissolve test."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
@@ -495,6 +501,7 @@ except ValueError as e:
 
 # --- auto guards: early stop when the first candidate is good, skip on a huge mesh, skip on an exhausted time budget.
 def auto_run(**over: object) -> tuple[str, dict[str, str]]:
+    """Run method="auto" with temporary overrides of om module constants; returns (method used, per-candidate scores)."""
     saved = {k: getattr(om, k) for k in over}
     for k, v in over.items():
         setattr(om, k, v)

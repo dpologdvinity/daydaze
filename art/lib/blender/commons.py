@@ -251,6 +251,7 @@ def parse_pages(payload: dict, allow_sa: bool = False, rejected: list[str] | Non
     return [ph for _, ph in sorted(out, key=lambda t: t[0])]  # Commons search relevance order
 
 
+# Fixed imageinfo properties requested for every search and thumbnail call.
 _IIPROPS = {"prop": "imageinfo", "iiprop": "url|size|mime|extmetadata"}
 
 

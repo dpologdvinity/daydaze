@@ -26,6 +26,8 @@ SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/street-food"
 DEST = ROOT / "public/models/meshy/street"
 CLI = os.environ.get("STREET_FOOD_GLTF_CLI")
 COMMAND = [CLI] if CLI else ["npx", "-y", "@gltf-transform/cli@4.5.1"]
+# output name -> (source file under SOURCE, simplify ratio of the intermediate near copy, final far ratio);
+# a ratio of 1 means keep the full geometry (see optimize()).
 CARTS = {
     "kokorec-cart": ("street_food_vendor_challenge_-_kokorec.glb", 0.25, 0.04),
     "vietnam-drinks-cart": ("vietnam.glb", 0.25, 0.04),

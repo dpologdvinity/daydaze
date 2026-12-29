@@ -1,4 +1,10 @@
-"""Build the normalized close and distance copies of two Sketchfab vendors."""
+"""Build the normalized close and distance copies of two Sketchfab vendors (food truck and pani puri cart).
+
+    blender -b --factory-startup --python art/street/import_food_trucks.py -- <out dir>
+
+Reuses the helpers of import_street_food.py (source and output locations, normalize, reduce, export). Then run
+pack-food-trucks.sh.
+"""
 
 from pathlib import Path
 import sys

@@ -1,6 +1,6 @@
 """Neutral studio renders for any Blender asset (Blender 5.3, headless CPU Cycles).
 
-``studio_render(objs, out, views=...)``: area key + rim + fill on a grey
+``studio_render(objs, out, views=...)``: area key + rim + fill on a gray
 backdrop, camera framed from the objects' bounding sphere, one PNG per view
 (``out`` gets ``_<i>`` before the extension when several views are given).
 ``turntable_contact_sheet(objs, out, n=8)``: n azimuths tiled into one PNG.
@@ -22,8 +22,9 @@ from mathutils import Vector
 from bake_pipeline import write_png
 
 # (azimuth degrees from -Y axis, elevation degrees)
+# One three-quarter view; pass several (azimuth, elevation) pairs for a turntable.
 DEFAULT_VIEWS: tuple[tuple[float, float], ...] = ((35.0, 22.0),)
-STUDIO = "STUDIO_"
+STUDIO = "STUDIO_"  # name prefix of every temporary studio object, so _clear_studio can remove exactly those
 
 
 def _bounds(objs: Sequence[Any]) -> tuple[Vector, float]:
@@ -51,7 +52,7 @@ def _area(name: str, loc: Vector, target: Vector, energy: float, size: float) ->
 
 
 def _build_studio(center: Vector, radius: float, floor_z: float) -> None:
-    """Build the grey floor and three-point area lights sized to the asset's radius."""
+    """Build the gray floor and three-point area lights sized to the asset's radius."""
     _clear_studio()
     scene = bpy.context.scene
     r = radius

@@ -2,6 +2,7 @@
 Used for far-detail twins whose bark meshopt cannot simplify.
 blender --background --factory-startup --python-exit-code 1 --python decimate_bark.py -- in.glb out.glb ratio"""
 import bpy, sys
+# args after `--`: input glb, output glb, DECIMATE ratio (0..1) applied to every non-leaf mesh
 inp, out, ratio = sys.argv[sys.argv.index("--") + 1:][:3]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=inp)

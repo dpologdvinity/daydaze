@@ -5,6 +5,10 @@
 - Copies and optimizes Kenney Racing Kit models (grandstands, barriers, pit garages, flagstand)
 Usage:
   blender --background --factory-startup --python art/speedway/build_speedway_assets.py
+
+Current state: only the first step runs here (four stock cars written as GLBs into TMP_DIR). The crowd and
+Kenney Racing Kit steps listed above were done by hand with gltf-transform and are not scripted. Compress the
+GLBs afterwards with gltf-transform optimize into OUT_DIR (public/models/speedway/).
 """
 
 import math
@@ -14,7 +18,7 @@ import bmesh
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-TMP_DIR = "/tmp/daydaze-speedway-build"
+TMP_DIR = "/tmp/daydaze-speedway-build"  # scratch GLBs before optimization
 OUT_DIR = os.path.join(ROOT, "public/models/speedway")
 KENNEY_RACING = "/tmp/daydaze-city/kenney/racing-kit/Models/GLTF format"
 QUATERNIUS_CARS = "/tmp/daydaze-city/q/Realistic_Car_Pack__Nov_2018/Realistic Car Pack - Nov 2018/FBX"
@@ -24,6 +28,10 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 
 def process_stock_car(name: str, out_name: str):
+    """Convert one Quaternius car FBX into <TMP_DIR>/<out_name>.glb: join, face +Z, scale 1.25x, ground and center it, then box-project stock-car decal UVs (top, doors, bumpers).
+
+    Skips with a message when the FBX is missing, so a partial download still builds the rest.
+    """
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fbx_path = os.path.join(QUATERNIUS_CARS, f"{name}.fbx")
     if not os.path.exists(fbx_path):

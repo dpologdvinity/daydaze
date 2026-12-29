@@ -5,6 +5,7 @@ Run from a worktree using the original Sketchfab ZIP directory:
         --python art/street/import_vendor_details.py -- /path/to/source-zips
 STREET_FOOD_GLTF_CLI can point at an installed glTF Transform 4.5.1 CLI.
 """
+# Sources are the owner's original Sketchfab ZIPs (never committed); outputs go to public/models/meshy/street/.
 import io
 import os
 import subprocess

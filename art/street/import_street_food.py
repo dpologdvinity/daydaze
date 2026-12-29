@@ -4,6 +4,9 @@ Run from a worktree with the original downloads in the main checkout:
     nice -n 19 blender -b -t 2 --factory-startup --python-exit-code 1 \
         --python art/street/import_street_food.py -- /tmp/street-food
 Then run art/street/pack-street-food.sh /tmp/street-food.
+Flags after the output dir: --only <name> builds one model; --direct-low builds only the DIRECT_DISTANCE far
+twins straight from the sources; --atlas-only rebuilds just the atlased -lo twins from the near GLBs already in
+the output dir. The sources are the owner's downloads under local-assets/downloads/street-food (never committed).
 The close models keep the source PBR textures. The distance models sample
 the original base-color textures into one atlas shared by opaque and blended parts.
 """

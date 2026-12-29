@@ -25,10 +25,12 @@ def bbox(o: bpy.types.Object) -> tuple[Vector, Vector]:
 
 
 def near(a: Vector, b: tuple[float, float, float], tol: float = 1e-4) -> bool:
+    """True when point a is within tol meters of b."""
     return (a - Vector(b)).length < tol
 
 
 def check(label: str, ok: bool) -> None:
+    """Print PASS/FAIL for one check and assert it."""
     print(("PASS " if ok else "FAIL ") + label)
     assert ok, label
 

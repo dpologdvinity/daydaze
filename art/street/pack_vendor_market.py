@@ -20,6 +20,7 @@ SOURCE = Path(sys.argv[1])
 DEST = ROOT / "public/models/meshy/street"
 CLI = os.environ.get("STREET_FOOD_GLTF_CLI")
 COMMAND = [CLI] if CLI else ["npx", "-y", "@gltf-transform/cli@4.5.1"]
+# (output name, source ZIP stem, near simplify ratio, far simplify ratio); a ratio of 1 keeps full geometry
 MODELS = [
     ("vendor-donuts", "assorted-glazed-donuts-for-sweet-cravings", 1, 0.45),
     ("vendor-bento", "free-japanese-bento-box-3d-food-model", 1, 0.06),

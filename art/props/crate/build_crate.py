@@ -44,10 +44,10 @@ random.seed(7)
 
 W, D, H = 0.9, 0.6, 0.6  # outer x, y, z
 T = 0.018  # plank thickness
-GAP = 0.005
+GAP = 0.005  # visible gap between stacked planks (the dark core shows through)
 CELL = 0.010  # high-poly target edge length
-BAND_T, BAND_H = 0.006, 0.05
-BAND_Z = (0.14, 0.46)
+BAND_T, BAND_H = 0.006, 0.05  # metal band thickness and height
+BAND_Z = (0.14, 0.46)  # z of the two bands' centers
 
 
 # --------------------------------------------------------------------------

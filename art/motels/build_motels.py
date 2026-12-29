@@ -55,7 +55,7 @@ MODELS = {
     "house-q-columns": (UT, "2Story_Columns", UT_TEX, "Texture_Yellow"),
 }
 
-# palette colors that stay as drawn: windows, doors, wood, red, dark trim
+# sRGB byte colors that stay as drawn when pastel() lightens the palette: windows, doors, wood, red, dark trim
 KEEP = {(0, 0, 0), (237, 28, 36), (134, 83, 61), (102, 70, 48), (120, 69, 43), (63, 63, 63)}
 
 
@@ -96,6 +96,7 @@ def paint(ob, tex_dir, tex):
     ob.data.materials.append(mat)
 
 
+# optional names after `--` limit the build to those MODELS keys
 only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 os.makedirs(os.path.join(OUT, "out"), exist_ok=True)
 

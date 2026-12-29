@@ -1,4 +1,4 @@
-// Downloads the Poly Haven (CC0) furniture and fixtures the four shops use
+// Downloads the Poly Haven (CC0) furniture and fixtures the shops and sport rooms use
 // (Petal & Stem, Dog-Ear Books, Vinyl Vault, Rewind Video, Thrift Temple,
 // Skyline Supply, Swell Surf Co., Blowout Bar, Clay Day, Gallery 44, Ink & Needle, Museo ng Little Manila, the sport rooms) and optimizes each
 // to a single meshopt + WebP glb in public/models/shops/<id>.glb.

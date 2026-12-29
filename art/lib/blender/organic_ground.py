@@ -4,7 +4,7 @@
 Heights come from one analytic function (undulation, hummocks, a path cut with
 a worn berm), so scattered details sit exactly on the surface. Mask colors
 (path, wet, grass, litter) are baked into a ``mask`` vertex attribute and
-drive a fully procedural material: loam, ochre dirt (brown, never grey),
+drive a fully procedural material: loam, ochre dirt (brown, never gray),
 a leaf-cell litter pattern, grass, wet darkening with low roughness, pebble
 speckle. Real geometry is added on top: leaves (3D-curved), pebbles, twigs,
 and a grass fringe along the trail border; these are joined meshes parented to
@@ -44,8 +44,9 @@ from organic_rock import rock_material
 from organic_scan import grade, scan_available, scan_inputs
 
 GROUND_KINDS = ("forest_floor", "leaf_litter", "grass", "dirt")
-_Z = Vector((0.0, 0.0, 1.0))
-# (litter, grass, wet, base soil) defaults per kind
+_Z = Vector((0.0, 0.0, 1.0))  # world up, the default leaf normal
+# Per-kind recipe: litter / grass are 0..1 cover weights; leaves_m2, pebbles_m2, twigs_m2 are
+# scatter densities per square meter (capped in ``_scatter``).
 _KIND = {
     "forest_floor": dict(litter=0.75, grass=0.12, leaves_m2=18, pebbles_m2=2.0, twigs_m2=0.8),
     "leaf_litter": dict(litter=1.0, grass=0.0, leaves_m2=60, pebbles_m2=1.0, twigs_m2=1.0),
@@ -160,7 +161,7 @@ def ground_material(kind: str, seed: int = 0) -> bpy.types.Material:
     # Grass cover: blade-streaked greens with dry straw.
     gcol = ramp(nt, noise_tex(nt, p, 18.0, 4.0), [(0.0, (0.025, 0.055, 0.01)), (0.5, (0.06, 0.1, 0.016)), (1.0, (0.17, 0.17, 0.04))])
     col = mix(nt, math_node(nt, "MULTIPLY", grass, map_range(nt, micro, 0.25, 0.5, 0.6, 1.0)), col, gcol)
-    # Bare trail: ochre dirt with dust, pebble speckle; brown-ochre, not grey.
+    # Bare trail: ochre dirt with dust, pebble speckle; brown-ochre, not gray.
     dirt = ramp(nt, noise_tex(nt, p, 6.0, 5.0), [(0.0, (0.13, 0.07, 0.03)), (0.5, (0.24, 0.135, 0.058)), (1.0, (0.34, 0.2, 0.09))])
     peb = voronoi(nt, p, 70.0, "F1")
     pebble = map_range(nt, peb, 0.3, 0.12)
@@ -169,7 +170,7 @@ def ground_material(kind: str, seed: int = 0) -> bpy.types.Material:
     # Wet patches darken and lose roughness; slight desaturation toward cool brown.
     col = mix(nt, math_node(nt, "MULTIPLY", map_range(nt, math_node(nt, "ADD", wet, math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", meso, 0.5), 0.6)), 0.35, 0.7), 0.7), col, (0.02, 0.015, 0.011), "MULTIPLY")
     nt.links.new(col, bsdf.inputs["Base Color"])
-    # Dirt has almost no specular; the default 0.5 washes dark albedo to grey at grazing sun.
+    # Dirt has almost no specular; the default 0.5 washes dark albedo to gray at grazing sun.
     bsdf.inputs["Specular IOR Level"].default_value = 0.04
     rough = math_node(nt, "SUBTRACT", map_range(nt, micro, 0.3, 0.7, 0.82, 1.0), math_node(nt, "MULTIPLY", map_range(nt, wet, 0.5, 0.9), 0.4))
     nt.links.new(rough, bsdf.inputs["Roughness"])
@@ -328,7 +329,7 @@ def bump_from(nt: bpy.types.NodeTree, height: bpy.types.NodeSocket) -> bpy.types
 
 
 def _twig_mat() -> bpy.types.Material:
-    """Grey-brown dead wood."""
+    """Gray-brown dead wood."""
     m, nt, bsdf = new_material("twig")
     bsdf.inputs["Base Color"].default_value = (0.07, 0.05, 0.035, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.9
@@ -349,7 +350,7 @@ def _scan_ground_material(kind: str, seed: int) -> bpy.types.Material:
     leaf_c, leaf_r, leaf_h = scan_inputs(nt, "leaves_forest_ground", p, 0.7)
     trail_c, trail_r, trail_h = scan_inputs(nt, "forest_floor", p, 0.5)
     soil_c = grade(nt, soil_c, 0.5, 1.05, 1.9)  # scan soil is very dark: lift to loam
-    # Trail: sandy scan multiplied toward brown-ochre (never grey).
+    # Trail: sandy scan multiplied toward brown-ochre (never gray).
     trail_c = mix(nt, 0.55, grade(nt, trail_c, 0.5, 1.0, 1.0), (0.78, 0.5, 0.28), "MULTIPLY")
     leaf_w = math_node(nt, "MULTIPLY", litter, map_range(nt, meso, 0.25, 0.55, 0.4, 1.0))
     col = mix(nt, leaf_w, soil_c, grade(nt, leaf_c, 0.5, 1.0, 0.9))

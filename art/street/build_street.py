@@ -10,6 +10,10 @@ meters, with its materials kept apart so the client can instance each part.
 
     SRC_Q=<Street Pack FBX dir> SRC_PH=<dir of Poly Haven gltf folders> SRC_PP=<dir of Poly Pizza glbs> \\
     OUT=<dir> blender --background --factory-startup --python art/street/build_street.py
+
+SET picks the group built (default: the street set): park, deck, clutter, bench or beach. The park, beach and deck
+sets read Poly Pizza files from SRC_PK; clutter also reads SRC_KIT (Downtown City MegaKit glTF folder) and SRC_FE
+(the fire escape glb). Compress and make -lo twins afterwards (art/street/build_lo.py, scripts/import-*.sh).
 """
 
 import math
@@ -138,6 +142,7 @@ def imported(path, height=None, length=None, tris=None, turn=0.0, keep_xy=False)
     return o
 
 
+# path helpers: Quaternius FBX, Poly Haven glTF, Poly Pizza GLB and park/beach (SRC_PK) GLB by short name
 Q = lambda n: f"{SRC_Q}/{n}.fbx"
 PH = lambda n: f"{SRC_PH}/{n}/{n}.gltf"
 

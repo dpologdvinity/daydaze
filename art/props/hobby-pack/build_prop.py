@@ -22,6 +22,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib" / "blender"))
 from kitbash import clean_scene, import_asset, normalize, render_preview, report, weld_by_distance, world_bbox
 
+# prop key -> longest dimension in meters
 LENGTHS = {
     "token": 0.16,
     "fossil": 0.22,
@@ -177,7 +178,9 @@ if key == "cutting-board":
     normalize(objects, length_m=LENGTHS[key])
 meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
 reports = {}
+# triangle limit of the low detail: tokens and the street lamp need more to stay readable
 low_target = {"token": 4000, "street-lamp": 1800}.get(key, 900)
+# (detail, triangle limit or None for full source geometry, longest texture side in px)
 for detail, max_triangles, max_texture in (
     ("high", None, 2048),
     ("medium", 4000, 1024),

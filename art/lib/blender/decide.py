@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acquire
 
 PROP_TRI_LIMIT = 20_000  # one prop; the whole low-tier scene gets 300k
+# License prefixes accepted for a download (CC0, or CC-BY with credit).
 OK_LICENSES = ("CC0", "CC-BY")
 
 
@@ -40,11 +41,14 @@ def license_ok(license_text: str) -> bool:
     return license_text.strip().upper().startswith(OK_LICENSES)
 
 
+# Query and asset words folded together before matching (stem -> canonical word).
 SYNONYMS = {"couch": "sofa", "settee": "sofa", "cup": "mug", "trainer": "sneaker", "automobile": "car",
             "lorry": "truck", "tv": "television", "bin": "trash"}
 # a modifier that turns the object into a different thing (pocket watch is not a watch you wear)
 CLASS_CHANGERS = {"pocket", "toy", "miniature", "doll", "fob", "chain"}
+# How many ranked hits the report lists.
 TOP_N = 3
+# Tags that mark a model as rigged or animated (--rigged).
 RIG_TAGS = {"rigged", "animated", "skeleton", "armature"}
 
 
@@ -127,6 +131,7 @@ def _line(a: acquire.Asset, rel: int) -> str:
     return f"  {'match' if rel == 2 else 'weak'}: {a.id} {a.name!r} ({a.license}, {tris}{extra})"
 
 
+# Words that mark a stylized look, dropped by --realistic.
 STYLIZED = ("low poly", "lowpoly", "cartoon", "stylized", "stylised", "toon", "voxel", "chibi", "pixel")
 
 

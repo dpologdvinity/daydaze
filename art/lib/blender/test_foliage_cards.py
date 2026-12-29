@@ -157,6 +157,7 @@ except ValueError:
 # Multi-triangle cards: 600 curved cards of 3 triangles each (a strip bent in the middle). Striding over cards keeps
 # every kept card whole (3 triangles, one connected piece); the old per-polygon stride cut leaves into pieces.
 def strip_canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
+    """n curved leaf cards of 3 triangles each (a strip bent in the middle), scattered like `canopy`."""
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     for _ in range(n):

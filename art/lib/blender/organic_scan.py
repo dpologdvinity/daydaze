@@ -21,7 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bpy
 from organic_nodes import Sock, map_range, node, noise_tex
 
+# Where acquire.py puts downloaded scans (override with ORGANIC_SCAN_DIR); never inside the repo.
 SCAN_ROOT = Path(os.environ.get("ORGANIC_SCAN_DIR", "/tmp/acquire"))
+# Map slot -> image colorspace: only the diffuse map is sRGB, data maps must stay Non-Color.
 _SLOTS = {"diff": "sRGB", "rough": "Non-Color", "disp": "Non-Color"}
 
 

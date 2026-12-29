@@ -44,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 rm = importlib.import_module("ref_match")  # sibling module; works from any cwd
 
 Mask = np.ndarray
+# D65 white point and the sRGB -> XYZ matrix used by the Lab conversion.
 _D65 = np.array([0.95047, 1.0, 1.08883])
 _M_RGB2XYZ = np.array(
     [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]]
@@ -96,6 +97,7 @@ def hsv_of(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
     return 60.0 * h, d / mx, mx
 
 
+# (upper bound in degrees, name) pairs for hue_name(); red wraps around at 361.
 _HUE_NAMES = ((15, "red"), (45, "orange"), (70, "yellow"), (165, "green"), (255, "blue"), (330, "purple"), (361, "red"))
 
 
@@ -488,6 +490,7 @@ def verdict(rep: dict[str, object]) -> list[str]:
 
 
 # ------------------------------------------------------------- report image
+# Built-in 3x5 pixel font for the report image: 15 bits per glyph, row by row, so no font file is needed.
 _GLYPHS = {
     "A": "010101111101101", "B": "110101110101110", "C": "011100100100011", "D": "110101101101110",
     "E": "111100110100111", "F": "111100110100100", "G": "011100101101011", "H": "101101111101101",

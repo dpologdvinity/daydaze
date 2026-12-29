@@ -18,7 +18,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-Sock = bpy.types.NodeSocket
+Sock = bpy.types.NodeSocket  # shorthand for annotations
 Color3 = tuple[float, float, float]
 
 

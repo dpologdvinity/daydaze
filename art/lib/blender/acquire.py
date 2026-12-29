@@ -37,7 +37,9 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# User-Agent sent on every request, naming the project.
 UA = "daydaze-asset-acquire/0.1 (+https://github.com/dpologdvinity/daydaze)"
+# How long the cached Poly Haven index stays fresh.
 CACHE_TTL_S = 24 * 3600
 PH_API = "https://api.polyhaven.com"
 ACG_API = "https://ambientcg.com/api/v2/full_json"
@@ -53,13 +55,17 @@ PP_API = "https://api.poly.pizza/v1.1"
 SF_KEY_ENV, PP_KEY_ENV = "SKETCHFAB_API_TOKEN", "POLYPIZZA_API_KEY"
 # Sketchfab license label -> our license text. Anything else (by-sa, by-nd, by-nc, standard...) is unusable.
 SF_LICENSES = {"cc0 public domain": "CC0 1.0", "cc attribution": "CC-BY 4.0"}
+# Default triangle ceiling for keyed (Sketchfab, Poly Pizza) models; fetch refuses larger ones.
 MAX_TRIS = 400_000
+# Download limits: zip member count, wall-clock seconds per fetch, bytes per file and bytes unzipped.
 MAX_ZIP_MEMBERS = 5000
 MAX_TOTAL_S = 15 * 60  # wall-clock cap for one fetch
 MAX_FILE_BYTES = 150 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 400 * 1024 * 1024
+# Per-request timeout and the minimum gap between requests, in seconds.
 TIMEOUT_S = 60
 REQUEST_GAP_S = 0.25
+# Poly Haven numeric asset type <-> our kind names.
 _PH_TYPES = {"hdris": 0, "textures": 1, "models": 2}
 _PH_KIND = {v: k for k, v in _PH_TYPES.items()}
 _ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # API dataType
@@ -67,6 +73,7 @@ _ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # AP
 _ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")  # asset ids and resolutions: no separators, no leading dot
 _LIC_RE = re.compile(r"(CC0|CC-BY)(?: (\d\.\d))?")  # Poly Pizza licence text we accept, nothing else
 
+# Module state: time of the last request (rate limit) and the active fetch deadline (monotonic seconds).
 _last_request = 0.0
 _deadline: float | None = None
 _cache_dirs: dict[str, Path] = {}

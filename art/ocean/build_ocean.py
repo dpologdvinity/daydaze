@@ -69,7 +69,7 @@ def join(meshes, name):
 
 def fit(ob, length, up_axis="Z"):
     """Centers on x/y (Blender), puts the base at z=0 and scales the longest
-    horizontal extent to `length` meters."""
+    horizontal extent to `length` meters. `up_axis` is accepted but unused: every source is already Z-up after import."""
     pts = [Vector(c) for c in ob.bound_box]
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
