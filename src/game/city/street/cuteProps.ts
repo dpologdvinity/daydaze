@@ -12,7 +12,8 @@ import { pointInPolygon } from "../../core/walk.ts";
 import { hash } from "../hash.ts";
 import { BUILDINGS, SUBURB_LAWNS } from "../layout.ts";
 import { facingOf } from "./dressing.ts";
-import type { Prop, Spot } from "./meshyStreet.ts";
+import type { Prop } from "./streetProp.ts";
+import type { Spot } from "./streetPoles.ts";
 
 /** The folder of the cute GLBs (public/models/city-cute/). */
 export const CUTE_DIR = "/models/city-cute";

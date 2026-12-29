@@ -21,30 +21,9 @@ import {
 } from "../buildings/beachsideDecor.ts";
 import { cuteProps } from "./cuteProps.ts";
 import { meshyDir } from "./meshyModels.ts";
-import type { Vec2 } from "../../core/walk.ts";
+import type { Prop } from "./streetProp.ts";
 
-export type { Spot };
-export type Prop = {
-  file: string;
-  /** The folder of the GLB when it is not the street's (the models with their own, registered in meshyModels.ts). */
-  dir?: string;
-  /** Solid footprints the walker meets: a plain slab shows in their place while the model loads or if it fails. */
-  footings?: readonly (readonly Vec2[])[];
-  height: number;
-  spots: readonly Spot[];
-  /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
-  live?: "ac" | "escape";
-  /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
-  lift?: number;
-  /** A color and roughness over the model's own (the bags came out brown). */
-  tint?: { color: string; roughness: number };
-  /** Draw only the spots within this many meters of the player (many spots). */
-  range?: number;
-  /** Load the close model only when its street spot is within range. */
-  stream?: boolean;
-  /** Skip on the low tier (its budget is spent on the walls themselves). */
-  highOnly?: boolean;
-};
+export type { Spot, Prop };
 
 /** How far the low tier draws any prop: the Meshy models run 1.5k to 7k
  * triangles each and the street lights alone have 300 spots, so drawing them
