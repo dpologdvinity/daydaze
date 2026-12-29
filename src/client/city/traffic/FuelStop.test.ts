@@ -203,4 +203,132 @@ describe("FuelStop", () => {
     assert.deepEqual(charges, [10]);
     assert.equal(session.fuel, 1);
   });
+
+  test("disables fill and shows unaffordable message when coins are short", () => {
+    const session = makeStationSession(0.5);
+    driving.session = session;
+
+    const view = rtl.render(
+      h(FuelStop, {
+        coins: 5,
+        onSpend: () => true,
+      }),
+    );
+
+    tickIntervals(200);
+    // Repeated poll with identical station and cost keeps the same prompt state.
+    tickIntervals(200);
+
+    const btn = view.getByRole("button", { name: /Fill up:/ });
+    assert.equal(btn.hasAttribute("disabled"), true);
+    assert.ok(view.getByText("Not enough coins for a full tank."));
+
+    // Moving away or speeding up hides the prompt on the next poll.
+    session.car.speed = 2;
+    tickIntervals(200);
+    assert.equal(view.queryByRole("button"), null);
+  });
+
+  test("stops pump on click with zero delivered fuel without charging", () => {
+    const session = makeStationSession(0.5);
+    driving.session = session;
+    const charges: number[] = [];
+
+    const view = rtl.render(
+      h(FuelStop, {
+        coins: 100,
+        onSpend: (price) => {
+          charges.push(price);
+          return true;
+        },
+      }),
+    );
+
+    tickIntervals(200);
+    rtl.fireEvent.click(view.getByRole("button", { name: /Fill up:/ }));
+    // Stop immediately before any 50 ms tick delivers fuel.
+    rtl.fireEvent.click(view.getByRole("button", { name: "Stop pump" }));
+
+    assert.deepEqual(charges, []);
+    assert.equal(session.fuel, 0.5);
+    assert.ok(view.getByRole("button", { name: /Fill up:/ }));
+  });
+
+  test("ignores stale click when car starts moving or tank becomes full before poll", () => {
+    const session = makeStationSession(0.5);
+    driving.session = session;
+    const charges: number[] = [];
+
+    const view = rtl.render(
+      h(FuelStop, {
+        coins: 100,
+        onSpend: (price) => {
+          charges.push(price);
+          return true;
+        },
+      }),
+    );
+
+    tickIntervals(200);
+    session.car.speed = 1;
+    rtl.fireEvent.click(view.getByRole("button", { name: /Fill up:/ }));
+    assert.equal(view.queryByRole("button", { name: "Stop pump" }), null);
+
+    session.car.speed = 0;
+    session.fuel = 0.999;
+    rtl.fireEvent.click(view.getByRole("button", { name: /Fill up:/ }));
+    assert.equal(view.queryByRole("button", { name: "Stop pump" }), null);
+
+    assert.deepEqual(charges, []);
+    // Polling with a nearly full tank hides the prompt.
+    tickIntervals(200);
+    assert.equal(view.queryByRole("button"), null);
+  });
+
+  test("stops and settles on 200 ms poll swap and mid-fill movement", () => {
+    const first = makeStationSession(0.5);
+    const second = makeStationSession(0.3);
+    driving.session = first;
+    const charges: number[] = [];
+
+    const view = rtl.render(
+      h(FuelStop, {
+        coins: 100,
+        onSpend: (price) => {
+          charges.push(price);
+          return true;
+        },
+      }),
+    );
+
+    tickIntervals(200);
+    rtl.fireEvent.click(view.getByRole("button", { name: /Fill up:/ }));
+    tickIntervals(50);
+    tickIntervals(50);
+
+    // Swap session and hit the 200 ms poll before the 50 ms pump tick.
+    driving.session = second;
+    tickIntervals(200);
+    assert.equal(charges.length, 1);
+    assert.equal(second.fuel, 0.3);
+
+    // Start a second fill, raise speed so poll clears `stop` while still fueling,
+    // exercising the fallback aria-label, then let the 50 ms tick stop and settle.
+    rtl.fireEvent.click(view.getByRole("button", { name: /Fill up:/ }));
+    tickIntervals(50);
+    tickIntervals(50);
+    second.car.speed = 1;
+    tickIntervals(200);
+    assert.equal(
+      view.getByLabelText("Pump at station").tagName.toLowerCase(),
+      "section",
+    );
+    tickIntervals(50);
+    assert.equal(charges.length, 2);
+
+    // Verify 200 ms poll keeps prompt absent when no session is active.
+    driving.session = null;
+    tickIntervals(200);
+    assert.equal(view.queryByRole("button"), null);
+  });
 });
