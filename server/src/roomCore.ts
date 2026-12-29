@@ -246,7 +246,8 @@ export class RoomCore {
       return { ok: false, reason: "closed" };
 
     this.occupants.set(player.id, occupant);
-    // with no position yet the newcomer sees everyone; their first move trims
+    // with no position yet the newcomer sees everyone (not in the city, see
+    // `visible`); their first move trims
     const others = [...this.occupants.values()].filter(
       (other) => other !== occupant && this.visible(other, occupant),
     );
@@ -910,8 +911,13 @@ export class RoomCore {
   /** Whether `a` should know about `b`: not blocked, and close enough. */
   private visible(a: Occupant, b: Occupant): boolean {
     if (this.blocked.has(pairKey(a.id, b.id))) return false;
-    // With either position unknown, show them (the first move trims the set).
-    if (!a.entity || !b.entity) return true;
+    if (!a.entity || !b.entity) {
+      // The city is big and open: until a position is accepted a player is
+      // hidden from everyone and sees no one, so a socket that never moves
+      // cannot hear or reach the whole copy. Small rooms show them (the first
+      // move trims the set).
+      return this.roomId !== "city";
+    }
     // Hysteresis: already-seen occupants stay visible a little farther out.
     const reach = INTEREST_RADIUS + (a.seen.has(b.id) ? INTEREST_SLACK : 0);
     return (

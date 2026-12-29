@@ -559,10 +559,10 @@ test("in the city, players only hear about those within reach", () => {
   const b = join("b");
   room.handle("a", update(entity("a", { x: 0, z: 0 })));
   clock.t = 1000;
-  // b turns up across town: a is told b has gone
+  // b turns up across town: neither is told of the other
   room.handle("b", update(entity("b", { x: 300, z: 0, timestamp: 1 })));
-  assert.deepEqual(ofType(a.received, "entity-leave").at(-1)?.id, "b");
-  assert.deepEqual(ofType(b.received, "entity-leave").at(-1)?.id, "a");
+  assert.equal(ofType(a.received, "profile").length, 0);
+  assert.equal(ofType(b.received, "profile").length, 0);
   const quiet = a.received.length;
   clock.t = 2000;
   room.handle("b", update(entity("b", { x: 290, z: 0, timestamp: 2 })));
@@ -589,6 +589,25 @@ test("in the city, players only hear about those within reach", () => {
     update(entity("b", { x: INTEREST_RADIUS + 5, z: 0, timestamp: 5 })),
   );
   assert.equal(a.received.at(-1)?.type, "delta");
+});
+
+test("in the city, a player who never sends a position neither hears nor is heard", () => {
+  const { room, join } = setup(undefined, "city");
+  const a = join("a");
+  const b = join("b");
+  room.handle("a", update(entity("a", { x: 0, z: 0 })));
+  const heardByA = a.received.length;
+  const heardByB = b.received.length;
+  room.handle("a", chat("hello"));
+  room.handle("a", emote("wave"));
+  room.handle("b", chat("psst"));
+  room.handle("b", emote("wave"));
+  assert.equal(a.received.length, heardByA, "a hears nothing from b");
+  assert.equal(b.received.length, heardByB, "b hears nothing from a");
+  // an accepted position brings b into the world: both see each other again
+  room.handle("b", update(entity("b", { x: 5, z: 0, timestamp: 1 })));
+  room.handle("b", chat("now"));
+  assert.equal(ofType(a.received, "chat").at(-1)?.text, "now");
 });
 
 test("a game move goes only to its player, never through a block", () => {
@@ -1030,6 +1049,16 @@ test("teleporting directly into a walk-in or clipping through a wall is rejected
   const { room, clock, join } = setup(undefined, "city");
   const watcher = join("w");
   join("a");
+  // the city shows only players with a position
+  room.handle(
+    "w",
+    update(
+      entity("w", {
+        x: firstWalkIn.wallOutside[0],
+        z: firstWalkIn.wallOutside[1],
+      }),
+    ),
+  );
   watcher.received.length = 0;
   const before = room.venueRevision();
 
@@ -1284,20 +1313,22 @@ test("restore ignores out-of-bounds city entities, rejects mismatched ids, deriv
   assert.deepEqual(room.entity("inside"), insideSaved);
   assert.equal(room.venues().inside, firstWalkIn.venue);
 
-  // Visitor at (0, 0) sees near in snapshot.
+  // A visitor with no position hears of no one; once at (0, 0) near appears.
   const visitor: string[] = [];
   room.join(
     { id: "vis", name: "Visitor", isGuest: true, isAdmin: false, look },
     (raw) => visitor.push(raw),
     () => undefined,
   );
-  room.handle("vis", update(entity("vis", { x: 0, z: 0, timestamp: 100 })));
   const visSnap = decodeServerMessage(visitor[0]);
   assert.equal(visSnap?.type, "snapshot");
-  if (visSnap?.type === "snapshot") {
-    const ids = visSnap.entities.map((e) => e.id);
-    assert.ok(ids.includes("near"));
-  }
+  if (visSnap?.type === "snapshot") assert.deepEqual(visSnap.entities, []);
+  room.handle("vis", update(entity("vis", { x: 0, z: 0, timestamp: 100 })));
+  const seen = visitor.flatMap((raw) => {
+    const message = decodeServerMessage(raw);
+    return message?.type === "delta" ? [message.entity.id] : [];
+  });
+  assert.ok(seen.includes("near"));
 });
 
 test("an owner can update the aquarium that visitors see, but visitors cannot change it", () => {
