@@ -33,8 +33,8 @@ function seatPlan(): Seat[][] {
         x: -21 + (c / (COLS - 1)) * 42 + (rand() - 0.5) * 0.2,
         y: r * 0.9 + 0.6,
         z: -r * 1.1 + 0.15,
-        // facing the track (-z), a little each way
-        yaw: Math.PI + (rand() - 0.5) * 0.4,
+        // facing the track (+z), a little each way
+        yaw: (rand() - 0.5) * 0.4,
         // a little taller or shorter than the next fan
         scale: 0.94 + rand() * 0.12,
       });

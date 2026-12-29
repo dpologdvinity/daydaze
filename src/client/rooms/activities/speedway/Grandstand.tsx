@@ -48,7 +48,7 @@ function Banner({ x, label, color }: (typeof BANNERS)[number]) {
     bannerPaint(label, color),
   );
   return (
-    <mesh position={[x, 4.95, 1.28]}>
+    <mesh position={[x, 6.35, 1.28]}>
       <planeGeometry args={[4.2, 1.3]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
@@ -154,7 +154,7 @@ export function Grandstand() {
     const roof: Box[] = [
       {
         x: 0,
-        y: 5.6,
+        y: 7.0,
         z: -2.2,
         yaw: 0,
         length: 46,
@@ -166,7 +166,7 @@ export function Grandstand() {
     const canopyEdge: Box[] = [
       {
         x: 0,
-        y: 6.15,
+        y: 7.55,
         z: 1.1,
         yaw: 0,
         length: 46,
@@ -179,7 +179,7 @@ export function Grandstand() {
     const soffit: Box[] = [
       {
         x: 0,
-        y: 5.5,
+        y: 6.9,
         z: -2.2,
         yaw: 0,
         length: 46,
@@ -193,14 +193,14 @@ export function Grandstand() {
       z: -2,
       yaw: 0,
       length: 0.5,
-      height: 5.6,
+      height: 7.0,
       depth: 0.5,
     }));
     // the scoreboard hangs off the canopy, facing the pit
     const board: Box[] = [
       {
         x: 0,
-        y: 6.3,
+        y: 7.7,
         z: 1.0,
         yaw: 0,
         length: 7.6,
@@ -210,7 +210,7 @@ export function Grandstand() {
     ];
     const bannerHangers: Box[] = BANNERS.map((b) => ({
       x: b.x,
-      y: 5.5,
+      y: 6.9,
       z: 1.2,
       yaw: 0,
       length: 0.06,
@@ -222,6 +222,7 @@ export function Grandstand() {
     const solid = [
       ...seats,
       ...bodies,
+      ...heads,
       ...rails,
       ...tint(roof, DARK),
       ...tint(soffit, DEEP),
@@ -229,7 +230,7 @@ export function Grandstand() {
       ...tint(board, DARK),
     ];
     const glow = [...neonRails, ...canopyEdge, ...bannerHangers];
-    return { solid, heads, glow };
+    return { solid, glow };
   }, []);
   return (
     <>
@@ -237,7 +238,7 @@ export function Grandstand() {
         <Boxes boxes={parts.solid} />
         <Crowd origin={[0, 0]} />
         <Boxes boxes={parts.glow} glow />
-        <mesh position={[0, 7.4, 1.16]}>
+        <mesh position={[0, 8.8, 1.16]}>
           <planeGeometry args={[7.2, 1.9]} />
           <meshBasicMaterial map={scoreboard} toneMapped={false} />
         </mesh>
