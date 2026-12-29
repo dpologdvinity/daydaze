@@ -28,6 +28,14 @@ const VENDOR_SOUNDS: Readonly<Record<string, VendorSound>> = {
   "popcorn-vendor": "popcorn",
   "vietnam-drinks-cart": "drinks",
 };
+const CART_SOUNDS: Readonly<
+  Record<Exclude<FoodKind, "ice-cream">, VendorSound>
+> = {
+  "hot-dog": "grill",
+  halal: "grill",
+  pretzel: "paper",
+  churro: "paper",
+};
 const MARKET_SOUNDS: Readonly<Record<MarketFood, VendorSound>> = {
   DUMPLINGS: "steam",
   TTEOKBOKKI: "steam",
@@ -57,7 +65,7 @@ const emitters: readonly SoundEmitter[] = [
   ...FOOD_CARTS.map(({ kind, at: [x, z] }): SoundEmitter => ({
     x,
     z,
-    kind: kind === "hot-dog" || kind === "halal" ? "grill" : "paper",
+    kind: CART_SOUNDS[kind],
     service: kind,
   })),
 ];
