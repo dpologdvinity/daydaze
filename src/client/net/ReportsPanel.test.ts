@@ -29,7 +29,10 @@ if (IN_ONLINE_CHILD) {
     let ReportsPanel: typeof import("./ReportsPanel.tsx").ReportsPanel;
 
     before(async () => {
-      await import("../../../scripts/register-tsx.mjs");
+      // A computed URL has no .d.ts to resolve, unlike a literal specifier.
+      await import(
+        new URL("../../../scripts/register-tsx.mjs", import.meta.url).href
+      );
       restoreDom = installDom();
       const rtl = await import("@testing-library/react");
       render = rtl.render;
@@ -104,6 +107,49 @@ if (IN_ONLINE_CHILD) {
         });
       });
       assert.equal(view.container.innerHTML, "");
+      cleanup();
+    });
+
+    test("shows an error when reports() rejects, and ignores a late reply after unmount", async () => {
+      Object.assign(session, {
+        reports: () => Promise.reject(new Error("offline")),
+      });
+      account.set({
+        me: { id: "a1", name: "Admin", isGuest: false, isAdmin: true },
+      });
+      render(createElement(ReportsPanel));
+      await screen.findByRole("alert");
+      cleanup();
+
+      let resolveLate!: (rows: null) => void;
+      Object.assign(session, {
+        reports: () =>
+          new Promise<null>((r) => {
+            resolveLate = r;
+          }),
+      });
+      const view = render(createElement(ReportsPanel));
+      view.unmount();
+      // The stale null reply must not touch state after unmount.
+      await act(async () => {
+        resolveLate(null);
+      });
+      cleanup();
+    });
+
+    test("falls back to the session identity when no account is loaded", async () => {
+      Object.assign(session, {
+        identity: () => ({
+          id: "a9",
+          name: "Admin",
+          isGuest: false,
+          isAdmin: true,
+        }),
+        reports: async () => [],
+      });
+      account.set({ me: null });
+      render(createElement(ReportsPanel));
+      await screen.findByText("No reports.");
       cleanup();
     });
 
