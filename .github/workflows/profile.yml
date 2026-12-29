@@ -5,6 +5,12 @@ name: Profile
 # Builds unminified (readable function names), serves the build with
 # `vite preview`, runs scripts/perf-profile.ts under SwiftShader (a relative
 # measure) and prints the top self-time functions of each CPU profile.
+#
+# Required check: no. Permissions: contents read; no secrets.
+# Concurrency: one run per ref; a newer push or dispatch cancels the older.
+# Inputs and the commit message reach the shell only through env variables.
+# Related: scripts/perf-profile.ts, scripts/cpuprofile-top.ts and the perf notes in
+#   docs/guides/dev-tools.md.
 on:
   # a push to perf/smooth whose message contains [profile] also runs it (a new
   # workflow cannot be dispatched by hand until it is on the default branch)
@@ -29,6 +35,7 @@ permissions:
   contents: read
 jobs:
   profile:
+    # a push to perf/smooth only profiles when its message contains `[profile`
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[profile')
     timeout-minutes: 45
     runs-on: ubuntu-24.04
@@ -40,10 +47,12 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: ./.github/actions/install-chromium
+      # unminified so the CPU profile shows real function names
       - run: npx vite build --minify false
       - name: Serve the build
         run: |
           npx vite preview --port 4173 --host 127.0.0.1 > preview.log 2>&1 &
+          # block until the preview server answers (60 s cap)
           npx --yes wait-on@8 http://127.0.0.1:4173 --timeout 60000
       - name: Profile
         run: |
@@ -61,6 +70,7 @@ jobs:
           SAMPLE_MS: ${{ inputs.sample_ms || '8000' }}
           BASE_URL: http://127.0.0.1:4173
           PROFILE: profile/p
+      # one summary per CPU profile, appended to profile/top.txt for the artifact
       - name: Top functions
         run: |
           for f in profile/*.cpuprofile; do

@@ -12,6 +12,9 @@ on:
     branches: [main]
     # Only files the steps below can fix (the scope step's own patterns): a PR
     # of assets alone takes no runner. autofix.ci is not a required check.
+    # Known gap: GitHub evaluates paths over the first 300 changed files, so a
+    # larger PR whose only formattable files come later skips autofix; CI's
+    # format check still fails it, and the author formats by hand.
     paths:
       - "**/*.js"
       - "**/*.jsx"
@@ -28,6 +31,7 @@ on:
       - "**/*.md"
       - "**/*.py"
       - "**/ruff.toml"
+      - "**/pyproject.toml"
       - "**/.ruff.toml"
       - "**/.prettierignore"
       - "**/.prettierrc*"

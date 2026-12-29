@@ -3,6 +3,19 @@
 # the production build. The slow browser suites live in playwright.yml and run
 # beside this on the same triggers. A pushed v* tag also drafts a GitHub
 # release with the build.
+#
+# Required checks (branch protection on main): `lint`, `test` and `build`, the
+#   `name:` of the three jobs below. Do not rename them. The other required checks
+#   come from playwright.yml (`minigames`, `browser-tests`) and pr-screenshots.yml
+#   (`screenshot-review`). `release` is not required (tags only).
+# Triggers: push to main, v* tags, PRs to main, and workflow_dispatch (main-runs.yml
+#   dispatches it on main's head when an auto-merge produced no push run, #592).
+# Concurrency: PR and branch runs cancel when a newer push arrives; main runs finish.
+# Permissions: contents read for every job; `build` also reads pull requests (to list
+#   the PR's files for the docs-only check), `release` writes contents to publish.
+# Secrets: CODECOV_TOKEN only (upload is non-fatal, so fork PRs without it still pass).
+# Related: `npm run verify` runs the same gate locally or via verify.yml; scripts/ci/
+#   holds the helpers (docs-only.ts); docs/agents/README.md describes the merge flow.
 name: ci
 
 on:
@@ -24,6 +37,8 @@ permissions:
   contents: read
 
 jobs:
+  # Static checks, all in one job to share the install and the .cache restore. Each
+  # step fails the job except the advisory spelling step.
   lint:
     name: lint
     runs-on: ubuntu-24.04
@@ -36,6 +51,8 @@ jobs:
           cache: npm
       # the ESLint, Prettier and tsc caches (npm run lint / format:check / typecheck
       # write into .cache); without this every run pays the cold cost
+      # Cache key: a new entry per commit (github.sha), restored from the newest entry
+      # for the same lockfile, so every run starts warm and saves its own result.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
@@ -63,6 +80,7 @@ jobs:
       - name: TypeScript (client, game and Worker)
         run: npm run typecheck
 
+  # Unit tests (node:test over src/, server/ and scripts/) with coverage.
   test:
     name: test
     runs-on: ubuntu-24.04
@@ -76,6 +94,8 @@ jobs:
       - run: npm ci
       - name: Unit tests with coverage
         run: npm run test:coverage
+      # always(): report coverage even when a test failed, to see what ran. Codecov
+      # outages or a missing token (fork PRs) must not fail the required `test` check.
       - name: Upload coverage reports to Codecov
         if: always()
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
@@ -107,10 +127,13 @@ jobs:
           path: coverage/
           retention-days: 14
 
+  # Production build, dependency audit and performance budget. A docs-only PR skips
+  # every step but still reports success, because `build` is a required check.
   build:
     name: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # pull-requests read: scripts/pr-files.sh lists the PR's changed files
     permissions:
       contents: read
       pull-requests: read
@@ -120,6 +143,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # PR runs only; pushes to main (PR is empty) always build. scripts/ci/docs-only.ts
+      # decides from the changed-file list whether the build can be skipped.
       - id: scope
         name: Docs-only check
         env:
@@ -141,6 +166,8 @@ jobs:
       - name: Check the dependency tree
         if: steps.scope.outputs.run == 'true'
         run: npm ls --omit=optional > /dev/null
+      # fails on a newly published high advisory even in an unrelated PR; fix by bumping
+      # the dependency, not by loosening the level
       - name: Audit production dependencies
         if: steps.scope.outputs.run == 'true'
         run: npm audit --omit=dev --audit-level=high
@@ -157,6 +184,8 @@ jobs:
           path: dist/
           retention-days: 14
 
+  # Tag pushes only: attaches the build to a draft GitHub release for the owner to
+  # publish. Needs contents: write, so it has its own permissions block.
   release:
     name: draft release
     if: startsWith(github.ref, 'refs/tags/v')
