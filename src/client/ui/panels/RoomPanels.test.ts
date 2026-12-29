@@ -39,12 +39,16 @@ describe("LazyPanel isolates failed chunk loads", () => {
     );
 
     const view = rtl.render(
-      h(
-        boundary.ReloadBoundary,
-        null,
-        h("div", { "data-testid": "game-world" }, "World alive"),
-        h(boundary.LazyPanel, null, h(Broken)),
-      ),
+      h(boundary.ReloadBoundary, {
+        children: [
+          h(
+            "div",
+            { key: "world", "data-testid": "game-world" },
+            "World alive",
+          ),
+          h(boundary.LazyPanel, { key: "panel", children: h(Broken) }),
+        ],
+      }),
     );
 
     await rtl.waitFor(() => {
@@ -64,7 +68,12 @@ describe("LazyPanel isolates failed chunk loads", () => {
     );
 
     const view = rtl.render(
-      h(boundary.LazyPanel, { onContinue: () => continued++ }, h(Broken)),
+      h(boundary.LazyPanel, {
+        onContinue: () => {
+          continued++;
+        },
+        children: h(Broken),
+      }),
     );
 
     await rtl.waitFor(() => {
