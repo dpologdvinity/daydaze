@@ -16,8 +16,8 @@ House). Each has its own README: [`museum/`](museum/README.md),
 [`plaza/`](plaza/README.md), [`pottery/`](pottery/README.md) and
 [`zoo/`](zoo/README.md) are four of them.
 
-Rooms are drawn in room coordinates: +x is east and +z is south (the player
-usually enters from the south side, so a sign on the back wall sits at the
+Rooms are drawn in room coordinates: +x is east and +z is south (most rooms
+spawn the player near the south edge, so a sign on the back wall sits at the
 room's minimum z). Inside the city a room stands placed and turned, so
 anything that works in world space maps through the room group's world
 matrix (see `Museum.tsx`' Guide).
