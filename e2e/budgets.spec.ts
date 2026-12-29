@@ -112,8 +112,9 @@ test.describe("room low-tier draw call budgets", () => {
       // Initialize lazily inside the test body so recordTestMap's beforeEach
       // has already patched browser.newContext() to watch requests.
       if (!budgetContext || !budgetPage || budgetPage.isClosed()) {
-        // Playwright's browser fixture inherits the project's context options.
-        budgetContext = await browser.newContext();
+        // browser.newContext() does not apply the project's `use` options, so
+        // pass the configured viewport explicitly.
+        budgetContext = await browser.newContext({ viewport });
         await skipOnboarding(budgetContext);
         budgetPage = await budgetContext.newPage();
       }
