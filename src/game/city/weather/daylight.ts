@@ -1,20 +1,24 @@
-// The city's day and night, on the shared New York city clock: a blue sky and a warm
-// sun by day, a gold evening, and the neon of Nightlife Row by night. Each
-// key hour sets the sky, fog and light colors, how strong the sun is, how
-// gold the light is, and how lit the neon and windows are; hours between keys
-// ease from one to the next, so the light never jumps. `?time=HH:MM` pins the
-// hour for screenshots and tests. Pure: colors are [r, g, b] in 0..1.
+// The city's day and night, on the shared New York city clock: a blue sky and
+// a warm sun by day, a gold evening, and the neon of Nightlife Row by night.
+// Each key hour sets the sky, fog and light colors, how strong the sun is,
+// how gold the light is, and how lit the neon and windows are; hours between
+// keys ease from one to the next, so the light never jumps. `?time=HH:MM` pins
+// the hour for screenshots and tests. Pure: colors are [r, g, b] in 0..1
+// (sRGB-style hex values divided by 255, handed to the renderer as is). The
+// client's CityScene and weather code read `daylightAt` every frame.
 
 import { cityHourOf } from "./cityClock.ts";
 
+/** A color as [r, g, b], each 0..1. */
 export type Rgb = readonly [number, number, number];
 
+/** Everything the scene needs to light one instant of the day. */
 export type Daylight = {
   /** 0 at night to 1 in full day. */
   sun: number;
   /** 0 by day to 1 at night. */
   moon: number;
-  /** How gold the light is (dawn and dusk). */
+  /** How gold the light is (0 by day and night, 1 at dusk, 0.7 at dawn). */
   golden: number;
   /** 0 by day to 1 at night: neon, signs and lit windows. */
   neon: number;
@@ -27,25 +31,33 @@ export type Daylight = {
   hemiSky: Rgb;
   hemiGround: Rgb;
   hemi: number;
-  /** The sun: unit direction toward it ([x east, y up, z]) and its height. */
+  /**
+   * The sun: unit direction toward it ([x east, y up, z south]; its z is
+   * fixed, tilting it slightly north) and its elevation, the sine of its arc:
+   * 1 overhead, negative below the horizon (the direction's y is held above
+   * the horizon so lights never point up from underneath).
+   */
   sunDirection: Rgb;
   sunElevation: number;
-  /** The moon: unit direction toward it ([x east, y up, z]) and its height. */
+  /** The moon: unit direction toward it (same axes, y held at least 0.15) and its elevation (sine of its arc, negative when set). */
   moonDirection: Rgb;
   moonElevation: number;
 };
 
+/** One key hour's look: a Daylight without the position-dependent sun and moon fields. */
 type Key = Omit<
   Daylight,
   "sunDirection" | "sunElevation" | "moonDirection" | "moonElevation"
 >;
 
+/** Parses "#rrggbb" into an Rgb (no validation: only literals here). */
 const hex = (h: string): Rgb => [
   parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255,
 ];
 
+// The four looks the day moves between, keyed to hours in KEYS below.
 const NIGHT: Key = {
   sun: 0,
   moon: 1,
@@ -101,7 +113,7 @@ const DUSK: Key = {
   hemi: 1.5,
 };
 
-/** Key hours of the day, in order from midnight round to midnight. */
+/** Key hours of the day (0..24), in order from midnight round to midnight: night until 5:00, dawn at 6:30, full day 9:00 to 17:00, dusk at 19:30, night again from 21:00. */
 const KEYS: readonly (readonly [number, Key])[] = [
   [0, NIGHT],
   [5, NIGHT],
@@ -113,14 +125,22 @@ const KEYS: readonly (readonly [number, Key])[] = [
   [24, NIGHT],
 ];
 
+/** Smoothstep for 0..1: eases in and out so key hours blend without a visible seam. */
 const ease = (t: number) => t * t * (3 - 2 * t);
+/** Linear blend from `a` to `b` by `t`. */
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Linear blend of two colors. */
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   mix(a[0], b[0], t),
   mix(a[1], b[1], t),
   mix(a[2], b[2], t),
 ];
 
+/**
+ * Finds the two key entries around `hour` (wrapped into 0..24) and the eased
+ * 0..1 blend between them: `a` at 0, `b` at 1. `keys` must be sorted by hour
+ * and span 0 to 24.
+ */
 function sampleKeys<T>(
   hour: number,
   keys: readonly (readonly [number, T])[],
@@ -134,7 +154,7 @@ function sampleKeys<T>(
   return { a, b, t };
 }
 
-/** The light at `hour` (0..24, fractions for minutes). */
+/** The light at `hour` (0..24, fractions for minutes; other values wrap round the day). */
 export function daylightAt(hour: number): Daylight {
   const h = ((hour % 24) + 24) % 24;
   const { a, b, t } = sampleKeys(h, KEYS);
@@ -176,10 +196,12 @@ export function daylightAt(hour: number): Daylight {
   };
 }
 
-/** The city (New York) hour of `date`, with minutes as a fraction. */
+/** The city (New York) hour of `date` (0 up to 24), with minutes as a fraction. */
 export const hourOf = cityHourOf;
 
-/** `?time=HH` or `?time=HH:MM` from a query string, or null. */
+/** `?time=HH` or `?time=HH:MM` from a query string as an hour with minutes
+ * as a fraction (e.g. 18.5), or null if absent or out of range (hour above
+ * 23, minute above 59). */
 export function parseTimeFlag(search: string): number | null {
   const m = /[?&]time=(\d{1,2})(?::(\d{2}))?(?:&|$)/.exec(search);
   if (!m) return null;
@@ -192,7 +214,7 @@ export function parseTimeFlag(search: string): number | null {
 /**
  * The tint of flat-lit street paint (lane marks, seams, manholes): white by
  * day so paint reads as paint, a dim violet at night so it does not glow
- * against the dark asphalt. `neon` is Daylight.neon (0 day, 1 night).
+ * against the dark asphalt. `neon` is Daylight.neon (0 day, 1 night; clamped).
  */
 export function laneTint(neon: number): Rgb {
   return mixRgb([1, 1, 1], [0.5, 0.45, 0.72], Math.min(1, Math.max(0, neon)));
@@ -203,7 +225,8 @@ export function laneTint(neon: number): Rgb {
  * far past 1 so the lamp's color clips to full and, on the high tier, the
  * bloom pass (luminance threshold 1) flares it. A red lamp's luminance is a
  * fifth of a white one's, so the night gain has to be this high for the tail
- * lights to bloom at all. `neon` is Daylight.neon (0 day, 1 night).
+ * lights to bloom at all. `neon` is Daylight.neon (0 day, 1 night; clamped),
+ * so the gain runs from 0.15 to 7.15.
  */
 export function lampGain(neon: number): number {
   return 0.15 + 7 * Math.min(1, Math.max(0, neon));
@@ -221,7 +244,7 @@ export function windowSky(day: Daylight): Rgb {
   return [sky[0] * dim, sky[1] * dim, sky[2] * dim];
 }
 
-/** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
+/** The directional sun's light intensity at noon, in three.js light units (CityScene scales it by Daylight.sun). */
 export const SUN_NOON_INTENSITY = 8;
 
 /**
@@ -258,7 +281,7 @@ export function hemiShareWithHdri(neon: number): number {
  */
 export function hdriDayIntensity(sun: number): number {
   // high enough that a facade in shadow still reads (Street View's clear-day
-  // shadows are a few stops under the sun, not black): 0.9 at noon
+  // shadows are a few stops under the sun, not black): 0.15 at night, 1.2 at noon
   return 0.15 + 1.05 * Math.min(1, Math.max(0, sun));
 }
 
@@ -274,6 +297,8 @@ export type ColorGrade = {
   saturation: number;
 };
 
+// Grade looks: cool and slightly desaturated at night, warm highlights at
+// dawn and (more so) at dusk, none (all 1) by day. Keyed like KEYS.
 const GRADE_NIGHT: ColorGrade = {
   shadows: [0.94, 0.97, 1.06],
   mids: [0.96, 0.98, 1.04],
@@ -299,6 +324,7 @@ const GRADE_DUSK: ColorGrade = {
   saturation: 1.04,
 };
 
+/** Key hours for the grade; the same schedule as KEYS. */
 const GRADE_KEYS: readonly (readonly [number, ColorGrade])[] = [
   [0, GRADE_NIGHT],
   [5, GRADE_NIGHT],
