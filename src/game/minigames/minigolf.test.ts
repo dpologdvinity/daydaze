@@ -79,8 +79,8 @@ test("a putt that's too hard runs over the cup", () => {
 
 test("a round scores strokes, picks up at the limit and totals against par", () => {
   let round: Round = NEW_ROUND;
-  const miss = { rest: vec2(0, -1), holed: false, frames: [] };
-  const hit = { rest: HOLES[0].cup, holed: true, frames: [] };
+  const miss = { rest: vec2(0, -1), holed: false, frames: [], hits: [] };
+  const hit = { rest: HOLES[0].cup, holed: true, frames: [], hits: [] };
   round = scorePutt(round, miss);
   round = scorePutt(round, hit);
   assert.equal(round.done, true);
@@ -92,4 +92,27 @@ test("a round scores strokes, picks up at the limit and totals against par", () 
   round = nextHole(scorePutt(nextHole(round), hit));
   assert.equal(roundOver(round), true);
   assert.deepEqual(totals(round), { strokes: 9, toPar: 1 });
+});
+
+test("putts record rail and bumper contact events in playback order", () => {
+  // Aim sideways on Hole 1 to strike a curb rail.
+  const rail = putt(HOLES[0], HOLES[0].tee, { aim: Math.PI / 3, power: 0.6 });
+  assert.equal(rail.holed, false);
+  assert.ok(
+    rail.hits.some((h) => h.kind === "rail" && h.speed > 0),
+    "expected a rail hit",
+  );
+  for (let i = 1; i < rail.hits.length; i++) {
+    assert.ok(rail.hits[i].frame >= rail.hits[i - 1].frame);
+  }
+  for (const h of rail.hits) {
+    assert.ok(h.frame >= 0 && h.frame < rail.frames.length);
+  }
+
+  // Straight down Hole 3 hits the lighthouse bumper in the center.
+  const bumper = putt(HOLES[2], HOLES[2].tee, { aim: 0, power: 0.8 });
+  assert.ok(
+    bumper.hits.some((h) => h.kind === "bumper" && h.speed > 0),
+    "expected a bumper hit",
+  );
 });

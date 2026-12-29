@@ -3,7 +3,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { playClick } from "../../../audio/worldSounds.ts";
 import {
   BENCH,
   HOLE_XS,
@@ -19,13 +18,17 @@ import {
   CUP_RADIUS,
   HOLES,
   holeIndex,
-  type PuttResult,
+  SAMPLE_RATE,
 } from "../../../game/minigames/minigolf.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { MiniGolfNpcs } from "./minigolf/Npcs.tsx";
+import {
+  createGolfAudioTracker,
+  type GolfAudioTracker,
+} from "./minigolf/audio.ts";
 import { getCourse, leaveCourse, settle } from "./minigolf/session.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
 import { buildLinks, HUB } from "./minigolf/build.ts";
@@ -329,15 +332,18 @@ function Play() {
   const camera = useThree((s) => s.camera);
   const ball = useRef<THREE.Mesh>(null);
   const aim = useRef<THREE.Group>(null);
-  const heard = useRef<PuttResult | null>(null);
+  const audio = useRef<GolfAudioTracker | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const tracker = createGolfAudioTracker();
+    audio.current = tracker;
+    return () => {
+      tracker.reset();
+      audio.current = null;
       leaveCourse();
       if (cameraHold.by === "mini-golf") cameraHold.by = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   useFrame((_, dt) => {
     const c = getCourse();
@@ -346,14 +352,18 @@ function Play() {
     const i = holeIndex(c.round);
     let [bx, bz] = c.round.ball;
     if (c.putt) {
-      if (heard.current !== c.putt) {
-        heard.current = c.putt;
-        playClick();
-      }
       const elapsed = (performance.now() - c.since) / 1000;
-      const k = Math.min(c.putt.frames.length - 1, Math.floor(elapsed * 30));
+      const k = Math.min(
+        c.putt.frames.length - 1,
+        Math.floor(elapsed * SAMPLE_RATE),
+      );
+      audio.current?.update(c.putt, k);
       [bx, bz] = c.putt.frames[k];
-      if (k === c.putt.frames.length - 1 && elapsed * 30 > k + 15) settle();
+      if (k === c.putt.frames.length - 1 && elapsed * SAMPLE_RATE > k + 15) {
+        settle();
+      }
+    } else {
+      audio.current?.update(null, 0);
     }
     const [rx, rz] = holeToRoom(i, [bx, bz]);
     const holed = bx === HOLES[i].cup[0] && bz === HOLES[i].cup[1];
