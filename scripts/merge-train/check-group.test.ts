@@ -109,11 +109,11 @@ before(() => {
   };
   stub(
     "npm",
-    'echo "npm $*" >> "${STUB_LOG:-/dev/null}"\nif [ "$1" = ci ] && [ -n "${STUB_FAIL_CI:-}" ]; then exit "${STUB_EXIT:-1}"; fi\nif [ "$1" = run ] && [ "$2" = "${STUB_FAIL_SCRIPT:-}" ]; then\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\nfi',
+    'echo "npm $*" >> "${STUB_LOG:-/dev/null}"\nif [ "$1" = ci ] && [ -n "${STUB_FAIL_CI:-}" ]; then exit "${STUB_EXIT:-1}"; fi\nif [ "$1" = audit ] && [ -n "${STUB_FAIL_AUDIT:-}" ]; then\n  [ -z "${STUB_MSG:-}" ] || echo "$STUB_MSG" >&2\n  exit "${STUB_EXIT:-1}"\nfi\nif [ "$1" = run ] && [ "$2" = "${STUB_FAIL_SCRIPT:-}" ]; then\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\nfi',
   );
   stub(
     "pipx",
-    'echo "pipx $*" >> "${STUB_LOG:-/dev/null}"\n[ -z "${STUB_FAIL_RUFF:-}" ] || {\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\n}',
+    'echo "pipx $*" >> "${STUB_LOG:-/dev/null}"\n[ -z "${STUB_FAIL_RUFF:-}" ] || {\n  [ -z "${STUB_MSG:-}" ] || echo "$STUB_MSG" >&2\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\n}',
   );
 });
 
@@ -162,6 +162,7 @@ describe("check-group.sh", () => {
     for (const env of [
       ...SCRIPTS.map((s) => ({ STUB_FAIL_SCRIPT: s })),
       { STUB_FAIL_RUFF: "1" },
+      { STUB_FAIL_AUDIT: "1" },
     ]) {
       const r = run([main, clean], env);
       assert.equal(r.status, 1, JSON.stringify(env));
@@ -199,6 +200,27 @@ describe("check-group.sh", () => {
     }
   });
 
+  test("check-group: npm audit or pipx failing to reach the network is infrastructure, not red", () => {
+    for (const msg of [
+      "npm error audit endpoint returned an error",
+      "npm error code ENOTFOUND",
+      "WARNING: Retrying: Failed to establish a new connection",
+      "ERROR: No matching distribution found for ruff==0.17.2",
+    ]) {
+      for (const env of [{ STUB_FAIL_AUDIT: "1" }, { STUB_FAIL_RUFF: "1" }]) {
+        const r = run([main, clean], { ...env, STUB_MSG: msg });
+        assert.equal(r.status, 3, `${JSON.stringify(env)} ${msg}`);
+        assert.equal(r.worktrees.length, 1);
+      }
+    }
+    // a real audit finding (no network message) is still a verdict
+    const found = run([main, clean], {
+      STUB_FAIL_AUDIT: "1",
+      STUB_MSG: "3 high severity vulnerabilities",
+    });
+    assert.equal(found.status, 1);
+  });
+
   test("check-group: runs main alone when no head is given", () => {
     const log = join(root, "main-alone.log");
     assert.equal(run([main], { STUB_LOG: log }).status, 0);
@@ -219,8 +241,8 @@ describe("check-group.sh", () => {
     assert.ok(wanted.includes("npm run perf:budget"), "found the build job");
     const steps = readFileSync(script, "utf8")
       .split("\n")
-      .filter((l) => l.startsWith("step "))
-      .map((l) => l.slice("step ".length));
+      .filter((l) => /^(net)?step /.test(l))
+      .map((l) => l.replace(/^(net)?step /, ""));
     for (const cmd of wanted) assert.ok(steps.includes(cmd), `missing: ${cmd}`);
     const log = join(root, "ran.log");
     assert.equal(run([main, clean], { STUB_LOG: log }).status, 0);

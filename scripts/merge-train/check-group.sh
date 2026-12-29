@@ -13,8 +13,10 @@
 # bad arguments; 3 infrastructure: the check could not be set up (a head could
 # not be fetched, no temporary directory or worktree, `npm ci` failed) or a
 # check died without a verdict (126 not executable, 127 not found, 128 and
-# above killed by a signal). Only 0 and 1 are a verdict on the pull requests;
-# tick.ts treats anything else as an error.
+# above killed by a signal), or the registry or PyPI could not be reached by
+# the two network checks (`npm audit`, `pipx run ruff`), which exit 1 in that
+# case too. Only 0 and 1 are a verdict on the pull requests; tick.ts treats
+# anything else as an error.
 set -euo pipefail
 [ "$#" -ge 1 ] || { echo "usage: check-group.sh <main-sha> [<head-sha>...]" >&2; exit 2; }
 main=$1
@@ -32,17 +34,41 @@ trap cleanup EXIT
 # step <command...>: runs a check; an exit status of 1 to 125 is the verdict
 # "red" (tools differ: eslint 1, tsc 2, the dependency check the violation count), while
 # 126, 127 and 128 or more (not executable, not found, a signal) are not a
-# verdict, so they are infrastructure (3)
+# verdict, so they are infrastructure (3). With NET_STEP set (see netstep) a
+# failing check whose output shows it could not reach the network is
+# infrastructure too, not red.
 step() {
   echo "check-group: $*"
-  local code=0
-  "$@" || code=$?
+  local code=0 log=""
+  if [ -n "${NET_STEP:-}" ]; then
+    # outside the worktree, so a later format check never sees the log
+    log=$(mktemp "${TMPDIR:-/tmp}/check-group-step.XXXXXX") || exit 3
+    "$@" 2>&1 | tee "$log" || code=$?
+  else
+    "$@" || code=$?
+  fi
   case $code in
     0) ;;
     126 | 127 | 12[89] | 1[3-9][0-9] | [2-9][0-9][0-9]) echo "check-group: '$*' exited $code without a verdict" >&2; exit 3 ;;
-    *) exit 1 ;;
+    *)
+      if [ -n "$log" ] && grep -qiE "$NET_ERRORS" "$log"; then
+        echo "check-group: '$*' could not reach the network, not a verdict" >&2
+        rm -f "$log"
+        exit 3
+      fi
+      exit 1
+      ;;
   esac
+  [ -z "$log" ] || rm -f "$log"
 }
+
+# What npm and pip print when the registry or PyPI is unreachable (npm audit
+# and pip both exit 1 then): a lookup, connect or timeout failure, or the
+# registry answering the audit request with an error.
+NET_ERRORS='audit endpoint returned an error|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|ECONNRESET|Temporary failure in name resolution|Failed to establish a new connection|Max retries exceeded|Could not find a version that satisfies|No matching distribution'
+
+# netstep <command...>: step for the checks that need the network
+netstep() { NET_STEP=1 step "$@"; }
 
 # the PR heads are not local objects on a fresh CI checkout
 for sha in "$main" "$@"; do
@@ -67,7 +93,7 @@ echo "check-group: npm ci"
 npm ci || exit 3
 # the lint job
 step npm run lint
-step pipx run ruff==0.17.2 check .
+netstep pipx run ruff==0.17.2 check .
 step npm run lint:md
 step npm run lint:dead
 step npm run lint:headers
@@ -79,7 +105,7 @@ step npm run typecheck
 step npm run test:coverage
 # the build job
 step npm ls --omit=optional > /dev/null
-step npm audit --omit=dev --audit-level=high
+netstep npm audit --omit=dev --audit-level=high
 step npm run build
 step npm run perf:budget
 echo "check-group: all steps passed"
