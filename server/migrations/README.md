@@ -16,6 +16,7 @@ D1 (SQLite) schema migrations for the Worker, applied in filename order by Wrang
 | `0010_progress_courier.sql`            | `courier_contracts`: server-issued courier contracts so each delivery settles Street XP once per claim                                   |
 | `0011_progress_shift_receipts.sql`     | `progress_shift_receipts`: account-scoped shift settlement receipts so retried shifts return their original outcome without double pay   |
 | `0012_progress_courier_milestones.sql` | `courier_contracts`: server-observed pickup index, pickup timestamp, and drop completion timestamp for route-verified settlements        |
+| `0014_session_expiry_index.sql`        | `sessions_expires`: index on `sessions.expires_at` for the batched delete of expired sessions                                            |
 
 ## Notes
 

@@ -75,6 +75,7 @@ import {
   type RoomCopy,
 } from "../validation.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
+import { purgeExpiredSessions } from "../sessionStore.ts";
 import {
   DIRECTORY_NAME,
   IDENTITY_HEADER,
@@ -243,6 +244,10 @@ async function startSession(
       now + SESSION_MAX_AGE_SECONDS * 1000,
     )
     .run();
+  // housekeeping must never block a login
+  await purgeExpiredSessions(env.DB, now).catch((err: unknown) =>
+    console.error("purgeExpiredSessions failed", err),
+  );
   return sessionCookie(token);
 }
 
