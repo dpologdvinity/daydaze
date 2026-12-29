@@ -7,6 +7,7 @@ import {
   type CarMeetJournal,
 } from "../../../game/city/traffic/carMeets.ts";
 import type { ParkedCar } from "../../../game/city/traffic/drive.ts";
+import { CAR_MEET_XP } from "../../../game/city/events/cityEventKinds.ts";
 import { wallSeconds } from "../../../game/core/clock.ts";
 import { formatWait } from "../../../game/events/events.ts";
 import { playerSpot } from "../../world/playerSpot.ts";
@@ -27,16 +28,16 @@ function formatClock(ms: number): string {
 export function CarMeetPanel({
   car,
   journal,
-  guest,
   onJoin,
 }: {
   car: ParkedCar | null;
   journal?: CarMeetJournal | undefined;
-  guest: boolean;
-  onJoin: () => void;
+  onJoin: (slot: number) => Promise<boolean>;
 }) {
   const [now, setNow] = useState(() => wallSeconds() * 1000);
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [failedSlot, setFailedSlot] = useState<number>();
   useEffect(() => {
     const timer = window.setInterval(() => setNow(wallSeconds() * 1000), 1000);
     return () => window.clearInterval(timer);
@@ -93,10 +94,23 @@ export function CarMeetPanel({
           <Button
             type="button"
             variant="primary"
-            disabled={checked || !near}
-            onClick={onJoin}
+            disabled={pending || checked || !near}
+            onClick={() => {
+              setPending(true);
+              setFailedSlot(undefined);
+              void onJoin(meet.slot)
+                .then((joined) => {
+                  if (!joined) setFailedSlot(meet.slot);
+                })
+                .catch(() => setFailedSlot(meet.slot))
+                .finally(() => setPending(false));
+            }}
           >
-            {checked ? "Checked in" : "Show your car"}
+            {checked
+              ? "Checked in"
+              : pending
+                ? "Checking in…"
+                : "Show your car"}
           </Button>
           <Button type="button" onClick={requestCityMap}>
             Show meet on city map
@@ -116,7 +130,13 @@ export function CarMeetPanel({
         </div>
         <div className="car-meet-stats">
           <p>Meets attended: {journal?.attended ?? 0}</p>
-          {guest && <small>20 Fame XP per meet</small>}
+          <small>{CAR_MEET_XP} Fame XP per meet</small>
+          {!checked && failedSlot === meet.slot && (
+            <p role="status">
+              Check-in could not be confirmed. If you just parked, give your car
+              a moment to sync and try again.
+            </p>
+          )}
         </div>
       </div>
 

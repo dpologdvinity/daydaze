@@ -13,6 +13,11 @@ export const CITY_EVENT_KINDS = [
 ] as const;
 export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 
+/** Progress claims include car meets, whose forecourts use a separate schedule. */
+export const CITY_ATTENDANCE_KINDS = [...CITY_EVENT_KINDS, "car-meet"] as const;
+export type CityAttendanceKind = (typeof CITY_ATTENDANCE_KINDS)[number];
+export const CAR_MEET_XP = 20;
+
 /** XP for joining each kind (here, not with the titles, so the save's
  * reward code stays out of the scheduler's imports). */
 export const CITY_EVENT_XP: Record<CityEventKind, number> = {
