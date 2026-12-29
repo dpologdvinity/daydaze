@@ -6,7 +6,7 @@
 // then never waits on the trees, furniture or crowds (nor the models), which
 // under a loaded CI shard took minutes.
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useState, type JSX } from "react";
 import {
   wildlifeFor,
@@ -23,6 +23,7 @@ export function ParkWildlife({
   player: Player;
 }): JSX.Element | null {
   const tier = useDetail();
+  const canvas = useThree((s) => s.gl.domElement);
   const [near, setNear] = useState(false);
   useFrame(() => {
     const now = wildlifeNear(player.pos.x, player.pos.z);
@@ -31,9 +32,11 @@ export function ParkWildlife({
   const shown = near ? wildlifeFor(tier) : [];
   // how many animals are drawn, for the browser tests
   useEffect(() => {
-    const dom = document.querySelector("canvas")?.dataset;
-    if (dom) dom.wildlife = String(shown.length);
-  }, [shown.length]);
+    canvas.dataset.wildlife = String(shown.length);
+    return () => {
+      delete canvas.dataset.wildlife;
+    };
+  }, [canvas, shown.length]);
   if (!near) return null;
   return (
     <Suspense fallback={null}>
