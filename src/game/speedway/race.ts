@@ -1,7 +1,7 @@
 // Speedway race rules: a grid of the player and bots, a countdown, fixed-tick
 // driving against the track walls, lap counting and live standings. Pure and
 // immutable; every step returns a new Race. The player is always car 0 with id
-// "player".
+// "player". Used by session.ts, which steps it at TICK_HZ.
 
 import type { Vec2 } from "../core/walk.ts";
 import {
@@ -23,8 +23,9 @@ import {
 import { trackWalls, type Track } from "./track.ts";
 
 /**
- * Where a race is: "grid" is frozen (stepRace returns it unchanged),
- * "countdown" runs COUNTDOWN_MS, then "racing" until the player finishes.
+ * Where a race is: "grid" is frozen (stepRace returns it unchanged; createRace
+ * itself starts in "countdown"), "countdown" runs COUNTDOWN_MS with cars
+ * parked, then "racing" until the player finishes, which makes it "finished".
  */
 export type RacePhase = "grid" | "countdown" | "racing" | "finished";
 
@@ -40,15 +41,15 @@ export type RaceCar = {
   isPlayer: boolean;
   skill?: BotSkill;
   finishedMs: number | null;
-  /** Drafting intensity 0..1 behind a car ahead. */
+  /** Drafting intensity 0..1 behind a car ahead, from the last tick. */
   draft?: number;
-  /** Pit stop and tire wear state. */
+  /** Pit stop and tire wear state (kept even on tracks without a pit box). */
   pit?: PitState;
 };
 
 /**
  * A whole race: the track, the lap count to finish, the phase, the countdown
- * left in ms and every car (player first).
+ * left in ms (0 once racing) and every car (player first).
  */
 export type Race = {
   track: Track;
@@ -66,6 +67,7 @@ const TICK_MS = 1000 / TICK_HZ;
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0 };
 
 // Wall polygons per track, built once (tracks are immutable, so the key holds).
+/** Cached barrier polygons for `track`; see trackWalls in track.ts. */
 const wallCache = new WeakMap<Track, readonly (readonly Vec2[])[]>();
 function wallsOf(track: Track): readonly (readonly Vec2[])[] {
   let walls = wallCache.get(track);
@@ -78,8 +80,9 @@ function wallsOf(track: Track): readonly (readonly Vec2[])[] {
 
 /**
  * Lines up the player and up to `bots` bots on the track's grid slots (extra
- * bots past the grid are dropped) and starts the countdown. Every car uses the
- * player's spec, so the race is even on hardware. `nowMs` seeds the lap clocks.
+ * bots past the grid are dropped) and starts the countdown. Bots use `botSpec`,
+ * which defaults to the player's spec so the race is even on hardware. `nowMs`
+ * seeds the lap clocks.
  */
 export function createRace(
   track: Track,
@@ -110,8 +113,11 @@ export function createRace(
 }
 
 /**
- * Advances the race by one fixed tick. "autopilot" lets a medium bot drive the
- * player's car (attract mode and tests).
+ * Advances the race by one fixed tick (TICK_MS of race time). "autopilot" lets
+ * a medium bot drive the player's car (attract mode and tests). `nowMs` is the
+ * caller's race clock for lap and finish times. During the countdown only the
+ * timer runs; once the player finishes the phase becomes "finished" but the
+ * other cars keep driving and finished cars coast with no input.
  */
 export function stepRace(
   race: Race,
@@ -140,6 +146,7 @@ export function stepRace(
             : playerInput
           : botInput(race.track, car.spec, car.state, car.skill ?? "medium");
 
+    // Draft and tire grip both use the state from the start of this tick.
     const draft = calcDraft(car.state, allStates);
     const pitPrev = car.pit ?? createPitState();
     const effectiveSpec = applyDraftBonus(
@@ -161,6 +168,7 @@ export function stepRace(
     const pit = pitBox
       ? stepPitState(pitPrev, state, pitBox, TICK_MS)
       : pitPrev;
+    // A car finishes on the tick its completed-lap count reaches `race.laps`.
     const finishedMs =
       car.finishedMs ?? (lap.lapTimesMs.length >= race.laps ? nowMs : null);
     return { ...car, state, lap, finishedMs, draft, pit };
@@ -171,7 +179,8 @@ export function stepRace(
 
 /**
  * Sort key for a running car: [lap, checkpoints passed, -distance to the next
- * checkpoint]; larger is further ahead.
+ * checkpoint (meters, from its midpoint)]; compared left to right, larger is
+ * further ahead.
  */
 function progress(race: Race, car: RaceCar): [number, number, number] {
   const n = race.track.checkpoints.length;
@@ -191,7 +200,11 @@ function progress(race: Race, car: RaceCar): [number, number, number] {
   return [car.lap.lap, passed, -distance];
 }
 
-/** Car ids, leader first: finishers by finish time, then by lap, checkpoint and distance. */
+/**
+ * Car ids, leader first: finishers by finish time, then the rest by lap,
+ * checkpoint and distance. Before any car has crossed the start line the grid
+ * order stands.
+ */
 export function standings(race: Race): readonly string[] {
   // Nobody has crossed the line yet, so the grid order decides.
   if (race.cars.every((c) => c.lap.lap === 0))

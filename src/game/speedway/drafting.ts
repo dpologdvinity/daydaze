@@ -1,6 +1,7 @@
 // Drafting (slipstream) mechanics for Speedway races: trailing cars within a
 // wake behind leading cars gain acceleration and top speed boosts. Pure and
-// deterministic.
+// deterministic. Used by session.ts, which feeds the result to applyDraftBonus
+// before each car's physics step.
 
 import type { CarSpec, CarState } from "../driving/car.ts";
 
@@ -10,12 +11,14 @@ export const DRAFT_MIN_DIST = 1.5;
 export const DRAFT_MAX_DIST = 22;
 /** Sideways offset, meters, beyond which the leader gives no draft. */
 export const DRAFT_LATERAL_TOLERANCE = 2.4;
-/** The trailer must go at least this fast (m/s); leaders need 70% of it. */
+/** The trailer must go at least this fast (m/s); leaders need 70% of it (8.4). */
 export const DRAFT_MIN_SPEED = 12;
 
 /**
  * Calculates draft strength (0..1) of a trailing car behind other cars.
- * Returns the highest draft factor among all cars ahead.
+ * Returns the highest draft factor among all cars ahead: 0 when the trailer is
+ * too slow, or no fast-enough leader sits in the wake. A leader's factor falls
+ * linearly with distance ahead and with sideways offset, and is multiplied.
  */
 export function calcDraft(
   trailer: CarState,
@@ -26,8 +29,9 @@ export function calcDraft(
   // Trailer forward vector (yaw 0 is +z, pi/2 is +x)
   const sinY = Math.sin(trailer.yaw);
   const cosY = Math.cos(trailer.yaw);
-  // Forward unit vector: [sinY, cosY]
-  // Right unit vector: [cosY, -sinY]
+  // Forward unit vector: [sinY, cosY] (x, z)
+  // Lateral unit vector, to the trailer's left: [cosY, -sinY]; only its
+  // absolute value is used.
 
   let best = 0;
   for (const lead of others) {
@@ -57,7 +61,8 @@ export function calcDraft(
 
 /**
  * Returns a car spec with top speed and acceleration scaled by drafting strength.
- * Up to +12% top speed and +30% acceleration at full draft.
+ * Up to +12% top speed and +30% acceleration at full draft (draft is clamped to
+ * 0..1; zero or less returns the same spec object).
  */
 export function applyDraftBonus(spec: CarSpec, draft: number): CarSpec {
   if (draft <= 0) return spec;

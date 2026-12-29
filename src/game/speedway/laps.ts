@@ -1,6 +1,7 @@
 // Lap timing for the Speedway: checkpoints must be crossed in order and
 // forward; checkpoint 0 is the start line, so crossing it starts lap 1 and then
-// closes each lap.
+// closes each lap. Pure: callers pass each car's last and new position per tick.
+// Used by race.ts for every car.
 
 import type { Vec2 } from "../core/walk.ts";
 import type { Track } from "./track.ts";
@@ -9,11 +10,15 @@ import type { Track } from "./track.ts";
  * Lap progress for one car; times are in milliseconds on the caller's clock.
  */
 export type LapState = {
+  /** Index into `track.checkpoints` the car must cross next (wraps to 0). */
   nextCheckpoint: number;
   /** The lap being driven; 0 until the car first crosses the start line. */
   lap: number;
+  /** Clock time at which the current lap began. */
   lapStartMs: number;
+  /** Fastest completed lap, ms; null until one completes. */
   bestLapMs: number | null;
+  /** Duration of each completed lap, ms, in order. */
   lapTimesMs: readonly number[];
 };
 
@@ -29,8 +34,10 @@ export function initialLap(nowMs: number): LapState {
 }
 
 /**
- * True when the segment p-q strictly crosses the segment a-b (both endpoints
- * of each lie on opposite sides of the other), via cross-product signs.
+ * True when the segment p-q crosses the segment a-b, via cross-product signs.
+ * The a-b ends must lie strictly on opposite sides of p-q. p-q may end exactly
+ * on a-b but not start on it, so a car stopping on the line counts once (on
+ * arrival) and not again when it drives off.
  */
 function crosses(p: Vec2, q: Vec2, a: Vec2, b: Vec2): boolean {
   const side = (u: Vec2, v: Vec2, w: Vec2) =>
@@ -45,7 +52,13 @@ function crosses(p: Vec2, q: Vec2, a: Vec2, b: Vec2): boolean {
   );
 }
 
-/** Counts only the next checkpoint, and only when crossed in the driving direction. */
+/**
+ * Counts only the next checkpoint, and only when the move `from` -> `to` crosses
+ * it in the driving direction (positive dot with `checkpointForward`); returns
+ * the same state object otherwise. Crossing checkpoint 0 starts lap 1, then
+ * each later crossing closes a lap and records its time, so `lap` is the lap
+ * being driven (N + 1 after N finished laps).
+ */
 export function updateLap(
   track: Track,
   state: LapState,

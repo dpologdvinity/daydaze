@@ -1,4 +1,6 @@
-// Rules for wagering cars in a Speedway pink-slip race.
+// Rules for wagering cars in a Speedway pink-slip race: stake one of your road
+// cars against a rival's; win and you keep both, lose and the stake is gone.
+// Pure garage-list bookkeeping (car ids); the client runs the race itself.
 import { ROAD_CARS } from "../driving/roster.ts";
 import { STARTER } from "../venues/dining/garage.ts";
 
@@ -26,7 +28,12 @@ export function beginPinkSlip(
   return { garage: garage.filter((id) => id !== stake), stake, prize };
 }
 
-/** Awards the rival's car only if the player wins. */
+/**
+ * Settles the wager: a win returns the garage plus the stake and the prize
+ * (deduplicated); a loss returns the garage without the stake. `garage`
+ * defaults to the slip's own (stake already removed); with no slip (null) it
+ * returns an unchanged copy.
+ */
 export function settlePinkSlip(
   race: PinkSlip | null,
   won: boolean,
