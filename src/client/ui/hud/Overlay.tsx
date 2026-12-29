@@ -10,14 +10,7 @@ import type { ShiftsSave } from "../../../game/economy/shifts.ts";
 import type { Progression } from "../../../game/progression/progression.ts";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-} from "react";
+import { lazy, useEffect, useRef, useState, type ComponentProps } from "react";
 import {
   type Look,
   type Mood,
@@ -747,11 +740,13 @@ export function Overlay({
           )}
         </>
       )}
-      <Suspense fallback={null}>
-        {room === "vinyl-vault" && (
+      {room === "vinyl-vault" && (
+        <LazyPanel>
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
-        )}
-        {venue === "dealership" && (
+        </LazyPanel>
+      )}
+      {venue === "dealership" && (
+        <LazyPanel>
           <DealershipPanel
             coins={coins}
             garage={garage}
@@ -759,18 +754,26 @@ export function Overlay({
             damage={car.damage ?? 0}
             onRepair={onRepairCar}
           />
-        )}
-        {room === "piercing" && (
+        </LazyPanel>
+      )}
+      {room === "piercing" && (
+        <LazyPanel>
           <PiercingPanel
             look={look}
             setLook={setLook}
             wardrobe={wardrobe}
             onBuy={onBuy}
           />
-        )}
-        {venue === "pulse" && <DanceOffHud dancing={mood === "dance"} />}
+        </LazyPanel>
+      )}
+      {venue === "pulse" && (
+        <LazyPanel>
+          <DanceOffHud dancing={mood === "dance"} />
+        </LazyPanel>
+      )}
 
-        {mapOpen && room === "city" && (
+      {mapOpen && room === "city" && (
+        <LazyPanel onContinue={() => setMapOpen(false)}>
           <CityMap
             onGo={(spawn) => {
               setMapOpen(false);
@@ -779,8 +782,10 @@ export function Overlay({
             onClose={() => setMapOpen(false)}
             challenges={challenges}
           />
-        )}
-        {taxi.phase === "choosing" && room === "city" && (
+        </LazyPanel>
+      )}
+      {taxi.phase === "choosing" && room === "city" && (
+        <LazyPanel onContinue={() => taxiRide.set({ request: "cancel" })}>
           <CityMap
             fareTo={(spawn) =>
               fareFor(routeLength(planRoute(taxi.from, spawn.position)))
@@ -795,25 +800,25 @@ export function Overlay({
             onClose={() => taxiRide.set({ request: "cancel" })}
             challenges={challenges}
           />
-        )}
-      </Suspense>
+        </LazyPanel>
+      )}
       <div className="dock">
         <div className="dock-actions" role="group" aria-label="Room actions">
           <ActionDock>
             {room === "city" && (
-              <Suspense fallback={null}>
+              <LazyPanel>
                 <ElPanel />
-              </Suspense>
+              </LazyPanel>
             )}
             {room === "city" && (
-              <Suspense fallback={null}>
+              <LazyPanel>
                 <TaxiPanel />
-              </Suspense>
+              </LazyPanel>
             )}
             {room === "city" && (
-              <Suspense fallback={null}>
+              <LazyPanel>
                 <CityFindAction />
-              </Suspense>
+              </LazyPanel>
             )}
             {room === "city" && !inCab && (
               <DockAction
@@ -824,9 +829,9 @@ export function Overlay({
               />
             )}
             {room === "apartment" && (
-              <Suspense fallback={null}>
+              <LazyPanel>
                 <RecordPlayer records={records} />
-              </Suspense>
+              </LazyPanel>
             )}
             {!inCab && (seatsIn(room).length > 0 || room === "apartment") && (
               <DockAction

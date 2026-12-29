@@ -5,7 +5,6 @@
 
 import {
   lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -1881,7 +1880,7 @@ export function App() {
         )}
         <FeverOverlay cold={save.cold} />
         {sneezeArg && (
-          <Suspense fallback={null}>
+          <LazyPanel onContinue={() => setSneezeArg(null)}>
             <SneezeArgHud
               arg={sneezeArg}
               onUpdate={(next) => {
@@ -1896,9 +1895,9 @@ export function App() {
               }}
               onClose={() => setSneezeArg(null)}
             />
-          </Suspense>
+          </LazyPanel>
         )}
-        <Suspense fallback={null}>
+        <LazyPanel>
           <ColdHud
             cold={save.cold}
             hospital={here.room === "hospital"}
@@ -1952,7 +1951,7 @@ export function App() {
               });
             }}
           />
-        </Suspense>
+        </LazyPanel>
         {here.room === "city" && (
           <LazyPanel>
             {venue === "city" && (me?.isGuest !== false || cloudReady) && (
@@ -2336,19 +2335,19 @@ export function App() {
           }}
         />
         {DevPanel && (
-          <Suspense fallback={null}>
+          <LazyPanel>
             <DevPanel
               onGo={(room) => travel(room, ROOMS[room].spawn)}
               onGame={setGame}
               save={save}
               onCoins={(n) => setSave((s) => ({ ...s, coins: s.coins + n }))}
             />
-          </Suspense>
+          </LazyPanel>
         )}
         {flags.debug && (
-          <Suspense fallback={null}>
+          <LazyPanel>
             <DebugPanel onGo={(room) => travel(room, ROOMS[room].spawn)} />
-          </Suspense>
+          </LazyPanel>
         )}
       </main>
     </ReducedMotionContext.Provider>
