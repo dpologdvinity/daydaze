@@ -1,6 +1,17 @@
 name: Hair bake
 # Manual QA artifacts only. The selected styles must already be registered on
 # the selected ref and their licensed source packages archived on original-assets.
+#
+# Required check: no (manual only; never reports on a PR). Related: crowd-bake.yml
+#   for the equivalent crowd job, scripts/hair-bake/ for the validate, preflight and
+#   run scripts, and docs/agents/README.md.
+# Concurrency: one run per workflow and ref; on a branch a second dispatch cancels
+#   the first (even with different styles), on main it queues behind it.
+# Permissions: contents read; no secrets; checkouts drop their token.
+# Inputs are free text, so they reach the shell only through env variables and are
+#   syntax-checked by scripts/hair-bake/validate.py before any use.
+# Timeouts: every step has its own limit; they sum to 223 minutes, inside the
+#   240-minute job cap.
 on:
   workflow_dispatch:
     inputs:
@@ -53,6 +64,8 @@ jobs:
       - name: Validate input syntax
         timeout-minutes: 2
         run: python3 scripts/hair-bake/validate.py --inputs-only
+      # second checkout: only the checksum list of the archive branch; the requested
+      # source folders are added to the sparse checkout in the next step
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 10
         with:
@@ -61,6 +74,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: hair/SHA256SUMS
           sparse-checkout-cone-mode: false
+      # fetch only the requested packages, verify them against SHA256SUMS, and keep
+      # the source commit, checksums and licenses beside the output for the artifact
       - name: Load and verify requested source packages
         timeout-minutes: 10
         run: |
@@ -95,6 +110,7 @@ jobs:
           done
           tar -xJf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/blender-${BLENDER}-linux-x64" >> "$GITHUB_PATH"
+      # HAIR_FULL is unset so the preflight runs its quick mode
       - name: Validate registered styles and source mapping
         timeout-minutes: 5
         run: env -u HAIR_FULL blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/preflight.py
@@ -107,6 +123,7 @@ jobs:
         run: bash scripts/hair-bake/run.sh 2>&1 | tee "$RUNNER_TEMP/hair-bake/build.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 15
+        # always(): keep the build log and partial output of a failed bake
         if: always()
         with:
           name: hair-bake-${{ github.run_id }}

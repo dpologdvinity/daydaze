@@ -17,6 +17,7 @@ function makeOrderId(itemId: string, now: number, suffix?: string): string {
   return `${itemId}@${now}-${unique}`;
 }
 
+/** A placed order; times are epoch milliseconds from the caller's clock. */
 export type Order = {
   id: string;
   itemId: string;
@@ -66,6 +67,7 @@ export function orderWithWallet(
   };
 }
 
+/** True once the courier timer has run out. */
 export function isDelivered(order: Order, now: number): boolean {
   return now >= order.dueAt;
 }

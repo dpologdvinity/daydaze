@@ -1,11 +1,17 @@
-// Ordered museum field trails through existing, public city venues.
+// Ordered museum field trails through existing, public city venues: the player
+// starts a trail at the museum, visits each stop's venue in order and returns to
+// the museum to finish. Pure; the journal is saved with the player and cleaned
+// on load by cleanTrailJournal.
 import type { RoomId } from "../rooms.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import { earn } from "../economy/wallet.ts";
 import { isRecord } from "../core/typed.ts";
 
+/** One stop: the venue to visit, the clue the player reads, and the field-note evidence it earns. */
 type TrailStop = { venue: RoomId; clue: string; evidence: string };
+/** A trail: its title, the museum exhibit it builds toward and its stops in order. */
 type Trail = { title: string; exhibit: string; stops: readonly TrailStop[] };
+/** The trails by id; each ends back at the museum. */
 export const MUSEUM_TRAILS = {
   craft: {
     title: "Made by hand",
@@ -60,13 +66,23 @@ export const MUSEUM_TRAILS = {
     ],
   },
 } as const satisfies Record<string, Trail>;
+/** One of the MUSEUM_TRAILS keys. */
 export type TrailId = keyof typeof MUSEUM_TRAILS;
+/** The trail ids in a fixed order, for iterating a journal. */
 export const TRAIL_IDS = ["craft", "water"] as const;
+/** The player's progress. */
 export type TrailJournal = {
+  /** The trail being followed, or null when none (or the last one was finished). */
   active: TrailId | null;
+  /** Stops completed per trail (0 up to the trail's length, which means done). */
   steps: Record<TrailId, number>;
 };
 
+/**
+ * A journal from untrusted data: step counts must be whole numbers within each
+ * trail's length (else 0) and `active` only a known, unfinished trail. Returns
+ * undefined when the value is not an object.
+ */
 export function cleanTrailJournal(value: unknown): TrailJournal | undefined {
   if (!isRecord(value)) return undefined;
   const source = isRecord(value.steps) ? value.steps : {};
@@ -88,6 +104,10 @@ export function cleanTrailJournal(value: unknown): TrailJournal | undefined {
   return { active, steps };
 }
 
+/**
+ * Starts (or resumes) trail `id`, only while standing in the museum and only if
+ * it is not already finished; otherwise null. Keeps the steps already done.
+ */
 export function startTrail(
   journal: TrailJournal | undefined,
   id: TrailId,
@@ -99,6 +119,10 @@ export function startTrail(
   return { active: id, steps };
 }
 
+/**
+ * Counts a visit to `venue` when it is the active trail's next stop; any other
+ * visit returns the same journal. Finishing the last stop clears `active`.
+ */
 export function advanceTrail(
   journal: TrailJournal,
   venue: RoomId,
@@ -114,7 +138,12 @@ export function advanceTrail(
   };
 }
 
-/** Local guest milestones use the same rank/coin rules as other hobbies. */
+/**
+ * Applies a venue visit to a save. When a guest finishes a trail (the visit
+ * that clears `active`) it earns 25 fame XP and any coins the rank-up pays, by
+ * the same rules as other hobbies; otherwise only the journal changes. Returns
+ * `save` itself when nothing changed.
+ */
 export function advanceTrailSave<
   T extends {
     museumTrails?: TrailJournal;

@@ -1,13 +1,18 @@
 // The food places of Daydaze: about 100 restaurants, cafes and street stalls,
 // as pure data. Every name is original, and each menu has real dishes with
-// placeholder coin prices (food is free until the wallet lands). Three venues
-// have an interior room; the rest stand in the city as storefronts.
+// placeholder coin prices (food is free until the wallet lands). A handful of
+// venues name an interior room (`room`; two boba and matcha shops share one);
+// the rest stand in the city as storefronts (storefronts.ts). Menu lines that
+// differ by age tier go through `pick` in buildVenues: 18+ keeps the alcohol,
+// 13+ gets a nonalcoholic stand-in and no `alcohol` tag.
 import { activeTier, byTier, type ContentTier } from "../core/age.ts";
 import type { RoomId } from "../core/roomTypes.ts";
 import type { NeighborhoodId } from "../dialogue/types.ts";
 import type { Drink } from "../effects/buzz.ts";
 
+/** One menu line. */
 export type MenuItem = {
+  /** `<venue id>/<slugified name>`, unique across venues. */
   id: string;
   name: string;
   /** Placeholder coins; food is free until the wallet lands. */
@@ -17,20 +22,26 @@ export type MenuItem = {
   alcohol?: Drink;
 };
 
+/** How a venue is grouped in lists: street stalls, cafes, sit-down restaurants. */
 export type FoodGroup = "food-street" | "cafe" | "restaurant";
 
+/** One food place: a storefront in `neighborhood`, optionally with an interior. */
 export type FoodVenue = {
   id: string;
+  /** Original name shown on the sign. */
   name: string;
   /** A short cuisine label shown under the name. */
   cuisine: string;
   group: FoodGroup;
+  /** Where its storefront stands (storefronts.ts falls back to Downtown). */
   neighborhood: NeighborhoodId;
   menu: readonly MenuItem[];
   /** The interior room behind a city door, when the venue has one. */
   room?: RoomId;
 };
 
+/** A compact menu row: name, price (placeholder coins), kind (default food),
+ * optional alcohol class (an 18+ item only; the 13+ row passes undefined). */
 type Entry = readonly [
   name: string,
   price: number,
@@ -38,6 +49,8 @@ type Entry = readonly [
   alcohol?: Drink | undefined,
 ];
 
+/** Expands compact `Entry` rows into a `FoodVenue`; item ids are
+ * `<venue id>/<slugified name>`, so they stay unique across venues. */
 function venue(
   id: string,
   name: string,
@@ -64,6 +77,7 @@ function venue(
   };
 }
 
+// Neighborhood ids shared by the venue rows below.
 const DOWNTOWN = "downtown";
 const NIGHTLIFE = "nightlife-row";
 const MANILA = "little-manila";
@@ -74,6 +88,9 @@ const BEACHSIDE = "beachside";
 const UPTOWN = "uptown";
 const FAIRGROUND = "fairground";
 
+/** Builds every venue for a content tier (food street stalls first, then
+ * restaurants, then cafes, which also fixes storefront order); `pick` chooses the 18+ or 13+ text
+ * where a menu line differs by tier. */
 function buildVenues(tier: ContentTier): readonly FoodVenue[] {
   const pick = <T>(adult: T, teen: T): T => byTier(adult, teen, tier);
   const FOOD_STREET: readonly FoodVenue[] = [
@@ -1532,15 +1549,19 @@ function buildVenues(tier: ContentTier): readonly FoodVenue[] {
 /** Every venue as `tier` sees it: 18+ keeps the bars' alcohol, 13+ serves mocktails and soft drinks. */
 export const foodVenuesFor = buildVenues;
 
+/** Every venue for the tier active in this session. */
 export const FOOD_VENUES: readonly FoodVenue[] = buildVenues(activeTier());
 
+// Id lookup for `venueById`, built once at load.
 const VENUE_INDEX = new Map(FOOD_VENUES.map((v) => [v.id, v] as const));
 
+/** The venue with this id, or undefined. */
 export function venueById(id: string): FoodVenue | undefined {
   return VENUE_INDEX.get(id);
 }
 
-/** Finds a menu item and the venue that serves it. */
+/** Finds a menu item by its id and the venue that serves it (undefined when
+ * no venue does). */
 export function menuItemById(
   id: string,
 ): { venue: FoodVenue; item: MenuItem } | undefined {

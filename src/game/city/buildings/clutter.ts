@@ -15,7 +15,8 @@ import type { FurnitureKind, FurnitureSpot } from "../street/furniture.ts";
 
 /** Sidewalk tops stand this high (plan.ts), so clutter rests on them. */
 const SIDEWALK_TOP = 0.14;
-/** The avenues' center lines (the main avenue and Gallery Row) and half widths. */
+/** The avenues' center lines (z) and, as `half`, how far from each the sidewalk's
+ * lamp line runs (m): the main avenue (z = 0, lamps at +-9) and Gallery Row. */
 const AVENUES: readonly { center: number; half: number }[] = [
   { center: 0, half: 9 },
   { center: GALLERY_Z, half: 8 },
@@ -124,7 +125,9 @@ const CLEARANCE = 1.2;
 /** The crossings' margin: clear of the signals, stop signs and corner blocks. */
 const CROSSING_MARGIN = 9;
 
+/** One sidewalk of an avenue: `side` 1 is its south (+z) pavement, -1 its north. */
 export type Side = { center: number; half: number; side: 1 | -1 };
+/** Both sidewalks of both avenues. */
 export const SIDES: readonly Side[] = AVENUES.flatMap(({ center, half }) => [
   { center, half, side: 1 as const },
   { center, half, side: -1 as const },
@@ -154,6 +157,7 @@ const OBSTACLES: readonly (readonly [number, number])[] = [
   ]),
 ];
 
+/** Whether (x, z) is at least CLEARANCE from every obstacle. */
 const clear = (x: number, z: number): boolean =>
   OBSTACLES.every(([ox, oz]) => Math.hypot(ox - x, oz - z) >= CLEARANCE);
 
@@ -210,16 +214,20 @@ function sidewalkClusters(): FurnitureSpot[] {
 
 /** A pole stands every two lamps (62 m), against the building side of the pavement. */
 const POLE_ACROSS = 10.5;
-/** Where the lines leave the crossarm: height, and across the arm's two ends and middle. */
+/** Where the lines leave the crossarm: height (m above the sidewalk), and the z
+ * offsets (m) of the arm's two ends and middle. */
 const WIRE_HEIGHT = 8.3;
 const WIRE_OFFSETS = [-0.85, 0, 0.85] as const;
 /** The lines hang this far lower mid-span. */
 const SAG = 0.6;
 /** Segments per span: each is a thin box (12 triangles). */
 const WIRE_SEGMENTS = 8;
+/** Side (m) of each segment's square cross section. */
 const WIRE_THICKNESS = 0.04;
+/** Near-black, so the lines read against the sky. */
 const WIRE_COLOR = "#1d1a24";
 
+/** A utility pole's position (m) on the sidewalk. */
 type Pole = { x: number; z: number };
 
 /** Poles along each sidewalk, each nudged clear of whatever stands there. */
@@ -297,6 +305,7 @@ function wireSpans(): WireSpan[] {
   return spans;
 }
 
+/** Every span of wires, built once. */
 export const WIRE_SPANS: readonly WireSpan[] = wireSpans();
 
 /** Every line, for the instance buffers' capacity (plan.ts) and the tests. */
@@ -320,7 +329,7 @@ export function wiresWithin(
 
 // ---- what hangs on the buildings --------------------------------------------
 
-/** One storey, as the facades and dressing count them. */
+/** One story (m), as the facades and dressing count them. */
 const STOREY = 3.4;
 /** The dream bodies stop growing at this height (dream.ts). */
 const BODY_MAX = 40;
@@ -337,13 +346,17 @@ export const FLAT_FACE: Partial<Record<DreamKind, number>> = {
   storybook: 10.5,
   terrace: 7.2,
 };
+/** A wing's body is 0.86 as tall as the main hall's (dream.ts). */
 const WING_MARGIN = 0.86;
 /** A fire escape is this wide; it keeps this far from a corner and a door. */
 const ESCAPE_WIDTH = 3.4;
+/** Meters of face an air conditioner keeps from a ground-floor door. */
 const DOOR_CLEAR = 3;
-/** Fire escapes go on low and mid-rise buildings only. */
+/** Fire escapes go on low and mid-rise buildings only: the building height range (m). */
 const ESCAPE_HEIGHTS = [9, 30] as const;
+/** Share of eligible buildings with a fire escape. */
 const ESCAPE_ODDS = 0.3;
+/** The most flights (one per story) of an escape. */
 const MOUNT_FLOORS = 5;
 
 /**
@@ -374,7 +387,8 @@ export function facadeSpot(
   };
 }
 
-/** Where a building's door sits along its face, or 0. */
+/** Where a building's door sits along its face, in meters from the face's
+ * middle (positive toward the facade-local +x), or undefined without a door. */
 function entryOf(b: Building): number | undefined {
   if (!b.door) return undefined;
   const { front: f, yaw: facingYaw } = facingOf(b);
@@ -396,7 +410,7 @@ export function facadeClutter(b: Building): FurnitureSpot[] {
     flat * (Math.min(b.height, BODY_MAX) / 16) * WING_MARGIN,
   );
   const out: FurnitureSpot[] = [];
-  // the escape: a zigzag of one-storey flights up a side of the face
+  // the escape: a zigzag of one-story flights up a side of the face
   let escapeAt: number | undefined;
   if (
     b.height <= ESCAPE_HEIGHTS[1] &&

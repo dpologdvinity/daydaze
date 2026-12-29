@@ -6,6 +6,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the storm-watcher role; CityEventPopup.tsx maps the `storm` city event to it.
 export const stormWatcherBank: RoleBank = {
   "greeting-first": [
     "Quick, get under the cover! You're wringing wet already.",

@@ -82,15 +82,18 @@ export const HIT_AND_RUN_SECONDS = 6;
 /** A hit the player's car made: where, and the seconds since. */
 export type HitScene = { at: Vec2; t: number };
 
+/** A fresh hit scene at `at` ([x, z] meters), with the clock at zero. */
 export const openHitScene = (at: Vec2): HitScene => ({
   at: [at[0], at[1]],
   t: 0,
 });
 
 /**
- * Advances a hit scene by `dt` with the car at `car`. Returns the scene, or
- * null once it is over (the window passed, or the driver ran), and whether
- * this step made it a hit-and-run.
+ * Advances a hit scene by `dt` seconds with the car at `car` ([x, z] meters),
+ * updating `scene.t` in place. Returns the scene, or null once it is over
+ * (the window passed, or the driver ran), and whether this step made it a
+ * hit-and-run (the car got beyond HIT_AND_RUN_RADIUS within the window; a
+ * window that simply expires is not one). A negative `dt` counts as zero.
  */
 export function stepHitScene(
   scene: HitScene,

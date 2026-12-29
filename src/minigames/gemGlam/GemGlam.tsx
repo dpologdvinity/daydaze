@@ -12,13 +12,14 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
   LEVELS,
   SIZE,
   TARGET,
+  deskScore,
   grade,
   newGame,
   over,
@@ -30,8 +31,14 @@ import {
 } from "./engine.ts";
 import "./GemGlam.css";
 
-/** What a visit reports: the best round's grade, score and level. */
-type Result = { grade: PayGrade; score: number; level: Level };
+/** What a visit reports: the best round's grade, score, desk score and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
   /** Accepted for parity with the other games; this view has no motion option. */
@@ -174,10 +181,8 @@ export function GemGlam({ onClose }: Props) {
   // The engine mutates `game` in place, so bump this to re-render after a play.
   const [, redraw] = useState(0);
   const [note, setNote] = useState("");
-  /** The round kept for the close report, picked by `payoutFor(grade)`, the
-   * prize bar its grade maps to (ties keep the earlier round). It is not
-   * picked by raw score or by what the prize desk actually pays, and the bars
-   * ignore the level (see #2044 and #2046). */
+  /** The round kept for the close report: the highest score on the prize
+   * desk's bars (`desk`), so levels compare; ties keep the earlier round. */
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -210,11 +215,11 @@ export function GemGlam({ onClose }: Props) {
     if (over(game)) {
       const r: Result = {
         score: game.score,
+        desk: deskScore(level, game.score),
         level,
         grade: grade(level, game.score),
       };
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      best.current = keepBest(best.current, r, (x) => [x.desk]);
       setPhase("done");
     }
   };

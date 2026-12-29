@@ -3,6 +3,7 @@
 // all three), and four answers; the first answer is always the right one (the
 // engine shuffles them). No real brands, nothing age-restricted. Pure data.
 
+/** The prompt categories (shown on each card). */
 export const CLUE_CATEGORIES = [
   "science",
   "geography",
@@ -10,8 +11,10 @@ export const CLUE_CATEGORIES = [
   "animals",
   "words",
 ] as const;
+/** One of CLUE_CATEGORIES. */
 export type ClueCategory = (typeof CLUE_CATEGORIES)[number];
 
+/** One handwritten prompt, before the engine shuffles its answers. */
 export type Clue = {
   category: ClueCategory;
   /** Three clues, from the hardest to the giveaway. */
@@ -20,6 +23,8 @@ export type Clue = {
   answers: readonly [string, string, string, string];
 };
 
+/** The bank. gameShow.ts draws eight distinct prompts per show (ROUNDS), so
+ * keep at least that many. */
 export const CLUES: readonly Clue[] = [
   {
     category: "science",

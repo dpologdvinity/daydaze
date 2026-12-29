@@ -14,6 +14,8 @@ import { typedKeys } from "../core/typed.ts";
 import type { CrimeSave } from "./record.ts";
 import { START, STORES, type Stealth, type Store } from "./shoplift.ts";
 
+// Which stealth-profile store each shop counter uses; shops absent here (the
+// salon, a service) cannot be lifted from.
 const LIFT_STORES: Partial<Record<ShopId, Store["id"]>> = {
   thrift: "thrift-store",
   beauty: "drugstore",
@@ -58,10 +60,12 @@ export function tagStolen(
   return { ...crime, stolen: { ...crime.stolen, [itemId]: storeId } };
 }
 
+// Whether wearing `item` leaves the look unchanged, i.e. she already has it on.
 const wearing = (look: Look, item: ShopItem) =>
   JSON.stringify(wearItem(look, item)) === JSON.stringify(look);
 
-/** Something you're wearing that was lifted from this shop, if any. */
+/** Something you're wearing that was lifted from this shop, if any (`day`
+ * picks the day's stock). */
 export function recognized(
   crime: CrimeSave,
   look: Look,
@@ -77,8 +81,11 @@ export function recognized(
   );
 }
 
-/** Staff who've spotted their own stock on you are watching from the start. */
+/** Suspicion (of SUSPICION_MAX 100) staff start at once they have spotted their
+ * own stock on you: they are watching from the start. */
 export const RECOGNIZED_SUSPICION = 50;
 
+/** The opening stealth state: fresh, or already suspicious when `known`
+ * (recognized). */
 export const startLift = (known: boolean): Stealth =>
   known ? { ...START, suspicion: RECOGNIZED_SUSPICION } : START;

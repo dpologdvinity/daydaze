@@ -37,6 +37,16 @@ name: merge-train
 #
 # A dry run logs the group but does not check it (npm ci and verify every 5
 # minutes would be waste); dispatch with `run_check` to check it anyway.
+#
+# Required check: this workflow is not required itself. It posts a check run named
+#   `merge-train` on PRs; that name joins main's required checks only once the owner
+#   turns the train on (docs/agents/README.md has the rollback). Never post it by hand.
+# Concurrency: one tick at a time, never cancelled, since a tick may be mid-way
+#   through checking a group when the next trigger fires (later ticks wait).
+# Secrets: LANDER_TOKEN, used only by `plan` to ask stale PRs to update. Permissions
+#   are per job (below); the workflow default is contents read.
+# Cost: while MERGE_TRAIN_LIVE is not 'true', scheduled and workflow_run ticks skip at
+#   the `plan` `if:` without taking a runner (they only add an empty run to the list).
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -61,7 +71,9 @@ permissions:
 env:
   # The required checks a PR needs before it is ready for the train. Must
   # match the required status checks in main's branch protection, except
-  # `merge-train` itself (the tick posts that one).
+  # `merge-train` itself (the tick posts that one). The names come from ci.yml
+  # (lint, test, build), playwright.yml (minigames, browser-tests) and
+  # pr-screenshots.yml (screenshot-review).
   REQUIRED_CHECKS: lint,test,build,minigames,screenshot-review,browser-tests
 jobs:
   plan:
@@ -106,6 +118,8 @@ jobs:
           fi
           echo "Merge train mode: dry_run=$dry ($why)"
           echo "dry_run=$dry" >> "$GITHUB_OUTPUT"
+      # e2e/test-map.ts data from main's latest full Tests run, so the plan can tell
+      # which PRs touch the same browser tests (PRs that share one cannot be grouped)
       - name: Download main's test map
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,6 +127,8 @@ jobs:
         run: |
           map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
           [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
+      # the plan JSON goes to the other jobs as one output line: `check` reads it to
+      # know what to merge-test, `post` re-reads GitHub and only accepts these PRs
       - id: plan
         name: Plan the tick
         env:
@@ -132,6 +148,7 @@ jobs:
           fi
 
   # The only job that runs PR code: no secrets, nothing but read access.
+  # (skipped when there is no group, and in a dry run unless `run_check` is set)
   check:
     needs: plan
     if: needs.plan.outputs.has_group == 'true' && (needs.plan.outputs.dry_run != 'true' || inputs.run_check == true)
@@ -160,6 +177,8 @@ jobs:
           node --experimental-strip-types scripts/merge-train/tick.ts check --out=/tmp/result.json
           echo "result=$(cat /tmp/result.json)" >> "$GITHUB_OUTPUT"
 
+  # Posts the `merge-train` check (or only logs in a dry run). It needs both earlier
+  # jobs to succeed, so it is skipped when `check` is: there is then nothing to post.
   post:
     needs: [plan, check]
     runs-on: ubuntu-24.04

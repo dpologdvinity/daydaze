@@ -1,7 +1,7 @@
 // The Midway's four carnival booths in one dialog: whack-a-mole, the shooting
 // gallery, the water-gun race and ring toss, each at three difficulties. Booth
 // rules live in engine.ts; each booth component runs its own clock and calls
-// onFinish once with its score. The best-paying result of the visit is reported
+// onFinish once with its score. The best result of the visit (grade pay first, then desk score) is reported
 // on close; Minigames.tsx then sends only that booth's score to the prize desk
 // (`midway-<booth>` in `src/game/economy/prizes.ts`). The frame is `../Dialog.tsx`.
 
@@ -12,7 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { BEST_BONUS } from "../../game/economy/prizes.ts";
+import { BEST_BONUS, keepBest } from "../../game/economy/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import {
@@ -37,6 +37,7 @@ import {
   WHACK_POINTS,
   WHACK_SECONDS,
   galleryTargets,
+  deskScore,
   grade,
   meters,
   moleSchedule,
@@ -50,8 +51,15 @@ import {
 } from "./engine.ts";
 import "./Midway.css";
 
-/** What a visit reports: the best round's grade, score, booth and level. */
-type Result = { grade: PayGrade; score: number; booth: BoothId; level: Level };
+/** What a visit reports: the best round's grade, score, desk score, booth and level. */
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  booth: BoothId;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
   /** Accepted for parity with the other games; unused by the booths. */
@@ -649,11 +657,16 @@ export function Midway({ onClose }: Props) {
         score,
         booth,
         level,
+        desk: deskScore(booth, level, score),
         grade: grade(booth, level, score),
       };
       setResult(r);
-      if (!best.current || payoutFor(r.grade) > payoutFor(best.current.grade))
-        best.current = r;
+      // booths grade on their own bars, so a desk score only ranks rounds
+      // within one grade: the grade pay leads, then the score
+      best.current = keepBest(best.current, r, (x) => [
+        payoutFor(x.grade),
+        x.desk,
+      ]);
       setPhase("done");
     },
     [booth, level],

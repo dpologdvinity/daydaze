@@ -1,4 +1,9 @@
 // Sunny Acres Farm: crop plots, growth stages, watering, harvesting, farm stand sales, and animal pens.
+// The first half is the pure, immutable farm state machine (every function
+// returns a new FarmSave; times are epoch milliseconds passed in by the
+// caller); the second half is the room layout in room-local meters (x east,
+// z south) shared with rooms.ts and the client scene. Saves come from
+// localStorage, so `cleanFarm` validates everything it reads.
 import type { Vec2 } from "../../core/walk.ts";
 import { rectFenceSpots } from "./zoo.ts";
 import {
@@ -14,8 +19,11 @@ import {
 } from "../../hobbies/harvestLedger.ts";
 import { typedKeys } from "../../core/typed.ts";
 
+/** The four crops that can be planted. */
 export type CropId = "carrot" | "tomato" | "corn" | "wheat";
 
+/** A crop's tuning: coin prices, how long it grows once watered, and the
+ * inclusive harvest yield range. `rareName` is the rare variant's name. */
 export type CropDef = {
   readonly id: CropId;
   readonly name: string;
@@ -27,7 +35,8 @@ export type CropDef = {
   readonly yieldMax: number;
 };
 
-/** All four farm crops with prices and growth timers (~2 minutes real time). */
+/** All four farm crops with prices (coins) and growth timers (1.5 to 2.5
+ * minutes of real time). */
 export const CROPS: Record<CropId, CropDef> = {
   carrot: {
     id: "carrot",
@@ -71,12 +80,16 @@ export const CROPS: Record<CropId, CropDef> = {
   },
 };
 
+/** The crop ids, in declaration order. */
 export const CROP_IDS = typedKeys(CROPS);
 
+/** Type guard: whether `value` names a crop (own keys only). */
 export function isCropId(value: unknown): value is CropId {
   return typeof value === "string" && Object.hasOwn(CROPS, value);
 }
 
+/** One soil plot. `plantedAt` and `wateredAt` are epoch ms; `wateredAt` is
+ * null until watered (growth only starts then), and 0 is stored as null. */
 export type PlotState = {
   crop: CropId | null;
   plantedAt: number;
@@ -89,8 +102,11 @@ export type FarmProduce = {
   sold: number;
 };
 
+/** The empty allowance (day 0, nothing sold). */
 export const NO_FARM_PRODUCE: FarmProduce = { day: 0, sold: 0 };
 
+/** The whole persisted farm: plots, harvested produce in hand (`groceries`),
+ * when each animal was last fed (epoch ms by animal id) and the rest. */
 export type FarmSave = {
   plots: PlotState[];
   groceries: Record<CropId, number>;
@@ -101,6 +117,7 @@ export type FarmSave = {
   harvests: HarvestReceipt<CropId>[];
 };
 
+/** How many plots every farm has; saves are padded or cut to this. */
 export const PLOT_COUNT = 6;
 
 /** Creates a fresh farm with 6 empty soil plots and empty harvest inventory. */
@@ -131,12 +148,14 @@ function fieldsOf(value: unknown): Record<string, unknown> {
     : {};
 }
 
+/** `value` when it is a non-negative integer, else 0. */
 function nonNegInt(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0
     ? value
     : 0;
 }
 
+/** Validated daily produce ledger; bad fields become 0. */
 function cleanProduce(raw: unknown): FarmProduce {
   const pr = fieldsOf(raw);
   return { day: nonNegInt(pr.day), sold: nonNegInt(pr.sold) };
@@ -238,6 +257,8 @@ export function waterPlot(
   return { ...farm, plots: nextPlots };
 }
 
+/** A plot's growth: the visual `stage`, `progress` (0..1) and whether it can
+ * be harvested. */
 export type CropGrowth = {
   stage: 0 | 1 | 2 | 3 | 4;
   progress: number;
@@ -373,6 +394,7 @@ export function fastForwardFarm(farm: FarmSave, ms: number): FarmSave {
 // Room layout for Sunny Acres Farm: bounds, walkable floor, blockers, and portals.
 // ---------------------------------------------------------------------------
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -382,10 +404,14 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** A floor rectangle in room-local meters (x0 < x1, z0 < z1). */
 export type Rect = { x0: number; z0: number; x1: number; z1: number };
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -24, x1: 24, z0: -20, z1: 20 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 16.5];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 18.5];
 
 /** City gate connecting from Suburbia's western sidewalk out to Sunny Acres Farm. */
@@ -415,7 +441,8 @@ export const PLOTS: readonly { id: number; position: Vec2 }[] = [
   { id: 5, position: [4.5, 1] },
 ];
 
-/** Animal pastures: north-east pasture for horses/cows, south-east for alpacas/donkeys. */
+/** Animal pastures: the north-east pasture for horses, cows and pigs, the
+ * south-west one for alpacas, donkeys and sheep. */
 export const PASTURES: Record<"pastureNorth" | "pastureSouth", Rect> = {
   pastureNorth: { x0: 6, z0: -18, x1: 22, z1: -3 },
   pastureSouth: { x0: -22, z0: 5, x1: -8, z1: 17 },
@@ -424,10 +451,13 @@ export const PASTURES: Record<"pastureNorth" | "pastureSouth", Rect> = {
 /** The chickens' yard between the field and the farm stand: open ground, no fence. */
 export const CHICKEN_YARD: Rect = { x0: -5, z0: 6, x1: 5, z1: 13 };
 
+/** The animals that live on the farm (each has a creature model). */
 export type FarmAnimalKind =
   "cow" | "horse" | "alpaca" | "donkey" | "pig" | "sheep" | "chicken";
 
-/** Every animal wandering its pen (WanderingCreature): kind, pen, meters per second, start angle, direction. */
+/** Every animal wandering its pen (WanderingCreature): kind, pen, speed in
+ * meters per second, start angle `phase` in radians, and `dir` (1 or -1) the
+ * way it circles. */
 export const FARM_ANIMALS: readonly {
   kind: FarmAnimalKind;
   pen: Rect;
@@ -478,6 +508,7 @@ export const FARM_SPECIES: readonly FarmAnimalKind[] = [
   ...new Set(FARM_ANIMALS.map((a) => a.kind)),
 ];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -485,6 +516,7 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** An 8-sided polygon of radius `r` round `at`, for round blockers. */
 function round(at: readonly [number, number], r: number): Vec2[] {
   return Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i / 8) * Math.PI * 2;
@@ -498,6 +530,8 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(-18, -14, -8, -2),
   // Silo
   box(-22, -11, -16, -5),
+  // the pasture blockers keep the player outside the fences (the animals are
+  // not blockers)
   // Pasture North fence
   box(
     PASTURES.pastureNorth.x0,
@@ -518,7 +552,9 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   round([FARM_POND.x, FARM_POND.z], FARM_POND.r - 0.4),
 ];
 
-/** Pasture fence panels (the Quaternius fence is 5.9 m long and 1.2 m tall; 0.9 brings it to a farm fence; the picket run only fills about 40% of the model box, so panels are stretched to meet end to end). */
+/** Pasture fence panels (the Quaternius fence is 5.9 m long and 1.2 m tall;
+ * 0.9 brings it to a farm fence; the picket run only fills about 40% of the
+ * model box, so panels are stretched to meet end to end). */
 export const PASTURE_FENCE_SPOTS = rectFenceSpots(
   Object.values(PASTURES),
   5.89,

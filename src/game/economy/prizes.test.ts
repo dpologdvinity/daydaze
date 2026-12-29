@@ -7,9 +7,11 @@ import {
   beats,
   cleanBests,
   gradeFor,
+  keepBest,
   PRIZE_GAMES,
   PRIZE_TABLES,
   prizeFor,
+  rescale,
 } from "./prizes.ts";
 
 test("scores grade S to C against each game's bars", () => {
@@ -122,4 +124,32 @@ test("fit-check grades S at 85, A at 70, B at 55 and C below", () => {
   assert.equal(gradeFor("fit-check", 70), "A");
   assert.equal(gradeFor("fit-check", 55), "B");
   assert.equal(gradeFor("fit-check", 54), "C");
+});
+
+test("rescale maps one set of bars onto another and keeps every grade", () => {
+  const easy = [220, 160, 90] as const;
+  const medium = [300, 220, 130] as const;
+  assert.equal(rescale(220, easy, medium), 300);
+  assert.equal(rescale(160, easy, medium), 220);
+  assert.equal(rescale(90, easy, medium), 130);
+  assert.equal(rescale(0, easy, medium), 0);
+  assert.equal(rescale(190, easy, medium), 260);
+  assert.equal(rescale(440, easy, medium), 600);
+  for (let score = 0; score <= 500; score++)
+    assert.equal(
+      gradeFor("midway-whack", rescale(score, easy, medium)),
+      score >= 220 ? "S" : score >= 160 ? "A" : score >= 90 ? "B" : "C",
+    );
+});
+
+test("keepBest keeps the higher rank, then the earlier round on a tie", () => {
+  const rank = (r: { score: number; tips: number }) => [r.score, r.tips];
+  const a = { score: 5, tips: 1 };
+  assert.equal(keepBest(null, a, rank), a);
+  const higher = { score: 6, tips: 0 };
+  assert.equal(keepBest(a, higher, rank), higher);
+  assert.equal(keepBest(higher, a, rank), higher);
+  const tiebreak = { score: 6, tips: 3 };
+  assert.equal(keepBest(higher, tiebreak, rank), tiebreak);
+  assert.equal(keepBest(tiebreak, { ...tiebreak }, rank), tiebreak);
 });

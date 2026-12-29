@@ -10,6 +10,7 @@ import type { RoomId } from "../rooms.ts";
 import type { DanceMoveId } from "./moves.ts";
 import { mix } from "./idlePlan.ts";
 
+/** A family of moves a floor dances; STYLE_MOVES lists each one's moves. */
 export type DanceStyle =
   "hip-hop" | "house" | "latin" | "swing" | "pop" | "break" | "monster";
 
@@ -134,7 +135,8 @@ export function crowdStyle(room: RoomId, ms: number): DanceStyle {
   return VENUE_STYLE[room] ?? "house";
 }
 
-/** How long one dancer keeps a move of her own. */
+/** How long one dancer keeps a move of her own, ms (each dancer's slots are
+ * offset by her seed, so the floor never changes all at once). */
 export const SLOT_MS = 75_000;
 /** The floor is called to a line dance in the first stretch of every cycle... */
 export const CALL_CYCLE_MS = 300_000;
@@ -143,8 +145,10 @@ export const CALL_MS = 100_000;
 /** Cycles that call a line dance, of every ten. */
 const CALL_TENTHS = 7;
 
+// Whether cycle number `cycle` calls a line dance (7 cycles in 10, by hash).
 const called = (cycle: number) => mix(cycle, 91) % 10 < CALL_TENTHS;
 
+/** What one dancer does: her move, and whether it is the shared line dance. */
 export type CrowdMove = {
   move: DanceMoveId;
   /** Part of a line dance the whole floor is doing: in step (see sync.ts). */
@@ -170,7 +174,9 @@ export function crowdMove(room: RoomId, seed: number, ms: number): CrowdMove {
   };
 }
 
-/** The next moment (epoch ms) a dancer's move can change after `ms`. */
+/** The next moment (epoch ms) a dancer's move can change after `ms`: the end
+ * of her own slot, or the start or end of a line-dance call, whichever is
+ * first (so a caller can sleep until then). */
 export function nextChangeAt(seed: number, ms: number): number {
   const stagger = mix(seed, 3) % SLOT_MS;
   const own = (Math.floor((ms + stagger) / SLOT_MS) + 1) * SLOT_MS - stagger;

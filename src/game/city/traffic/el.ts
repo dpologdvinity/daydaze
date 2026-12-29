@@ -4,18 +4,22 @@
 // Manila, Downtown, and Chinatown with Koreatown) in both directions and turns
 // round past the end of the line. Pure: the client draws the trestle and train
 // from these numbers and rides the player along (src/client/city/traffic/ElLine.tsx,
-// ElRide.tsx).
+// ElRide.tsx). World coordinates are meters, x east and z south; the line
+// runs along x at z 0, with platforms and stairs on the avenue's south side.
 
+/** One station on the line. */
 export type ElStation = {
   id: "manila" | "downtown" | "chinatown";
   name: string;
-  /** Where the platform's middle is along the avenue. */
+  /** World x of the platform's middle along the avenue. */
   x: number;
-  /** Where the stairs' top landing stands, meters east of `x`: chosen so the
-   * flight clears every shop door and every cross street's mouth. */
+  /** Where the stairs' top landing stands, in meters east of `x` (negative is
+   * west): chosen so the flight clears every shop door and every cross
+   * street's mouth. */
   stairs: number;
 };
 
+/** The three stations, west to east. */
 export const EL_STATIONS: readonly ElStation[] = [
   { id: "manila", name: "Little Manila", x: -300, stairs: -12 },
   { id: "downtown", name: "Downtown", x: 0, stairs: 8 },
@@ -24,13 +28,17 @@ export const EL_STATIONS: readonly ElStation[] = [
 
 /** The track runs down the middle of Main Avenue (z = 0). */
 export const EL_Z = 0;
-/** Height of the rails' top, in meters; cars and buses pass under it. */
+/** Height in meters of the track level (the deck's top, where the rails sit
+ * and the platforms are level); cars and buses pass under it. */
 export const EL_DECK_Y = 9;
-/** The ends of the line, past the outer stations. */
+/** World x of the ends of the line, past the outer stations. */
 export const EL_X0 = -430;
 export const EL_X1 = 430;
-/** Cruising speed between stops (m/s) and the pauses (s). */
+/** Nominal speed between stops (m/s): a leg takes distance / EL_SPEED * 1.25
+ * seconds with a smooth ease in and out, so the average is 14.4 m/s and the
+ * peak 21.6 m/s. */
 export const EL_SPEED = 18;
+/** Seconds stopped at a station with the doors open, and at either end of the line while it turns round. */
 export const EL_DWELL = 14;
 export const EL_TURN_DWELL = 20;
 /** Platforms are this long, centered on the station. */
@@ -43,12 +51,16 @@ const STEPS = 18;
 const LANDING = 2.6;
 
 /** The avenue's x range a station's landing and flight cover, from the
- * landing's near edge to the bottom step. */
+ * landing's west edge to the bottom step (the flight descends eastward). */
 export const stairsSpan = (s: ElStation): readonly [number, number] => [
   s.x + s.stairs - LANDING / 2,
   s.x + s.stairs + STAIRS_RUN,
 ];
 
+/** One stretch of the timetable, in seconds into the cycle (`t0` up to `t1`):
+ * standing at `x` (at a station with its doors open, or null at an end of
+ * the line) or moving between two x values; `dir` is the way the train
+ * faces (+1 east). */
 type Leg =
   | {
       kind: "dwell";
@@ -67,13 +79,14 @@ type Leg =
       dir: 1 | -1;
     };
 
-/** Seconds to travel `d` meters: it eases in and out, so it takes a little
- * longer than at full speed. */
+/** Seconds to travel `d` meters: it eases in and out, so it takes a quarter
+ * longer than at EL_SPEED. */
 const travel = (d: number) => (Math.abs(d) / EL_SPEED) * 1.25;
 
-/** One full cycle: the train leaves the west end, stops at each station
- * going east, turns round at the east end, stops at each coming back, and
- * arrives at the west end where the next cycle begins. */
+/** One full cycle, starting with the dwell at the west end: the train leaves
+ * the west end, stops at each station going east, turns round at the east end,
+ * stops at each coming back, and arrives at the west end where the next cycle
+ * begins. Returns the legs in order and the cycle's length in seconds. */
 function buildCycle(): { legs: Leg[]; length: number } {
   const stations = EL_STATIONS.map((at) => ({ x: at.x, at }));
   const stops: { x: number; at: ElStation | null; dir: 1 | -1 }[] = [
@@ -112,11 +125,14 @@ function buildCycle(): { legs: Leg[]; length: number } {
 }
 
 const CYCLE = buildCycle();
-/** Seconds from one departure from the west end to the next. */
+/** Seconds in one full cycle, from one arrival at the west end to the next
+ * (the timetable repeats every EL_CYCLE seconds of clock time). */
 export const EL_CYCLE = CYCLE.length;
 
+/** Smoothstep: eases a leg's progress in and out. */
 const smooth = (u: number) => u * u * (3 - 2 * u);
 
+/** The train at one instant. */
 export type ElTrain = {
   /** Middle of the train along the avenue. */
   x: number;
@@ -137,10 +153,13 @@ export function elTrainAt(t: number): ElTrain {
     return { x: leg.x, dir: leg.dir, at: leg.at, speed: 0 };
   const u = (local - leg.t0) / (leg.t1 - leg.t0);
   const x = leg.from + (leg.to - leg.from) * smooth(u);
+  // derivative of smooth(u) times the distance, per second
   const slope = (6 * u * (1 - u) * (leg.to - leg.from)) / (leg.t1 - leg.t0);
   return { x, dir: leg.dir, at: null, speed: slope };
 }
 
+/** One station stop on the timetable, in clock seconds: the doors open at
+ * `arrive` and the train leaves at `depart`; `dir` is its heading. */
 export type ElStop = {
   station: ElStation;
   dir: 1 | -1;
@@ -148,7 +167,10 @@ export type ElStop = {
   depart: number;
 };
 
-/** The stops the train makes from `t` on, in order, as many as `count`. */
+/** The stops the train makes from `t` on, in order, as many as `count`
+ * (looking at most four cycles ahead). A stop whose doors are open at `t`
+ * counts; one that has already left does not. End-of-line turnarounds are not
+ * stops. */
 export function elStopsFrom(t: number, count: number): ElStop[] {
   const out: ElStop[] = [];
   const first = Math.floor(t / EL_CYCLE);
@@ -169,6 +191,7 @@ export function elStopsFrom(t: number, count: number): ElStop[] {
   return out;
 }
 
+/** A planned ride, all times in clock seconds. */
 export type ElTrip = {
   from: ElStation;
   to: ElStation;
@@ -179,9 +202,11 @@ export type ElTrip = {
   arrive: number;
 };
 
-/** The first train from `from` toward `to` that a rider can still catch at
- * clock time `t` (the doors must have at least `EL_BOARD_MARGIN` s to go). */
+/** Seconds the doors must still have to go for a rider to count as able to board. */
 export const EL_BOARD_MARGIN = 3;
+/** Plans the first train from `from` toward `to` that a rider can still catch
+ * at clock time `t` (the doors must have at least `EL_BOARD_MARGIN` s to go).
+ * Throws if the stations are the same or no such train is found. */
 export function planTrip(from: ElStation, to: ElStation, t: number): ElTrip {
   const dir = Math.sign(to.x - from.x);
   if (dir === 0) throw new Error("the El needs two different stations");
@@ -228,8 +253,10 @@ export function hasArrived(trip: ElTrip, train: ElTrain, t: number): boolean {
   return train.at?.id === trip.to.id || t >= trip.arrive + EL_DWELL;
 }
 
-/** Trestle columns: where the pairs stand along the avenue, every
- * `spacing` meters, skipping `gaps` (cross streets) by `clear` meters. */
+/** Trestle columns: the world x of each pair along the avenue, every
+ * `spacing` meters from the west end. A column within `clear` meters of a gap
+ * (a cross street's x) slides to `clear` meters from it, and none stands
+ * within a station's stairs or within 2 m of another. Sorted, to 0.1 m. */
 export function trestleColumns(
   gaps: readonly number[],
   spacing = 24,
@@ -250,7 +277,8 @@ export function trestleColumns(
   return out.map((x) => Math.round(x * 10) / 10).sort((a, b) => a - b);
 }
 
-/** A box of the trestle or a station: its material, center and size. */
+/** A box of the trestle or a station: its material, center (x, y, z) and
+ * full size (sx, sy, sz), all in meters. */
 export type ElBox = {
   kind: "steel" | "stone" | "rail" | "roof";
   x: number;
@@ -261,8 +289,9 @@ export type ElBox = {
   sz: number;
 };
 
-/** The ground a station's landing, flight and handrail cover: x0, z0, x1, z1.
- * The flight stands at the curb, along the avenue, on its south side. */
+/** The ground a station's landing, flight and handrail cover: x0, z0, x1, z1
+ * (world meters). The flight stands at the curb, along the avenue, on its
+ * south side. */
 export function stairsRect(s: ElStation): [number, number, number, number] {
   const [x0, x1] = stairsSpan(s);
   return [x0, 6.3, x1, 8.9];
@@ -275,9 +304,9 @@ export const stairsFoot = (station: ElStation): [number, number] => [
   8.4,
 ];
 /** Every box of the line: the trestle over the avenue, then each station's
- * platform, roof and stairs. `gaps` are the cross streets' x. */
-/** `detail` adds the plate-girder flanges, stiffeners, floor beams, cap
- * brackets and base plates: a few thousand boxes the low tier skips. */
+ * platform, roof and stairs. `gaps` are the cross streets' x. `detail` adds
+ * the plate-girder flanges, stiffeners, floor beams, cap brackets and base
+ * plates: a few thousand boxes the low tier skips. */
 export function elBoxes(gaps: readonly number[], detail = true): ElBox[] {
   const out: ElBox[] = [];
   const y = EL_DECK_Y;

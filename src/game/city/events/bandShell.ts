@@ -20,7 +20,8 @@ import { vec2 } from "../../core/typed.ts";
 
 export { BLANKET_SEATS, STAGE_BLANKETS } from "../street/blankets.ts";
 
-/** Sets start every half hour from 10:00 until 17:30, on the player's clock. */
+/** Sets start every half hour from 10:00 until 17:30, on the player's clock.
+ * These are seconds since midnight (16 sets a day). */
 export const FIRST_SET = 10 * 3600;
 export const LAST_SET = 17.5 * 3600;
 export const SET_EVERY = 1800;
@@ -29,20 +30,25 @@ export const TUNE_GAP = 6;
 /** The band takes the stage this long before a set starts. */
 export const TAKE_STAGE = 150;
 
-/** Three programs of four tunes (songbook ids), rotated through the day. */
+/** Three programs of four tunes (songbook ids), rotated through the day: set
+ * number n (0 = the 10:00 set) plays program n mod 3. */
 const PROGRAM_IDS: readonly (readonly string[])[] = [
   ["oh-susanna", "clementine", "saints", "ball-game"],
   ["the-entertainer", "daisy-bell", "my-bonnie", "ode-to-joy"],
   ["round-the-mountain", "greensleeves", "la-cucaracha", "michael-row"],
 ];
+/** The programs as arranged tunes (a typo in an id throws at load). */
 export const PROGRAMS: readonly (readonly Tune[])[] = PROGRAM_IDS.map((ids) =>
   ids.map(tuneById),
 );
 
-/** Seconds a program takes, tunes and gaps. */
+/** Seconds a program takes, tunes and the gaps between them (none after the last). */
 export const programSeconds = (tunes: readonly Tune[]): number =>
   tunes.reduce((t, tune) => t + tune.seconds + TUNE_GAP, 0) - TUNE_GAP;
 
+/** What the band is doing at an instant: playing a tune, or not (idle, with
+ * `onStage` saying whether the musicians are already out). All times are
+ * seconds of the day. */
 export type BandNow =
   | {
       playing: true;
@@ -58,7 +64,8 @@ export type BandNow =
     }
   | {
       playing: false;
-      /** When the next set begins (tomorrow's first, once the day is done). */
+      /** When the next set begins; tomorrow's first (FIRST_SET + 86400, past
+       * the end of the day) once today's last set is done. */
       nextAt: number;
       /** Whether the band is on the stage already, tuning up for the next set. */
       onStage: boolean;
@@ -78,8 +85,9 @@ const STARTS: readonly number[] = Array.from(
 export function bandAt(sec: number): BandNow {
   for (const [slot, start] of STARTS.entries()) {
     const nextAt = STARTS[slot + 1] ?? null;
-    let at = sec - start;
+    let at = sec - start; // seconds into this set
     if (at < 0 || at >= programSeconds(programFor(start))) continue;
+    // walk the tunes, subtracting each tune and its gap until `at` falls in one
     for (const [index, tune] of programFor(start).entries()) {
       if (at < tune.seconds)
         return {
@@ -127,9 +135,10 @@ export function bandHint(now: BandNow): string {
 
 // ---- where everyone is -------------------------------------------------------
 
-/** The stage floor's height above the lawn, and where the band stands on it
- * (x, z), north-facing like the shell: the bandleader in front. */
+/** The stage floor's height above the lawn, in meters. */
 export const STAGE_Y = 0.35;
+/** One band member: what they play, where they stand on the stage (world
+ * [x, z] meters; y is BAND_Y + STAGE_Y), their yaw in radians, and their look. */
 export type Musician = {
   instrument: "trumpet" | "sax" | "drum" | "baton";
   at: Vec2;
@@ -137,6 +146,7 @@ export type Musician = {
   look: Look;
 };
 
+/** Hair styles and outfits the band and audience are drawn from. */
 const HAIR = [
   "bob",
   "ponytail",
@@ -155,6 +165,7 @@ const OUTFITS = [
   "white-tee",
 ] as const;
 
+/** A deterministic look for `seed`: the same person every session. */
 export function lookOf(seed: number): Look {
   return {
     ...DEFAULT_LOOK,
@@ -166,6 +177,7 @@ export function lookOf(seed: number): Look {
   };
 }
 
+/** World z of the stage's front edge: the shell's north side (smaller z), the side the audience is on. */
 const FRONT = BAND_SHELL.z - 0.4;
 /** The five on the stage, facing north (-z, yaw PI) into the audience. */
 export const BAND: readonly Musician[] = [
@@ -201,7 +213,8 @@ export const BAND: readonly Musician[] = [
   },
 ];
 
-/** Folding chairs in two rows at the back of the audience, facing the stage. */
+/** Folding chairs in two rows (six, then five) along the audience's stage-side
+ * (south) edge, each nudged a little off straight. */
 export const CHAIRS: readonly { at: Vec2; yaw: number }[] = [
   AUDIENCE.z0 + 10.2,
   AUDIENCE.z0 + 9.2,
@@ -213,6 +226,7 @@ export const CHAIRS: readonly { at: Vec2; yaw: number }[] = [
   })),
 );
 
+/** One audience member (world [x, z] meters, yaw in radians). */
 export type CrowdMember = {
   at: Vec2;
   yaw: number;
@@ -223,7 +237,8 @@ export type CrowdMember = {
   look: Look;
 };
 
-/** Two on every blanket, a few on chairs and three swaying at the edge. */
+/** Two on every blanket, a few on chairs (two of every three) and three swaying
+ * at the audience's far (north) edge. */
 export const CROWD: readonly CrowdMember[] = [
   ...STAGE_BLANKETS.flatMap(([x, z], b) =>
     [-0.45, 0.45].map((dx, i): CrowdMember => ({
@@ -257,11 +272,13 @@ export const AUDIENCE_DRAWN = { low: 0, high: 12 } as const;
 /** Ground level of the lawn. */
 export const BAND_Y = GROUND;
 
-/** The music is heard up to this far from the shell (m), full within FULL. */
+/** The music is heard up to this far from the shell (m), at full volume
+ * within FULL; between the two it fades. */
 export const HEARD = 60;
 export const FULL = 12;
 
-/** The music's loudness 0..1 at distance `d` from the shell: full up close, fading to nothing. */
+/** The music's loudness 0..1 at distance `d` (m) from the shell: full up
+ * close, fading quadratically to nothing at HEARD (NaN counts as silent). */
 export function bandGain(d: number): number {
   if (!(d < HEARD)) return 0;
   if (d <= FULL) return 1;
@@ -273,6 +290,6 @@ export function bandGain(d: number): number {
 export const shellDistance = (x: number, z: number): number =>
   Math.hypot(x - BAND_SHELL.x, z - BAND_SHELL.z);
 
-/** Whether the shell's props are close enough to draw. */
+/** Whether the shell's props are close enough to draw (within 80 m). */
 export const shellNear = (x: number, z: number): boolean =>
   shellDistance(x, z) < 80;

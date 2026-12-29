@@ -105,13 +105,13 @@ function buildDressing() {
       SHELF_STEEL,
       0.28,
     );
-  // flyers pasted up in clusters, a little crooked
+  // flyers pasted up in clusters on the back wall (inner face is BACK_Z + 0.15)
   const flyers: [number, number, number, number][] = [
-    [6.2, 1.5, -6.9, 0],
-    [6.85, 1.9, -6.9, 1],
-    [5.6, 2.1, -6.9, 5],
-    [-6.2, 1.6, -6.9, 2],
-    [-5.5, 2.05, -6.9, 7],
+    [6.2, 1.5, BACK_Z + 0.02, 0],
+    [6.85, 1.9, BACK_Z + 0.02, 1],
+    [5.6, 2.1, BACK_Z + 0.02, 5],
+    [-6.2, 1.6, BACK_Z + 0.02, 2],
+    [-5.5, 2.05, BACK_Z + 0.02, 7],
   ];
   flyers.forEach(([x, y, z, d], i) =>
     poster(b, { x, y, z: z + 0.15, ry: i % 2 ? 0.04 : -0.03 }, d, 0.5, 0.7),

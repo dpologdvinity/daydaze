@@ -26,6 +26,7 @@ export const DANCE: Vec2 = [0, -1.2];
 
 /** The soda bar along the east wall; its front at x = BAR.front. */
 export const BAR = { front: 5.9, back: 6.6, z0: -1.4, z1: 4 } as const;
+/** Soda bar stools: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 5.45;
 /** The back shelf's front face, against the east wall. */
 export const SHELF_X = 7.5;
@@ -60,12 +61,15 @@ export const CABINET_SPOT: Vec2 = [6.4, -4.2];
 
 /** The airlock door at the front: the exit pad, and where you step in. */
 export const EXIT: Vec2 = [0, 6.2];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 5];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const ORBIT_DOOR = {
   position: [104, -245.5] as const,
   landing: [104, -249.5] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -75,6 +79,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -109,6 +114,7 @@ export const ISLAND_BLOCKER: Vec2[] = Array.from(
   },
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ISLAND_BLOCKER,
   // the bar and the aisle behind it, up to the shelf

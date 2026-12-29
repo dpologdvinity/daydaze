@@ -3,8 +3,11 @@
 // the meter in the middle for a clean, splashless entry. Pure: the client
 // keeps the clock.
 
+/** Dives in a set. */
 export const DIVES = 5;
 
+/** The four tricks; `difficulty` multiplies the entry's points and the meter's
+ * speed. */
 export const TRICKS = [
   { id: "pencil", label: "Pencil drop", difficulty: 1 },
   { id: "swan", label: "Swan dive", difficulty: 1.4 },
@@ -12,9 +15,12 @@ export const TRICKS = [
   { id: "twist", label: "Twisting flip", difficulty: 2.2 },
 ] as const;
 
+/** One of the TRICKS ids. */
 export type TrickId = (typeof TRICKS)[number]["id"];
+/** How the dive goes in, best to worst: rip (no splash), clean, splash, flop. */
 export type Entry = "rip" | "clean" | "splash" | "flop";
 
+// The trick row for an id (the first if somehow missing).
 const trick = (id: TrickId) => TRICKS.find((t) => t.id === id) ?? TRICKS[0];
 
 /** Points an entry is worth before the trick's difficulty. */
@@ -25,7 +31,8 @@ export const ENTRY_POINTS: Record<Entry, number> = {
   flop: 0,
 };
 
-/** How an entry stopped at `at` (0..1) goes in: 0.5 is straight down. */
+/** How an entry stopped at `at` (0..1) goes in: 0.5 is straight down. Within
+ * 0.06 of it is a rip, 0.15 clean, 0.3 a splash, beyond that a flop. */
 export function entryOf(at: number): Entry {
   const off = Math.abs(at - 0.5);
   return off <= 0.06
@@ -37,19 +44,24 @@ export function entryOf(at: number): Entry {
         : "flop";
 }
 
-/** The entry meter, `seconds` after it starts: up and down 0..1. */
+/** The entry meter, `seconds` after it starts: up and down 0..1, a triangle
+ * wave whose speed grows with the trick's difficulty. */
 export function entryAt(id: TrickId, seconds: number): number {
   const p = (Math.max(0, seconds) * 0.6 * trick(id).difficulty) % 1;
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
+/** One finished dive. */
 export type Dive = { trick: TrickId; entry: Entry; points: number };
+/** A set of dives, in order (immutable). */
 export type Dives = readonly Dive[];
 
 export const newDives = (): Dives => [];
 export const gameOver = (g: Dives) => g.length >= DIVES;
 export const total = (g: Dives) => g.reduce((s, d) => s + d.points, 0);
 
+/** Scores a dive: the entry's points times the trick's difficulty, rounded. A
+ * finished set is unchanged. */
 export function dive(g: Dives, id: TrickId, at: number): Dives {
   if (gameOver(g)) return g;
   const entry = entryOf(at);
@@ -74,6 +86,7 @@ const ENTRY_OFF: Record<Entry, number> = {
   flop: Math.PI / 2,
 };
 
+// Smoothstep of `u` between `from` and `to` (0 before, 1 after).
 const smooth = (from: number, to: number, u: number) => {
   const x = Math.min(1, Math.max(0, (u - from) / (to - from)));
   return x * x * (3 - 2 * x);

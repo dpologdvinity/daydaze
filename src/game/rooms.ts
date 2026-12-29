@@ -219,6 +219,7 @@ function oval(at: readonly [number, number], rx: number, rz: number): Vec2[] {
   });
 }
 
+/** An axis-aligned rectangle (corner x0,z0 to x1,z1) as a polygon, for blockers. */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -228,6 +229,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** Footprints (room meters) the walker cannot enter: every ride, stall and track. */
 const AMUSEMENT_PARK_BLOCKERS: readonly (readonly Vec2[])[] = [
   round(CAROUSEL_AT, 4.1),
   round(TEACUPS_AT, 3.1),
@@ -299,9 +301,6 @@ const APARTMENT_FLOOR: readonly Vec2[] = [
   [-4, 3],
 ];
 
-// Jail: a 12 m x 8 m cell block. The cells line the back, the yard is the
-// front strip and the guard's desk sits by the gate.
-
 /** Where the Aquarium's Park Avenue door stands and its exit lands. */
 export const AQUARIUM_DOOR = {
   position: [238, -244.6] as const,
@@ -339,6 +338,9 @@ export const HAUNTED_WALLS: readonly (readonly Vec2[])[] = [
   box(-7, -3, 3.5, -2.4),
 ];
 
+// Jail: a 12 m x 8 m cell block. The cells line the back, the yard is the
+// front strip and the guard's desk sits by the gate. The hospital and the
+// precinct reuse this floor (12 m x 8 m) with their own blockers.
 const JAIL_FLOOR: readonly Vec2[] = [
   [-6, -4],
   [6, -4],
@@ -370,7 +372,11 @@ function foodRoom(id: RoomId, name: string): RoomDefinition {
 
 /**
  * Every room by id. The city's `walkable` is only its bounds; its real surfaces
- * live in CITY_AREA.
+ * live in CITY_AREA. Each entry gives the walkable polygon, blockers (none if
+ * unset), the spawn on arrival, and the portals; a portal's `targetSpawn` is
+ * in the target room's own space. Most venues put their walkable floor,
+ * blockers, spawn and exit in their own layout module; `swimwear` rooms
+ * dress the player in her swimsuit.
  */
 export const ROOMS: Record<RoomId, RoomDefinition> = {
   "velvet-room": {

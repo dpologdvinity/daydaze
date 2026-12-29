@@ -5,7 +5,8 @@
 // client's scene.
 import { HOLES, type Vec2 } from "../../minigames/minigolf.ts";
 
-/** Where each hole's origin (its tee) sits in the room: x, and z for all. */
+/** Where each hole's origin (its tee) sits in the room: x per hole, and one
+ * shared z (TEE_Z). Hole space is minigames/minigolf.ts's. */
 export const HOLE_XS: readonly number[] = [-7, -1.5, 5.5];
 export const TEE_Z = 3.5;
 
@@ -14,10 +15,12 @@ export function holeToRoom(i: number, [x, z]: Vec2): Vec2 {
   return [HOLE_XS[i] + x, TEE_Z + z];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const FLOOR_BOUNDS = { x0: -10, x1: 9, z0: -7, z1: 9 } as const;
 
 /** A bench on the concourse facing the course, two seats. */
 export const BENCH: Vec2 = [-6, 6.8];
+/** The bench's two seats, 1 m apart. */
 export const BENCH_SEATS: readonly Vec2[] = [
   [BENCH[0] - 0.5, BENCH[1]],
   [BENCH[0] + 0.5, BENCH[1]],
@@ -58,13 +61,17 @@ export const SCORE_CUP = {
   height: 0.42,
 } as const;
 
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.6];
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.4];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const LINKS_DOOR = {
   position: [-128, 244.4] as const,
   landing: [-128, 247.6] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -74,6 +81,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -84,6 +92,8 @@ export const FLOOR: readonly Vec2[] = box(
 /** Each green, as boxes round its walls (the dogleg's two legs separately),
  * a little wide for the curbs; the bench's back; the hut. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // a hole with four walls is one box; any other (the dogleg) is two legs,
+  // listed here in hole space
   ...HOLES.flatMap((hole, i) => {
     const legs: Vec2[][] =
       hole.walls.length === 4

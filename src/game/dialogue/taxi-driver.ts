@@ -5,6 +5,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the taxi-driver role. `action-leaving-without-paying` plays when the player picks a destination whose fare they cannot afford.
 export const taxiDriverBank: RoleBank = {
   "greeting-first": [
     "Hop in, the meter's fresh and so am I.",

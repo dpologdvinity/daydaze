@@ -1,4 +1,6 @@
-// The karaoke songbook, part: the concert hall and the nursery: classical themes, opera arias, lullabies, and the holiday songs.
+// The karaoke songbook, part: the concert hall and the nursery (classical
+// themes, opera arias, lullabies and holiday songs). Spread into SONGS by
+// ../karaokeSongs.ts.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
 // and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
@@ -8,6 +10,7 @@
 
 import type { KaraokeSong } from "../karaokeTypes.ts";
 
+/** The concert-hall and nursery songs, in the order the songbook lists them. */
 export const CLASSIC: readonly KaraokeSong[] = [
   // source: trillian.mit.edu/~jc/music/abc/mirror/folkinfo.org/All_Through_the_Night/0000
   {

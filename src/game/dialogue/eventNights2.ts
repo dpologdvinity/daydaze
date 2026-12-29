@@ -4,12 +4,15 @@
 // slam, karaoke battle, boardwalk talent show, rooftop stargazing, haunted
 // late night, pajama party, runway night, night market, the beach bonfire
 // singalong and the rooftop game show. Handwritten, ten or more a night for
-// each role. The lead spreads
-// regularNightLines2 into regular.ts and djNightLines2 into dj.ts; the DJ bank
-// speaks as the night's host (DJ, emcee, instructor, guide or stage manager).
+// each role. regular.ts spreads regularNightLines2 and dj.ts spreads
+// djNightLines2 into their banks; the DJ bank speaks as the night's host (DJ,
+// emcee, instructor, guide or stage manager). Unlike eventNights.ts these
+// nights have no alcohol lines, so there are no tier-tagged variants.
 
 import type { RoleBank } from "./types.ts";
 
+// What regulars (patrons, contestants, guests) say on each night, keyed by the
+// `event-*` situation.
 export const regularNightLines2: RoleBank = {
   "event-mall-rave": [
     "I rode the escalator up and down four times. It's a dance floor if you commit.",
@@ -265,6 +268,8 @@ export const regularNightLines2: RoleBank = {
   ],
 };
 
+// What the night's host says. `{name}` appears in a few lines of the nights
+// where the host speaks to one guest.
 export const djNightLines2: RoleBank = {
   "event-mall-rave": [
     "Welcome to the Galleria after hours! The escalators are officially dance floors!",

@@ -9,22 +9,28 @@ import type { Vec2 } from "../../core/walk.ts";
 /** The waterline: sand is at z >= SHORE_Z, the sea beyond it (smaller z). */
 export const SHORE_Z = 3;
 export const SAND = { x0: -22, x1: 22, z0: SHORE_Z, z1: 13 } as const;
-/** The farthest the sea is walkable, and its half width. */
+/** The sea's extent: `x` is its half width and `far` the farthest z that is
+ * walkable (meters). */
 export const SEA = { x: 30, far: -64 } as const;
 
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 10.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 12.3];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const WATER_DOOR = {
   position: [124, 244.4] as const,
   landing: [124, 247.6] as const,
 };
 
-/** The dive shack on the sand, and where its rental counter's customers stand. */
+/** The dive shack on the sand: center (x, z) and width and depth (meters). */
 export const SHACK = { x: 13.5, z: 8, w: 6, d: 4.2 } as const;
-/** The fishing boat moored at the water's edge on the west side of the beach. */
+/** Where you stand to fish, by the boat moored at the water's edge on the west
+ * side of the beach. */
 export const OPEN_WATER_FISH_SPOT: Vec2 = [-14, 1];
 /** The dive buoy out in the deep: swim into it to go down (with gear). */
 export const DIVE_BUOY: Vec2 = [0, -30];
+/** How near (meters) the buoy you must swim to go down. */
 export const DIVE_RADIUS = 2.2;
 /** Where the reef's ladder brings a diver back up. */
 export const SURFACE_LANDING: Vec2 = [0, -27];
@@ -33,6 +39,7 @@ export const LANE_BUOYS: readonly Vec2[] = [-18, -12, -6, 6, 12, 18].map(
   (x): Vec2 => [x, -16],
 );
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = [
   [-SEA.x, SEA.far],
   [SEA.x, SEA.far],
@@ -51,6 +58,8 @@ export function depthAt(_x: number, z: number): number {
   return Math.min(8, 0.8 + (out - 4) * 0.16);
 }
 
+/** How deep the water is for the player: `dry` under 0.12 m, `wade` under
+ * 0.85 m, else `swim`. */
 export type WaterState = "dry" | "wade" | "swim";
 
 /** How the player moves at a depth: standing, wading, or afloat. */
@@ -64,7 +73,7 @@ export function paceIn(state: WaterState): number {
   return state === "dry" ? 1 : state === "wade" ? 0.8 : 0.62;
 }
 
-/** A school of fish circling a point in the sea (metres; y is below the surface). */
+/** A school of fish circling a point in the sea (meters). */
 export type School = {
   kind: "cute-clownfish" | "cute-bluetang" | "cute-yellowtang" | "fish1";
   at: Vec2;
@@ -74,6 +83,7 @@ export type School = {
   count: number;
 };
 
+/** The fish schools; each circles `at` at `radius` meters. */
 export const SCHOOLS: readonly School[] = [
   { kind: "cute-yellowtang", at: [-8, -9], below: 0.9, radius: 2.6, count: 5 },
   { kind: "cute-bluetang", at: [9, -13], below: 1.2, radius: 3, count: 5 },
@@ -81,7 +91,8 @@ export const SCHOOLS: readonly School[] = [
   { kind: "fish1", at: [14, -26], below: 1.6, radius: 3.2, count: 4 },
 ];
 
-/** The dolphin pod, offshore: each loops an arc, leaping at the top. */
+/** The dolphin pod, offshore: each loops an arc, leaping at the top. `phase`
+ * is the start angle round the loop (radians). */
 export const DOLPHINS: readonly {
   center: Vec2;
   radius: number;
@@ -99,12 +110,13 @@ export const WHALES: readonly {
   phase: number;
 }[] = [{ center: [8, -64], radius: 12, phase: 1 }];
 
-/** Gulls and crabs on the beach. */
+/** Gulls standing on the beach: position and yaw (radians). */
 export const GULLS: readonly { at: Vec2; yaw: number }[] = [
   { at: [-12, 6.5], yaw: 0.6 },
   { at: [-10.8, 7.4], yaw: 1.1 },
   { at: [5, 5], yaw: -0.4 },
 ];
+/** Crab spots on the sand. */
 export const CRABS: readonly Vec2[] = [
   [-6, 4.2],
   [7.5, 4.6],

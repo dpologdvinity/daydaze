@@ -4,8 +4,12 @@
 // or a glide (a spiral or a pose on one blade).
 import type { Element } from "../minigames/gymnastics.ts";
 
+/** What the skater does at an element: `jump` leaps and turns in the air,
+ * `spin` spins on the spot, `glide` holds a spiral or pose on one blade. */
 export type SkateKind = "jump" | "spin" | "glide";
 
+/** The eight elements, each landing `at` seconds into the program (the
+ * Element fields are documented in gymnastics.ts). */
 export const PROGRAM: readonly (Element & { kind: SkateKind })[] = [
   {
     name: "Waltz jump",
@@ -40,4 +44,5 @@ export const PROGRAM: readonly (Element & { kind: SkateKind })[] = [
     kind: "glide",
   },
 ];
+/** Length of the whole program, seconds. */
 export const PROGRAM_SECONDS = 18;

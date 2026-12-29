@@ -3,6 +3,7 @@ import type { DreamSpot } from "./dream.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
 
+/** Triangles drawn for one spot (the distant twin's count when `far`). */
 export function dreamTriangles(spot: DreamSpot): number {
   const cost = spot.landmark
     ? DREAM_LANDMARK_COST[spot.landmark]

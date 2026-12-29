@@ -1,18 +1,23 @@
 // The city is cut into 64 m cells; the renderer streams the ones near the
-// player. Cells are indexed from the south-west corner of the city bounds.
+// player. Cells are indexed from the north-west (minimum x and z) corner of
+// the city bounds.
 import type { Vec2 } from "../core/walk.ts";
 import { CITY_BOUNDS, type Neighborhood } from "./layout.ts";
 
 export { CELL_SIZE, VIEW_RADIUS } from "./tuning.ts";
 import { CELL_SIZE } from "./tuning.ts";
 
-/** Cells across (x) and down (z); Beachside makes the city taller than wide. */
+/** Cells across, west to east (x); 14 x 64 m = 896 m, the bounds' width. */
 export const CELLS_X = 14;
+/** Cells down, north to south (z); 11 x 64 m = 704 m, the bounds' depth.
+ * Together with CELLS_X they cover CITY_BOUNDS exactly. */
 export const CELLS_Z = 11;
 
 const ORIGIN = CITY_BOUNDS[0][0];
 const ORIGIN_Z = CITY_BOUNDS[0][1];
 
+/** One streaming cell: grid index (`cx`, `cz`), its square in meters (x0/z0
+ * inclusive north-west corner to x1/z1) and the neighborhood at its center. */
 export type Cell = {
   key: string;
   cx: number;
@@ -24,9 +29,12 @@ export type Cell = {
   neighborhood: Neighborhood;
 };
 
-/** The neighborhood a point belongs to: Beachside south of the old city
- * edge at z = 192, Little Manila west of x = -192, else Nightlife Row east
- * of the cross street at x = 64. */
+/** The neighborhood a point belongs to. South of the old city edge (z > 192)
+ * is Beachside, except the Fairground in its north-east corner (192 < z <
+ * 249, x > 192); north of z = -192 is Uptown (east), Suburbia (west) or the
+ * Arts District (between, |x| <= 192); then Little Manila west of x = -192,
+ * Chinatown and Koreatown east of x = 192, else Nightlife Row east of the
+ * cross street at x = 64 and Downtown west of it. */
 export function neighborhoodAt(p: Vec2): Neighborhood {
   if (p[1] > 192 && p[1] < 249 && p[0] > 192) return "fairground";
   if (p[1] > 192) return "beachside";
@@ -37,6 +45,8 @@ export function neighborhoodAt(p: Vec2): Neighborhood {
   return p[0] >= 64 ? "nightlife-row" : "downtown";
 }
 
+/** Builds the cell at grid index (cx, cz), counted from the city's north-west
+ * (minimum x, z) origin. */
 function cellOf(cx: number, cz: number): Cell {
   const x0 = ORIGIN + cx * CELL_SIZE;
   const z0 = ORIGIN_Z + cz * CELL_SIZE;
@@ -54,6 +64,7 @@ function cellOf(cx: number, cz: number): Cell {
   };
 }
 
+/** Every cell of the grid, row-major (x fastest); built once at load. */
 export const ALL_CELLS: readonly Cell[] = Array.from(
   { length: CELLS_X * CELLS_Z },
   (_, i) => cellOf(i % CELLS_X, Math.floor(i / CELLS_X)),

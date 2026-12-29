@@ -10,7 +10,7 @@ import { isRecord } from "../core/typed.ts";
 export type NpcMemory = {
   /** Distinct days the player has met this NPC. */
   visits: number;
-  /** The last of those days (challenges.ts `dayOf`). */
+  /** The last of those days: a whole UTC day number (economy/challenges.ts `dayOf`). */
   last: number;
 };
 
@@ -26,8 +26,10 @@ export const MAX_NPCS = 150;
 /** Cap on a visit count, so a hand-edited save stays sane. */
 export const MAX_VISITS = 9999;
 
+/** A well-formed `npcKey`: two lowercase slugs joined by a colon. */
 const KEY_PATTERN = /^[a-z0-9-]{1,40}:[a-z0-9-]{1,40}$/;
 
+/** Lowercase letters, digits and single hyphens, at most 40 characters; "npc" if nothing is left. */
 function slug(text: string): string {
   const s = text
     .toLowerCase()
@@ -108,6 +110,7 @@ export function meet(
   ]);
 }
 
+/** Whether `value` is a safe integer of at least `min` (type guard for stored fields). */
 function whole(value: unknown, min: number): value is number {
   return Number.isSafeInteger(value) && Number(value) >= min;
 }

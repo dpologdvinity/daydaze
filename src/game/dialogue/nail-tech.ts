@@ -1,8 +1,11 @@
 // Handwritten lines for the nail salon tech, keyed by situation; mostly outfit
-// and tipping reactions. Read through `pickLine`, never directly.
+// and tipping reactions. Registered as the `nail-tech` role in index.ts. Read
+// through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the nail-tech role. `action-ordering` lines name the chosen service
+// through {item}; a few lines are tagged to a time of day or neighborhood.
 export const nailTechBank: RoleBank = {
   "greeting-first": [
     "Hi, babe! Pick a color from the wall and let's get your hands happy.",

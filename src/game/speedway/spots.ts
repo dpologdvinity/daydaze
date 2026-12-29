@@ -1,8 +1,12 @@
-// The floor spots where the player taps to start a race or ride the bumper
-// cars.
+// The floor spots inside the Speedway room where the player taps to start a
+// race or ride the bumper cars (room-local x/z, meters). Read by the room UI.
 import type { Vec2 } from "../core/walk.ts";
 
-/** Where the player taps to start a race or ride the bumper cars. */
+/**
+ * Where the player taps to start a race or ride the bumper cars: each spot is
+ * a circle on the floor (room-local [x, z] center and `radius`, meters) with the
+ * prompt `label`. All three sit in a row along z 0, west to east.
+ */
 export const SPEEDWAY_SPOTS: readonly {
   id: "race-oval" | "race-boardwalk" | "bumper-cars";
   position: Vec2;

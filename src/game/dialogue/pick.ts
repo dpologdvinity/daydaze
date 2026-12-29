@@ -51,9 +51,12 @@ export type Rng = () => number;
 export type RecentLines = readonly string[];
 
 // Every role's lines once loadDialogue() has fetched them.
+// Null until the chunk arrives; pickLine then answers "...".
 let banks: Record<DialogueRole, RoleBank> | null = null;
+// The in-flight or finished fetch, so concurrent callers share one import.
 let loading: Promise<void> | null = null;
 
+// The shape of the lazily imported ./index.ts module.
 type Banks = { LINE_BANKS: Record<DialogueRole, RoleBank> };
 
 /**
@@ -155,6 +158,8 @@ export function fillPlaceholders(
   });
 }
 
+// The first non-empty list of lines whose conditions match, trying the asked
+// situation, then its colder greetings, then tapped and idle.
 function eligibleLines(
   bank: RoleBank,
   situation: DialogueSituation,
@@ -173,10 +178,12 @@ function eligibleLines(
   return [];
 }
 
+// Lifts a bare string to the object form.
 function normalize(entry: LineEntry): Line {
   return typeof entry === "string" ? { text: entry } : entry;
 }
 
+// True when every condition a line sets matches the context and tier.
 function matches(
   when: LineConditions | undefined,
   context: DialogueContext,
@@ -191,6 +198,7 @@ function matches(
   );
 }
 
+// One condition: unset always passes; set but with no context value fails.
 function allowed<T extends string>(
   want: T | readonly T[] | undefined,
   have: T | undefined,
@@ -200,6 +208,8 @@ function allowed<T extends string>(
   return typeof want === "string" ? want === have : want.includes(have);
 }
 
+// Roulette-wheel pick by weight; bad weights count as 1. The last-line return
+// only guards floating-point drift when roll lands on the total.
 function weightedPick(lines: readonly Line[], rng: Rng): Line {
   const weight = (line: Line) =>
     line.weight !== undefined && Number.isFinite(line.weight) && line.weight > 0
@@ -214,6 +224,7 @@ function weightedPick(lines: readonly Line[], rng: Rng): Line {
   return lines[lines.length - 1];
 }
 
+// Type guard for the known placeholder ids.
 function isPlaceholderId(id: string): id is PlaceholderId {
   return isOneOf(PLACEHOLDER_IDS, id);
 }

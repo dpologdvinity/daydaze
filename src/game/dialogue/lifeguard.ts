@@ -1,8 +1,12 @@
-// Handwritten lines for Water Park lifeguards, keyed by situation (swimsuits,
-// drunk swimmers, ride ends). Read through `pickLine`, never directly.
+// Handwritten lines for Water Park lifeguards, keyed by situation (greetings,
+// swimsuits, drunk swimmers, ride ends, night swim, weather). Registered as the
+// `lifeguard` role in index.ts. Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the lifeguard role. `event-ride-ended` plays when a water-park ride
+// run finishes. A few lines are tagged `water-park` or the beachside
+// neighborhood; the rest are untagged.
 export const lifeguardBank: RoleBank = {
   "greeting-first": [
     "Hey! Sunscreen on? Good. Go have fun.",

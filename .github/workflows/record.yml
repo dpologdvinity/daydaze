@@ -8,6 +8,13 @@ name: Record
 # presses buttons by name once it is up ("Play" starts a round).
 # Headless WebGL is the CPU, so the frame rate is low. Set timescale below 1
 # (0.25) to slow the world down and catch the motion; it plays back in slow motion.
+#
+# Required check: no (manual only). Concurrency: one run per ref, scene and game;
+#   repeating the same request cancels the older run, different scenes run in parallel.
+# Permissions: contents read. Secret: ARTIFACTS_TOKEN, only for the permanent copy
+#   (scripts/ci/archive-run.sh); the 14-day artifact works without it.
+# Related: scripts/shots/record.ts (all the options and the input validation),
+#   screenshots.yml for stills, docs/guides/dev-tools.md for the scene flags.
 on:
   workflow_dispatch:
     inputs:
@@ -57,8 +64,11 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: ./.github/actions/install-chromium
+      # ffmpeg stitches the timed CDP screencast frames into the MP4
       - run: sudo apt-get install -y --no-install-recommends ffmpeg
       # the inputs go in through env vars and are validated by scripts/shots/record.ts
+      # (the loop waits up to 60 s for the dev server before recording starts;
+      # SECONDS is the recording length, an env var here, not the shell's timer)
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
@@ -79,6 +89,7 @@ jobs:
           if-no-files-found: error
       # the artifact above expires; this copy, a release on the artifacts
       # repo, does not (scripts/ci/archive-run.sh)
+      # (the notes string is expanded into an env value, never into the script text)
       - env:
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
           ARCHIVE_REF: ${{ github.ref_name }}

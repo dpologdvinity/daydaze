@@ -3,6 +3,7 @@
 // each in public/models/animals/ (built by art/animals/build_animals.py). The
 // client's <Creature> loads a kind once and clones it per instance.
 
+/** Land animals: Quaternius Ultimate Animated Animals plus the zoo models. */
 export type LandKind =
   | "alpaca"
   | "horse"
@@ -30,6 +31,7 @@ export type LandKind =
   | "doe"
   | "labrador";
 
+/** Fish and sea mammals: the Animated Fish Pack and the Cute Fish pack. */
 export type FishKind =
   | "dolphin"
   | "shark"
@@ -62,6 +64,7 @@ export type FishKind =
  * its one pose, the crab walks the sand. */
 export type SeaKind = "grouper" | "turtle" | "crab";
 
+/** Any creature the client can spawn; each is a GLB named by its kind. */
 export type CreatureKind = LandKind | FishKind | SeaKind;
 
 /** The clips a GLB can carry: land animals have the first set, fish `swim`. */
@@ -163,4 +166,5 @@ const MODEL_YAW: Partial<Record<CreatureKind, number>> = {
   flamingo: Math.PI / 2,
 };
 
+/** Yaw (radians) to add so `kind` faces +z; 0 for models that already do. */
 export const modelYaw = (kind: CreatureKind): number => MODEL_YAW[kind] ?? 0;

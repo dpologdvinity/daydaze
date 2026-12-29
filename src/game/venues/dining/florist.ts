@@ -1,6 +1,8 @@
 // Bouquet ingredients, finishing choices and rules shared by the shop and save.
 import { spend } from "../../economy/wallet.ts";
 
+/** The stems on sale: display `name`, coin `price`, a color family (scored by
+ * `harmonyScore`) and the `hex` the client paints the bloom with. */
 export const STEMS = {
   rose: { name: "Rose", price: 7, color: "pink", hex: "#e8557f" },
   tulip: { name: "Tulip", price: 6, color: "pink", hex: "#ff9fc0" },
@@ -17,9 +19,11 @@ export const STEMS = {
   basil: { name: "Basil", price: 4, color: "green", hex: "#4f8e52" },
   eucalyptus: { name: "Eucalyptus", price: 4, color: "green", hex: "#8fb8a0" },
 } as const;
+/** A bouquet must hold between MIN_STEMS and MAX_STEMS stems to be valid. */
 export const MIN_STEMS = 3;
 export const MAX_STEMS = 12;
 export type Stem = keyof typeof STEMS;
+/** Paper and ribbon choices, in the order the counter offers them. */
 export const WRAPS = ["kraft", "cream", "pink"] as const;
 export const RIBBONS = ["pink", "white", "green"] as const;
 /** Paper and ribbon colors for drawing the bouquet. */
@@ -33,6 +37,7 @@ export const RIBBON_HEX = {
   white: "#ffffff",
   green: "#5fa36e",
 } as const;
+/** A finished or in-progress bouquet; `vaseStyle` is set once displayed at home. */
 export type Bouquet = {
   stems: Stem[];
   wrap: (typeof WRAPS)[number];
@@ -40,10 +45,13 @@ export type Bouquet = {
   vaseStyle?: "glass" | "ceramic";
 };
 
+/** Own-property check, so "constructor" and other prototype names fail. */
 function isStem(value: unknown): value is Stem {
   return typeof value === "string" && Object.hasOwn(STEMS, value);
 }
 
+/** Type guard for untrusted bouquets (saves, network): shape, stem count, known
+ * stems, wrap, ribbon and optional vase style. */
 export function validateBouquet(value: unknown): value is Bouquet {
   if (typeof value !== "object" || value === null) return false;
   const fields = new Map<string, unknown>(Object.entries(value));
@@ -61,10 +69,12 @@ export function validateBouquet(value: unknown): value is Bouquet {
   );
 }
 
+/** Total coin price: the sum of the stems' prices. */
 export function bouquetPrice(bouquet: Bouquet): number {
   return bouquet.stems.reduce((sum, stem) => sum + STEMS[stem].price, 0);
 }
 
+/** Distinct stem kinds plus distinct color families; higher is a richer mix. */
 export function harmonyScore(bouquet: Bouquet): number {
   return (
     new Set(bouquet.stems).size +
@@ -137,7 +147,7 @@ export function arrange(count: number): StemPose[] {
   const poses: StemPose[] = [];
   for (let i = 0; i < count; i++) {
     const reach = 0.12 * Math.sqrt(i) * 2.2;
-    const angle = i * 2.399963;
+    const angle = i * 2.399963; // golden angle in radians (about 137.5 degrees)
     poses.push({
       tiltX: Math.sin(angle) * reach,
       tiltZ: -Math.cos(angle) * reach,

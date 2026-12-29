@@ -1,8 +1,11 @@
 // Handwritten lines for the salon stylist, keyed by situation; outfit reactions
-// and tips. Read through `pickLine`, never directly.
+// and tips. Registered as the `stylist` role in index.ts. Read through
+// `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the stylist role. A few lines are tagged to a neighborhood
+// (Chinatown-Koreatown) or time (late-night); the rest are untagged.
 export const stylistBank: RoleBank = {
   "greeting-first": [
     "Hi, babe! Sit in the big chair, let's see what your hair wants.",

@@ -17,14 +17,19 @@ export type BandEvent = {
   part: "lead" | "bass" | "chord" | "kick" | "snare";
   /** MIDI pitches (one for lead and bass, a triad for a chord, none for drums). */
   midi: readonly number[];
-  /** Length in beats. */
+  /** Length in beats (0 for the drum hits). */
   beats: number;
 };
 
+/** A song arranged for the band: its timed events plus its total length. */
 export type Tune = {
   song: KaraokeSong;
+  /** Sorted by `beat`, covering all REPEATS passes through the song. */
   events: readonly BandEvent[];
-  /** The tune's length in beats and seconds (the melody's, plus a bar's tail). */
+  /**
+   * The tune's length in beats and seconds: REPEATS whole passes plus one
+   * bar of tail so the last note rings out before the loop restarts.
+   */
   beats: number;
   seconds: number;
 };
@@ -35,14 +40,22 @@ const above = (pc: number, floor: number) => floor + ((pc - floor + 120) % 12);
 /** Each tune is played through this many times (a verse and a repeat). */
 export const REPEATS = 2;
 
-/** Arranges `song` for the band. */
+/**
+ * Arranges `song` for the band: the melody as the lead, then an oom-pah
+ * accompaniment (bass and kick on the strong beats, chord and snare on the
+ * weak ones) following the song's chord plan, one chord per bar.
+ */
 export function arrange(song: KaraokeSong): Tune {
   const melody = parseMelody(song.melody);
   const plan = bandPlan(song);
+  // Each melody token is "<note>/<beats>"; `total` is one pass's length in
+  // beats, counting from the melody's first note (pickup included).
   const tokens = song.melody.trim().split(/\s+/);
   const total = tokens.reduce((t, tok) => t + Number(tok.split("/")[1]), 0);
   const events: BandEvent[] = melody.map((n, i) => {
     const next = melody[i + 1]?.beat ?? total;
+    // Lead notes last until the next one starts, clamped to 0.25..2 beats and
+    // trimmed to 95% so repeated pitches articulate.
     return {
       beat: n.beat,
       part: "lead",
@@ -50,17 +63,22 @@ export function arrange(song: KaraokeSong): Tune {
       beats: Math.min(2, Math.max(0.25, next - n.beat)) * 0.95,
     };
   });
+  // Whole bars after the pickup (the beats before the first full bar).
   const bars = Math.max(1, Math.ceil((total - plan.pickup) / plan.beatsPerBar));
+  // Whether beat `k` of a bar is a tuba beat: the downbeat, plus the midpoint
+  // of a 4- or 6-beat bar. Other meters get only the downbeat.
   const strong = (k: number) =>
     k === 0 ||
     (plan.beatsPerBar === 4 && k === 2) ||
     (plan.beatsPerBar === 6 && k === 3);
   for (let bar = 0; bar < bars; bar++) {
+    // Chords are pitch classes (0 = C); fall back to the first, then to C major.
     const chord = plan.chords[bar] ?? plan.chords[0] ?? [0, 4, 7];
     for (let k = 0; k < plan.beatsPerBar; k++) {
       const beat = plan.pickup + bar * plan.beatsPerBar + k;
-      if (beat >= total) break;
+      if (beat >= total) break; // the last bar may be short
       if (strong(k)) {
+        // tuba root at or above MIDI 36 (C2); chord stabs sit at or above 55 (G3)
         events.push({
           beat,
           part: "bass",

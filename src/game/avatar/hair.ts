@@ -43,6 +43,7 @@ export {
 /** A doll's whole hair: the style, its dimensions and its color work. */
 export type HairLook = {
   style: HairStyle;
+  /** The other dimensions; see hairCode.ts for their allowed values. */
   curl: Curl;
   density: Density;
   frizz: Frizz;
@@ -75,7 +76,11 @@ export type HairFit = {
 // - covered: wraps and bald; one cloth or skin, so nothing but the base color
 type Family = "loose" | "tied" | "bun" | "set" | "crop" | "shaved" | "covered";
 
-/** Each style's own hair, as its model was built: curl, length, part, fringe. */
+/**
+ * Each style's own hair, as its model was built: curl, length, part, fringe
+ * and the holding family above. Typed as a Record, so a new `HairStyle` does
+ * not compile until it has a row.
+ */
 const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   waves: ["2b", "mid-back", "middle", "none", "loose"],
   ponytail: ["1", "mid-back", "none", "none", "tied"],
@@ -215,12 +220,18 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "slicked-flow": ["1", "shoulder", "none", "none", "loose"],
 };
 
+/** The ids of a catalog list, in order. */
 const ids = <T extends string>(list: readonly { id: T }[]): readonly T[] =>
   list.map(({ id }) => id);
 const ALL_LENGTHS = ids(LENGTHS);
 /** The lengths a tail or long braid can be cut to. */
 const LONG = ALL_LENGTHS.slice(ALL_LENGTHS.indexOf("shoulder"));
 
+/**
+ * What a style can wear, from its own row and family: `lengths` is the family's
+ * reachable set, `parts` and `fringes` are free only for loose, tied, bun and
+ * crop cuts, and covered styles keep one density, frizz and technique.
+ */
 function fitOf([
   curl,
   length,

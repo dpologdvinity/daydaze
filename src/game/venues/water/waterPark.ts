@@ -32,14 +32,19 @@ export type Slide = {
  * the pool at `landing`.
  */
 function spiral(o: {
+  /** Spiral radius round the tower, meters. */
   radius: number;
+  /** Full turns made on the way down (may be fractional). */
   turns: number;
+  /** Start angle in radians; the spiral winds counter-clockwise on a map with x east, z south. */
   start: number;
+  /** Rider hip height at the start and at the end of the spiral, meters. */
   top: number;
   bottom: number;
+  /** Where the run-out ends, in the pool. */
   landing: Vec3;
 }): Vec3[] {
-  const steps = Math.ceil(o.turns * 48);
+  const steps = Math.ceil(o.turns * 48); // 48 points per full turn
   const pts: Vec3[] = [];
   for (let i = 0; i <= steps; i++) {
     const k = i / steps;
@@ -54,7 +59,7 @@ function spiral(o: {
   const [ax, , az] = pts[pts.length - 2];
   const [bx, by, bz] = pts[pts.length - 1];
   const len = Math.hypot(bx - ax, bz - az) || 1;
-  const reach = 2.4;
+  const reach = 2.4; // meters the run-out's control point sits along the tangent
   const c: Vec3 = [
     bx + ((bx - ax) / len) * reach,
     by - 0.3,

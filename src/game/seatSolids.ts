@@ -4,7 +4,9 @@ import { BLANKET_SEATS } from "./city/street/blankets.ts";
 import type { Seat } from "./seats.ts";
 import type { SolidVolume } from "./core/solids.ts";
 
+/** Picnic blankets are seats too, but must stay flat and walkable. */
 const BLANKET_SEAT_IDS = new Set(BLANKET_SEATS.map((b) => b.id));
+/** Half the footprint side (m) of a seat's solid trigger. */
 const SEAT_SOLID_HALF = 0.3;
 
 /**
@@ -22,6 +24,8 @@ export function seatSolidsOf(
     const dx = s.approach[0] - s.at[0];
     const dz = s.approach[1] - s.at[1];
     const approachLen = Math.hypot(dx, dz);
+    // Facing runs from the seat toward where she stands to sit; a degenerate
+    // approach (same point as the seat) falls back to the seat's own yaw.
     const seatFacing: readonly [number, number] =
       approachLen >= 1e-6
         ? [dx / approachLen, dz / approachLen]

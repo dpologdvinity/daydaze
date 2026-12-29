@@ -2,6 +2,16 @@ name: Verify
 # npm run verify (lint, tests, typecheck, format, build, perf budget) on GitHub's runners
 # for every pushed work branch, so agents don't load the owner's machine.
 # The land script pushes a rebased branch to ci/** and waits for this.
+#
+# Required check: no (`ci/**` branches are not PR heads; the PR gate is ci.yml and
+#   playwright.yml). Same command as the deploy gate in deploy.yml.
+# Skip rule: when an open same-repository PR to main already has this exact commit as
+#   its head, ci.yml covers it and `check` turns Verify off, so the push costs one
+#   short job instead of a second full run. Any doubt (lookup fails, other repo)
+#   runs Verify.
+# Concurrency: one run per ref; a newer push cancels the older run.
+# Permissions: contents read, pull-requests read (the PR lookup); no secrets.
+# Related: docs/agents/scripts/land.sh, docs/agents/README.md.
 on:
   push:
     branches: ["ci/**"]
@@ -13,6 +23,7 @@ permissions:
   contents: read
   pull-requests: read
 jobs:
+  # Decides whether the full run is needed; takes no checkout, so it is quick.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -44,6 +55,8 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
   verify:
     needs: check
+    # `!cancelled()` plus `!= 'false'` fails open: if `check` errors, its output is
+    # empty and Verify still runs
     if: ${{ !cancelled() && needs.check.outputs.run != 'false' }}
     timeout-minutes: 25
     runs-on: ubuntu-24.04
@@ -53,6 +66,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # same ESLint/Prettier/tsc cache scheme as ci.yml (new key per commit, restore
+      # the newest for this lockfile)
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache

@@ -8,19 +8,23 @@ import { MAX_TIP, ORDER_POINTS, TICKETS } from "../economy/orders.ts";
 import { seeded } from "../minigames/penalty.ts";
 import type { ShiftResult } from "../economy/shifts.ts";
 
+/** What the officer can do on a call. */
 export const ACTIONS = ["warn", "ticket", "escort", "help"] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/** One everyday call. */
 export type Situation = {
   readonly id: string;
   /** What the officer sees, one line. */
   readonly text: string;
   /** The one action that settles it. */
   readonly right: Action;
-  /** Tip for handling it right: kindness is thanked, tickets are not. */
+  /** Tip (coins, capped at MAX_TIP when judged) for handling it right:
+   * kindness is thanked, tickets are not. */
   readonly thanks: number;
 };
 
+/** The pool of handwritten calls (12); a shift draws TICKETS of them. */
 export const SITUATIONS: readonly Situation[] = [
   {
     id: "jaywalker",
@@ -108,6 +112,7 @@ export function patrolCalls(seed: number): readonly Situation[] {
   return deck.slice(0, TICKETS);
 }
 
+/** One call's verdict. */
 export type Judged = { right: boolean; thanks: number };
 
 /** How one call went: thanks only when the action was the right one. */
@@ -116,7 +121,8 @@ export function judge(call: Situation, action: Action): Judged {
   return { right, thanks: right ? Math.min(MAX_TIP, call.thanks) : 0 };
 }
 
-/** The shift's report, as every station sends it. */
+/** The shift's report, as every station sends it: calls handled right and total
+ * tips. Throws a RangeError unless exactly TICKETS calls were judged. */
 export function shiftResult(judged: readonly Judged[]): ShiftResult {
   // an unfinished patrol must not settle as a worked shift
   if (judged.length !== TICKETS)
