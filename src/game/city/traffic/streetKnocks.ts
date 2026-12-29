@@ -5,7 +5,9 @@
 // bystanders stop and turn to look. Pure and per walker: pedestrians.ts
 // keeps her path, this keeps what happened to her on top of it.
 // Online, a hit is sent to the room as a street note and replayed on peers
-// from the shared clock (streetNote.ts, streetSync.ts).
+// from the shared clock (streetNote.ts, streetSync.ts). World coordinates
+// are meters (x east, z south); a walker's yaw uses the walker convention
+// (0 faces +z); times are seconds on the shared clock.
 
 import {
   hitDirection,
@@ -32,7 +34,8 @@ import {
 export const RETURN_SECONDS = 2.5;
 /** Meters a dodge takes her sideways out of a car's line. */
 const DODGE = 1.8;
-/** Seconds a dodge takes, and that she stands in it before walking on. */
+/** Seconds a dodge's sideways step takes, and how long she stands (as a
+ * flinching walker) in the dodge before walking on. */
 const DODGE_SECONDS = 0.5;
 const DODGE_HOLD = 0.9;
 /** Seconds a freeze holds her, facing the car. */
@@ -64,13 +67,21 @@ export type CarNow = {
  * reaction she played. */
 export type StreetEvent = {
   kind: "knock" | "dodge" | "freeze" | "watch";
+  /** When it began (clock seconds). */
   at: number;
+  /** Seconds she stands still (her walk paused) from `at`; Infinity for a
+   * fight watcher until released. After it she drifts back onto her line
+   * over RETURN_SECONDS. */
   hold: number;
+  /** How far the event moves her off her line, [dx, dz] meters, reached over
+   * `pushSeconds` (0 means at once). */
   push: Vec2;
   pushSeconds: number;
   /** Her offset off her line when it began, left by the event before. */
   from: Vec2;
+  /** The yaw she holds while stopped, or null to keep her walking heading. */
   yaw: number | null;
+  /** The reaction clip playing, or null. */
   play: Playing | null;
 };
 
@@ -78,18 +89,31 @@ export type StreetEvent = {
  * current event, the current event, and when she first saw a threat (NaN:
  * none in sight). */
 export type StreetState = {
+  /** Seconds of walking lost to finished events; her path clock runs this late. */
   lag: number;
   ev: StreetEvent | null;
+  /** Clock time she first saw a threat, or NaN for none in sight. */
   noticed: number;
+  /** Seconds her path clock is late (or, when negative, early) from yielding
+   * to people in her lane; eased back to 0 when the way is clear. */
   yieldLag: number;
+  /** She is standing aside to let someone by. */
   waiting: boolean;
+  /** The client is holding her still (set each frame by Pedestrians.tsx,
+   * for instance while she sneezes); her path clock waits too. */
   coldHold: boolean;
+  /** Multiplier on her walking speed for the leg animation (0 while held). */
   speedScale: number;
+  /** She is backing away along her lane from a sick player (see
+   * yieldStreetWalker), so she is drawn facing the other way. */
   backward: boolean;
+  /** Meters added to her position to keep a dodge or throw out of walls and
+   * people (see constrainStreetWalker). */
   correctionX: number;
   correctionZ: number;
 };
 
+/** A walker with nothing happening to her. */
 export const newStreet = (): StreetState => ({
   lag: 0,
   ev: null,
@@ -111,9 +135,12 @@ export type StreetPose = PedestrianPose & {
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** Smoothstep of 0..1. */
 const smooth = (v: number) => v * v * (3 - 2 * v);
 
-/** Her offset off her line `time` seconds into event `ev`, along one axis. */
+/** Her offset off her line at clock time `time` (during or after event `ev`),
+ * along one axis (0 = x, 1 = z): the starting offset plus the push as it
+ * eases in, all fading to zero over RETURN_SECONDS once the hold ends. */
 function offsetAxis(ev: StreetEvent, time: number, axis: 0 | 1): number {
   const since = time - ev.at;
   const k = ev.pushSeconds > 0 ? smooth(clamp01(since / ev.pushSeconds)) : 1;
@@ -125,7 +152,9 @@ function offsetAxis(ev: StreetEvent, time: number, axis: 0 | 1): number {
 const heldFor = (ev: StreetEvent, time: number) =>
   Math.min(ev.hold, Math.max(0, time - ev.at));
 
-/** Her pose at `time` (wall seconds), into `out`. */
+/** Her pose at `time` (shared-clock seconds), into `out`: her walk along her
+ * own path (delayed by every lag and by the current event's stop), plus the
+ * event's offset, with her heading, `held` and any reaction set. */
 export function streetPose(
   p: Pedestrian,
   s: StreetState,
@@ -155,11 +184,15 @@ export function streetPose(
   return out;
 }
 
+// Scratch poses and points reused by the yielding and constraining steps so
+// they allocate nothing per frame.
 const previous: PedestrianPose = { x: 0, z: 0, yaw: 0 };
 const ahead: PedestrianPose = { x: 0, z: 0, yaw: 0 };
 const beforePoint: [number, number] = [0, 0];
 const afterPoint: [number, number] = [0, 0];
 
+/** Whether the step from beforePoint to afterPoint is clear of other people
+ * (`people`, minus her own body `own`) and of moved solids (`dynamics`). */
 function streetStepClear(
   people: readonly NpcBody[],
   p: Pedestrian,
@@ -186,7 +219,11 @@ function streetStepClear(
 }
 
 /** Yield to someone in the walking lane without stepping through them.
- * The locally delayed walker eases back onto the shared clock when clear. */
+ * The locally delayed walker eases back onto the shared clock when clear.
+ * `dt` is the frame time in seconds; `hurry` above 1 (a sick player nearby)
+ * makes her hurry away, even backward along her lane when it is blocked
+ * ahead. Updates `s.waiting`, `s.backward`, `s.speedScale` and `s.yieldLag`;
+ * does nothing while an event is on her. */
 export function yieldStreetWalker(
   p: Pedestrian,
   s: StreetState,
@@ -209,10 +246,12 @@ export function yieldStreetWalker(
     s.speedScale = 0;
     return;
   }
+  // her path clock last frame, and where she stood on it
   const before = time - dt - s.lag - s.yieldLag;
   pedestrianAt(p, before, previous);
   beforePoint[0] = previous.x;
   beforePoint[1] = previous.z;
+  // fleeing: hurrying, and standing within reach of the player's body
   const obstacle = player?.shape;
   const fleeing =
     hurry > 1 &&
@@ -224,6 +263,7 @@ export function yieldStreetWalker(
       obstacle.r + 0.35;
   // A sick player increases personal space. Walk away along the reserved
   // corridor, reversing on it if necessary, instead of cutting across props.
+  // catching up eases the lag back toward 0 at a quarter of real time
   const catchUp =
     Math.sign(s.yieldLag) * Math.min(Math.abs(s.yieldLag), dt * 0.25);
   const lag = s.yieldLag - (fleeing ? dt * (hurry - 1) : catchUp);
@@ -252,7 +292,10 @@ export function yieldStreetWalker(
 }
 
 /** A dodge or throw can leave a reserved lane. Sweep its actual displacement
- * against the street and nearby bodies, then recover smoothly to the lane. */
+ * against the street and nearby bodies, then recover smoothly to the lane.
+ * Walks her pose from `previousTime` to `time` in steps of at most 0.15 m
+ * (and 12 m/s), stopping at the first wall or body, and stores how far short
+ * she fell in `s.correctionX/Z`. */
 export function constrainStreetWalker(
   p: Pedestrian,
   s: StreetState,
@@ -303,7 +346,9 @@ export function settle(s: StreetState, time: number): void {
   s.ev = null;
 }
 
-/** Starts `ev` on her, carrying on from wherever the last one left her. */
+/** Starts `ev` on her, carrying on from wherever the last one left her: the
+ * old event's current offset becomes `ev.from`, and the time it held her so
+ * far is folded into her lag. */
 function begin(s: StreetState, ev: StreetEvent): void {
   const old = s.ev;
   if (old) {
@@ -317,7 +362,8 @@ function begin(s: StreetState, ev: StreetEvent): void {
 const down = (s: StreetState, time: number) =>
   s.ev?.kind === "knock" && time - s.ev.at < s.ev.hold;
 
-/** Whether she is mid-reaction of any kind at `time`. */
+/** Whether she is mid-reaction of any kind at `time` (an event whose hold has
+ * not yet ended). */
 const busy = (s: StreetState, time: number) =>
   s.ev !== null && time - s.ev.at < s.ev.hold;
 
@@ -352,15 +398,16 @@ export function knock(
   s.noticed = Number.NaN;
 }
 
-/** Seconds walker `i` takes to notice a car bearing down: about one, never
- * instantly. */
+/** Seconds walker `i` takes to notice a car bearing down: 0.75 to 1.45,
+ * never instantly, and fixed per walker. */
 export const noticeDelay = (i: number): number => 0.75 + hash(i, 205) * 0.7;
 
-/** Whether walker `i` freezes rather than dodges: about one in five. */
+/** Whether walker `i` freezes rather than dodges: about 22% of walkers. */
 export const freezes = (i: number): boolean => hash(i, 206) < 0.22;
 
-/** Whether `car` bears down on someone at `at`: in its path, ahead of it and
- * a few seconds off. */
+/** Whether `car` bears down on someone at `at`: moving faster than
+ * THREAT_SPEED, with her within 2 m of its line, ahead of it and less than
+ * THREAT_SECONDS (2.5 s) away at its speed. */
 export function threatened(car: CarNow, at: { x: number; z: number }): boolean {
   if (!(car.speed >= THREAT_SPEED)) return false;
   const px = at.x - car.x;
@@ -375,7 +422,8 @@ export function threatened(car: CarNow, at: { x: number; z: number }): boolean {
 }
 
 /** Whether someone at `at` is inside the outline of `car` (a box `length` by
- * `width` meters around its center). */
+ * `width` meters around its center, along and across its heading), allowing
+ * for her own radius. */
 export function touches(
   car: CarNow,
   length: number,
@@ -389,6 +437,7 @@ export function touches(
   return Math.abs(along) <= length / 2 + PERSON && across <= width / 2 + PERSON;
 }
 
+/** Scratch pose for queries that only need where she is. */
 const scratch: StreetPose = {
   x: 0,
   z: 0,
@@ -397,7 +446,10 @@ const scratch: StreetPose = {
   reaction: null,
 };
 
-/** Flinch at a nearby siren or speeding vehicle without interrupting a fall. */
+/** Flinch at a nearby siren or speeding vehicle (over 15 m/s) within 12 m
+ * without interrupting a fall: she stops, faces it and steps up to 1 m
+ * across her strip, away from the car and clear of walls. Not again within
+ * 1.5 s of noticing a car. */
 export function evadeFastCar(
   s: StreetState,
   p: Pedestrian,
@@ -499,8 +551,8 @@ export function startle(
   });
 }
 
-/** A bystander stops and turns to look at `spot` (a hit nearby). Never
- * interrupts someone mid-reaction. */
+/** A bystander stops for WATCH_HOLD seconds and turns to look at `spot` (a
+ * hit nearby). Never interrupts someone mid-reaction. */
 export function watch(
   s: StreetState,
   p: Pedestrian,
@@ -522,7 +574,11 @@ export function watch(
 }
 
 /** Freeze an NPC at her current spot or guide a witness to a clear place by
- * the bout. The event keeps her ordinary sidewalk clock paused throughout. */
+ * the bout. The event keeps her ordinary sidewalk clock paused throughout
+ * (hold is Infinity until releaseFightWatcher). `spot` is where she should
+ * stand (her current spot if it is blocked), `watchAt` what she faces and
+ * `displayed` where she is drawn now, if not on her path. Returns false when
+ * she is already mid-reaction. */
 export function holdForFight(
   s: StreetState,
   p: Pedestrian,
@@ -552,17 +608,24 @@ export function holdForFight(
   ];
   return true;
 }
+
+/** Ends an open-ended fight hold at `time`: she stands for the time she has
+ * already held, then drifts back onto her line. */
 export function releaseFightWatcher(s: StreetState, time: number): void {
   if (s.ev?.kind === "watch" && s.ev.hold === Infinity)
     s.ev.hold = Math.max(0, time - s.ev.at);
 }
 
-/** A car hit or an explicit release can interrupt an encounter. */
+/** Whether she is still held for a fight: a watcher whose hold is open-ended
+ * (until released) and not yet over. A car hit or an explicit release can
+ * interrupt an encounter. */
 export function heldForFight(s: StreetState, time: number): boolean {
   return s.ev?.kind === "watch" && s.ev.hold === Infinity && busy(s, time);
 }
 
-/** A peer's fight can animate a pedestrian, never another player. */
+/** A peer's fight can animate a pedestrian, never another player: plays
+ * `reaction` on her at `time`, facing `from`. Returns whether it started
+ * (not when she is down, held for a fight, or already in a later event). */
 export function replayFightReaction(
   s: StreetState,
   p: Pedestrian,
