@@ -14,6 +14,59 @@ export const BONFIRE_POP_MAX_SECONDS = 2.05;
 
 const CRACKLE_LOOP_SECONDS = 3;
 const POP_SECONDS = 0.032;
+/** Hysteresis thresholds around the audible cutoff to avoid start/stop chatter. */
+const START_THRESHOLD = 0.0006;
+const STOP_THRESHOLD = 0.0002;
+const GAIN_SMOOTH_SECONDS = 0.14;
+const LEVEL_EPSILON = 0.0005;
+
+interface BonfireBuffers {
+  crackle: AudioBuffer;
+  pop: AudioBuffer;
+}
+
+interface ActivePop {
+  source: AudioBufferSourceNode;
+  filter: BiquadFilterNode;
+  gain: GainNode;
+}
+
+/** Per-AudioContext cache so crackle/pop buffers are synthesized only once. */
+const BUFFER_CACHE = new WeakMap<AudioContext, BonfireBuffers>();
+
+/** Returns cached procedural buffers for `ctx`, synthesizing them on first use. */
+function getBonfireBuffers(ctx: AudioContext): BonfireBuffers {
+  const cached = BUFFER_CACHE.get(ctx);
+  if (cached) return cached;
+  const buffers: BonfireBuffers = {
+    crackle: buildCrackleBuffer(ctx),
+    pop: buildPopBuffer(ctx),
+  };
+  BUFFER_CACHE.set(ctx, buffers);
+  return buffers;
+}
+
+/** Safely disconnects an AudioNode, ignoring already-disconnected nodes. */
+function safeDisconnect(node: AudioNode | null): void {
+  try {
+    node?.disconnect();
+  } catch {
+    /* already disconnected */
+  }
+}
+
+/** Safely stops and disconnects a pop node trio, ignoring already-stopped nodes. */
+function disposePop(pop: ActivePop): void {
+  pop.source.onended = null;
+  try {
+    pop.source.stop();
+  } catch {
+    /* already stopped */
+  }
+  safeDisconnect(pop.source);
+  safeDisconnect(pop.filter);
+  safeDisconnect(pop.gain);
+}
 
 /** Deterministic PRNG (Mulberry32) so the crackle loop texture is stable. */
 function mulberry32(seed: number): () => number {
@@ -127,10 +180,13 @@ function buildPopBuffer(ctx: AudioContext): AudioBuffer {
  * `stop()` tears down and disconnects every node immediately.
  */
 export class BonfireCrackleLoop {
+  private ctx: AudioContext | null = null;
+  private dest: AudioNode | null = null;
   private source: AudioBufferSourceNode | null = null;
   private filter: BiquadFilterNode | null = null;
   private gain: GainNode | null = null;
   private popBuffer: AudioBuffer | null = null;
+  private readonly activePops = new Set<ActivePop>();
   private nextPopIn = 0;
   private lastLevel = 0;
   private readonly rand: () => number;
@@ -150,19 +206,24 @@ export class BonfireCrackleLoop {
     this.nextPopIn = BONFIRE_POP_MIN_SECONDS + this.rand() * span;
   }
 
-  private ensure(): {
-    ctx: AudioContext;
-    dest: AudioNode;
-    gain: GainNode;
-  } | null {
+  /**
+   * Ensures stored audio nodes are initialized for the current running shared
+   * context and destination. Returns a boolean to avoid per-frame allocations.
+   */
+  private ensure(): boolean {
     const bus = getSharedAudioBus();
     const ctx = bus.getContext();
     const dest = bus.getSfxDestination();
-    if (!ctx || !dest || ctx.state !== "running") return null;
+    if (!ctx || !dest || ctx.state !== "running") return false;
+
+    if (this.source && (this.ctx !== ctx || this.dest !== dest)) {
+      this.stop();
+    }
 
     if (!this.source || !this.gain || !this.filter) {
+      const buffers = getBonfireBuffers(ctx);
       const source = ctx.createBufferSource();
-      source.buffer = buildCrackleBuffer(ctx);
+      source.buffer = buffers.crackle;
       source.loop = true;
 
       const filter = ctx.createBiquadFilter();
@@ -176,14 +237,16 @@ export class BonfireCrackleLoop {
       source.connect(filter).connect(gain).connect(dest);
       source.start();
 
+      this.ctx = ctx;
+      this.dest = dest;
       this.source = source;
       this.filter = filter;
       this.gain = gain;
-      this.popBuffer = buildPopBuffer(ctx);
+      this.popBuffer = buffers.pop;
       this.lastLevel = 0;
       this.scheduleNextPop();
     }
-    return { ctx, dest, gain: this.gain };
+    return true;
   }
 
   private playPop(ctx: AudioContext, dest: AudioNode, level: number): void {
@@ -207,54 +270,72 @@ export class BonfireCrackleLoop {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + POP_SECONDS);
 
     source.connect(filter).connect(gain).connect(dest);
+    const pop: ActivePop = { source, filter, gain };
+    this.activePops.add(pop);
+    source.onended = () => {
+      if (this.activePops.delete(pop)) {
+        disposePop(pop);
+      }
+    };
     source.start(now);
     source.stop(now + POP_SECONDS + 0.01);
   }
 
-  /** Updates crackle volume and advances the occasional wood-pop timer. */
+  /** Updates crackle volume with cutoff hysteresis and advances the wood-pop timer. */
   update(level: number, dt = 0): void {
-    if (!Number.isFinite(level) || level <= 0.0005) {
+    if (!Number.isFinite(level) || level <= STOP_THRESHOLD) {
       if (this.source) this.stop();
       return;
     }
+    // Hysteresis: do not start below START_THRESHOLD, but let an already-active
+    // loop fade gently down between STOP_THRESHOLD and START_THRESHOLD.
+    if (!this.source && level <= START_THRESHOLD) {
+      return;
+    }
     const clamped = Math.min(BONFIRE_PEAK_GAIN, level);
-    const audio = this.ensure();
-    if (!audio) return;
+    if (!this.ensure() || !this.ctx || !this.dest || !this.gain) return;
 
-    if (Math.abs(clamped - this.lastLevel) > 0.0005) {
-      audio.gain.gain.setTargetAtTime(clamped, audio.ctx.currentTime, 0.14);
-      this.lastLevel = clamped;
+    const targetGain = clamped <= START_THRESHOLD ? 0 : clamped;
+    if (
+      Math.abs(targetGain - this.lastLevel) > LEVEL_EPSILON ||
+      (targetGain === 0 && this.lastLevel !== 0)
+    ) {
+      this.gain.gain.setTargetAtTime(
+        targetGain,
+        this.ctx.currentTime,
+        GAIN_SMOOTH_SECONDS,
+      );
+      this.lastLevel = targetGain;
     }
 
-    if (Number.isFinite(dt) && dt > 0) {
+    if (targetGain > 0 && Number.isFinite(dt) && dt > 0) {
       this.nextPopIn -= dt;
       if (this.nextPopIn <= 0) {
-        this.playPop(audio.ctx, audio.dest, clamped);
+        this.playPop(this.ctx, this.dest, clamped);
         this.scheduleNextPop();
       }
     }
   }
 
-  /** Stops playback and disconnects all continuous audio nodes cleanly. */
+  /** Stops playback and disconnects all continuous and active pop audio nodes cleanly. */
   stop(): void {
+    for (const pop of this.activePops) {
+      disposePop(pop);
+    }
+    this.activePops.clear();
+
     if (this.source) {
       try {
         this.source.stop();
       } catch {
         /* already stopped */
       }
-      try {
-        this.source.disconnect();
-      } catch {
-        /* already disconnected */
-      }
     }
-    try {
-      this.filter?.disconnect();
-      this.gain?.disconnect();
-    } catch {
-      /* already disconnected */
-    }
+    safeDisconnect(this.source);
+    safeDisconnect(this.filter);
+    safeDisconnect(this.gain);
+    this.ctx = null;
+    this.dest = null;
     this.source = null;
     this.filter = null;
     this.gain = null;

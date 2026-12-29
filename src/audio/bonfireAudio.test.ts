@@ -18,24 +18,53 @@ function installFakeAudio() {
   const stops: number[] = [];
   const disconnects: number[] = [];
   const gainTargets: number[] = [];
+  const buffersCreated: number[] = [];
+  const nodes: Array<{
+    onended: (() => void) | null;
+    stop: () => void;
+    disconnect: () => void;
+  }> = [];
   const param = (sink?: number[]) => ({
     value: 0,
     setValueAtTime: () => {},
     exponentialRampToValueAtTime: () => {},
     setTargetAtTime: (v: number) => sink?.push(v),
   });
-  const makeNode = () => ({
-    type: "",
-    buffer: null,
-    loop: false,
-    connect: (target: unknown) => target,
-    disconnect: () => disconnects.push(1),
-    gain: param(gainTargets),
-    frequency: param(),
-    Q: param(),
-    start: () => starts.push(1),
-    stop: () => stops.push(1),
-  });
+  const makeNode = () => {
+    const node: {
+      type: string;
+      buffer: null;
+      loop: boolean;
+      onended: (() => void) | null;
+      connect: (target: unknown) => unknown;
+      disconnect: () => void;
+      gain: ReturnType<typeof param>;
+      frequency: ReturnType<typeof param>;
+      Q: ReturnType<typeof param>;
+      start: () => void;
+      stop: () => void;
+    } = {
+      type: "",
+      buffer: null,
+      loop: false,
+      onended: null,
+      connect: (target: unknown) => target,
+      disconnect: () => {
+        disconnects.push(1);
+      },
+      gain: param(gainTargets),
+      frequency: param(),
+      Q: param(),
+      start: () => {
+        starts.push(1);
+      },
+      stop: () => {
+        stops.push(1);
+      },
+    };
+    nodes.push(node);
+    return node;
+  };
   const fake = {
     currentTime: 1,
     state: "running",
@@ -44,9 +73,12 @@ function installFakeAudio() {
     createGain: makeNode,
     createBiquadFilter: makeNode,
     createBufferSource: makeNode,
-    createBuffer: (_c: number, length: number) => ({
-      getChannelData: () => new Float32Array(length),
-    }),
+    createBuffer: (_c: number, length: number) => {
+      buffersCreated.push(length);
+      return {
+        getChannelData: () => new Float32Array(length),
+      };
+    },
     close: () => Promise.resolve(),
   };
   Reflect.set(
@@ -65,6 +97,8 @@ function installFakeAudio() {
     stops,
     disconnects,
     gainTargets,
+    buffersCreated,
+    nodes,
     restore() {
       resetSharedAudioBusForTests();
       Reflect.set(globalThis, "AudioContext", previous);
@@ -134,21 +168,87 @@ test("BonfireCrackleLoop routes through shared SFX bus, triggers pops, and tears
     loop.update(BONFIRE_PEAK_GAIN * 0.5, 1.5);
     assert.equal(audio.starts.length, 2);
 
-    // Leaving range tears down playback and disconnects nodes.
+    // Leaving range tears down the loop and every active pop (source, filter, gain).
+    const stopsBefore = audio.stops.length;
+    const disconnectsBefore = audio.disconnects.length;
     loop.update(0, 0.016);
     assert.equal(loop.isActive(), false);
-    assert.equal(audio.stops.length, 2); // loop stop + pop stop
-    assert.ok(audio.disconnects.length >= 3); // source, filter, gain
+    assert.equal(audio.stops.length - stopsBefore, 2); // pop stop + loop stop
+    assert.equal(audio.disconnects.length - disconnectsBefore, 6); // 3 loop + 3 pop
 
     // Calling stop again is a safe no-op.
     loop.stop();
     assert.equal(loop.isActive(), false);
 
+    // Re-entering on the same AudioContext reuses cached buffers instead of rebuilding.
+    assert.equal(audio.buffersCreated.length, 2);
+    loop.update(BONFIRE_PEAK_GAIN * 0.4, 0.016);
+    assert.equal(loop.isActive(), true);
+    assert.equal(audio.buffersCreated.length, 2);
+
+    // Natural pop completion cleans up its own nodes via onended.
+    const nodesBeforePop = audio.nodes.length;
+    loop.update(BONFIRE_PEAK_GAIN * 0.4, 1.5);
+    const popSource = audio.nodes
+      .slice(nodesBeforePop)
+      .find((n) => n.onended !== null);
+    assert.ok(popSource?.onended);
+    const disconnectsBeforeEnd = audio.disconnects.length;
+    popSource.onended();
+    assert.equal(audio.disconnects.length - disconnectsBeforeEnd, 3);
+    loop.stop();
+
+    // Hysteresis: does not start inside the dead band, but fades smoothly when already active.
+    loop.update(0.0004, 0.016);
+    assert.equal(loop.isActive(), false);
+    loop.update(BONFIRE_PEAK_GAIN * 0.5, 0.016);
+    assert.equal(loop.isActive(), true);
+    loop.update(0.0004, 0.016);
+    assert.equal(loop.isActive(), true);
+    assert.equal(audio.gainTargets.at(-1), 0);
+    loop.stop();
+
     // Suspended AudioContext does not start playback.
+    const startsBeforeSuspended = audio.starts.length;
     audio.fake.state = "suspended";
     loop.update(BONFIRE_PEAK_GAIN, 0.5);
     assert.equal(loop.isActive(), false);
-    assert.equal(audio.starts.length, 2);
+    assert.equal(audio.starts.length, startsBeforeSuspended);
+  } finally {
+    audio.restore();
+  }
+});
+
+test("BonfireCrackleLoop handles throwing stop/disconnect and AudioContext swaps", () => {
+  const audio = installFakeAudio();
+  try {
+    const loop = new BonfireCrackleLoop(() => 0.5);
+    loop.update(BONFIRE_PEAK_GAIN * 0.5, 1.5);
+    assert.equal(loop.isActive(), true);
+
+    // Force stop/disconnect to throw on all active nodes during teardown.
+    for (const node of audio.nodes) {
+      node.stop = () => {
+        throw new Error("already stopped");
+      };
+      node.disconnect = () => {
+        throw new Error("already disconnected");
+      };
+    }
+    loop.stop();
+    assert.equal(loop.isActive(), false);
+
+    // Swapping the shared AudioBus destination tears down the old graph and
+    // rebuilds while still reusing the per-AudioContext cached buffers.
+    loop.update(BONFIRE_PEAK_GAIN * 0.5, 0.016);
+    assert.equal(audio.buffersCreated.length, 2);
+    const startsBeforeSwap = audio.starts.length;
+    resetSharedAudioBusForTests();
+    loop.update(BONFIRE_PEAK_GAIN * 0.5, 0.016);
+    assert.equal(loop.isActive(), true);
+    assert.equal(audio.starts.length, startsBeforeSwap + 1);
+    assert.equal(audio.buffersCreated.length, 2);
+    loop.stop();
   } finally {
     audio.restore();
   }
