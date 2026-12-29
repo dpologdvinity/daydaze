@@ -1,12 +1,16 @@
-"""Dev-only: counts body vertices that poke through a garment in a baked clip.
+"""Dev-only: counts skin defects of a garment's cover mask in a baked clip.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/skin_check.py -- \
         Top_suit-jacket [sex=male] [pack=social] [clips=idle,walk] [frames=6] [zmin=1.15] [zmax=1.45] [all=1] [faces=1] [lod=1] [pixels=1 pixels_z=0.5 pixels_dump=<dir>]
 
-Imports the raw build (.cache/out), wears the garment (its tuck key at 1) and,
-for frames spread over each clip, reports the body vertices the tuck sank that
-are newly without cloth ahead of them along their normal (skin showing through). `clips` are action
-name prefixes; with none given, every clip in the pack is checked.
+Imports the raw build (.cache/out), wears the garment and, for frames spread
+over each clip, reports two defects. Holes: skin its cover_<garment> key masks
+(the client hides it, tucks.ts) that is newly without cloth ahead of it along
+its normal, so the background shows. Through: skin the mask leaves shown that
+sits in front of the cloth (cloth just behind it, none ahead), so skin shows
+through the garment. The mask key stays at 0: it marks, it never moves the
+body (#1182). `clips` are action name prefixes; with none given, every clip
+in the pack is checked.
 """
 
 import os
@@ -35,7 +39,8 @@ wanted = [c for c in opts.get("clips", "").split(",") if c]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f"body{sfx}{lo}.glb"))
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-body = next(o for o in bpy.data.objects if o.type == "MESH" and o.data.shape_keys and "tuck_" + part.split("_", 1)[1] in o.data.shape_keys.key_blocks)
+MASK = "cover_" + part.split("_", 1)[1]
+body = next(o for o in bpy.data.objects if o.type == "MESH" and o.data.shape_keys and MASK in o.data.shape_keys.key_blocks)
 kind, name = part.split("_", 1)
 before = set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f"{kind.lower()}-{name}{sfx}{lo}.glb"))
@@ -52,7 +57,7 @@ for o in set(bpy.data.objects) - before:
 for ob in (body, garment):
     if ob.data.shape_keys:
         for kb in ob.data.shape_keys.key_blocks:
-            kb.value = 1.0 if kb.name == f"tuck_{name}" else 0.0
+            kb.value = 0.0
 before = set(bpy.data.objects)
 # the raw bake (mocap.py; `pack=test` is its `-- id id` run) has the clips on
 # an armature's bones; the shipped optimized ones animate bare nodes
@@ -61,23 +66,29 @@ for o in set(bpy.data.objects) - before:
     bpy.data.objects.remove(o)
 rig.animation_data_create()
 
-# the vertices this garment's tuck sank: the skin it covers
+# the vertices this garment's mask marks: the skin it covers
 keys = body.data.shape_keys.key_blocks
 n = len(body.data.vertices)
 base, tuck = np.empty(n * 3), np.empty(n * 3)
 keys["Basis"].data.foreach_get("co", base)
-keys[f"tuck_{name}"].data.foreach_get("co", tuck)
-covered = np.where(np.abs(tuck - base).reshape(-1, 3).sum(1) > 1e-6)[0]
+keys[MASK].data.foreach_get("co", tuck)
+masked = np.abs(tuck - base).reshape(-1, 3).sum(1) > 1e-6
+covered = np.where(masked)[0]
+# the shown skin near the cloth, where it could come through it
+_near = BVHTree.FromObject(garment, bpy.context.evaluated_depsgraph_get())
+shown_near = np.array([v for v in np.where(~masked)[0] if _near.find_nearest(body.data.vertices[int(v)].co, 0.03)[0] is not None], int)
 if opts.get("all") == "1":
-    # every body vertex, not just the ones the tuck sank: cloth the tuck left
-    # alone (a shell well clear of the skin) can still fold away from it
+    # every body vertex, not just the masked ones: cloth well clear of the
+    # skin can still fold away from it
     covered = np.arange(n)
 # zmin=1.15 looks only at the torso above the waist (metres, Blender space)
 zmin = float(opts.get("zmin", -9))
 zmax = float(opts.get("zmax", 9))  # 1.45 leaves out the neck, which shows above a collar
 rest_z = base.reshape(-1, 3)[covered][:, 2]
 covered = covered[(rest_z > zmin) & (rest_z < zmax)]
-print(f"{part}: {len(covered)} of {n} body vertices covered")
+near_z = base.reshape(-1, 3)[shown_near][:, 2] if len(shown_near) else np.zeros(0)
+shown_near = shown_near[(near_z > zmin) & (near_z < zmax)]
+print(f"{part}: {len(covered)} of {n} body vertices masked, {len(shown_near)} shown within 3 cm of the cloth")
 
 rest = base.reshape(-1, 3)  # bind pose, untucked
 covered_set = set(int(v) for v in covered)
@@ -85,8 +96,10 @@ sc = bpy.context.scene
 
 
 def poking():
-    """Covered vertices with no cloth ahead of them along their own normal
-    in the current pose, each with its distance outside the cloth."""
+    """Holes: masked vertices with no cloth ahead of them along their own
+    normal in the current pose, each with its distance outside the cloth;
+    and through: shown vertices with cloth up to 3 cm behind them and none
+    ahead (keyed -1 - vertex, distance 0)."""
     dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(garment, dg)
     ev = body.evaluated_get(dg)
@@ -99,7 +112,13 @@ def poking():
             loc, nor, _f, _d = bvh.find_nearest(p, 0.2)
             out[int(v)] = (p - loc).dot(nor) if loc is not None else 0.0
             if dump:
-                print("POKE", int(v), [round(float(c), 3) for c in rest[v]], "posed", [round(c, 3) for c in p], "sunk mm", round(float(np.linalg.norm((tuck - base).reshape(-1, 3)[v])) * 1000, 1))
+                print("HOLE", int(v), [round(float(c), 3) for c in rest[v]], "posed", [round(c, 3) for c in p])
+    for v in shown_near:
+        p, nv = me.vertices[v].co, me.vertex_normals[v].vector
+        if bvh.ray_cast(p, -nv, 0.03)[0] is not None and bvh.ray_cast(p, nv, 0.08)[0] is None:
+            out[-1 - int(v)] = 0.0
+            if dump:
+                print("THROUGH", int(v), [round(float(c), 3) for c in rest[v]], "posed", [round(c, 3) for c in p])
     if faces_too:
         # a flat cloth triangle can cut a chord through a creased skin triangle
         # (the back of a bent knee) with every vertex of both still in order
@@ -115,6 +134,8 @@ def poking():
 
 def probe_z(key):
     """Bind-pose height of a probe: a vertex, or a triangle (key >= n)."""
+    if key < 0:
+        return rest[-1 - key][2]
     if key < n:
         return rest[key][2]
     return rest[list(body.data.polygons[key - n].vertices)][:, 2].mean()
@@ -213,7 +234,7 @@ def seen(height):
 # armpit) isn't a pose's fault: only what a clip newly uncovers counts
 sc.frame_set(1)
 bind = set(poking())
-print(f"  bind pose: {len(bind)} vertices with no cloth over them")
+print(f"  bind pose: {sum(k >= 0 for k in bind)} holes, {sum(k < 0 for k in bind)} shown through")
 worst_depth = {}
 shown = {}
 for act in sorted(bpy.data.actions, key=lambda a: a.name):
@@ -224,7 +245,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
         rig.animation_data.action_slot = act.slots[0]
     f0, f1 = act.frame_range
     clip_now[0] = act.name
-    worst, worst_at, where = 0, 0, {}
+    worst, worst_at, where, worst_split = 0, 0, {}, (0, 0)
     for i in range(count):
         sc.frame_set(int(f0 + (f1 - f0) * i / count))
         new = {v: d for v, d in poking().items() if v not in bind}
@@ -233,11 +254,12 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             worst_depth[v] = max(worst_depth.get(v, 0.0), d)
         if len(new) > worst:
             worst, worst_at = len(new), i
+            worst_split = (sum(k >= 0 for k in new), sum(k < 0 for k in new))
         if opts.get("pixels") == "1":
             px = seen(float(opts.get("pixels_z", 0.5)))
             # the pixels at the first frame stand for the bare skin of the pose
             shown[act.name] = max(shown.get(act.name, 0), px)
-    print(f"  {act.name}: worst {worst} newly poking (frame {worst_at}/{count}), by height {dict(sorted(where.items()))}" + (f", skin pixels seen {shown[act.name]}" if shown else ""))
+    print(f"  {act.name}: worst {worst} new (holes {worst_split[0]}, through {worst_split[1]}; frame {worst_at}/{count}), by height {dict(sorted(where.items()))}" + (f", skin pixels seen {shown[act.name]}" if shown else ""))
 
 def shoot(path, aim, eye):
     """Workbench render, skin red over blue cloth, of the current frame."""

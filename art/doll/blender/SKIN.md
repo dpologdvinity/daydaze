@@ -37,7 +37,7 @@ only the bodies changed. A full hair rebuild additionally needs the existing
 Universal Base Characters source pack at the location in `doll_hair.py`.
 `OUTFIT_PARTS='puffer|corset'` (with `OUTFIT_ONLY=1`) builds just the shoes and
 the garments whose names match, in about a minute: look at the raw files in
-`.cache/out`, but never ship that body, which holds only their tuck keys.
+`.cache/out`, but never ship that body, which holds only their cover masks.
 A garment-only change is checked in Blender with `test_outfits.py`.
 
 `JEWELRY_ONLY=1` builds the body only to fit the jewelry (`jewelry.py`) to it

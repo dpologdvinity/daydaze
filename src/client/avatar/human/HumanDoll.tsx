@@ -147,6 +147,7 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  irisReady,
   acquireLashes,
   IRIS_R,
   PUPIL_R,
@@ -485,6 +486,9 @@ function useBody(
   look: Look,
   eyeColor: Face["eyeColor"],
   eyeColorRight: Face["eyeColorRight"],
+  irisSize: number,
+  limbalRing: number,
+  irisPattern: Face["irisPattern"],
 ) {
   // women and men are separate dolls, each with its own skeleton
   const m = modelSuffix(look);
@@ -641,11 +645,18 @@ function useBody(
     // own iris texture when one is set
     const irisRight: THREE.IUniform<THREE.Texture | null> = { value: null };
     const twoIrises: THREE.IUniform<boolean> = { value: false };
+    // the face's iris size (1 = the painted radius) and limbal ring strength
+    // (0 none, 1 a heavy dark rim): both in the shader, so every iris
+    // texture and the pupil mapping share them (#1689)
+    const irisScale: THREE.IUniform<number> = { value: 1 };
+    const limbal: THREE.IUniform<number> = { value: 0 };
     eye.onBeforeCompile = (shader) => {
       shader.uniforms.uPupil = pupil;
       shader.uniforms.uRed = redness;
       shader.uniforms.uIrisRight = irisRight;
       shader.uniforms.uTwoIrises = twoIrises;
+      shader.uniforms.uIrisScale = irisScale;
+      shader.uniforms.uLimbal = limbal;
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
@@ -658,22 +669,35 @@ function useBody(
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "void main() {",
-          "uniform float uPupil;\nuniform float uRed;\nuniform sampler2D uIrisRight;\nuniform bool uTwoIrises;\nvarying float vEyeSide;\nvoid main() {",
+          "uniform float uPupil;\nuniform float uRed;\nuniform sampler2D uIrisRight;\nuniform bool uTwoIrises;\nuniform float uIrisScale;\nuniform float uLimbal;\nvarying float vEyeSide;\nvoid main() {",
         )
         .replace(
           "#include <map_fragment>",
           [
             "#ifdef USE_MAP",
             "vec2 pupilD = vMapUv - 0.5;",
-            "float pupilR = length(pupilD);",
+            "float eyeR = length(pupilD);",
+            // the iris size scales where the painted iris lands on the ball:
+            // radii below are measured in the texture's own iris scale
+            "float pupilR = eyeR / uIrisScale;",
             `float pupilTo = ${PUPIL_R.toFixed(4)} * (1.0 + uPupil * ${PUPIL_GROW.toFixed(2)});`,
             "float pupilFrom = pupilR < pupilTo",
             `  ? pupilR * ${PUPIL_R.toFixed(4)} / pupilTo`,
             `  : mix(${PUPIL_R.toFixed(4)}, ${IRIS_R.toFixed(4)}, clamp((pupilR - pupilTo) / (${IRIS_R.toFixed(4)} - pupilTo), 0.0, 1.0));`,
             // the sclera and the back of the ball keep their own texels
-            `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = pupilR;`,
-            "vec2 irisUv = 0.5 + pupilD * (pupilFrom / max(pupilR, 1e-5));",
+            // the sclera keeps its own texels: past the (scaled) iris edge the
+            // sample must land outside the painted iris, so a shrunken iris
+            // reads the texture at the larger of the two radii
+            // sampling is pushed outward no further than just past the painted
+            // iris edge (white there), so a shrunken iris never reads texels
+            // beyond the texture's own sclera or outside [0, 1]
+            `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = max(eyeR, min(pupilR, ${(IRIS_R * 1.08).toFixed(4)}));`,
+            "vec2 irisUv = 0.5 + pupilD * (pupilFrom / max(eyeR, 1e-5));",
             "diffuseColor *= (uTwoIrises && vEyeSide < 0.0) ? texture2D(uIrisRight, irisUv) : texture2D(map, irisUv);",
+            // the limbal ring: the outer band of the iris darkens toward the
+            // white, fading back out just past the edge
+            `float rim = smoothstep(${(IRIS_R * 0.68).toFixed(4)}, ${(IRIS_R * 0.94).toFixed(4)}, pupilR) * (1.0 - smoothstep(${(IRIS_R * 0.99).toFixed(4)}, ${(IRIS_R * 1.05).toFixed(4)}, pupilR));`,
+            "diffuseColor.rgb *= 1.0 - rim * uLimbal;",
             "#endif",
             "float whites = smoothstep(0.8, 0.92, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));",
             "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.22, 0.2), uRed * whites);",
@@ -772,6 +796,8 @@ function useBody(
       redness,
       irisRight,
       twoIrises,
+      irisScale,
+      limbal,
       materials: [skin, lashes, eye, cornea],
     };
   }, [gltf, loGltf, m, surface]);
@@ -870,20 +896,37 @@ function useBody(
     invalidate,
   ]);
   useEffect(() => {
-    body.eye.map = acquireIris(eyeColor);
+    const map = acquireIris(eyeColor, irisPattern);
+    body.eye.map = map;
     body.eye.needsUpdate = true;
     invalidate();
-    return () => releaseIris(eyeColor);
-  }, [body, eyeColor, invalidate]);
+    // a textured iris redraws once its image has loaded
+    void irisReady(map).then(() => invalidate());
+    return () => releaseIris(eyeColor, irisPattern);
+  }, [body, eyeColor, irisPattern, invalidate]);
   useEffect(() => {
     // the right eye's own iris, when it differs
     body.twoIrises.value = eyeColorRight !== undefined;
-    body.irisRight.value = eyeColorRight ? acquireIris(eyeColorRight) : null;
+    const right = eyeColorRight
+      ? acquireIris(eyeColorRight, irisPattern)
+      : null;
+    body.irisRight.value = right;
     invalidate();
+    if (right) void irisReady(right).then(() => invalidate());
     return () => {
-      if (eyeColorRight) releaseIris(eyeColorRight);
+      if (eyeColorRight) releaseIris(eyeColorRight, irisPattern);
     };
-  }, [body, eyeColorRight, invalidate]);
+  }, [body, eyeColorRight, irisPattern, invalidate]);
+  useEffect(() => {
+    // iris size: ±15% of the painted radius; limbal ring: none at -1, a
+    // subtle rim at 0 (most eyes have one), heavy at 1
+    body.irisScale.value = 1 + 0.15 * irisSize;
+    // continuous over the whole slider: -1 → 0 (painted edge only), 0 → 0.2
+    // (the subtle default), 1 → 0.9 (heavy)
+    body.limbal.value =
+      limbalRing < 0 ? 0.2 * (1 + limbalRing) : 0.2 + 0.7 * limbalRing;
+    invalidate();
+  }, [body, irisSize, limbalRing, invalidate]);
   const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
   useEffect(() => {
     // a mesh look (LashMesh) replaces the painted card: hide it, keep the
@@ -1836,7 +1879,14 @@ export function HumanDoll({
         : { ...look, makeup: encodeMakeup(seededMakeup(seed)) },
     [look, seed],
   );
-  const body = useBody(painted, face.eyeColor, face.eyeColorRight);
+  const body = useBody(
+    painted,
+    face.eyeColor,
+    face.eyeColorRight,
+    face.irisSize,
+    face.limbalRing,
+    face.irisPattern,
+  );
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
   useEffect(() => {

@@ -14,6 +14,7 @@ import {
   type BrowTune,
 } from "./brows.ts";
 import { isColor } from "../core/color.ts";
+import { IRIS_PATTERNS, type IrisPattern } from "./irisPatterns.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
@@ -534,6 +535,10 @@ const FINE_FACE_SLIDERS = [
   { id: "eyeHeight", label: "Eye height" },
   { id: "foreheadHeight", label: "Forehead" },
   { id: "cheekFullness", label: "Cheek fullness" },
+  // the eye shader, not a shape key: iris radius about ±15%, and the dark
+  // limbal rim (-1 none, 0 subtle, 1 strong) (#1689)
+  { id: "irisSize", label: "Iris size" },
+  { id: "limbalRing", label: "Limbal ring" },
 ] as const;
 
 /** Face sliders, -1..1; ids are the doll model's shape-key names. */
@@ -608,6 +613,8 @@ export type Face = Record<FaceSlider, number> & {
   /** The right eye's own color (heterochromia); unset means both eyes wear
    * `eyeColor`. */
   eyeColorRight?: string;
+  /** The iris's pattern (irisPatterns.ts); the eye color tints it. */
+  irisPattern: IrisPattern;
   eyeShape: IdOf<typeof EYE_SHAPES>;
   noseShape: IdOf<typeof NOSES>;
   lipShape: IdOf<typeof LIP_SHAPES>;
@@ -638,8 +645,11 @@ export const DEFAULT_FACE: Face = {
   eyeHeight: 0,
   foreheadHeight: 0,
   cheekFullness: 0,
+  irisSize: 0,
+  limbalRing: 0,
   figure: "classic",
   eyeColor: "#6b3f22",
+  irisPattern: "painted",
   eyeShape: "almond",
   noseShape: "straight",
   lipShape: "natural",
@@ -657,7 +667,9 @@ const STEPS = "abcdefghijklmnopqrstu";
  * preset. Catalog indexes stay single-digit. Optional anatomy adjustments
  * follow `~`; an RGB iris color follows `|`, and a second `|` color is the
  * right eye's own (the left segment may be empty when the left eye wears a
- * catalog color). Original codes stay readable.
+ * catalog color). A textured iris pattern follows `^` as its base-36 catalog
+ * index, after the fine letters and before any `|`; the painted iris writes
+ * nothing. Original codes stay readable.
  */
 export function encodeFace(face: Face): string {
   const slider = (v: number) =>
@@ -676,8 +688,16 @@ export function encodeFace(face: Face): string {
       ),
     ).join("") +
     fineCode(face, slider) +
+    irisPatternCode(face) +
     eyeColorCode(face)
   );
+}
+
+/** `^` and the pattern's base-36 index; "" for the painted iris, so every face
+ * saved before patterns existed encodes as it did. */
+function irisPatternCode(face: Face): string {
+  const i = IRIS_PATTERNS.findIndex((p) => p.id === face.irisPattern);
+  return i > 0 ? `^${i.toString(36)}` : "";
 }
 
 /** The `|left|right` iris colors: nothing for catalog eyes alike, `|left` for
@@ -725,8 +745,18 @@ export function browTuneOf(look: { browTune?: string | undefined }): BrowTune {
 export function decodeFace(value: unknown): Face | null {
   if (typeof value !== "string") return null;
   const [packed, color, right, ...extra] = value.split("|");
-  const [code, fine, ...tail] = packed.split("~");
+  const [head, pattern, ...carets] = packed.split("^");
+  const [code, fine, ...tail] = head.split("~");
+  // a pattern index is one or two base-36 digits, never 0 (painted writes none)
+  const irisPattern =
+    pattern === undefined
+      ? IRIS_PATTERNS[0]
+      : /^[1-9a-z][0-9a-z]?$/.test(pattern)
+        ? IRIS_PATTERNS[parseInt(pattern, 36)]
+        : undefined;
   if (
+    !irisPattern ||
+    carets.length ||
     tail.length ||
     (fine !== undefined &&
       // older saves wrote fewer fine sliders: the rest stay 0
@@ -762,6 +792,7 @@ export function decodeFace(value: unknown): Face | null {
       face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
   face.eyeColor = color || eye.id;
+  face.irisPattern = irisPattern.id;
   if (right) face.eyeColorRight = right;
   for (const [i, g] of FACE_PRESETS.entries()) {
     if (code.length === base) break;

@@ -2,8 +2,8 @@
 // validateLook accepts valid combinations and rejects junk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-// the wire limit the room server enforces on a look's makeup code
-import { MAX_MAKEUP_CODE } from "../../net/networkProtocol.ts";
+// the wire limits the room server enforces on a look's face and makeup codes
+import { MAX_FACE_CODE, MAX_MAKEUP_CODE } from "../../net/networkProtocol.ts";
 import {
   browTuneOf,
   decodeBrowTune,
@@ -61,6 +61,7 @@ import {
   validateLook,
   validateSwim,
 } from "./look.ts";
+import { IRIS_PATTERNS } from "./irisPatterns.ts";
 
 test("custom colors survive look, face, makeup and swim validation", () => {
   const face = { ...DEFAULT_FACE, eyeColor: "#123abc" };
@@ -858,8 +859,13 @@ test("a face code with the older, shorter fine sliders still decodes", () => {
   assert.deepEqual(decodeFace(old), { ...DEFAULT_FACE, noseLength: 0.2 });
   const padded = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(13)}`;
   assert.deepEqual(decodeFace(padded), decodeFace(old));
+  // iris size and limbal ring (#1689) made it 16 letters; 17 is too many
+  assert.deepEqual(
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(14)}u`),
+    { ...DEFAULT_FACE, irisSize: 1 },
+  );
   assert.equal(
-    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(15)}`),
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(17)}`),
     null,
   );
   assert.equal(
@@ -872,7 +878,7 @@ test("every face slider round-trips and the code stays within the wire limit", (
   const face = { ...DEFAULT_FACE };
   for (const [i, s] of FACE_SLIDERS.entries()) face[s.id] = i % 2 ? -0.7 : 0.9;
   assert.deepEqual(decodeFace(encodeFace(face)), face);
-  assert.ok(encodeFace(face).length <= 32);
+  assert.ok(encodeFace(face).length <= MAX_FACE_CODE);
   // zeros after the last used slider are dropped
   assert.equal(
     encodeFace({ ...DEFAULT_FACE, noseLength: 0.2 }),
@@ -882,7 +888,7 @@ test("every face slider round-trips and the code stays within the wire limit", (
   const iris = { ...face, eyeColor: "#123abc", cheekFullness: 0 };
   iris.eyeHeight = 0;
   iris.foreheadHeight = 0;
-  assert.ok(encodeFace(iris).length <= 32);
+  assert.ok(encodeFace(iris).length <= MAX_FACE_CODE);
 });
 
 test("brow sliders ride as a four-letter code; looks without one wear the design as drawn", () => {
@@ -996,6 +1002,56 @@ test("a right eye color rides as a second | segment; codes without one keep both
   // the longest face code (every slider, two custom irises) fits its field
   const full = Object.fromEntries(FACE_SLIDERS.map((s) => [s.id, 0.3]));
   const longest = encodeFace({ ...custom, ...full });
+  assert.ok(longest.length <= 64, `${longest.length} chars`);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
+});
+
+test("iris size and limbal ring are the last two fine sliders", () => {
+  const face = { ...DEFAULT_FACE, irisSize: -0.5, limbalRing: 0.8 };
+  const code = encodeFace(face);
+  assert.equal(code.split("~")[1], `${"k".repeat(14)}fs`);
+  assert.deepEqual(decodeFace(code), face);
+  // a face from before the two sliders keeps the default iris
+  const before = decodeFace(encodeFace(DEFAULT_FACE));
+  assert.equal(before?.irisSize, 0);
+  assert.equal(before?.limbalRing, 0);
+});
+
+test("an iris pattern rides as a ^ index; painted codes and old codes are unchanged", () => {
+  // painted writes nothing, so every saved face encodes exactly as before
+  assert.equal(encodeFace(DEFAULT_FACE).includes("^"), false);
+  assert.equal(decodeFace(encodeFace(DEFAULT_FACE))?.irisPattern, "painted");
+  assert.equal(DEFAULT_FACE.irisPattern, "painted");
+  // every pattern round-trips, alone and with fine sliders and iris colors
+  for (const [i, p] of IRIS_PATTERNS.entries()) {
+    for (const extra of [
+      {},
+      { noseLength: 0.6 },
+      { eyeColor: "#123abc", eyeColorRight: "#3f7a4a" },
+    ]) {
+      const face = { ...DEFAULT_FACE, ...extra, irisPattern: p.id };
+      const code = encodeFace(face);
+      assert.deepEqual(decodeFace(code), face, code);
+      assert.equal(code.includes("^"), i > 0, code);
+      assert.equal(validateLook({ ...DEFAULT_LOOK, face: code }), true, code);
+    }
+  }
+  // a code written before the group existed decodes to the painted iris
+  const old = encodeFace({ ...DEFAULT_FACE, eyeColor: "#123abc" });
+  assert.equal(decodeFace(old)?.irisPattern, "painted");
+  // an index past the catalog, a non-base-36 index and an empty one are junk
+  const base = encodeFace(DEFAULT_FACE);
+  for (const bad of ["^", "^zz", "^-1", "^A", "^0", "^1^2", "^1~a"])
+    assert.equal(decodeFace(base + bad), null, bad);
+  // the longest face code (every slider, two custom irises, a pattern) fits
+  const full = Object.fromEntries(FACE_SLIDERS.map((s) => [s.id, 0.3]));
+  const longest = encodeFace({
+    ...DEFAULT_FACE,
+    ...full,
+    eyeColor: "#123abc",
+    eyeColorRight: "#3f7a4a",
+    irisPattern: IRIS_PATTERNS[IRIS_PATTERNS.length - 1].id,
+  });
   assert.ok(longest.length <= 64, `${longest.length} chars`);
   assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
 });

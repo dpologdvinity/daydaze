@@ -11,6 +11,35 @@ export const RESTORED_TABLES = [
   "restored-walnut-table",
 ] as const;
 
+export const RESTORED_CABINETS = [
+  "restored-natural-cabinet",
+  "restored-walnut-cabinet",
+] as const;
+
+export const RESTORATION_PROJECTS = {
+  table: {
+    key: "restoration",
+    label: "Drum bookcase table",
+    noun: "table",
+    price: ANTIQUE_PRICE,
+    finishes: RESTORED_TABLES,
+  },
+  cabinet: {
+    key: "cabinetRestoration",
+    label: "Vintage cabinet",
+    noun: "cabinet",
+    price: 35,
+    finishes: RESTORED_CABINETS,
+  },
+} as const;
+export type RestorationProjectId = keyof typeof RESTORATION_PROJECTS;
+export const RESTORATION_IDS = ["table", "cabinet"] as const;
+
+export type RestorationProjects = {
+  restoration?: Restoration;
+  cabinetRestoration?: Restoration;
+};
+
 export type RestorationFinish = "natural" | "walnut";
 export type RestorationStage = "worn" | "cleaned" | "sanded" | "finished";
 
@@ -156,18 +185,24 @@ export function cleanRestoration(value: unknown): Restoration | undefined {
 }
 
 export function restoreFurniture<
-  T extends { coins: number; stash: Stash; restoration?: Restoration },
->(save: T, action: RestorationAction, now: number = Date.now()): T | null {
-  const current = save.restoration;
+  T extends RestorationProjects & { coins: number; stash: Stash },
+>(
+  save: T,
+  action: RestorationAction,
+  now = Date.now(),
+  project: RestorationProjectId = "table",
+): T | null {
+  const { key, price, finishes } = RESTORATION_PROJECTS[project];
+  const current = save[key];
   const stage = current?.stage;
   if (action === "buy" && !stage) {
-    const coins = spend(save.coins, ANTIQUE_PRICE);
+    const coins = spend(save.coins, price);
     if (coins === null) return null;
     const acquiredAt = cleanTimestamp(now);
     return {
       ...save,
       coins,
-      restoration: {
+      [key]: {
         stage: "worn",
         source: DEFAULT_RESTORATION_SOURCE,
         ...(acquiredAt !== undefined ? { acquiredAt } : {}),
@@ -177,13 +212,13 @@ export function restoreFurniture<
   if (current && action === "clean" && stage === "worn") {
     return {
       ...save,
-      restoration: { stage: "cleaned", ...cleanProvenance(current, false) },
+      [key]: { stage: "cleaned", ...cleanProvenance(current, false) },
     };
   }
   if (current && action === "sand" && stage === "cleaned") {
     return {
       ...save,
-      restoration: { stage: "sanded", ...cleanProvenance(current, false) },
+      [key]: { stage: "sanded", ...cleanProvenance(current, false) },
     };
   }
   if (
@@ -191,7 +226,7 @@ export function restoreFurniture<
     (action === "natural" || action === "walnut") &&
     stage === "sanded"
   ) {
-    const id = action === "natural" ? RESTORED_TABLES[0] : RESTORED_TABLES[1];
+    const id = finishes[action === "natural" ? 0 : 1];
     const provenance = cleanProvenance(current, false);
     const rawFinishedAt = cleanTimestamp(now);
     const finishedAt =
@@ -202,7 +237,7 @@ export function restoreFurniture<
         : undefined;
     return {
       ...save,
-      restoration: {
+      [key]: {
         stage: "finished",
         finish: action,
         ...provenance,
@@ -212,4 +247,22 @@ export function restoreFurniture<
     };
   }
   return null;
+}
+
+/** Keep completed projects and their one-time stash grants across stale saves. */
+export function mergeRestorationProjects<
+  T extends RestorationProjects & { stash: Stash },
+>(base: T, incoming: RestorationProjects): T {
+  let result = base;
+  for (const { key, finishes } of Object.values(RESTORATION_PROJECTS)) {
+    const next = incoming[key];
+    if (next?.stage !== "finished" || result[key]?.stage === "finished")
+      continue;
+    const item = finishes[next.finish === "natural" ? 0 : 1];
+    const stash = result.stash[item]
+      ? result.stash
+      : { ...result.stash, [item]: 1 };
+    result = { ...result, [key]: next, stash };
+  }
+  return result;
 }

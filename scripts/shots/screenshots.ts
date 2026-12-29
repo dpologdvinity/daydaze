@@ -1654,6 +1654,11 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  homeShot(
+    "apartment-restored-cabinets",
+    [at("restored-natural-cabinet", 1, 0), at("restored-walnut-cabinet", 4, 0)],
+    "0,2.1,0.5,0,0.8,-2.5",
+  ),
   // the customizable home aquarium (src/client/rooms/home/aquascape/): tank, plants,
   // hardscape and the warm tank light, beside a lamp and sofa for scale
   homeShot(
@@ -6187,6 +6192,21 @@ const SHOTS: {
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
   lineupShot("doll-eyes-deep", "skin=29", "eyetile"),
+  // the iris size and limbal ring sliders at both ends, eyes up close (#1689)
+  ...(
+    [
+      ["irisSize", "iris-size"],
+      ["limbalRing", "limbal-ring"],
+    ] as const satisfies readonly (readonly [keyof Face, string])[]
+  ).flatMap(([id, slug]) =>
+    ([-1, 1] as const).map((v) =>
+      lineupShot(
+        `doll-eyes-${slug}-${v < 0 ? "minus" : "plus"}`,
+        `hair=bald&face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, [id]: v }))}`,
+        "eyetile",
+      ),
+    ),
+  ),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   // each fine face slider at both ends, on the face camera

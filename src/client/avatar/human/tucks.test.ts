@@ -1,5 +1,6 @@
-// The garment tucks leave the body's morph targets for a per-doll texture:
-// the kept keys keep their names and values, and the worn tucks sum per vertex.
+// The garment cover masks leave the body's morph targets for a per-doll
+// texture: the kept keys keep their names and values, and the worn masks
+// union per vertex in alpha, moving nothing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
@@ -52,20 +53,23 @@ test("takeTucks runs once per geometry: a second call returns the same tucks", (
   assert.deepEqual(clone.morphTargetDictionary, { smile: 0 });
 });
 
-test("the field sums the worn tucks, the far body's after the near body's", () => {
+test("the field marks the worn masks, the far body's after the near body's", () => {
   const near = takeTucks(body());
   const far = takeTucks(body());
   const field = new TuckField(near, 3, far, 3);
   field.wear(["tuck_tee", "tuck_jacket", "tuck_hat"]);
   const data = field.texture.image.data;
   assert.ok(data instanceof Float32Array);
-  const at = (vertex: number) => [...data.slice(vertex * 4, vertex * 4 + 3)];
-  const close = (got: number[], want: number[]) =>
-    got.forEach((v, i) => assert.ok(Math.abs(v - (want[i] ?? 0)) < 1e-6));
-  close(at(0), [-0.01, 0, 0]);
-  close(at(1), [-0.05, 0, 0]);
-  close(at(2), [0, -0.04, 0]);
-  close(at(3 + 1), [-0.05, 0, 0]);
+  // xyz stays 0 everywhere: nothing moves
+  assert.deepEqual(
+    [...data.slice(0, 24)],
+    [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+  );
+  field.wear(["tuck_tee"]);
+  assert.deepEqual(
+    [...data.slice(0, 12)].filter((_, i) => i % 4 === 3),
+    [1, 1, 0],
+  );
   assert.equal(field.farBase, 3);
   field.wear([]);
   assert.ok(data.every((v) => v === 0));
@@ -96,7 +100,7 @@ test("only literal tuck and cover prefixes are removed from morph targets", () =
   };
   const tucks = takeTucks(mesh);
   assert.deepEqual([...tucks.keys()], ["tuck_tee"]);
-  assert.equal(tucks.get("tuck_tee")?.cover, true);
+  assert.deepEqual([...(tucks.get("tuck_tee")?.index ?? [])], [0, 1]);
   assert.deepEqual(mesh.morphTargetDictionary, {
     tuckSmile: 0,
     smile_cover_jacket: 1,

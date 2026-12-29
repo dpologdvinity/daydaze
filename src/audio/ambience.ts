@@ -124,6 +124,7 @@ export function soundsFor(
   if (room === "apartment" && allows(tier, "drugs"))
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");
+  if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
   if (room === "city")
     sounds.push(
       ...CAR_DOOR_SOUND_IDS,
@@ -145,8 +146,14 @@ export function soundsFor(
     );
   else if (room === "kamayan-hall")
     sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
+  else if (room === "water-park")
+    sounds.push(
+      "splash",
+      "waterpark-dive",
+      "waterpark-splash",
+      "waterpark-jet",
+    );
   else if (
-    room === "water-park" ||
     room === "marina" ||
     room === "mermaid-cove" ||
     room === "hotel-rooftop"

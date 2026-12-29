@@ -268,10 +268,12 @@ export class RoomInstance extends DurableObject<Env> {
     return kicked;
   }
 
-  /** RPC from the Worker: the player's last accepted position here, or null. */
-  async positionOf(id: string): Promise<{ x: number; z: number } | null> {
+  /** RPC from the Worker: the player's last accepted position and action here. */
+  async positionOf(
+    id: string,
+  ): Promise<{ x: number; z: number; action: string } | null> {
     const entity = this.core?.entity(id);
-    return entity ? { x: entity.x, z: entity.z } : null;
+    return entity ? { x: entity.x, z: entity.z, action: entity.action } : null;
   }
 
   /** RPC from the Worker: watch an active courier contract for this city player. */

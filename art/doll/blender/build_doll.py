@@ -1212,12 +1212,11 @@ def main():
                 if g.group == hi:
                     heads[v.index] = g.weight
         face_uvs(lo, None, heads)
-        # same tuck keys, in the same order as the full body's
-        no_src = np.full(len(lo.data.vertices), -1)
+        # same cover keys, in the same order as the full body's
         for part in parts:
             if part.name.startswith(doll_outfits.WORN) and part.name != "Legwear_sheer-tights" and "fit" not in part:
                 pose = proxies.mix(definition, poses[part.name]) if part.name in poses else None
-                doll_outfits.tuck(ctx, lo, no_src, part, part.name.split("_", 1)[1], pose)
+                doll_outfits.tuck(ctx, lo, part, part.name.split("_", 1)[1], pose)
         bind(lo, rig)
         for key in ("deleted", "src"):
             if key in lo:
