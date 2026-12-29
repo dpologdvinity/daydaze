@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Trim the owner's original Freesound downloads into courier one-shots.
 # Source files and SHA-256 checksums are archived on original-assets/freesound.
+# Run: SRC=<folder of originals> bash scripts/imports/import-courier-sounds.sh
+# (default SRC local-assets/courier-sounds; needs ffmpeg). Writes normalized,
+# faded one-shots into public/audio/.
 set -euo pipefail
 SRC="${SRC:-local-assets/courier-sounds}"
 OUT="$(dirname "$0")/../../public/audio"

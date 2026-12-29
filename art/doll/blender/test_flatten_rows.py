@@ -1,10 +1,11 @@
-"""Self-check for proxies.flatten_rows: a painted highlight band is levelled.
+"""Self-check for proxies.flatten_rows: a painted highlight band is leveled.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_flatten_rows.py
 
 A hair texture with one light stripe (rows 20-30) and ragged, mostly empty
 tips (rows 50+) must come out with every covered row at the same average, the
 overall brightness unchanged, and the strand-to-strand detail inside a row kept.
+(Run in Blender only because proxies.py imports bpy at the top.)
 """
 
 import importlib

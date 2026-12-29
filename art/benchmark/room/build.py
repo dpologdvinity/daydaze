@@ -40,12 +40,15 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 from recipes import paint_glass  # noqa: E402
 
+# Room size in meters (x, y, z); the room is centered on the origin in x and y.
 ROOM_X, ROOM_Y, ROOM_Z = 5.0, 4.0, 2.6
 HX, HY = ROOM_X / 2, ROOM_Y / 2
+# Wall thickness in meters (walls extend outward from the room volume).
 WALL_T = 0.12
 WIN = {"y": 0.4, "w": 1.7, "sill": 0.9, "head": 2.1}  # window in the west wall (x = -HX)
 DOOR = {"x0": 1.15, "x1": 2.05, "head": 2.05}  # door opening in the south wall (y = -HY)
 SUN_DIR = Vector((0.80, -0.20, -0.60)).normalized()  # direction the sunlight travels (from the west window)
+# gltf-transform CLI version, pinned for repeatable output.
 GLTF_TRANSFORM = "@gltf-transform/cli@4.5.1"
 
 # asset id -> (path template, texture cap px). {work} is --work.
@@ -62,6 +65,7 @@ ASSETS: dict[str, tuple[str, int]] = {
     "watch": ("/tmp/benchmark/watch/ship1k/watch.opt.glb", 256),
     "cat": ("/tmp/benchmark/cat/ship/cat_static.opt.glb", 512),
 }
+# Material key -> (folder under --work, ambientCG asset id) for the floor, wall and rug weave.
 PBR = {"floor": ("floor", "WoodFloor051"), "wall": ("wall", "PaintedPlaster017"), "rug": ("rug", "Fabric087")}
 
 
@@ -184,6 +188,7 @@ class Shell:
     """Accumulates axis-aligned boxes into one mesh per named object, with world-space box-projected UVs."""
 
     def __init__(self) -> None:
+        """Start with no accumulated parts (each is a bmesh, material and roughness)."""
         self.parts: dict[str, tuple[bmesh.types.BMesh, bpy.types.Material, float]] = {}
 
     def box(self, obj: str, mat: bpy.types.Material, lo: tuple[float, float, float], hi: tuple[float, float, float],

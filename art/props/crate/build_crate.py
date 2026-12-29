@@ -44,16 +44,17 @@ random.seed(7)
 
 W, D, H = 0.9, 0.6, 0.6  # outer x, y, z
 T = 0.018  # plank thickness
-GAP = 0.005
+GAP = 0.005  # visible gap between stacked planks (the dark core shows through)
 CELL = 0.010  # high-poly target edge length
-BAND_T, BAND_H = 0.006, 0.05
-BAND_Z = (0.14, 0.46)
+BAND_T, BAND_H = 0.006, 0.05  # metal band thickness and height
+BAND_Z = (0.14, 0.46)  # z of the two bands' centers
 
 
 # --------------------------------------------------------------------------
 # Procedural materials (high-poly only; the game gets baked maps)
 # --------------------------------------------------------------------------
 def _node(nt: Any, kind: str, **inputs: Any) -> Any:
+    """Add a shader node of kind with default input values from inputs."""
     n = nt.nodes.new(kind)
     for k, v in inputs.items():
         n.inputs[k].default_value = v
@@ -87,6 +88,7 @@ def _chip_mask(nt: Any, scale: float, bias: float) -> Any:
 
 
 def _mat(name: str) -> tuple[Any, Any, Any]:
+    """New material; returns (material, node tree, Principled BSDF)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -147,6 +149,7 @@ def band_steel() -> Any:
 
 
 def steel(name: str, color: tuple[float, float, float], rough: float) -> Any:
+    """Metallic steel material."""
     m, _, p = _mat(name)
     p.inputs["Base Color"].default_value = (*color, 1)
     p.inputs["Metallic"].default_value = 1.0
@@ -155,6 +158,7 @@ def steel(name: str, color: tuple[float, float, float], rough: float) -> Any:
 
 
 def dull(name: str, color: tuple[float, float, float]) -> Any:
+    """Fully rough, non-metal material (used for the dark inner core)."""
     m, _, p = _mat(name)
     p.inputs["Base Color"].default_value = (*color, 1)
     p.inputs["Roughness"].default_value = 1.0
@@ -213,6 +217,7 @@ def part(
 
 
 def build_high() -> Any:
+    """High-poly crate (planks, bands, rivets) used as the bake source."""
     parts: list[Any] = []
     wood = [wood_paint(a) for a in range(3)]
     steel_band, steel_pin = band_steel(), steel("hi_pin", (0.5, 0.5, 0.52), 0.4)
@@ -293,6 +298,7 @@ def build_high() -> Any:
 # Low-poly
 # --------------------------------------------------------------------------
 def build_low() -> Any:
+    """Low-poly crate target that receives the bake."""
     bm = bmesh.new()
 
     def box(size: tuple[float, float, float], loc: tuple[float, float, float], bevel: float) -> None:
@@ -331,10 +337,12 @@ def build_low() -> Any:
 
 
 def tri_count(ob: Any) -> int:
+    """Triangle count of a mesh object."""
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
 def main() -> None:
+    """Build high and low crates, bake high-to-low and export the GLB."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     high = build_high()
     low = build_low()

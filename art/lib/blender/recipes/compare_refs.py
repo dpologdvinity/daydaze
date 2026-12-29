@@ -25,22 +25,27 @@ R = "/tmp/blender-recipes/refs"
 
 
 def _wood() -> tuple[str, Callable[[], bpy.types.Material], float]:
+    """Oak veneer: (reference photo path, material factory, comparison scale)."""
     return f"{R}/r/oak_veneer_01_diff_1k.jpg", lambda: wood.make_wood_material(3, "oak", "oiled", knots=False, wear=0.0), 0.8
 
 
 def _wood2() -> tuple[str, Callable[[], bpy.types.Material], float]:
+    """Walnut table wood: (reference photo path, material factory, comparison scale)."""
     return f"{R}/r/wood_table_001_diff_1k.jpg", lambda: wood.make_wood_material(4, "walnut", "oiled", knots=True, wear=0.0), 0.8
 
 
 def _concrete() -> tuple[str, Callable[[], bpy.types.Material], float]:
+    """Concrete wall: (reference photo path, material factory, comparison scale)."""
     return f"{R}/r/concrete_wall_008_diff_1k.jpg", lambda: masonry.make_concrete_material(1, "concrete", "8a8576"), 0.9
 
 
 def _leather() -> tuple[str, Callable[[], bpy.types.Material], float]:
+    """Brown leather: (reference photo path, material factory, comparison scale)."""
     return f"{R}/r/brown_leather_albedo_1k.jpg", lambda: leather.make_leather_material(1, "5a3010", folds=0.2), 0.1
 
 
 def _fabric() -> tuple[str, Callable[[], bpy.types.Material], float]:
+    """Denim twill fabric: (reference photo path, material factory, comparison scale)."""
     return f"{R}/r/denim_fabric_03_diff_1k.jpg", lambda: leather.make_fabric_material(1, "2f5784", weave="twill", threads_per_unit=2400.0), 0.025
 
 

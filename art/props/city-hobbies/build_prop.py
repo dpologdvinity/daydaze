@@ -20,6 +20,7 @@ output.mkdir(parents=True, exist_ok=True)
 clean_scene()
 meshes = import_asset(source)
 normalize(meshes, length_m=float(length))
+# (detail, triangle limit or None for full source geometry, longest texture side in px)
 for detail, limit, texture in (
     ("high", None, 2048),
     ("medium", medium_limit, 1024),

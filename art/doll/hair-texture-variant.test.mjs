@@ -1,9 +1,16 @@
 // Verify texture variants preserve non-image bytes and material metadata.
+//
+// Tests for hair-texture-variant.mjs; run by `npm test` (Node test runner)
+// or `node --test art/doll/hair-texture-variant.test.mjs`. Each test builds a
+// tiny GLB in memory (glb below) around generated images, so no model files
+// are needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { textureVariant } from "./hair-texture-variant.mjs";
 
+// Packs a glTF JSON object and a binary payload into a GLB 2 container:
+// 12-byte header, JSON chunk padded with spaces, BIN chunk padded with zeros.
 function glb(json, bin) {
   const data = Buffer.from(JSON.stringify(json));
   const padded = Buffer.concat([
@@ -22,6 +29,7 @@ function glb(json, bin) {
   bh.writeUInt32LE(0x004e4942, 4);
   return Buffer.concat([h, padded, bh, body]);
 }
+// Splits a GLB back into its parsed JSON and its binary chunk.
 function unpack(bytes) {
   const size = bytes.readUInt32LE(12);
   return {

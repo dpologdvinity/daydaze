@@ -1,8 +1,15 @@
-"""Hair styles, all built here: strand cards over a scalp cap, plus sculpted
-buns, afro and braids.
+"""Hair style registry and builders for the doll: the one place build_doll.py
+asks for hair (`build(ctx)`).
+
+It builds the styles made here (MakeHuman proxy and community hair, strand
+cards over a scalp cap, sculpted afro, plaits and head wrap, Quaternius
+close-crops) and dispatches the rest to hair_built.py, refit_hair.py and
+pack_hair.py. Every near model then gets its scalp roots (hair_roots.py) and
+root-to-tip shading. HAIR_ONLY=id,id (or "packs") builds just those styles.
+Headless Blender only; imported, not run on its own.
 
 Each style is one object named Hair_<id> (ids match HAIR_STYLES in
-src/game/avatar/look.ts). Textures become grey strand maps the client tints.
+src/game/avatar/look.ts). Textures become gray strand maps the client tints.
 """
 
 import os
@@ -149,7 +156,7 @@ def hairline(ctx, x, y):
 
 def scalp_hair(ctx, name, mat, extra, rise=0.0):
     """A slicked scalp shell (head skin above the brow line and behind the
-    hairline, pushed out a few millimetres) plus whatever `extra(bm, ctx)`
+    hairline, pushed out a few millimeters) plus whatever `extra(bm, ctx)`
     adds to the bmesh. Added verts ride the nearest scalp vertex. `rise`
     lifts the hairline, for a cap whose edge hides under strand roots."""
     faces = []
@@ -194,6 +201,8 @@ def scalp_hair(ctx, name, mat, extra, rise=0.0):
     return ob
 
 
+# Quaternius CC0 Universal Base Characters pack, unzipped by hand (README step 2);
+# when absent, the close-crop styles are republished from the shipped GLBs.
 UBC = "/tmp/ubc/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/"
 
 
@@ -229,7 +238,7 @@ def ubc_hair(ctx, name, gltf, mat, grow=0.012, keep=None, lift=None):
     co = lo + (co - hlo) / (hhi - hlo) * (hi - lo)
     if lift is not None:
         # `lift(z, top)` pushes each vertex out from the head's center by that
-        # many metres: volume on top, tight at the sides
+        # many meters: volume on top, tight at the sides
         c = (lo + hi) / 2
         d = co - c
         d /= np.linalg.norm(d, axis=1, keepdims=True)
@@ -256,6 +265,7 @@ def ubc_hair(ctx, name, gltf, mat, grow=0.012, keep=None, lift=None):
 
 
 def _top(bm):
+    """Height of the highest vertex in the bmesh (the crown of the scalp shell)."""
     return max(v.co.z for v in bm.verts)
 
 
@@ -443,7 +453,7 @@ def _surface(bm, zs, n, point, skip=None):
 
 
 def _head_box(bm, ctx):
-    """Centre and half-extents (x, y) of the scalp shell, and its top."""
+    """Center and half-extents (x, y) of the scalp shell, and its top."""
     eye_z = ctx.JB["lEye"][2]
     pts = [v.co for v in bm.verts if v.co.z > eye_z]
     xs = [p.x for p in pts]
@@ -497,7 +507,7 @@ def head_wrap(ctx, mat):
             return 0.005 * (np.exp(-(((t - 0.18) / 0.07) ** 2)) + np.exp(-(((t - 0.5) / 0.07) ** 2)))
 
         cx, cy, rx, ry = _cloth_dome(ctx, bm, top, 0.012, 0.012, fold, 72, 44)
-        # the knot: two flat lobes and a squashed centre twist, tied at the
+        # the knot: two flat lobes and a squashed center twist, tied at the
         # front of the crown
         at = Vector((cx, cy - ry * 0.7, top - 0.022))
         for side in (1, -1):
@@ -515,9 +525,9 @@ def head_wrap(ctx, mat):
 
 
 def shade_strands(ctx, ob):
-    """Root-to-tip shading as vertex colours: hair near the scalp sits in its
+    """Root-to-tip shading as vertex colors: hair near the scalp sits in its
     own shadow and reads darker and denser; lengths and tips catch the light.
-    The client multiplies these into the hair colour."""
+    The client multiplies these into the hair color."""
     scalp = ctx.PB[[i for f in ctx.FACES["body"] for i in f if ctx.HEADW[i] > 0.98]]
     tree = KDTree(len(scalp))
     for i, p in enumerate(scalp):
@@ -618,7 +628,7 @@ def clear_eyes(ctx, ob, top, clear=np.radians(44), reach=np.radians(115)):
     about the head's vertical axis toward its own side, no further off the
     skin than it was (so a fringe that stood off the brow doesn't flare out
     at the temple): angles from straight ahead up to `reach` squeeze into
-    `clear` .. `reach`. The sweep eases in from `top` (metres over the eyes'
+    `clear` .. `reach`. The sweep eases in from `top` (meters over the eyes'
     middle) down to their upper edge and back out below the chin, so the
     part, the hairline and the lengths over the chest stay where the model
     put them, and nothing is cut or thinned: the locks only bend.
@@ -693,6 +703,8 @@ def _ubc_buzz(ctx, solid):
 
 
 def _top_volume(z, t):
+    """Lift (m) of a cut's crown over the head: 0 below 7.5 cm under the top
+    `t`, easing (smoothstep) to 1.8 cm at 2.5 cm under it."""
     k = np.clip((z - (t - 0.075)) / 0.05, 0, 1)
     return 0.018 * k * k * (3 - 2 * k)
 
@@ -738,6 +750,7 @@ STRAND_STYLES = {
 }
 
 
+# The shipped (optimized) models, the source of last resort in republished().
 PUBLISHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "models", "doll")
 
 
@@ -843,6 +856,8 @@ def _finish(ctx, parts, scalp):
 
 
 def build(ctx):
+    """Builds every hair style (or the HAIR_ONLY subset) and returns the
+    finished objects, near models and "@lo" far twins, ready to bind."""
     only = [n for n in os.environ.get("HAIR_ONLY", "").split(",") if n]
     scalp = hair_built.Scalp(ctx)
     mats = {

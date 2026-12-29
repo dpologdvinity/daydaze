@@ -21,6 +21,7 @@ import decide
 
 
 def a(i: str, name: str, tris: int | None = 500, preview: str = "https://static.poly.pizza/x.png", tags: list[str] | None = None) -> acquire.Asset:
+    """Canned polypizza Asset for the filter tests (name, triangle count, tags)."""
     return acquire.Asset("polypizza", i, name, "models", [], polycount=tris, preview=preview, tags=tags or ["chair"])
 
 
@@ -34,6 +35,7 @@ def png(w: int = 8, h: int = 8) -> bytes:
 
 class Filters(unittest.TestCase):
     def test_realistic(self) -> None:
+        """realistic=True drops low-poly, cartoon and voxel hits."""
         hits = [a("1", "Low Poly Chair"), a("2", "Chair", tags=["chair", "cartoon"]), a("3", "Voxel Chair"), a("4", "Oak Chair")]
         out = decide.recommend(hits, "chair", realistic=True)
         self.assertIn("polypizza:4", out)
@@ -42,6 +44,7 @@ class Filters(unittest.TestCase):
         self.assertIn("polypizza:1", decide.recommend(hits[:1], "chair"))
 
     def test_tris_range(self) -> None:
+        """parse_tris_range validation and the triangle filter (unknown counts are excluded)."""
         self.assertEqual(decide.parse_tris_range("5000-60000"), (5000, 60000))
         for bad in ("", "5", "9-3", "a-b", "-5"):
             with self.assertRaises(ValueError):
@@ -53,6 +56,7 @@ class Filters(unittest.TestCase):
         self.assertNotIn("polypizza:none", out)
 
     def test_over_max_tris_ranks_last(self) -> None:
+        """A hit over acquire.MAX_TRIS sorts after a smaller one."""
         big = a("big", "Chair", acquire.MAX_TRIS + 1, tags=["chair", "chair"])
         small = a("small", "Chair", 900)
         self.assertEqual([x.asset_id for _, x in decide._rated([big, small], "chair", "models", (), False, False, None)], ["small", "big"])
@@ -60,6 +64,7 @@ class Filters(unittest.TestCase):
 
 class Sheet(unittest.TestCase):
     def test_refuses_nonempty_dir_and_bad_n(self) -> None:
+        """contact_sheet needs a new empty directory and n >= 1."""
         d = Path(tempfile.mkdtemp())
         try:
             (d / "keep").write_text("x")

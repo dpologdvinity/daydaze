@@ -45,11 +45,11 @@ PALETTE = {
     "Sail": "#fff1dc",
     "C5B99A": "#f2e6c8",
 }
-NAMES = list(PALETTE)
+NAMES = list(PALETTE)  # fixed order: the index of a name is its cell in the palette strip
 WINDOWS = "Texture"
-WALL = "#fff4ea"
-PANE = "#2b4a7a"
-PANE_LIT = "#ffd98a"
+WALL = "#fff4ea"  # window-band wall color by day
+PANE = "#2b4a7a"  # window panes by day (navy)
+PANE_LIT = "#ffd98a"  # pane emission at night (warm light)
 
 # file -> (FBX name, length in meters, how deep the hull sits as a share of its
 # height, turn it round (its bow is on Blender +y)?, decimate to this many faces)
@@ -131,6 +131,10 @@ def windows_material(name):
 
 
 def build(file, spec):
+    """Build one ship: import the FBX, join it, recolor to the palette, scale, sink to the waterline, export <file>.glb.
+
+    ``spec`` is a SHIPS value (see its comment). The scene is reset first, so ships never share data.
+    """
     fbx, length, draft, turn, faces = spec
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=os.path.join(SRC, fbx + ".fbx"))

@@ -14,10 +14,12 @@
 // Playwright configs and workflow). Four things narrow it: a new src/ module
 // runs the tests of the modules that import it; an edited client or real-city
 // spec runs its own tests; a file the app mounts for every test but few
-// exercise (src/{client,game}/city/) runs a smoke set of the tests that load
-// most of the city; and unmapped public/models/doll/, public/doll/, and
-// public/closet/ assets run a small avatar smoke set when smoke selection is
-// are exempt: package.json and package-lock.json (the same policy as Dependabot
+// exercise (the SMOKE_AREAS: city, avatar, net, audio) runs a smoke set of the
+// tests that load most of that area; and unmapped public/models/doll/,
+// public/doll/, public/closet/ and public/audio/ assets run a small avatar or
+// audio smoke set. Smoke selection is on only for the browser workflow's own run
+// (the merge train and catch-up footprints keep every test a change could touch).
+// These are exempt from forcing the full suite: package.json and package-lock.json (the same policy as Dependabot
 // PRs) unless a package that runs the tests changed version, and server/ files
 // no test loaded. (art/ and .py files are already excluded by docs-only.ts.)
 // main always runs the full suite, so a test a selection misses still fails
@@ -41,6 +43,7 @@ export interface TestMapEntry {
   files: string[];
 }
 
+/** The outcome: run the whole suite (with the reason), nothing, or the listed test titles. */
 export type Selection =
   | { kind: "all"; reason: string }
   | { kind: "none" }
@@ -49,6 +52,7 @@ export type Selection =
 /** Past this share of the suite a selection saves little; run everything. */
 const MOST = 0.7;
 
+/** A broad area of code every test loads, with how to pick a bounded smoke set for it. */
 interface SmokeArea {
   /** Human-readable name for logs. */
   name: string;
@@ -165,6 +169,7 @@ function browserRelevant(changed: readonly string[]): string[] {
 const TOOLCHAIN =
   /^(playwright|playwright-core|@playwright\/test|vite|@vitejs\/[^/]+)$/;
 
+/** Narrows to a non-null object so fields can be read with Reflect.get. */
 function isRecord(v: unknown): v is object {
   return typeof v === "object" && v !== null;
 }
@@ -296,7 +301,7 @@ export function selectTests(
 ): Selection {
   const titles = new Set<string>();
   const broad: string[] = []; // files so many tests load that the map can't narrow them
-  const unmappedDoll: string[] = [];
+  const unmappedDoll: string[] = []; // changed doll/closet assets no recorded test loaded (smoke only)
   const unmappedAudio: string[] = [];
   for (const f of browserRelevant(changed)) {
     if (isDependencyFile(f)) {
@@ -388,6 +393,7 @@ export function selectTests(
     else for (const t of users) titles.add(t.title);
     ctx.log?.(`${f}: loaded by ${users.length} of ${map.length} tests`);
   }
+  // Unmapped assets: pick a bounded smoke set instead of the full suite.
   if (unmappedDoll.length > 0) {
     // Eligible tests must mount the avatar; rank by doll/closet asset count so
     // wardrobe-heavy tests win instead of tying on static HumanDoll imports.
@@ -425,6 +431,7 @@ export function selectTests(
       `${unmappedAudio.join(", ")}: not in the map; audio smoke set of ${smoke.length} tests`,
     );
   }
+  // Files most tests load: only a smoke area can narrow them (see SMOKE_AREAS).
   if (broad.length > 0) {
     if (!ctx.smoke) {
       return {
@@ -449,6 +456,7 @@ export function selectTests(
         (t) =>
           !t.title.endsWith("renders within the low-tier draw call budget"),
       );
+      // the draw-call budget tests load everything, so they say nothing about this area
       const candidates = nonBudget.length > 0 ? nonBudget : matched;
       const tagged = candidates.filter((t) => t.title.includes(area.tag));
       const smoke =
@@ -463,6 +471,7 @@ export function selectTests(
       );
     }
   }
+  // Past MOST of the suite, a selection saves little: run everything.
   if (titles.size === 0) return { kind: "none" };
   if (titles.size > map.length * MOST)
     return {
@@ -611,6 +620,7 @@ function jsonAt(rev: string | undefined, path: string): unknown {
 /** The two manifests at a revision (undefined: the working tree). */
 type Reader = (rev: string | undefined) => { pkg: unknown; lock: unknown };
 
+/** Reads package.json and the lockfile from git at `rev`, or from disk when `rev` is undefined. */
 const readManifests: Reader = (rev) => ({
   pkg: jsonAt(rev, "package.json"),
   lock: jsonAt(rev, "package-lock.json"),
@@ -632,6 +642,8 @@ export function toolchainMovedSince(
   return toolchainChanged(base, head);
 }
 
+// CLI: changed files on stdin; argv[2] is the test-map dir (default `test-map`) or `--deps-only`.
+// Diagnostics go to stderr; stdout carries only the `all`, `none` or grep answer.
 if (import.meta.main) {
   const changed = readFileSync(0, "utf8").split("\n");
   if (process.argv[2] === "--deps-only") {

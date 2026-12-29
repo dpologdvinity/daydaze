@@ -37,6 +37,7 @@ sys.path.insert(0, LIB)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "lib"))
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+# Stage name (geo or ship) and work dir come from the arguments after `--`.
 STAGE = argv[0] if argv else "geo"
 OUT = argv[1] if len(argv) > 1 else "/tmp/benchmark/chair/work"
 os.makedirs(OUT, exist_ok=True)
@@ -44,10 +45,14 @@ os.makedirs(OUT, exist_ok=True)
 # --------------------------------------------------------------------------
 # Dimensions (m)
 # --------------------------------------------------------------------------
+# Seat width, depth, cushion thickness and seat-top height above the floor, in meters.
 SEAT_W, SEAT_D, SEAT_T, SEAT_TOP = 0.52, 0.47, 0.075, 0.50
 SEAT_Y = 0.0
+# Backrest recline from vertical.
 BACK_TILT = math.radians(9)
+# Number of arms on the five-star base.
 STARS = 5
+# Star-arm length: caster centers sit this far from the chair axis (m).
 LEG_R = 0.30
 
 
@@ -82,6 +87,7 @@ def _finish(ob: Any, bevel: float, segs: int, subsurf: int) -> None:
 
 
 def _new(name: str, bm: Any) -> Any:
+    """Turn a bmesh into a linked scene object (frees the bmesh)."""
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -344,6 +350,7 @@ def tri_count(obs: list[Any]) -> int:
 
 
 def main() -> None:
+    """Build the high and low chair, bake, export and write the stats JSON."""
     import json
 
     bpy.ops.wm.read_factory_settings(use_empty=True)

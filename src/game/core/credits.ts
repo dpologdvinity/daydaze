@@ -239,6 +239,61 @@ export const CREDITS: readonly {
         usedFor: "Bowling pin impact. Trimmed and encoded to mono Opus.",
       },
       {
+        title: "878330__qvantor__8-bit-menu-select.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878330/",
+        usedFor:
+          "Boardwalk Arcade: start game and lock aim. Encoded to mono Opus.",
+      },
+      {
+        title: "878322__qvantor__8-bit-hit.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878322/",
+        usedFor:
+          "Boardwalk Arcade: launch Skee-Ball roll. Encoded to mono Opus.",
+      },
+      {
+        title: "878307__qvantor__8-bit-coin-pickup.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878307/",
+        usedFor: "Boardwalk Arcade: score 10–40 points. Encoded to mono Opus.",
+      },
+      {
+        title: "878309__qvantor__8-bit-coins-collect-triple.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878309/",
+        usedFor:
+          "Boardwalk Arcade: score 50 or 100 points. Encoded to mono Opus.",
+      },
+      {
+        title: "878325__qvantor__8-bit-error-buzz.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878325/",
+        usedFor:
+          "Boardwalk Arcade: gutter ball (0 points). Encoded to mono Opus.",
+      },
+      {
+        title: "878321__qvantor__8-bit-level-complete.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878321/",
+        usedFor:
+          "Boardwalk Arcade: round win (150+ points). Encoded to mono Opus.",
+      },
+      {
+        title: "878327__qvantor__8-bit-game-over.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878327/",
+        usedFor:
+          "Boardwalk Arcade: round game over (<150 points). Encoded to mono Opus.",
+      },
+      {
         title: "skate board rolling.wav",
         author: "bruno.auzet",
         license: "CC0 1.0",

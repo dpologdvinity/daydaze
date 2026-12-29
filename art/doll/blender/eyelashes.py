@@ -221,6 +221,7 @@ def strand_points(p, spec):
     la, lb = lateral @ s0, lateral @ b0
     p0, p1, p2 = spec["p0"], spec["p1"], spec["p2"]
     u = t[:, None]
+    # (quadratic Bezier plus a tip pull toward the clump, growing with u^2)
     centre = (1 - u) ** 2 * p0 + 2 * u * (1 - u) * p1 + u**2 * p2 + u**2 * spec["pull"]
     tangent = 2 * (1 - u) * (p1 - p0) + 2 * u * (p2 - p1) + 2 * u * spec["pull"]
     tangent /= np.linalg.norm(tangent, axis=1)[:, None]
@@ -269,7 +270,7 @@ def scale_strands(ob, ctx, double, style=None):
     the pack's cross-section but follows a new curve from the lid margin (see
     make_spec): shortest at the inner corner, longest over the outer third,
     with per-strand length jitter, tips pulled together in clusters of 3 to 5,
-    and (for `double`) a second jittered copy. In a front view no strand point
+    and (for `double`) a second jittered copy (`style` is only informational). In a front view no strand point
     may sit more than BELOW_MARGIN under the lid margin at its x (it would
     cover the iris): offenders are raised, then shortened, and the build fails
     if one still does. The shape keys go through the same mapping."""
@@ -301,6 +302,7 @@ def scale_strands(ob, ctx, double, style=None):
         spans.append((outward * (line[0][0] - centers[i][0]), outward * (line[-1][0] - centers[i][0])))
         radius = ctx.EYE["lEye" if i == 0 else "rEye"][1]
         profiles.append(margin_profile(skin, centers[i], radius, outward))
+    # the men's doll gets the pack's own length; the women's a longer lash
     stretch = MEN_STRETCH if male else WOMEN_STRETCH
     strands = []  # (eye index, spec list) in the pack's order
     dropped = 0
@@ -363,7 +365,7 @@ def scale_strands(ob, ctx, double, style=None):
             spec.update(piece=piece, eye=i, size=size, rise=rise, fan=fan)
             specs.append(spec)
         strands.append((i, x_root, specs))
-    # clumps: neighbours along each lid in groups of 3 to 5 pull their tips
+    # clumps: neighbors along each lid in groups of 3 to 5 pull their tips
     # 30% toward the group's mean tip
     cluster_rng = np.random.default_rng(23)
     for i in (0, 1):

@@ -18,6 +18,8 @@ refit_hair = importlib.import_module("refit_hair")
 
 
 def cube(cx, cy, cz, half=0.1, offset=0):
+    """An axis-aligned cube of six quads centered on (cx, cy, cz); `offset`
+    shifts its vertex indices so two cubes can share one array."""
     verts = np.array(
         [
             [cx - half, cy - half, cz - half],

@@ -2,6 +2,8 @@
 # Rebuild the band shell, crate, chair and instrument props. Needs the source
 # GLBs in $1 (default /tmp/bs-dl: openair, fruitcrate, chair, trumpet, sax,
 # drum, stand; URLs in docs/assets.md).
+# Pipeline: art/park/build_bandshell.py (headless Blender) -> gltf-transform optimize
+# (meshopt, WebP) -> public/models/park/.
 set -euo pipefail
 src=${1:-/tmp/bs-dl}
 tmp=$(mktemp -d)

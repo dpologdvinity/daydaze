@@ -55,6 +55,7 @@ def flat_render(make: Callable[[], bpy.types.Material], path: str, width: float 
 
 
 def _load(path: str) -> np.ndarray:
+    """Load an image as float RGBA (h, w, 4), rows bottom-up as Blender stores them."""
     img = bpy.data.images.load(path)
     w, h = img.size
     a = np.empty(w * h * 4, dtype=np.float32)

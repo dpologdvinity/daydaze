@@ -18,13 +18,16 @@ if (!dir || !manifestPath) {
   process.exit(1);
 }
 
+// The manifest is a JSON array of `{ savedName, description }` entries, in download order.
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+// How many times each saved name was downloaded (repeats get " (1)", " (2)" suffixes).
 const totals = new Map();
 
 for (const { savedName } of manifest) {
   totals.set(savedName, (totals.get(savedName) ?? 0) + 1);
 }
 
+// `seen` counts occurrences while walking the manifest; `taken` holds the new names handed out in this run.
 const seen = new Map();
 const taken = new Set();
 let renamed = 0;
@@ -52,6 +55,7 @@ for (const { savedName, description } of manifest) {
     .slice(0, 150);
   let to = `${base}${ext}`;
 
+  // keep the new name unique among this run's names and files already on disk
   for (let n = 2; taken.has(to) || existsSync(join(dir, to)); n += 1) {
     to = `${base} (${n})${ext}`;
   }

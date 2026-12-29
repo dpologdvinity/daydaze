@@ -105,6 +105,7 @@ export interface Result {
 /** How long GitHub gets to merge a PR after `merge-train` passed on it. */
 const STALL_MS = 15 * 60 * 1000;
 
+/** Comment on the failure posted for a PR GitHub never merged. */
 const STALL_SUMMARY =
   "GitHub did not merge this within 15 minutes of merge-train passing. Check that REQUIRED_CHECKS in merge-train.yml matches branch protection and that no other rule (reviews) blocks it.";
 
@@ -132,7 +133,9 @@ const prNumber = (node: unknown): number => {
   return n;
 };
 
+/** Seven-character SHA for logs. */
 const short = (sha: string): string => sha.slice(0, 7);
+/** `#1, #2` for log and check summaries. */
 const prs = (nums: readonly number[]): string =>
   nums.map((n) => `#${n}`).join(", ");
 
@@ -248,6 +251,8 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     return { mainHead: main, group: [] };
   }
 
+  // Build a candidate per ready PR: its own footprint and the footprint of what
+  // main gained since the main its tests ran against (the `delta`).
   const candidates: Array<Candidate & { headRef: string }> = [];
   for (const pr of ready) {
     // a first failure is checked once more (it may have been a flake)
@@ -291,6 +296,7 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     return c;
   };
 
+  // Update stale PRs (only offered when there is no group to check).
   // planTick offers updates only when there is no group. When no update or
   // recovery started, plan again without the no-ops so they cannot hold back
   // conflicting PRs. Once CI starts, leave the conflicts for the next tick.
@@ -472,8 +478,10 @@ export async function runTick(deps: TickDeps): Promise<void> {
 
 // ---- the JSON that crosses job boundaries ----
 
+/** A full commit SHA. */
 const SHA = /^[0-9a-f]{40}$/;
 
+/** JSON.parse that names the document in its error. */
 function parseJson(text: string, what: string): unknown {
   try {
     return JSON.parse(text);
@@ -482,6 +490,7 @@ function parseJson(text: string, what: string): unknown {
   }
 }
 
+/** True for a full commit SHA string. */
 const isSha = (v: unknown): v is string => typeof v === "string" && SHA.test(v);
 
 /** A PR number: a positive integer. */
@@ -585,6 +594,7 @@ function envText(name: string): string {
   return v;
 }
 
+// CLI: `plan`, `check` or `post` (see the header); state crosses jobs in PLAN and RESULT.
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");

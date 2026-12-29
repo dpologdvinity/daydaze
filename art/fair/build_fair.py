@@ -15,6 +15,7 @@ import sys
 import bpy
 from mathutils import Vector
 
+# Folder of the downloaded Sketchfab GLBs (untrusted data, only imported).
 SRC = os.environ.get("FAIR_SRC", "/tmp/fair-sk")
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 

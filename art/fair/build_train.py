@@ -20,6 +20,7 @@ import sys
 import bmesh
 import bpy
 
+# Folder of the Train Pack FBX files (untrusted data, only imported).
 TRAINS = os.environ["TRAINS"]
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/kiddie"
 PREVIEW = os.environ.get("PREVIEW_DIR")
@@ -48,6 +49,7 @@ PALETTE = {
 }
 WHEELS = {"Black": "#1c0d2e", "Grey": "#ffb02e"}
 # the wagon's roof begins above this height (m, pack scale)
+# The wagon's roof begins above this height (meters, pack scale).
 ROOF = 2.25
 
 
@@ -99,6 +101,7 @@ def open_top(obj):
 
 
 def build(part, source):
+    """Import one train-pack FBX part, bake colors and export it as a GLB."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=os.path.join(TRAINS, source + ".fbx"))
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -156,6 +159,7 @@ def build(part, source):
 
 
 def preview(obj, part):
+    """Render a Workbench preview PNG of the part."""
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"

@@ -6,10 +6,10 @@ plus a scalp cap that shares the atlas.
 For every style this module
 
   * pulls the hair and scalp meshes out of the pack at their rest pose
-    (hair ties, bands and beads are coloured accessories the client would
+    (hair ties, bands and beads are colored accessories the client would
     tint like hair, so they are left out),
-  * greys the atlas (the client tints it with look.hairColor) and bleeds its
-    colour into the transparent texels, so no bright fringe is left to
+  * grays the atlas (the client tints it with look.hairColor) and bleeds its
+    color into the transparent texels, so no bright fringe is left to
     show at the edge of a card,
   * maps the pack's scalp box onto our head's box (the woman's or the man's:
     DOLL_SEX picks which build this is) so the hair sits on our skull,
@@ -31,7 +31,9 @@ from mathutils.kdtree import KDTree
 
 import proxies
 
+# Folder holding the unzipped packs (README step 2), one folder per pack.
 PACK_DIR = os.environ.get("HAIR_PACKS", "/tmp/hair")
+# pack key -> GLB path under PACK_DIR
 PACKS = {
     "p1": "hair-pack-part-1/source/HairPackPT1.glb",
     "p2": "hair-pack-part-2/source/HairPackPT2.glb",
@@ -56,12 +58,14 @@ STYLES = {
     "spiky-crop": ("p1", 13, {}),
 }
 
-# pieces that are coloured accessories, not hair
+# pieces that are colored accessories, not hair
 ACCESSORIES = ("HairTie", "HairBand", "Hairband", "HairBeads")
 
 # Full detail by default; an explicit budget can generate a distant twin.
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else float("inf")
 
+# Alpha is quantized to this many steps: fine strand edges at full depth are
+# most of a hair file's size, and the cut-out look is unchanged.
 ALPHA_LEVELS = int(os.environ.get("HAIR_ALPHA_LEVELS", "15"))
 
 # the hair sits a little outside the skull it was made for
@@ -80,12 +84,14 @@ def _image_of(mesh_ob):
 
 
 def _pixels(img):
+    """An image's pixels as an (h, w, 4) float32 array, bottom row first."""
     w, h = img.size
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
     return px.reshape(h, w, 4)
 
 
+# pack key -> parsed parts; a pack is imported once per Blender run.
 _cache = {}
 
 
@@ -148,9 +154,9 @@ def scalp_mask(scalp_parts, h, w):
 
 def grey_atlas(px, name, solid_mask=None):
     """A strand atlas the client can tint: luminance only, brightened to a
-    steady mean, with the colour of the transparent texels flooded in from
-    the opaque ones. Filtering mixes a texel with its neighbours, so a
-    transparent neighbour's stray colour (white, usually) would otherwise
+    steady mean, with the color of the transparent texels flooded in from
+    the opaque ones. Filtering mixes a texel with its neighbors, so a
+    transparent neighbor's stray color (white, usually) would otherwise
     ring every card and glitter against dark hair."""
     rgb, a = px[..., :3], px[..., 3]
     # 16 alpha levels: webp stores alpha losslessly, and fine strand edges at
@@ -162,7 +168,7 @@ def grey_atlas(px, name, solid_mask=None):
     solid = a > 0.5
     if solid.any():
         lum = np.clip(lum * (0.8 / max(float(lum[solid].mean()), 0.05)), 0, 1)
-    # flood: repeatedly spread the colour of opaque texels into empty ones
+    # flood: repeatedly spread the color of opaque texels into empty ones
     # (np.roll wraps at the borders, which is fine for an atlas with a margin)
     filled = solid.copy()
     col = np.where(solid, lum, 0.0)
@@ -297,6 +303,9 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30):
 
 
 def build_style(ctx, sid, pack, num, opts, mat_cache):
+    """One style (armature `num` of `pack`) as Hair_<sid>: grayed atlas, cards
+    plus cap fitted to our head, decimated only on request, bound to the head
+    skin. `mat_cache` is unused (kept for the callers' signature)."""
     parts = _load_pack(pack)[num]
     pieces = parts["hair"] + parts["scalp"]
     scalp = np.concatenate([p[0] for p in parts["scalp"]])

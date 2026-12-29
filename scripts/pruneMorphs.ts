@@ -16,7 +16,10 @@
 // normals were half of each key's bytes. (three.js stands the base normal in
 // for a missing one, which only rescales a normal along itself.)
 //
-//   node --experimental-strip-types scripts/pruneMorphs.ts in.glb out.glb
+//   node --experimental-strip-types scripts/pruneMorphs.ts in.glb out.glb [--hair|--bare]
+//
+// --hair: use the 2.5 mm threshold, drop face-feature keys and all target normals.
+// --bare: drop every target (far-LOD hair). Tested in pruneMorphs.test.ts.
 
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -31,9 +34,12 @@ const STILL = 1e-4;
  * Bare mode (the far-LOD twins of hair) drops every target: nobody sees a 5 mm
  * head-shape shift on a doll that far away.
  */
+/** Hair threshold: 2.5 mm, per the rationale above. */
 const HAIR_STILL = 2.5e-3;
+/** Shape keys of the face and head that hair ignores (matched by name prefix). */
 const FEATURE_KEY = /^(eye|nose|lips|blink|smile|gurn|cheeks|jaw|plus)/;
 
+// Minimal glTF shapes; only the fields this script reads or rewrites.
 interface Accessor {
   min?: number[];
   max?: number[];
@@ -64,9 +70,11 @@ export interface Gltf {
   nodes?: Node[];
 }
 
+/** GLB chunk type tags ("JSON" and "BIN\0" as little-endian words). */
 const JSON_CHUNK = 0x4e4f534a;
 const BIN_CHUNK = 0x004e4942;
 
+/** Checks the two arrays this script walks. */
 function isGltf(json: unknown): json is Gltf {
   return (
     typeof json === "object" &&
@@ -132,6 +140,7 @@ function reach(accessor: Accessor): number {
  * Removes every morph target that no primitive of its mesh moves, with its
  * weight and name. Orphaned accessors stay for optimize's prune to drop.
  */
+// `hair` and `bare` select the modes described above; returns the new GLB and the count of dropped targets.
 export function pruneMorphs(
   glb: Uint8Array,
   hair = false,

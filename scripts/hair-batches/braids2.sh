@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the createaccess braided tieback for both doll bodies.
+# Run by hand from anywhere: HAIR_DOWNLOADS=<sources> DOLL_OUT=<dir> bash scripts/hair-batches/braids2.sh
+# Output: near GLBs in DOLL_OUT and the far variant in DOLL_OUT/far (see
+# art/doll/blender/build_doll.py); optimize with scripts/optimize-doll.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${HAIR_DOWNLOADS:?Set HAIR_DOWNLOADS to the downloaded hair sources}"

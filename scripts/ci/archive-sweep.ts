@@ -54,6 +54,7 @@ export function kindOf(name: string): string | null {
   return null;
 }
 
+/** Branch name made safe for a release tag. */
 function slug(ref: string): string {
   return ref.replace(/[^A-Za-z0-9._-]/g, "-");
 }
@@ -136,6 +137,7 @@ export function toArtifact(value: unknown): Artifact | null {
   };
 }
 
+/** Runs `gh` and returns stdout; `token` overrides GH_TOKEN (the artifacts repo needs its own). */
 function gh(args: string[], token?: string): string {
   const env = token ? { ...process.env, GH_TOKEN: token } : process.env;
   return execFileSync("gh", args, {
@@ -145,6 +147,9 @@ function gh(args: string[], token?: string): string {
   });
 }
 
+/** CLI: list live artifacts, plan releases, then download each zip and create its release.
+ * Releases are paced (PACE_SECONDS, default 8 s per request) to stay under GitHub's
+ * content-creation limit; failures are counted and the exit code is 1 so the next sweep retries. */
 function main(): void {
   const token = process.env.ARTIFACTS_TOKEN;
   if (!token) throw new Error("ARTIFACTS_TOKEN is not set");

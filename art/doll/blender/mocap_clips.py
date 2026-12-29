@@ -2,7 +2,9 @@
 
 Each entry is `id: (source, kind, label[, flags])`. A source is a path under
 the repo-root mixamo/ folder without ".fbx" (Mixamo, baked into our files
-under Adobe's terms), "meshy:<name>" for a Meshy motion, or
+under Adobe's terms), "meshy:<name>" for a Meshy motion (an FBX in
+.cache/meshy/), "local:<repo path>" for another FBX (or a zip holding one),
+or
 "ual1:<action>" / "ual2:<action>" for an action in
 Quaternius' Universal Animation Library 1 / 2 (CC0). Ids are stable: gaits.ts,
 the pickers, NPCs and saved holds name them.
@@ -21,9 +23,15 @@ Packs are separate GLBs, loaded on demand (src/client/avatar/human/anims.ts):
   dance2  the second dance set
   dance3  breaking: head spin, uprock, floor footwork, and a few more
   ual     farm work, carrying, pushing, throwing, climbing, sliding (CC0)
-  moves   start, stop and turn transitions (not wired into play yet)
+  moves   start, stop and turn transitions, reactions and cold animations
+  fight   the short boxing and guard takes the fight engine retimes
+
+Data only (no Blender calls): imported by mocap.py, which bakes every entry
+onto the doll's rig. The trailing "# 15 / 60" style comments on walks are the
+measured knee flexion (degrees) at toe-off / at most.
 """
 
+# Bake order, and the order of the catalog in src/game/dance/mocap.ts.
 PACK_ORDER = ("core", "social", "seated", "dance2", "dance3", "ual", "moves", "fight")
 
 # --------------------------------------------------------------------- core
@@ -422,6 +430,8 @@ MOVES = {
     "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),
 }
 
+# --------------------------------------------------------------------- fight
+# Takes the fight engine retimes to its move windows (mocap.py's `duration`).
 FIGHT = {
     "fight-jab": ("combat/punching/Lead-Jab_Short-Head-Jab", "trans", "Jab"),
     "fight-guard": ("sports/Center-Block_High-Center-Block", "trans", "Guard"),
@@ -431,6 +441,7 @@ FIGHT = {
     "fight-stance": ("combat/punching/Idle_Bouncing-Boxing-Idle", "emote", "Boxing stance"),
 }
 
+# pack name -> its clip table, as baked into anims[-<pack>].glb
 PACKS = {
     "core": {**CORE_ORIGINAL, **CORE_NEW},
     "social": SOCIAL,

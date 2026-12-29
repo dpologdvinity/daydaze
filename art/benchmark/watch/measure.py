@@ -23,7 +23,9 @@ import ref_match as rm  # noqa: E402
 
 import build  # noqa: E402
 
+# Millimeters per pixel of the spec mask and the ortho silhouette render.
 MPP = 0.1  # mm per px
+# Mask size in pixels (square): 560 px at 0.1 mm covers 56 mm.
 N = 560
 
 

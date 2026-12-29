@@ -1,5 +1,7 @@
 # Convert the owner's Sushi Restaurant Kit glTF files to one-mesh props.
 # Run: blender -b --factory-startup --python art/sushi/build.py -- KIT_DIR OUTPUT_DIR
+# For each name below, finds exactly one <KIT_DIR>/*/glTF/<name>.gltf, joins its meshes into one object (materials
+# and names kept) and writes <OUTPUT_DIR>/<name>.glb. art/sushi/build.sh then optimizes them into public/models/props/.
 import bpy
 import glob
 import os

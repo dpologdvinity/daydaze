@@ -4,6 +4,9 @@ Run from a worktree with the original downloads in the main checkout:
     nice -n 19 blender -b -t 2 --factory-startup --python-exit-code 1 \
         --python art/street/import_street_food.py -- /tmp/street-food
 Then run art/street/pack-street-food.sh /tmp/street-food.
+Flags after the output dir: --only <name> builds one model; --direct-low builds only the DIRECT_DISTANCE far
+twins straight from the sources; --atlas-only rebuilds just the atlased -lo twins from the near GLBs already in
+the output dir. The sources are the owner's downloads under local-assets/downloads/street-food (never committed).
 The close models keep the source PBR textures. The distance models sample
 the original base-color textures into one atlas shared by opaque and blended parts.
 """
@@ -45,14 +48,17 @@ DIRECT_DISTANCE = {
 
 
 def meshes():
+    """All mesh objects in the scene."""
     return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 
 
 def triangles(obj):
+    """Triangle count of one mesh object."""
     return sum(len(face.vertices) - 2 for face in obj.data.polygons)
 
 
 def normalize(objects, yaw, height):
+    """Bake object transforms, rotate by yaw degrees and scale to the target height."""
     rotation = Matrix.Rotation(math.radians(yaw), 4, "Z")
     for obj in objects:
         world = rotation @ obj.matrix_world
@@ -71,6 +77,7 @@ def normalize(objects, yaw, height):
 
 
 def reduce(objects, target, minimum):
+    """Decimate objects so their total approaches target triangles, never below minimum each."""
     total = sum(triangles(obj) for obj in objects)
     for obj in objects:
         count = triangles(obj)
@@ -204,6 +211,7 @@ def atlas_material(objects):
 
 
 def export(objects, path):
+    """Export the objects as a GLB and print its triangle count."""
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -212,6 +220,7 @@ def export(objects, path):
 
 
 def build(name, filename, yaw, height, target):
+    """Import one source GLB, clean it, normalize it and export the near-detail prop."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(SOURCE / filename))
     # The NYC source includes real soda brands as separate meshes. The generic
@@ -231,6 +240,7 @@ def build(name, filename, yaw, height, target):
 
 
 def build_distance(name, objects):
+    """Export the distance (-lo) variant of a cart, reduced and atlased."""
     if name == "ny-hotdog-cart":
         # Keep the two thin umbrella poles as separate pieces through the
         # reduction. Simplifying the joined cart deletes these supports.
@@ -240,6 +250,7 @@ def build_distance(name, objects):
 
 
 def build_direct_distance(name):
+    """Build a distance variant directly from its source file using the DIRECT_DISTANCE settings."""
     filename, yaw, height, target, minimum = DIRECT_DISTANCE[name]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(SOURCE / filename))

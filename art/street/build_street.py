@@ -10,6 +10,10 @@ meters, with its materials kept apart so the client can instance each part.
 
     SRC_Q=<Street Pack FBX dir> SRC_PH=<dir of Poly Haven gltf folders> SRC_PP=<dir of Poly Pizza glbs> \\
     OUT=<dir> blender --background --factory-startup --python art/street/build_street.py
+
+SET picks the group built (default: the street set): park, deck, clutter, bench or beach. The park, beach and deck
+sets read Poly Pizza files from SRC_PK; clutter also reads SRC_KIT (Downtown City MegaKit glTF folder) and SRC_FE
+(the fire escape glb). Compress and make -lo twins afterwards (art/street/build_lo.py, scripts/import-*.sh).
 """
 
 import math
@@ -27,10 +31,12 @@ os.makedirs(OUT, exist_ok=True)
 
 
 def reset():
+    """Empty the scene (factory settings, no default cube)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def meshes():
+    """All mesh objects in the scene."""
     return [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
 
@@ -49,6 +55,7 @@ def bake_and_join():
 
 
 def bounds(o):
+    """World-space (min, max) corners of one object's bounding box."""
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     lo = Vector([min(p[i] for p in pts) for i in range(3)])
     hi = Vector([max(p[i] for p in pts) for i in range(3)])
@@ -69,6 +76,7 @@ def fit(o, height=None, length=None, keep_xy=False):
 
 
 def decimate(o, tris):
+    """Apply a Decimate modifier so the object has about tris triangles; no-op if already under."""
     n = sum(len(p.vertices) - 2 for p in o.data.polygons)
     if n <= tris:
         return
@@ -79,6 +87,7 @@ def decimate(o, tris):
 
 
 def export(name):
+    """Strip modifiers and export the scene's meshes as OUT/<name>.glb."""
     for o in meshes():
         for mod in list(o.modifiers):
             o.modifiers.remove(mod)
@@ -116,6 +125,7 @@ def opaque():
 
 
 def imported(path, height=None, length=None, tris=None, turn=0.0, keep_xy=False):
+    """Import an FBX or glTF, then scale to height or length, decimate to tris and turn degrees about Z."""
     reset()
     if path.endswith(".fbx"):
         bpy.ops.import_scene.fbx(filepath=path)
@@ -132,6 +142,7 @@ def imported(path, height=None, length=None, tris=None, turn=0.0, keep_xy=False)
     return o
 
 
+# path helpers: Quaternius FBX, Poly Haven glTF, Poly Pizza GLB and park/beach (SRC_PK) GLB by short name
 Q = lambda n: f"{SRC_Q}/{n}.fbx"
 PH = lambda n: f"{SRC_PH}/{n}/{n}.gltf"
 
@@ -172,6 +183,7 @@ def traffic_light(path):
 PP = lambda n: f"{SRC_PP}/{n}.glb"
 
 def street_set():
+    """Build and export the street-furniture GLBs (lamp, signs, hydrant, trashcan and so on)."""
     imported(Q("Streetlight_Single"), height=5.4, tris=350); export("lamp")
     imported(Q("Sign_Stop"), height=2.4); export("sign-stop")
     imported(Q("Sign_NoParking"), height=2.4); export("sign-noparking")

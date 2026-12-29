@@ -30,6 +30,7 @@ import {
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { isSkinnedMesh } from "../../src/client/world/guards.ts";
 
+/** Doll model folder (input) and the JSON written next to the models. */
 const DOLL = new URL("../../public/models/doll/", import.meta.url);
 const OUT = new URL(
   "../../public/models/doll/hair-anchors.json",
@@ -136,9 +137,11 @@ async function restPoints(
   return { pts, pony, headPts, surfaces };
 }
 
+/** A point as `[x, y, z]` rounded to 0.1 mm. */
 const r = (v: Vector3) =>
   [v.x, v.y, v.z].map((x) => Math.round(x * 10000) / 10000);
 
+/** Shared raycaster; rays reach at most 0.4 m from the head center. */
 const caster = new Raycaster();
 
 /** Where a ray from `center` along `dir` last leaves the surfaces: the
@@ -150,6 +153,7 @@ function surface(surfaces: Mesh[], center: Vector3, dir: Vector3) {
   return hits.at(-1)?.point ?? null;
 }
 
+/** One hairstyle's anchor set, as stored in hair-anchors.json (see the header). */
 type Anchors = {
   arc: number[][];
   back: number[];
@@ -173,6 +177,9 @@ function arcDirs(): Vector3[] {
   });
 }
 
+/** Computes a style's anchors: `hair` and `scalp` are the surfaces rays hit (hair
+ * first, bare scalp as fallback, a fixed 9 cm reach if both miss); `pts` and `pony` give
+ * every vertex and its pony-bone weight, for the ring where the pony leaves the head. */
 function anchorsFor(
   pts: Vector3[],
   hair: Mesh[],
@@ -218,6 +225,7 @@ function anchorsFor(
   return out;
 }
 
+// Main: per body (feminine "" and masculine "-m"), measure the bald scalp, then every hair file.
 const result: Record<string, Anchors> = {};
 const centers: Record<string, number[]> = {};
 for (const suffix of ["", "-m"]) {
