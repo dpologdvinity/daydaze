@@ -5,6 +5,8 @@
 
 import { createStore } from "../../rooms/shared/store.ts";
 
+// Plain mutable flag (no store): it is written and read every frame, so it
+// must not trigger React renders.
 export const afloat = { on: false };
 
 /** The dive shack's gear: rented from its counter, worn (or not) while in

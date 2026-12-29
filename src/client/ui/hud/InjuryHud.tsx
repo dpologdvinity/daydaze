@@ -8,6 +8,10 @@ import {
   type Injury,
 } from "../../../game/social/injury.ts";
 
+// Shown while injured or inside a hospital. `now` ticks once a second to
+// drive the countdown; treatment (cost TREATMENT_COST) is offered only while
+// more than TREATMENT_MS of recovery remains. The panel can be collapsed to a
+// chip but stays mounted so the timer keeps running.
 export function InjuryHud({
   injury,
   hospital,

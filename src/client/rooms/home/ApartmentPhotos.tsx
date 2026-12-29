@@ -8,6 +8,10 @@ import { collectionsBook } from "../../ui/state/collectionsBook.ts";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { canvasTex } from "../shared/materials.ts";
 
+/**
+ * Size in pixels of the one canvas all prints are composed on; MAT is the
+ * white border in pixels around each print.
+ */
 const WIDTH = 2048;
 const HEIGHT = 1536;
 const MAT = 36;

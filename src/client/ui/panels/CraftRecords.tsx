@@ -6,6 +6,9 @@ import {
   type CraftSave,
 } from "../../../game/hobbies/crafting.ts";
 
+// One row per craft: keepsakes owned, pieces made, best quality percent and
+// mastery progress. Mastered means 5+ made with a best of 95% or more; a
+// craft with no record yet reads "Undiscovered".
 export function CraftRecords({ crafts }: { crafts: CraftSave }): JSX.Element {
   return (
     <ul className="craft-records" aria-label="Craft mastery">

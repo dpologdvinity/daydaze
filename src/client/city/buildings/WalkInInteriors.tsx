@@ -52,6 +52,7 @@ import { useDetail } from "../../world/quality.ts";
 import { useWalkInVenue } from "../here.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
+// Lazy so the nightlife decor code only loads when a venue needs it.
 const NightDecor = lazy(() =>
   import("../../rooms/nightlife/NightDecor.tsx").then((m) => ({
     default: m.NightDecor,
@@ -85,6 +86,7 @@ const TURN_COS = Math.cos((10 * Math.PI) / 180);
  */
 const INSET: readonly [number, number, number] = [0.996, 1, 0.996];
 
+// Type guard for material-or-array values on a mesh.
 function isMaterial(m: unknown): m is THREE.Material {
   return m instanceof THREE.Material;
 }
@@ -130,6 +132,7 @@ function filler(fill: THREE.IUniform<THREE.Color>) {
   };
 }
 
+// Material fillers: room fill for the interior, player fill for avatars.
 const fillRoom = filler(INTERIOR_FILL);
 const fillPlayer = filler(PLAYER_FILL);
 

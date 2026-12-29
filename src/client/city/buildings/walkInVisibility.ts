@@ -6,6 +6,9 @@ import type { WalkIn } from "../../../game/city/buildings/walkIns.ts";
 /** Allow for the camera's near plane when it crosses an opening. */
 const EDGE_PAD = 0.15;
 
+// Returns a camera test for one walk-in: true when the camera is inside the
+// padded shell, or when its frustum sees through one of the openings (doors,
+// windows), so contents draw only when they can be seen.
 export function walkInVisibility(
   walkIn: WalkIn,
 ): (camera: THREE.Camera) => boolean {

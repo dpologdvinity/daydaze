@@ -33,6 +33,10 @@ import {
 import { hdr } from "../../shared/materials.ts";
 import { poster } from "../../shared/details.ts";
 
+/**
+ * Shell in meters: side walls at x = ±X, back wall at z = BACK, ceiling at
+ * HEIGHT.
+ */
 export const X = 5.8;
 export const BACK = -6;
 export const HEIGHT = 4.4;

@@ -142,13 +142,13 @@ const GLOW: Box[] = [
     color: NEON.cyan,
   },
 ];
-// flat tyres stacked in the back corner, off the bench
+// flat tires stacked in the back corner, off the bench
 const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
   at: [-2.1, -1.2],
   y,
 }));
 
-/** A dark garage with an open front: a bench, tyres and a poster inside, the door rolled up. */
+/** A dark garage with an open front: a bench, tires and a poster inside, the door rolled up. */
 export function PitGarage() {
   const poster = useCanvasTexture("poster", 256, 256, posterPaint);
   const markings = useCanvasTexture("pit-markings", 768, 384, pitMarkingPaint);

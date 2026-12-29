@@ -6,6 +6,10 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { MARQUEE, Neon, NeonText } from "./Neon.tsx";
 
+/**
+ * Arch radius and the height where the curve springs from its posts, both in
+ * meters at scale 1.
+ */
 const RADIUS = 1.5;
 const SPRING = 3.2;
 

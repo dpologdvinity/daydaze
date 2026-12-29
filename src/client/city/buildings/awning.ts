@@ -126,6 +126,7 @@ function weaveTexture(): THREE.DataTexture {
 
 /** Stripe width in meters, and the cream the stripes alternate with. */
 const STRIPE = 0.25;
+// GLSL color the stripes alternate with.
 const CREAM = "vec3(0.93, 0.87, 0.74)";
 
 /** Glow that keeps the cloth readable after dark, set by `awningNight`. */

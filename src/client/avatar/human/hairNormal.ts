@@ -4,6 +4,7 @@
 // a fresh material's default (1, 1) would light every bump from the wrong side.
 import type * as THREE from "three";
 
+/** What to copy onto a rebuilt material; scale is a clone, never shared. */
 export type KeptNormal = {
   normalMap: THREE.Texture | null;
   normalScale?: THREE.Vector2;

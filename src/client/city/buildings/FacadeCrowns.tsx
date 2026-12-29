@@ -22,6 +22,8 @@ const METALNESS = 0.1;
 /** One placement for the instanced draw: the group already carries the pose. */
 const AT = [[0, 0, 0, 0]] as const;
 
+// Draws the crown over each walk-in storefront near the player. Only crowns
+// within REACH are instanced; the check runs every CHECK_EVERY frames.
 export function FacadeCrowns({ player }: { player: Player }): JSX.Element {
   const reach = useDetail() === "low" ? REACH.low : REACH.other;
   // which crowns are drawn: bit i is PLACED_CROWNS[i] (a mask, so the check

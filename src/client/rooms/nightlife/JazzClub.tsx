@@ -82,6 +82,10 @@ const BAND_LOOKS: readonly Look[] = [
     shadow: "#ff2f9a",
   },
 ];
+/**
+ * Dance clip per band member, in stage order (the band chatting, grooving and
+ * clapping between sets).
+ */
 const BAND_MOVES = ["chatting", "groove", "clap", "groove"] as const;
 
 /** The back-bar's shelves, against the east wall behind the counter. */

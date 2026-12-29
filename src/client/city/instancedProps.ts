@@ -21,6 +21,7 @@ export type PropSpot = {
   color?: THREE.Color;
 };
 
+// Scratch objects reused across calls so placing spots allocates nothing.
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();

@@ -6,6 +6,7 @@
 // reload, never per frame.
 import * as THREE from "three";
 
+// Scratch objects reused across bakes so the loop allocates nothing.
 const matrix = new THREE.Matrix4();
 const normalMatrix = new THREE.Matrix3();
 const color = new THREE.Color();

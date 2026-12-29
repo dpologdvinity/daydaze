@@ -5,6 +5,11 @@ import {
   type ReactionId,
 } from "../../game/social/reactions.ts";
 import { fightHud } from "./state.ts";
+/**
+ * The reaction clip NPC `index` should play now, or null when it is not
+ * the current bout's opponent or has nothing to show. Priority: knockdown
+ * and get-up, then a recent hit (450 ms), then the fighter's own move.
+ */
 export function npcFightReaction(index: number): ReactionId | null {
   const bout = fightHud.get().bout;
   if (!bout || bout.opponent.kind !== "npc" || bout.opponent.index !== index)

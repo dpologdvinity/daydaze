@@ -44,6 +44,7 @@ export const WALL_SETS = [
   ["roof_slates_02", 0.4],
   ["painted_metal_shutter", 0.6],
 ] as const;
+// A wall texture set id from WALL_SETS.
 type WallSet = (typeof WALL_SETS)[number][0];
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
 
@@ -60,6 +61,7 @@ export const GROUPS = [
 /** The decal atlas (RealBuildings draws it, 2048x1024): eight 256x384 poster
  * cells across the top, then eight 512x320 graffiti cells in two rows. */
 export const POSTERS = 8;
+// Spray-tag cells in the decal atlas (two rows of four).
 export const TAGS = 8;
 export function posterUv(k: number): [number, number, number, number] {
   return [k / POSTERS, 1 - 384 / 1024, (k + 1) / POSTERS, 1];
@@ -146,11 +148,13 @@ export const VENUE_SIGN_TEXTS: readonly string[] = [
  * under 8,192 px, the texture limit of many GPUs (signAtlas.test.ts).
  */
 export const SIGN_CELL = { w: 512, h: 64, cols: 4 } as const;
+// Sign atlas rows in order: light boards, dark boards, then venue signs.
 export const SIGN_ROWS: readonly { text: string; dark: boolean }[] = [
   ...SIGN_TEXTS.map((text) => ({ text, dark: false })),
   ...SIGN_TEXTS.map((text) => ({ text, dark: true })),
   ...VENUE_SIGN_TEXTS.map((text) => ({ text, dark: false })),
 ];
+// Atlas size in px, derived from the rows and cell size.
 export const SIGN_ATLAS = {
   width: SIGN_CELL.w * SIGN_CELL.cols,
   height: Math.ceil(SIGN_ROWS.length / SIGN_CELL.cols) * SIGN_CELL.h,
@@ -178,7 +182,10 @@ const SIGN_TINTS = [
   "#f2c230",
   "#f0f0f0",
 ] as const;
+// How many of the sign tints are light boards (the rest are dark).
 const SIGN_LIGHT = 5;
+// The building styles a recipe can choose; each has its own massing, windows
+// and trim in buildingGeometry.
 export type Archetype =
   | "walkup"
   | "castiron"
@@ -230,6 +237,7 @@ const PAINTED: { wall: WallSet; tint: string }[] = [
   { wall: "white_sandstone_blocks_02", tint: "#4a4f4f" },
   { wall: "painted_brick", tint: "#ffffff" },
 ];
+// Wall tints for pastel stucco buildings.
 const PASTELS = [
   "#f3e6d2",
   "#dcebe4",
@@ -241,6 +249,8 @@ const PASTELS = [
   "#f0dfc8",
 ];
 
+// A deterministic random stream per building: the same id always gives the
+// same salt -> [0,1) values, so a building looks identical on every load.
 function seeded(b: Building): (salt: number) => number {
   let seed = 0;
   for (let i = 0; i < b.id.length; i++)
@@ -604,6 +614,7 @@ type Face = {
   door: number | null;
 };
 
+// World up, for building face bases.
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Builds a point on a face: `s` along it, `y` up, `d` out of the wall (negative in). */
@@ -645,6 +656,8 @@ const blockedFaces = (() => {
   return map;
 })();
 
+// The wall faces of a building's bounding box, each with an origin, width
+// axis and outward normal for placing facade parts.
 function facesOf(b: Building): Face[] {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
@@ -712,6 +725,7 @@ function facesOf(b: Building): Face[] {
   return faces;
 }
 
+// Paint colors for ironwork (fire escapes, rails, vents).
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
 /** The glass vertex color: red is how lit the room is, green picks its
@@ -736,12 +750,17 @@ export const shopPhotoCell = (base: number, bay: number): number =>
 /** A spot for a Meshy prop hung on a facade (MeshyStreet.tsx): world
  * position at street level 0 and the yaw that faces the wall's normal. */
 export type Attach = { x: number; y: number; z: number; yaw: number };
+// Optional output of buildingGeometry: spots for Meshy air conditioners and
+// fire escapes, which RealBuildings instances instead of painted boxes.
 export type Attachments = { ac: Attach[]; escape: Attach[] };
 /** Meshy window air conditioners and fire escape modules replace the painted
  * boxes when the caller collects attachments. */
 const MESHY_AC = true;
 const MESHY_ESCAPES = true;
 
+// Builds one building's merged geometry (groups in GROUPS order) from its
+// recipe and a seeded random stream. When `out` is given, AC and fire escape
+// spots are pushed to it for Meshy instancing (see MESHY_*).
 export function buildingGeometry(
   b: Building,
   out?: Attachments,
@@ -2308,6 +2327,8 @@ export function buildingGeometry(
   return merge([wall, glass, metal, paint, sign, decal]);
 }
 
+// Concatenates the per-material groups into one BufferGeometry with one draw
+// group each.
 function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const total = groups.reduce((n, g) => n + g.positions.length / 3, 0);
@@ -2474,6 +2495,7 @@ export function doorSpots(): { entry: Attach[]; stoop: Attach[] } {
 
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
 export const CHUNK = 64;
+// The 64 m chunk a building belongs to, from its footprint center.
 export function chunkKey(b: Building): string {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);

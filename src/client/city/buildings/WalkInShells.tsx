@@ -31,6 +31,8 @@ const FLOOR_TOP = -0.01;
 /** Inner faces stand this far inside the facade's planes, clear of them. */
 const SKIN = 0.02;
 
+// Geometry pieces of one shell, grouped by material so each group merges
+// into one draw call.
 type Parts = {
   walls: THREE.BufferGeometry[];
   floor: THREE.BufferGeometry[];
