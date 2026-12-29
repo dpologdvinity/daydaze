@@ -131,9 +131,8 @@ const LAMPS: readonly [number, number][] = [
 
 // the lit path itself, a strip of warm paving on the dark fairground: center
 // x and z, width and length in meters (it runs from the back fence at z -8
-// north to z -34). The lamps flanking it below stand at x +-2.2, which is
-// symmetric about x 0, not about this strip's center.
-const PATH = { x: 1.4, z: -21, width: 1.6, length: 26 };
+// north to z -34), centered on x 0 to match the lamps and carnival arch
+const PATH = { x: 0, z: -21, width: 1.6, length: 26 };
 // Poles (3.4 m), their caps and warm globes: one instanced draw each.
 const LAMP_POLES: readonly Segment[] = LAMPS.map(([x, z]): Segment => ({
   from: [x, 0, z],
