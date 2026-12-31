@@ -8,7 +8,8 @@
 // the star herself is a real Doll so she reads as the one person who matters.
 // The frame loops reuse module-level scratch objects, but the collision step
 // (`stepNpcBody`/`stepNpcActor`) returns a new [x, z] pair per figure per
-// frame, so this is allocation-light, not allocation-free. No real light is
+// frame (an engine-wide limit of the shared walk step), so this is
+// allocation-light, not allocation-free. No real light is
 // added (the glow is unlit). Schedules: game/city/events/flashMob.ts and
 // celebrity.ts; clocks: eventClocks.ts.
 
