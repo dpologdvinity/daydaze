@@ -83,6 +83,7 @@
   },
   "overrides": {
     "sharp": "^0.35.5",
+    "ws": "^8.23.4",
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     }
