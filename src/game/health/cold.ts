@@ -124,6 +124,12 @@ export function npcReachDist(dx: number, dy: number, dz: number): number {
   return Math.abs(dy) > NPC_FLOOR_GAP ? Infinity : Math.hypot(dx, dz);
 }
 
+/** A cold id for a talking NPC from her `npcKey` (venue and name), so
+ * same-named NPCs in different venues don't share one infection. */
+export function npcColdId(key: string): string {
+  return `npc-${key}`;
+}
+
 /**
  * A stable cold id for a room-crowd figure, from her room, seed and look, so
  * her infection and healing survive the room unmounting and mounting again.
