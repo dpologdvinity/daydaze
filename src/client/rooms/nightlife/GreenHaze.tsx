@@ -25,6 +25,7 @@ import { surface } from "../../city/worldTexture.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { buildGreenHazeShop, CEILING } from "./greenhaze/build.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
+import { isMesh } from "../../world/guards.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { Batch } from "../shared/batch.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
@@ -497,6 +498,17 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const mural = useMemo(muralTex, []);
   useEffect(() => () => mural.dispose(), [mural]);
   const shell = useShell(mural);
+  // the merged shell's geometries and its per-call mural material
+  useEffect(
+    () => () => {
+      disposeGroup(shell);
+      shell.traverse((o) => {
+        if (isMesh(o) && !Array.isArray(o.material) && o.material.map === mural)
+          o.material.dispose();
+      });
+    },
+    [shell, mural],
+  );
   const fitout = useMemo(buildGreenHazeShop, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   const leaf = useMemo(leafPoints, []);

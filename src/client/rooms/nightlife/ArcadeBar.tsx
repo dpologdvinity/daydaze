@@ -7,7 +7,7 @@
 // which serves a mocktail below the 18+ tier.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   BAR,
@@ -225,6 +225,13 @@ function Cabinets() {
       attract,
     };
   }, []);
+  // release the canvas textures on unmount (several ids share the attract one)
+  useEffect(
+    () => () => {
+      for (const t of new Set(Object.values(screens))) t.dispose();
+    },
+    [screens],
+  );
   const z = CABINET_Z;
   return (
     <>
