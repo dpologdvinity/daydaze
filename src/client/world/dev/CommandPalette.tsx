@@ -14,7 +14,13 @@ import { CLUB_NIGHTS } from "../../../game/events/events.ts";
 import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
 import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
 import { searchCommands, type CommandEntry } from "./commandSearch.ts";
-import { actions, devState, patch, resetPrefs, type DevTab } from "./store.ts";
+import {
+  devState,
+  goAndTeleport,
+  patch,
+  resetPrefs,
+  type DevTab,
+} from "./store.ts";
 
 /** Palette labels for switching to each tab. */
 const TAB_LABELS: readonly { id: DevTab; label: string }[] = [
@@ -78,11 +84,17 @@ export function CommandPalette({
         kind: "spot",
         label: b.id,
         keywords: `city building spot teleport ${b.id}`,
-        // teleports within the current room: it does not travel to the city first
+        // travels to the city first when elsewhere, then teleports on arrival
         run: () => {
           const spot = spotFor(b.id);
           if (spot) {
-            actions.teleportTo?.(spot.position[0], spot.position[1], spot.yaw);
+            goAndTeleport(
+              "city",
+              spot.position[0],
+              spot.position[1],
+              spot.yaw,
+              onGo,
+            );
           }
         },
       });

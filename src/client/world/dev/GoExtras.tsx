@@ -52,19 +52,20 @@ import {
   type DevBookmark,
   type RecentJump,
 } from "./goHistory.ts";
-import { actions, canvas, patch, useDev } from "./store.ts";
+import {
+  actions,
+  canvas,
+  getDevRoom,
+  goAndTeleport,
+  patch,
+  useDev,
+} from "./store.ts";
 import { CopyButton, Section, SliderRow, formatHour } from "./widgets.tsx";
 
 /** One-tap El train speed multipliers (1 = the normal schedule). */
 const EL_SPEED_PRESETS = [1, 5, 10] as const;
 /** One-tap band shell override lengths, in seconds (0 = off). */
 const BAND_PRESETS = [0, 30, 90] as const;
-
-/** The `?room=` value in the page URL, or "city". It follows the URL only: it does not change when the player travels in-game. */
-function currentRoomParam(): string {
-  const fromUrl = new URLSearchParams(location.search).get("room");
-  return fromUrl && fromUrl.trim() ? fromUrl.trim() : "city";
-}
 
 /** The full URL that recreates the current state (position, hour, weather, camera, time scale, date) from the live pose when available. */
 function buildCurrentShareUrl(
@@ -80,7 +81,7 @@ function buildCurrentShareUrl(
   const cam = formatCamOverride(getCamOverride());
   return buildShareUrl(
     {
-      room: currentRoomParam(),
+      room: getDevRoom(),
       ...(parsedPos ? { x: parsedPos.x, z: parsedPos.z } : {}),
       yaw: live?.yaw ?? playerYaw,
       hour: devHour ?? cityHour(),
@@ -137,7 +138,7 @@ export function GoExtras({
     persistBookmarks(
       addBookmark(bookmarks, {
         name: bookmarkName,
-        room: currentRoomParam(),
+        room: getDevRoom(),
         x: pos.x,
         z: pos.z,
         yaw: live?.yaw ?? playerYaw,
@@ -152,10 +153,11 @@ export function GoExtras({
   // travels to the bookmark's room (if it differs), teleports to its spot and
   // restores its dev hour and weather (only known weather names are applied)
   const jumpToBookmark = (bm: DevBookmark) => {
-    if (isRoomId(bm.room) && bm.room !== currentRoomParam()) {
-      onGo(bm.room);
+    if (isRoomId(bm.room)) {
+      goAndTeleport(bm.room, bm.x, bm.z, bm.yaw, onGo);
+    } else {
+      actions.teleportTo?.(bm.x, bm.z, bm.yaw);
     }
-    actions.teleportTo?.(bm.x, bm.z, bm.yaw);
     if (bm.hour !== null) {
       patch({ devHour: bm.hour });
       setDevHour(bm.hour);
