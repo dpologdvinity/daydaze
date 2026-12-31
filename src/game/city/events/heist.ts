@@ -20,6 +20,14 @@ export const HEIST_SLOT = 2400;
 export const HEIST_LENGTH = 130;
 /** City Trust's front door, on its south wall facing Main Avenue. */
 export const BANK_DOOR: Vec2 = [-165, -16];
+/** Robbers are drawn only while the camera is this near the bank. */
+export const ROBBER_RANGE = 160;
+
+/** Whether a camera at (x, z) is close enough to the bank to draw the robbers. */
+export function nearBank(x: number, z: number): boolean {
+  return Math.hypot(x - BANK_DOOR[0], z - BANK_DOOR[1]) < ROBBER_RANGE;
+}
+
 /** Cars park with two wheels up on the avenue's north sidewalk, clear of
  * both traffic lanes; squad cars drive the center line, between them. */
 export const CURB_Z = -8.5;

@@ -16,6 +16,7 @@ import {
 } from "../../../audio/worldSounds.ts";
 import {
   BANK_DOOR,
+  nearBank,
   blankHeist,
   COPS,
   heistFrame,
@@ -29,8 +30,6 @@ import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { heistClock } from "./eventClocks.ts";
 
-/** Robbers are drawn only while the camera is this near the bank. */
-const ROBBER_RANGE = 160;
 /** How far off the alarm bell can still be heard, meters (volume falls off squared). */
 const BELL_RANGE = 240;
 /** Same for the squad-car sirens, meters. */
@@ -122,6 +121,8 @@ export function Heist() {
   const camera = useThree((s) => s.camera);
   const frame = useMemo(blankHeist, []);
   const [on, setOn] = useState(false);
+  // re-checked every frame, so walking into range mid-heist mounts the robbers
+  const [near, setNear] = useState(false);
   const bars = useRef<THREE.InstancedMesh>(null);
   const strobe = useRef<THREE.Mesh>(null);
   const bell = useRef<DistantLoop | null>(null);
@@ -147,9 +148,11 @@ export function Heist() {
     heistFrame(t, frame);
     const live = heistInto(t) !== null;
     if (live !== on) setOn(live);
-    // the robbers only mount while a heist is on (`on` state); see nearBank below
+    // the robbers only mount while a heist is on and the camera is in range
     const cx = camera.position.x;
     const cz = camera.position.z;
+    const inRange = nearBank(cx, cz);
+    if (inRange !== near) setNear(inRange);
 
     // the bell, from the bank door
     const toBank = Math.hypot(cx - BANK_DOOR[0], cz - BANK_DOOR[1]);
@@ -213,13 +216,6 @@ export function Heist() {
         frame.alarm && (calm || Math.floor(t * 3) % 2 === 0);
   });
 
-  // Evaluated on render only, and the component re-renders only when `on`
-  // flips, so the range check is a snapshot taken when the heist starts.
-  const nearBank =
-    Math.hypot(
-      camera.position.x - BANK_DOOR[0],
-      camera.position.z - BANK_DOOR[1],
-    ) < ROBBER_RANGE;
   return (
     <>
       <instancedMesh
@@ -239,7 +235,7 @@ export function Heist() {
         <boxGeometry args={[1.4, 0.35, 0.3]} />
         <meshBasicMaterial color={RED} toneMapped={false} />
       </mesh>
-      {on && nearBank && (
+      {on && near && (
         <Suspense fallback={null}>
           {Array.from({ length: ROBBERS }, (_, k) => (
             <Robber
