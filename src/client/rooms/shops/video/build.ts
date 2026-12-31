@@ -127,8 +127,12 @@ function posterAtlas() {
     ctx.fill();
     ctx.fillStyle = "#141018";
     if (i % 2 === 0) {
-      for (let k = 0; k < 8; k++)
-        ctx.fillRect(x + k * 16, y + 110 - ((k * 37 + i) % 40), 14, 90);
+      for (let k = 0; k < 8; k++) {
+        const top = 110 - ((k * 37 + i) % 40);
+        // end at the cell's bottom edge (h) so a tall building never bleeds
+        // into the poster below
+        ctx.fillRect(x + k * 16, y + top, 14, Math.min(90, h - top));
+      }
     } else {
       ctx.beginPath();
       ctx.arc(x + 48, y + 112, 11, 0, Math.PI * 2);
