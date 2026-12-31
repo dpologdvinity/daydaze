@@ -33,6 +33,7 @@ import {
   troffer,
   wearMaterial,
 } from "../food/real/kit.ts";
+import { skylineBar } from "./skyline.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import {
   TUBE,
@@ -109,15 +110,6 @@ const SKIES: readonly (readonly [string, string])[] = [
   ["#f26a4b", "#1a0f2e"],
   ["#b9e769", "#1d3a4a"],
 ];
-
-/**
- * Vertical extent of skyline bar `k` on poster `i` within a cell `h` tall:
- * the bar ends at the cell's bottom edge so it never bleeds into the poster below.
- */
-export function skylineBar(i: number, k: number, h: number) {
-  const top = 110 - ((k * 37 + i) % 40);
-  return { top, height: Math.min(90, h - top) };
-}
 
 /** Sixteen invented film posters, 4 by 4 cells of 128 by 192. */
 function posterAtlas() {

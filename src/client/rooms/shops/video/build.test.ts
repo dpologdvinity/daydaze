@@ -1,9 +1,9 @@
-// Regression test for the video store's poster atlas (build.ts): skyline bars
+// Regression test for the video store's poster atlas (skyline.ts): skyline bars
 // must stay inside their 192-tall cell (#1934).
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { skylineBar } from "./build.ts";
+import { skylineBar } from "./skyline.ts";
 
 describe("skylineBar", () => {
   it("never extends past the cell bottom, for every poster and bar", () => {
