@@ -2,8 +2,10 @@
 # secrets: the repo works with many API keys, so a leak must fail the check
 # before it merges. Config and the reviewed false positives: .gitleaks.toml.
 #
-# Required check: no. The `gitleaks` job is not in main's required checks, so a red
-#   run warns but does not block a merge; watch it in review.
+# Required check: yes. The `gitleaks` job is in main's required checks (it takes
+#   2-6 minutes and runs in parallel with the longer jobs, so it adds no wait),
+#   so a red run blocks the merge. For a reviewed false positive, add it to
+#   `.gitleaks.toml` rather than bypassing the check.
 # Concurrency: PR runs cancel on a newer push; runs on main finish.
 # Permissions: contents read; no secrets. `fetch-depth: 0` is needed so the commit
 #   range handed to gitleaks resolves (and for the full-history weekly scan).
