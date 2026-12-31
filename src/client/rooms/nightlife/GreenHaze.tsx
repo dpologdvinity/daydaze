@@ -6,6 +6,7 @@
 // src/client/adult.ts), so never route real players here before the age check
 // ships. Layout comes from src/game/venues/nightlife/greenHaze.ts.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -502,7 +503,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (glow.current && !calm)
-      glow.current.intensity = 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2;
+      setGraded(glow.current, 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2);
   });
   return (
     <>
