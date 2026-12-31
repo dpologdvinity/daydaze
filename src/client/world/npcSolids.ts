@@ -278,7 +278,7 @@ export function stepNpcActor(
   to: Vec2,
   y: number,
   step: number,
-  out?: Vec2,
+  out?: [number, number],
 ): Vec2 {
   return stepNpcBody(
     actorBody(owner),
@@ -303,7 +303,7 @@ export function stepNpcBody(
   y: number,
   step: number,
   additional: readonly NpcBody[] = noBodies,
-  out?: Vec2,
+  out?: [number, number],
 ): Vec2 {
   const next = stepInArea(area, from, to, step, out);
   if (

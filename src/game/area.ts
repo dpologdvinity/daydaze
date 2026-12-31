@@ -124,7 +124,7 @@ export function stepInArea(
   from: Vec2,
   goal: Vec2,
   maxStep: number,
-  out?: Vec2,
+  out?: [number, number],
 ): Vec2 {
   const result = stepInAreaPlain(area, from, goal, maxStep);
   if (!out) return result;
