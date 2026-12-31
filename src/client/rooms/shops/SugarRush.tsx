@@ -27,7 +27,7 @@ import {
 } from "../../../game/venues/dining/sugarRush.ts";
 import { drink } from "../../effects/drunk.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { MirrorBall } from "../nightlife/pulse/Decor.tsx";
+import { MirrorBall } from "../nightlife/pulse/Set.tsx";
 import { type Beam, Beams } from "../shared/Beams.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { LedFloor } from "../shared/LedFloor.tsx";
@@ -398,7 +398,7 @@ export function SugarRush({ onPick }: { onPick: PickHandler }) {
         rows={5}
         colors={[PINK, BABY_BLUE, "#c9a2ff", "#fff1fb"]}
       />
-      <MirrorBall />
+      <MirrorBall pole={0.6} />
       <Podiums />
       <Bar />
       <Chairs />

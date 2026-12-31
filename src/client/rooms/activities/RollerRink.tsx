@@ -26,7 +26,7 @@ import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { setSkates } from "../../world/skates.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
-import { MirrorBall } from "../nightlife/pulse/Decor.tsx";
+import { MirrorBall } from "../nightlife/pulse/Set.tsx";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { buildRollerRink, carpetTexture } from "./rollerrink/build.ts";
 import { type Beam, Beams } from "../shared/Beams.tsx";
@@ -463,7 +463,7 @@ export function RollerRink({ onPick }: { onPick: PickHandler }) {
         colors={[PINK, CYAN, "#ffd84f", "#b06bff"]}
       />
       <group position={[RINK.x, 1.6, RINK.z - 1.2]}>
-        <MirrorBall />
+        <MirrorBall pole={0.6} />
       </group>
       {/* the DJ's booth at the north end */}
       <mesh position={[DJ[0], 0.55, DJ[1]]} material={BOOTH}>
