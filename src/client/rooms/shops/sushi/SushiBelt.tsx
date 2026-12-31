@@ -18,7 +18,7 @@ import {
   ROUND_SECONDS,
   SEAT_X,
 } from "../../../../game/minigames/sushiCatch.ts";
-import { secondsIn, sushi, tick } from "./session.ts";
+import { leave, secondsIn, sushi, tick } from "./session.ts";
 import { BELT_Y, BELT_Z, PLATE_D, plateColor } from "./plates.ts";
 
 /** World meters per game unit: the belt's game length `BELT` maps to the counter's 6 m. */
@@ -89,6 +89,9 @@ function Belt(): JSX.Element {
     },
     [dome, cover],
   );
+  // `tick` only runs here, so a round must not outlive the belt: reset the
+  // store on unmount instead of leaving it on with the panel clock running
+  useEffect(() => leave, []);
   useFrame(() => {
     const p = plates.current;
     const q = pieces.current;
