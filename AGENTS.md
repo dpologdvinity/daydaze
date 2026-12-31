@@ -48,7 +48,7 @@ audience, tone, age tiers, platform and open decisions.
 
 ## Commands
 
-Node.js 22.22.2 or newer (`.nvmrc` pins 26).
+Node.js 24.15.0 or newer (`.nvmrc` pins 26).
 
 | Command                             | What it does                                                                                                                                    |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
