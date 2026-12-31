@@ -225,18 +225,15 @@ export function buildOrbit(kit: Kit) {
     [0, WALL_YAW.E, 0],
   );
   const cz = (BAR.z0 + BAR.z1) / 2;
-  kit.piece(
-    "metal",
-    CYL,
-    "#d8dce8",
-    [BAR.back + 0.2, 1.62, cz + 1.4],
-    [0.09, 0.28, 0.09],
-  );
+  // the model rocket stands on the counter top (y 1.07), between two mugs
+  const rx = BAR.back - 0.15;
+  const rz = cz + 1.15;
+  kit.piece("metal", CYL, "#d8dce8", [rx, 1.21, rz], [0.09, 0.28, 0.09]);
   kit.piece(
     "matte",
     new THREE.ConeGeometry(0.5, 1, 12),
     "#d83a3a",
-    [BAR.back + 0.2, 1.88, cz + 1.4],
+    [rx, 1.47, rz],
     [0.09, 0.24, 0.09],
   );
   for (let i = 0; i < 3; i++) {
@@ -244,7 +241,7 @@ export function buildOrbit(kit: Kit) {
     kit.box(
       "matte",
       "#d83a3a",
-      [BAR.back + 0.2 + Math.cos(a) * 0.06, 1.5, cz + 1.4 + Math.sin(a) * 0.06],
+      [rx + Math.cos(a) * 0.06, 1.13, rz + Math.sin(a) * 0.06],
       [0.02, 0.1, 0.05],
       [0, -a, 0],
     );
