@@ -13,7 +13,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { cityPoint, WALK_INS } from "../../src/game/city/buildings/walkIns.ts";
+import {
+  cityPoint,
+  pointOutFrom,
+  WALK_INS,
+} from "../../src/game/city/buildings/walkIns.ts";
 import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import { createApi } from "../../src/net/client/api.ts";
@@ -515,9 +519,15 @@ try {
     (await api("progress/title", { title: "fame:0" })).status === 200,
     "an earned title is accepted",
   );
+  // The burst is spent (6) but the bucket refills one write per 10 s, so on a
+  // slow run one more may squeeze through: send a few at once and expect a 429.
+  const burst = await Promise.all(
+    Array.from({ length: 4 }, () =>
+      api("progress/score", { game: "bowling", score: 100 }),
+    ),
+  );
   check(
-    (await api("progress/score", { game: "bowling", score: 100 })).status ===
-      429,
+    burst.some((response) => response.status === 429),
     "progress writes are rate limited per player",
   );
   check(
@@ -536,7 +546,15 @@ try {
   // progress writes refill one per ten seconds; let two visit calls through
   await sleep(20_000);
   const walkIn = WALK_INS[0];
-  const [venueX, venueZ] = cityPoint(walkIn.floor, [0, 0]);
+  // The server accepts only short, clear steps (a 100 m/s budget, no cutting
+  // through walls), so she walks the real route: sidewalk, doorway, floor.
+  const sidewalk = pointOutFrom(walkIn, 1.5);
+  const doorway = walkIn.aperture.center;
+  const entry = cityPoint(walkIn.floor, [
+    walkIn.floor.entrance[0],
+    walkIn.floor.entrance[1] - 1.6,
+  ]);
+  const floorCenter = cityPoint(walkIn.floor, [0, 0]);
   const walkerId = (await (await api("me")).json()).id;
   const walker = await connect({ cookie: player }, {}, "city");
   const watcher = await guest();
@@ -568,22 +586,43 @@ try {
         })
       ).json()
     ).friends.find((f) => f.id === walkerId)?.room;
-  walkTo(0, 0);
-  await sleep(500);
+  /** Polls the friend list until she is where `ok` says, up to 5 s. */
+  const watchUntil = async (ok) => {
+    let seen = await watching();
+    for (let i = 0; i < 50 && !ok(seen); i++) {
+      await sleep(100);
+      seen = await watching();
+    }
+    return seen;
+  };
+  walkTo(...sidewalk);
+  const onStreet = await watchUntil((room) => room?.roomId === "city");
   check(
-    (await watching())?.venue === undefined &&
+    onStreet?.venue === undefined &&
       (await api("progress/visit", { roomId: walkIn.venue })).status === 409 &&
       (await api("progress/event-night", { roomId: walkIn.venue })).status ===
         409,
     "on the street a friend sees no venue and walk-in visit/event-night claims are refused",
   );
-  walkTo(venueX, venueZ);
-  await sleep(500);
-  const inside = await watching();
+  for (const step of [doorway, entry, floorCenter]) {
+    walkTo(...step);
+    await sleep(100);
+  }
+  const inside = await watchUntil((room) => room?.venue === walkIn.venue);
   check(
     inside?.roomId === "city" && inside.venue === walkIn.venue,
     "a friend's location changes as she walks into a venue, with no reconnect",
   );
+  /** A walk-in claim, retried after the server's Retry-After while rate limited
+   * (the street checks above spent the burst), so the check never races a timer. */
+  const claimInside = async (path) => {
+    let response = await api(path, { roomId: walkIn.venue });
+    for (let i = 0; i < 3 && response.status === 429; i++) {
+      await sleep(Number(response.headers.get("Retry-After") ?? 10) * 1000);
+      response = await api(path, { roomId: walkIn.venue });
+    }
+    return response;
+  };
   const cityListing = await (await fetch(`${BASE}/api/rooms/city`)).json();
   check(
     cityListing.copies.find((copy) => copy.copy === 1)?.venues?.[
@@ -592,19 +631,20 @@ try {
     "the room listing counts the venue's occupants within the city copy",
   );
   check(
-    (await (await api("progress/visit", { roomId: walkIn.venue })).json())
-      .gained === 30,
+    (await (await claimInside("progress/visit")).json()).gained === 30,
     "a walk-in venue's visit pays once she is inside",
   );
   check(
-    (await api("progress/event-night", { roomId: walkIn.venue })).status ===
-      200,
+    (await claimInside("progress/event-night")).status === 200,
     "a walk-in venue's event-night claim is accepted once she is inside",
   );
-  walkTo(0, 0);
-  await sleep(500);
+  for (const step of [entry, doorway, sidewalk]) {
+    walkTo(...step);
+    await sleep(100);
+  }
+  const outside = await watchUntil((room) => room?.venue === undefined);
   check(
-    (await watching())?.venue === undefined,
+    outside?.venue === undefined,
     "walking back out clears the friend's venue",
   );
   walker.socket.close();
@@ -643,19 +683,22 @@ try {
 
   // Reports and blocks are rate limited per player.
   const dave = await guest();
-  const blockStatuses = [];
-  for (let i = 0; i < 21; i++) {
-    const response = await fetch(`${BASE}/api/block`, {
-      method: "POST",
-      headers: { Cookie: dave.cookie },
-      body: JSON.stringify({ targetId: `g_target${i}` }),
-    });
-    blockStatuses.push(response.status);
-  }
+  // Fired at once: the bucket refills one block per 6 s, so a slow sequential
+  // loop on a loaded machine would earn a 21st token and never see the 429.
+  const blockStatuses = await Promise.all(
+    Array.from({ length: 21 }, async (_, i) => {
+      const response = await fetch(`${BASE}/api/block`, {
+        method: "POST",
+        headers: { Cookie: dave.cookie },
+        body: JSON.stringify({ targetId: `g_target${i}` }),
+      });
+      return response.status;
+    }),
+  );
   check(
-    blockStatuses.slice(0, 20).every((status) => status === 204) &&
-      blockStatuses[20] === 429,
-    "the 21st rapid block gets 429",
+    blockStatuses.filter((status) => status === 204).length === 20 &&
+      blockStatuses.filter((status) => status === 429).length === 1,
+    `the 21st rapid block gets 429 (${blockStatuses.join(", ")})`,
   );
   const reportStatuses = [];
   for (let i = 0; i < 6; i++) {
