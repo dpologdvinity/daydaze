@@ -19,7 +19,13 @@
       "name": "Node: Debug Current Test File",
       "type": "node",
       "request": "launch",
-      "runtimeArgs": ["--experimental-strip-types", "--test"],
+      "runtimeArgs": [
+        "--experimental-strip-types",
+        "--import",
+        "./scripts/register-tsx.mjs",
+        "--test",
+        "--experimental-test-isolation=none"
+      ],
       "args": ["${file}"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
