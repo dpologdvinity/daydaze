@@ -32,7 +32,7 @@ export type ClosetSet = {
   reward: number;
 };
 
-/** Every set. Item ids are shop item ids: an outfit, a style, or a `#rrggbb` color option. */
+/** Every set. Item ids are shop item ids: an outfit, a style, lips, shoes or piercing (never a free `#rrggbb` color). */
 export const CLOSET_SETS: readonly ClosetSet[] = [
   {
     id: "y2k",
@@ -42,7 +42,6 @@ export const CLOSET_SETS: readonly ClosetSet[] = [
       "baby-tee-mini",
       "platforms",
       "lips-blue-raspberry-gloss",
-      "#ffb3d9",
     ],
     reward: 120,
   },
@@ -60,14 +59,13 @@ export const CLOSET_SETS: readonly ClosetSet[] = [
   {
     id: "salon-day",
     label: "Salon day",
-    items: ["sleek-bob", "curl-cloud", "#c0c0c8", "#7ee8a2"],
+    items: [
+      "sleek-bob",
+      "curl-cloud",
+      "lips-chrome-berry",
+      "lips-blue-raspberry-gloss",
+    ],
     reward: 150,
-  },
-  {
-    id: "thrift-queen",
-    label: "Thrift queen",
-    items: ["#c9a227", "#6b7a2a", "#b5502a", "#3a5a8a", "#f2e6c8", "#6a1a2a"],
-    reward: 80,
   },
   {
     id: "pierced",
