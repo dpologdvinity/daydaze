@@ -532,10 +532,10 @@ export function buildFlorist(): THREE.Group {
     kit.piece("matte", DOWN, "#bdbdb4", [x, H - 0.004, z], [1.3, 1, 0.22]);
     kit.piece("glow", DOWN, TUBE, [x, H - 0.012, z], [1.2, 1, 0.12]);
   }
-  // side walls: trailing plants on shelves, stem tags and chalk lists
+  // side walls: trailing plants on shelves (z within +-3.5, clear of the chalkboards at z 3.72+), stem tags and chalk lists
   for (const x of [x0 + 0.12, x1 - 0.12]) {
     const side = x < 0 ? 1 : -1;
-    kit.box("matte", "#8a6a48", [x, 1.8, 0.0], [0.24, 0.04, 7.8]);
+    kit.box("matte", "#8a6a48", [x, 1.8, 0.0], [0.24, 0.04, 7.0]);
     for (let z = -3.6; z <= 3.6; z += 1.2)
       kit.box(
         "metal",
@@ -543,7 +543,7 @@ export function buildFlorist(): THREE.Group {
         [x - side * 0.1, 1.74, z],
         [0.03, 0.12, 0.03],
       );
-    for (let z = -3.7; z <= 3.7; z += 0.55 + rnd() * 0.25)
+    for (let z = -3.3; z <= 3.3; z += 0.55 + rnd() * 0.25)
       potPlant(kit, rnd, x, 1.82, z, rnd() < 0.6);
   }
   const tags = atlas(
