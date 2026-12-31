@@ -143,7 +143,7 @@ import {
   postureOf,
   type Posture,
 } from "../../../game/dance/transitions.ts";
-import { TIME_SCALE } from "../../timeScale.ts";
+import { getTimeScale } from "../../timeScale.ts";
 import {
   createLoco,
   stepLoco,
@@ -2647,7 +2647,7 @@ export function HumanDoll({
   ) {
     const clips = clipsFor(body.key);
     // (game time, so ?timescale slows the clips' windows with the clips)
-    const now = state.clock.elapsedTime * TIME_SCALE;
+    const now = state.clock.elapsedTime * getTimeScale();
     // the catalog's walk speeds are the woman's stride; his carries farther
     const pace = body.key ? speed / MAN_STRIDE : speed;
     const afloatNow = own && afloat.on;
@@ -2811,7 +2811,7 @@ export function HumanDoll({
   }
 
   useFrame((state, rawDt) => {
-    const dt = rawDt * TIME_SCALE;
+    const dt = rawDt * getTimeScale();
     updateVisibility(state);
     updateLod(state);
     const t = capture ? 0 : state.clock.elapsedTime + seed * 7.3;
