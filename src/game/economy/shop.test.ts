@@ -9,6 +9,7 @@ import {
   EYESHADOWS,
   HAIR_COLORS,
   HAIR_STYLES,
+  isColor,
   LIPS,
   OUTFIT_COLORS,
   OUTFITS,
@@ -84,6 +85,24 @@ test("shop item ids are unique and every price is a positive whole number", () =
   for (const item of SHOP_ITEMS) {
     assert.ok(Number.isInteger(item.price) && item.price > 0, item.id);
   }
+});
+
+test("no shop item sells a color, since locked() frees every hex (#1832)", () => {
+  const sold = SHOP_ITEMS.filter((i) => isColor(i.id)).map((i) => i.id);
+  assert.deepEqual(sold, []);
+});
+
+test("a save that already owns a formerly sold hex id still loads", () => {
+  const owned = ["#7ee8a2", "#2e7dff", "#c9a227"];
+  // the ids are no longer in the catalog, so the wardrobe drops them; colors stay free
+  assert.deepEqual(cleanWardrobe(owned), []);
+  const look: Look = {
+    ...DEFAULT_LOOK,
+    hairColor: "#7ee8a2",
+    shadow: "#2e7dff",
+  };
+  assert.equal(unlockedLook(look, owned).hairColor, "#7ee8a2");
+  assert.equal(unlockedLook(look, []).shadow, "#2e7dff");
 });
 
 test("every store sells something", () => {

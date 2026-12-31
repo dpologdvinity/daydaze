@@ -176,7 +176,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "cargo-crop", slot: "outfit", store: "boutique", price: 55 },
   { id: "sundress", slot: "outfit", store: "boutique", price: 50 },
   { id: "hoodie-bikers", slot: "outfit", store: "boutique", price: 65 },
-  // Gloss & Glow: lip and eye testers
+  // Gloss & Glow: lip testers (eyeshadow hexes are free)
   { id: "lips-chrome-berry", slot: "lips", store: "beauty", price: 20 },
   {
     id: "lips-blue-raspberry-gloss",
@@ -184,16 +184,9 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     store: "beauty",
     price: 25,
   },
-  { id: "#ffd1f0", slot: "shadow", store: "beauty", price: 15 },
-  { id: "#2e7dff", slot: "shadow", store: "beauty", price: 15 },
-  // Curl & Chrome: paid styles and color
+  // Curl & Chrome: paid styles (colors are free: locked() never gates a hex)
   { id: "sleek-bob", slot: "hairStyle", store: "salon", price: 80 },
   { id: "curl-cloud", slot: "hairStyle", store: "salon", price: 90 },
-  { id: "#7ee8a2", slot: "hairColor", store: "salon", price: 30 },
-  { id: "#c0c0c8", slot: "hairColor", store: "salon", price: 35 },
-  { id: "#ff8a3d", slot: "hairColor", store: "salon", price: 35 },
-  { id: "#3a6bff", slot: "hairColor", store: "salon", price: 35 },
-  { id: "#ffb3d9", slot: "hairColor", store: "salon", price: 35 },
   // Ink & Needle: fine jewelry for any piercing spot
   { id: "rose-gold-stud", slot: "piercing", store: "piercing", price: 25 },
   { id: "rose-gold-ring", slot: "piercing", store: "piercing", price: 30 },
@@ -203,13 +196,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   ...jewelryItems("metal", PRECIOUS_METALS),
   ...jewelryItems("stone", PRECIOUS_STONES),
   ...jewelryItems("piece", FINE_PIECES),
-  // Thrift Temple: vintage dyes for any outfit
-  { id: "#c9a227", slot: "outfitColor", store: "thrift", price: 15 },
-  { id: "#6b7a2a", slot: "outfitColor", store: "thrift", price: 15 },
-  { id: "#b5502a", slot: "outfitColor", store: "thrift", price: 15 },
-  { id: "#3a5a8a", slot: "outfitColor", store: "thrift", price: 15 },
-  { id: "#f2e6c8", slot: "outfitColor", store: "thrift", price: 20 },
-  { id: "#6a1a2a", slot: "outfitColor", store: "thrift", price: 20 },
+  // Thrift Temple sells only its find of the day (itemsIn); dyes are free hex colors.
 ];
 
 /** Thrift Temple's find of the day: one boutique outfit at half price,
