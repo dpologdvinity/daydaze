@@ -34,6 +34,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { isDanceMoveId, type DanceMoveId } from "../../../game/dance/moves.ts";
 import { bodyOf, type Look, type Mood } from "../../../game/avatar/look.ts";
+import { npcColdId } from "../../../game/health/cold.ts";
 import { ColdNpc } from "../../world/ColdNpc.tsx";
 import {
   loadDialogue,
@@ -215,7 +216,7 @@ function Npc({
           />
         )}
         <ColdNpc
-          id={`npc-${name}`}
+          id={npcColdId(key)}
           female={bodyOf(look) !== "masculine"}
           seed={seed}
         />
