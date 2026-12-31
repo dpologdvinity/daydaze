@@ -82,5 +82,5 @@ jobs:
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"
           else
-            gh issue create --title "$title" --label bug --label "area: net" --label "area: ci" --body "$body"
+            gh issue create --title "$title" --assignee "${{ github.repository_owner }}" --label "bug" --label "area: net" --label "area: ci" --label "model: sonnet-5.5" --label "effort: low" --label "priority: ★★" --label "size: S" --label "status: to do" --body "$body"
           fi
