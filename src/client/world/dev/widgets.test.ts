@@ -71,4 +71,24 @@ describe("CopyButton", () => {
     await new Promise((r) => setTimeout(r, 20));
     assert.ok(view.getByRole("button", { name: "Copy" }));
   });
+
+  test("SliderRow disables its range input only when asked (#1818)", () => {
+    const render = (disabled?: boolean) =>
+      rtl.render(
+        h(widgets.SliderRow, {
+          label: "Exposure",
+          min: 0,
+          max: 3,
+          step: 0.05,
+          value: 1,
+          disabled,
+          onChange: () => {},
+        }),
+      );
+    const off = render(true);
+    assert.equal(off.container.querySelector("input")?.disabled, true);
+    off.unmount();
+    const on = render();
+    assert.equal(on.container.querySelector("input")?.disabled, false);
+  });
 });
