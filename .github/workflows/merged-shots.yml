@@ -61,35 +61,51 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          sparse-checkout: scripts
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - name: Publish screenshots
+      # Cheap gh check first (no checkout, no Node): a sweep tick with nothing
+      # to publish ends here (#2183).
+      - id: todo
+        name: Find PRs to publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
           EVENT: ${{ github.event_name }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
         run: |
           # sweep: any same-repo PR merged in the last 3 hours (10800 s) that has no
           # folder yet; a merge or manual event publishes just the one PR
           if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
-            export SKIP_PUBLISHED=true
             prs=$(gh pr list --state merged --base main --limit 40 --json number,mergedAt,isCrossRepository \
               --jq '.[] | select((.isCrossRepository | not) and ((.mergedAt | fromdateiso8601) > now - 10800)) | .number')
           else
             prs=$PR
           fi
+          # no merged PR in the window: nothing can need publishing
+          echo "prs=$(tr '\n' ' ' <<< "$prs")" >> "$GITHUB_OUTPUT"
+      - if: steps.todo.outputs.prs != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: scripts
+          persist-credentials: false
+      - if: steps.todo.outputs.prs != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Publish screenshots
+        if: steps.todo.outputs.prs != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          PRS: ${{ steps.todo.outputs.prs }}
+        run: |
+          [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]] && export SKIP_PUBLISHED=true
           # keep going after one PR fails, but make the run red at the end
           status=0
-          for pr in $prs; do
+          for pr in $PRS; do
             bash scripts/shots/merged-shots.sh "$pr" || status=1
           done
           exit $status
