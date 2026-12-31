@@ -180,7 +180,7 @@ function Floats({ time }: { time: { value: number } }) {
 
 /** The wave pool: animated water inside a tiled coping. The water plane has
  * more segments above the low detail tier. Water material and geometries are
- * not disposed on unmount (the plane is rebuilt, leaving the old one, if the
+ * disposed on unmount (the plane is rebuilt, and the old one freed, if the
  * tier changes). */
 export function Pool() {
   const quality = useDetail();

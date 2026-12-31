@@ -17,7 +17,7 @@
 
 import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -42,7 +42,7 @@ import { stringLights } from "../shared/details.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { hdr } from "../shared/materials.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
-import { Kit } from "../shops/food/real/kit.ts";
+import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
 import { buildYachtExtras } from "./yacht/build.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
@@ -236,7 +236,7 @@ const GLASS = new THREE.MeshBasicMaterial({
 
 /** The yacht's static hull, cabin, rails, hot tub, DJ riser, LED strips and
  * bar counter, merged into one `Batch` group (one draw per material). All
- * coordinates are deck-local meters; the group is never disposed. */
+ * coordinates are deck-local meters; `Yacht` disposes the geometry on unmount. */
 function buildDeck(): THREE.Group {
   const b = new Batch();
 
@@ -420,10 +420,12 @@ const YACHT_CONTEXT: DialogueContext = {
 // ─── Skyline backdrop ────────────────────────────────────────────────────────
 
 /** The distant city strip, a lit-window box row at z = -95 in the group that
- * `Yacht` slides with the cruise. Its geometry and texture are not disposed. */
+ * `Yacht` slides with the cruise. Its geometry and texture are disposed on unmount. */
 function Skyline(): JSX.Element {
   const geo = useMemo(skylineGeometry, []);
   const map = useMemo(windowTexture, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useEffect(() => () => map?.dispose(), [map]);
   return (
     <mesh geometry={geo} position={[0, -1, -95]}>
       <meshBasicMaterial map={map} fog={false} toneMapped={false} />
@@ -493,6 +495,7 @@ function Wake({ calm }: { calm: boolean }): JSX.Element {
     g.rotateX(-Math.PI / 2);
     return g;
   }, []);
+  useEffect(() => () => foam.dispose(), [foam]);
   useFrame(({ clock }) => {
     if (calm) return;
     const t = clock.elapsedTime;
@@ -607,7 +610,7 @@ function YachtNpcs(): JSX.Element {
 // ─── Mocktail bar label ──────────────────────────────────────────────────────
 
 /** The "MOCKTAIL BAR" sign over the counter (a 256 x 64 canvas texture,
- * all-ages copy). Null texture if no 2D context. The texture is not disposed. */
+ * all-ages copy). Null texture if no 2D context. Disposed on unmount. */
 function BarSign(): JSX.Element {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -627,6 +630,7 @@ function BarSign(): JSX.Element {
     const tex = new THREE.CanvasTexture(canvas);
     return tex;
   }, []);
+  useEffect(() => () => texture?.dispose(), [texture]);
 
   if (!texture) return <></>;
   return (
@@ -667,6 +671,15 @@ export function Yacht({
     buildYachtExtras(kit);
     return kit.build();
   }, []);
+  // the merged geometries; the materials are module-level and shared
+  useEffect(
+    () => () => {
+      disposeGroup(deck);
+      disposeGroup(lights);
+      disposeGroup(extras);
+    },
+    [deck, lights, extras],
+  );
   const night = daylight.neon > 0.55;
   const hemi = useMemo(
     () => new THREE.Color().setRGB(...daylight.hemiSky),

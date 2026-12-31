@@ -2,7 +2,7 @@
 // hung between them. Booth positions are `BOOTHS` in `./layout.ts`; the bulb
 // string curves are `stringPoints` in
 // `src/game/venues/water/amusementPark.ts`. Used by `../AmusementPark.tsx`.
-// Meters, room space (+z south); the Wire geometry is not disposed on unmount.
+// Meters, room space (+z south); the Wire geometry is disposed on unmount.
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
