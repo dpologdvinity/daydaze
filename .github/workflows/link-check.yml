@@ -49,5 +49,5 @@ jobs:
           if [ -n "$id" ]; then
             gh issue edit "$id" --body-file lychee-report.md
           else
-            gh issue create --title "$TITLE" --label documentation --body-file lychee-report.md
+            gh issue create --title "$TITLE" --assignee "${{ github.repository_owner }}" --label "documentation" --label "area: ci" --label "model: sonnet-5.5" --label "effort: low" --label "priority: ★★" --label "size: S" --label "status: to do" --body-file lychee-report.md
           fi

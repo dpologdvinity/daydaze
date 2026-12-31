@@ -18,6 +18,7 @@ name: main-runs
 # Required check: no (a housekeeping job; the runs it dispatches carry the checks).
 # Cost: a short job every 10 minutes on a public repo (free minutes). It checks out
 #   only scripts/ and reads two small API lists, then exits when main already has runs.
+#   The checkout and Node setup run only when screenshots.yml has no run on main's head.
 # Concurrency: one sweep at a time, never cancelled, so two ticks cannot dispatch the
 #   same workflow twice.
 # Permissions: none by default; the job grants `actions: write` (to dispatch
@@ -41,15 +42,9 @@ jobs:
       actions: write
       contents: read
     steps:
-      # scripts/ only: shots-paths.ts decides whether the changed files need new shots
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - env:
+      # Cheap gh checks first (no checkout, no Node): most ticks end here (#2183).
+      - id: runs
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -70,16 +65,41 @@ jobs:
           last=$(gh run list --workflow screenshots.yml --branch main --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "$last" = "$sha" ]; then
             echo "screenshots.yml already ran on $sha."
+            echo "check_shots=false" >> "$GITHUB_OUTPUT"
           else
             if [ -n "$last" ]; then
               files=$(gh api "repos/$GH_REPO/compare/$last...$sha" --jq '.files[].filename')
             else
               files=$(gh api "repos/$GH_REPO/commits/$sha" --jq '.files[].filename')
             fi
-            if [ "$(printf '%s\n' "$files" | node --experimental-strip-types scripts/shots/shots-paths.ts)" = true ]; then
-              echo "Game files changed since $last: dispatching screenshots.yml."
-              gh workflow run screenshots.yml --ref main
-            else
-              echo "No game files changed since $last: no screenshots needed."
-            fi
+            {
+              echo "check_shots=true"
+              echo "last=$last"
+              echo "files<<EOF_FILES"
+              printf '%s\n' "$files"
+              echo "EOF_FILES"
+            } >> "$GITHUB_OUTPUT"
+          fi
+      # scripts/ only: shots-paths.ts decides whether the changed files need new shots
+      - if: steps.runs.outputs.check_shots == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - if: steps.runs.outputs.check_shots == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - if: steps.runs.outputs.check_shots == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LAST: ${{ steps.runs.outputs.last }}
+          FILES: ${{ steps.runs.outputs.files }}
+        run: |
+          if [ "$(printf '%s\n' "$FILES" | node --experimental-strip-types scripts/shots/shots-paths.ts)" = true ]; then
+            echo "Game files changed since $LAST: dispatching screenshots.yml."
+            gh workflow run screenshots.yml --ref main
+          else
+            echo "No game files changed since $LAST: no screenshots needed."
           fi

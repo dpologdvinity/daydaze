@@ -481,3 +481,13 @@ test("custom RGB jewelry colors are free and kept when switching pieces", () => 
     stone: "#00cc88",
   });
 });
+
+test("unlockedLook drops a saved outfit's unowned shop garment", () => {
+  // velour-hoodie is split from the paid tracksuit-y2k outfit
+  const look: Look = {
+    ...DEFAULT_LOOK,
+    wear: "skinny-jeans#141018~denim+velour-hoodie#ff2f9a",
+  };
+  assert.equal(unlockedLook(look, []).wear, undefined);
+  assert.equal(unlockedLook(look, ["tracksuit-y2k"]).wear, look.wear);
+});
