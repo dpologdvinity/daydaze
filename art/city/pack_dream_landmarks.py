@@ -39,5 +39,5 @@ for key in metadata:
         costs[key]["loParts" if low else "parts"] = len(primitives)
         subprocess.run(["nice", "-n", "19", "npx", "-y", "@gltf-transform/cli@4.5.1", "validate", str(output)], cwd=ROOT, check=True)
 (DEST / "landmarks.generated.json").write_text(json.dumps(metadata, indent=2) + "\n")
-(ROOT / "src/game/city/dreamLandmarkCosts.generated.ts").write_text("/** Exact optimized landmark costs from art/city/pack_dream_landmarks.py. */\nexport const DREAM_LANDMARK_COST = " + json.dumps(costs, indent=2) + " as const;\n")
+(ROOT / "src/game/city/buildings/dreamLandmarkCosts.generated.ts").write_text("/** Exact optimized landmark costs from art/city/pack_dream_landmarks.py. */\nexport const DREAM_LANDMARK_COST = " + json.dumps(costs, indent=2) + " as const;\n")
 print("LANDMARK COSTS", json.dumps(costs), flush=True)
