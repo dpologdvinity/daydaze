@@ -77,6 +77,7 @@ import { PitRoad } from "./speedway/PitRoad.tsx";
 import { SponsorSignage } from "./speedway/SponsorSignage.tsx";
 import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
+import { resolveDriveRequest } from "./speedway/driveRequest.ts";
 import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
 import { Prop } from "../shared/Prop.tsx";
@@ -369,12 +370,11 @@ export function Speedway({
     framed.current = true;
     // An armed pink-slip stake takes precedence over any pending request
     // until its race has started.
-    const request =
-      driving.request !== null &&
-      pinkSlipDesk.get().entry &&
-      !pinkSession.current
-        ? "race-pink-slip"
-        : driving.request;
+    const request = resolveDriveRequest(
+      driving.request,
+      Boolean(pinkSlipDesk.get().entry),
+      Boolean(pinkSession.current),
+    );
     if (request !== null) {
       driving.request = null;
       delete canvas.dataset.bumperJolt;
