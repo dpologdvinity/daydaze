@@ -2,7 +2,8 @@
 // the bar-back's bottles, the neon logo, the LED wall behind the DJ and the
 // mirror ball. Only the LED wall (one scrolling texture offset) and the ball
 // move (both hold still under reduced motion). Mounted by ../Pulse.tsx; the
-// MirrorBall here is also used by La Noche and the Karaoke Loft.
+// MirrorBall here is also used by La Noche, the Karaoke Loft, the roller rink
+// and Sugar Rush.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -121,8 +122,11 @@ export function PulseSet() {
 /** A mirror ball hung over a dance floor: `position` is its center. */
 export function MirrorBall({
   position = [0, 3.2, 1.2],
+  pole = 1.1,
 }: {
   position?: [number, number, number];
+  /** Length of the hanging pole above the ball, meters (shorter under a low ceiling). */
+  pole?: number;
 }) {
   const ball = useRef<THREE.Mesh>(null);
   const calm = useReducedMotion();
@@ -135,8 +139,8 @@ export function MirrorBall({
       <mesh ref={ball} material={DISCO}>
         <sphereGeometry args={[0.38, 14, 10]} />
       </mesh>
-      <mesh position-y={0.55} material={neonMat("#9a96ac", 0.6)}>
-        <cylinderGeometry args={[0.012, 0.012, 1.1, 6]} />
+      <mesh position-y={pole / 2} material={neonMat("#9a96ac", 0.6)}>
+        <cylinderGeometry args={[0.012, 0.012, pole, 6]} />
       </mesh>
     </group>
   );
