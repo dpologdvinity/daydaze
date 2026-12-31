@@ -143,3 +143,11 @@ test("credits for adult-only garments are adultOnly so 13+ players do not read t
       assert.equal(entry.adultOnly, true, `${entry.title} is adultOnly`);
   }
 });
+
+test("no asset is credited twice (a second use goes in the first entry's usedFor)", () => {
+  const keys = CREDITS.flatMap((g) =>
+    g.entries.map((e) => `${e.title}|${e.url}`),
+  );
+  const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
+  assert.deepEqual(dupes, []);
+});
