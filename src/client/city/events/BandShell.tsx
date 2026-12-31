@@ -236,9 +236,13 @@ function Shell({ player }: { player: Player }): JSX.Element {
   );
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    // bandAt builds a Date and an object: only look at the band when the
+    // sound update or the re-pick is due, not every frame
+    const soundDue = t - lastSound.current > 0.15;
+    if (!soundDue && t - lastPick.current < REPICK) return;
     const d = shellDistance(player.pos.x, player.pos.z);
     const current = bandAt(bandClock());
-    if (t - lastSound.current > 0.15) {
+    if (soundDue) {
       lastSound.current = t;
       sound.update(current, d);
     }

@@ -741,6 +741,24 @@ export function facesOf(b: Building): Face[] {
   return faces;
 }
 
+/**
+ * Half-width of a glazed door pair in the bay [s0, s1]: 1 m (a 2 m pair) in a
+ * wide bay, the whole bay in a narrow one (a 1.5 m tower bay), so the leaf
+ * never spills past the piers. `inner` is the glass inside the leaf, `sides`
+ * whether any wall glass is left each side of it.
+ */
+export function doorLeaf(
+  s0: number,
+  s1: number,
+): { half: number; inner: number; sides: boolean } {
+  const half = Math.min(1, (s1 - s0) / 2);
+  return {
+    half,
+    inner: Math.max(0, half - 0.1),
+    sides: half < (s1 - s0) / 2 - 0.01,
+  };
+}
+
 /** Paint colors for ironwork (fire escapes, rails, vents). */
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
@@ -1335,41 +1353,45 @@ export function buildingGeometry(
           trimTex,
         );
         if (isDoor) {
-          // a glazed door pair, darker, in the middle of the bay (a 2 m wide leaf
-          // pair, so the bay must be wider than 2 m); glass each side
+          // a glazed door pair, darker, in the middle of the bay: 2 m wide, or
+          // the whole bay when it is narrower (a 1.5 m tower bay); glass each
+          // side only where the leaf leaves room for it
           const dc = (s0 + s1) / 2;
-          glass.quad(
-            [
-              at(f, s0, bulk, -inset),
-              at(f, dc - 1, bulk, -inset),
-              at(f, dc - 1, top, -inset),
-              at(f, s0, top, -inset),
-            ],
-            f.n.clone(),
-            paneTint(1.0, 0.9, photo),
-            [0, 0],
-            [0, 0],
-            true,
-          );
-          glass.quad(
-            [
-              at(f, dc + 1, bulk, -inset),
-              at(f, s1, bulk, -inset),
-              at(f, s1, top, -inset),
-              at(f, dc + 1, top, -inset),
-            ],
-            f.n.clone(),
-            paneTint(1.0, 0.9, photo),
-            [0, 0],
-            [0, 0],
-            true,
-          );
+          const { half, inner, sides } = doorLeaf(s0, s1);
+          if (sides)
+            glass.quad(
+              [
+                at(f, s0, bulk, -inset),
+                at(f, dc - half, bulk, -inset),
+                at(f, dc - half, top, -inset),
+                at(f, s0, top, -inset),
+              ],
+              f.n.clone(),
+              paneTint(1.0, 0.9, photo),
+              [0, 0],
+              [0, 0],
+              true,
+            );
+          if (sides)
+            glass.quad(
+              [
+                at(f, dc + half, bulk, -inset),
+                at(f, s1, bulk, -inset),
+                at(f, s1, top, -inset),
+                at(f, dc + half, top, -inset),
+              ],
+              f.n.clone(),
+              paneTint(1.0, 0.9, photo),
+              [0, 0],
+              [0, 0],
+              true,
+            );
           metal.quad(
             [
-              at(f, dc - 1, 0, -inset - 0.1),
-              at(f, dc + 1, 0, -inset - 0.1),
-              at(f, dc + 1, top, -inset - 0.1),
-              at(f, dc - 1, top, -inset - 0.1),
+              at(f, dc - half, 0, -inset - 0.1),
+              at(f, dc + half, 0, -inset - 0.1),
+              at(f, dc + half, top, -inset - 0.1),
+              at(f, dc - half, top, -inset - 0.1),
             ],
             f.n.clone(),
             "#15181c",
@@ -1377,10 +1399,10 @@ export function buildingGeometry(
           );
           glass.quad(
             [
-              at(f, dc - 0.9, 0.3, -inset - 0.08),
-              at(f, dc + 0.9, 0.3, -inset - 0.08),
-              at(f, dc + 0.9, top - 0.3, -inset - 0.08),
-              at(f, dc - 0.9, top - 0.3, -inset - 0.08),
+              at(f, dc - inner, 0.3, -inset - 0.08),
+              at(f, dc + inner, 0.3, -inset - 0.08),
+              at(f, dc + inner, top - 0.3, -inset - 0.08),
+              at(f, dc - inner, top - 0.3, -inset - 0.08),
             ],
             f.n.clone(),
             paneTint(1, 0.5, photo),

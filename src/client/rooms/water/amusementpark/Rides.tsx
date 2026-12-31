@@ -2,15 +2,15 @@
 // Starlight coasters, drop tower, swing ride, teacups, pirate ship, log flume
 // and the Haunted House front. Ride motion comes from the pure helpers in
 // src/game/venues/water/amusementPark.ts; a module-level scratch object keeps
-// most of useFrame from allocating (a few `forEach` closures remain). The
+// most of useFrame from allocating (`teacupTurns` still returns a small object per frame). The
 // player-seat and ride state machine is in `../AmusementPark.tsx`;
 // `coasterRiders` is how the scene moves a train under a riding player. Used
 // by `../AmusementPark.tsx` and `./Fairground.tsx` (`useStripes`). Meters, room
 // space; the rides sit north (-z) of the midway and in the east lot (+x). The
-// tube geometries and canvas textures made here are not disposed on unmount.
+// coaster tube and stripe textures made here are disposed on unmount.
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   CAROUSEL_RADIUS,
@@ -99,7 +99,7 @@ const scratch = {
 /** Stripes for awnings and canopies: eight bands alternating `a` and `b`,
  * repeated 4 times round the canopy. Memoized on the two colors. */
 export function useStripes(a: string, b: string) {
-  return useMemo(
+  const tex = useMemo(
     () =>
       canvasTex(
         256,
@@ -114,6 +114,8 @@ export function useStripes(a: string, b: string) {
       ),
     [a, b],
   );
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
 }
 
 // Gondolas on the Ferris wheel (12, evenly spaced round the rim).
@@ -166,12 +168,12 @@ export function FerrisWheel() {
       matrix.makeTranslation(pose.x, pose.y, pose.z);
       place(k, matrix);
     }
-    RIDERS.forEach((r, i) => {
+    for (let i = 0; i < RIDERS.length; i++) {
       const g = riders.current[i];
-      if (!g) return;
-      ferrisPose(FERRIS, r.gondola / GONDOLAS + turn, pose);
+      if (!g) continue;
+      ferrisPose(FERRIS, RIDERS[i].gondola / GONDOLAS + turn, pose);
       g.position.set(pose.x, pose.y, pose.z);
-    });
+    }
   };
   return (
     <group>
@@ -329,7 +331,7 @@ const tilt = new THREE.Euler(0, 0, 0, "YXZ");
  * `coasterRiders`; `parts` are the built track pieces; `track` is the pure
  * track used to pose cars; `neon` the glow color; `colors` has one entry per
  * car; `speed` is meters/second normal and calm. Used for the Comet, the
- * Starlight and the log flume. The glowing tube geometry is not disposed. */
+ * Starlight and the log flume. The glowing tube geometry is disposed on unmount. */
 function CoasterTrack({
   id,
   parts,
@@ -366,6 +368,7 @@ function CoasterTrack({
     () => new THREE.TubeGeometry(parts.curve, 300, 0.07, 5, true),
     [parts],
   );
+  useEffect(() => () => line.dispose(), [line]);
   const cars = colors.length;
   const train = (place: PlaceCopy, elapsed: number) => {
     const v = calm ? speed.calm : speed.normal;
@@ -557,9 +560,7 @@ export function Teacups() {
   useFrame(({ clock }) => {
     const turn = teacupTurns(clock.elapsedTime, calm);
     if (plate.current) plate.current.rotation.y = turn.plate;
-    cups.current.forEach((g) => {
-      if (g) g.rotation.y = turn.cup;
-    });
+    for (const g of cups.current) if (g) g.rotation.y = turn.cup;
   });
   const [x, z] = TEACUPS_AT;
   return (

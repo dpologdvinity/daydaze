@@ -9,6 +9,7 @@ import {
   chunkGeometry,
   chunkKey,
   corniceSpots,
+  doorLeaf,
   doorSpots,
   facesOf,
   GROUPS,
@@ -144,4 +145,21 @@ test("facesOf marks the face facingOf turns toward as the front (#1861)", () => 
     if (yaw !== 0) turned++;
   }
   assert.ok(turned > 0, "the plan has east/west fronts to check");
+});
+test("doorLeaf keeps the door pair inside its bay (#1862)", () => {
+  // a wide bay keeps the 2 m pair with wall glass each side
+  const wide = doorLeaf(0, 4);
+  assert.equal(wide.half, 1);
+  assert.equal(wide.sides, true);
+  // a 1.5 m tower bay: the leaf fills it, with no inverted side quads
+  const tower = doorLeaf(0, 1.38);
+  assert.ok(tower.half <= 0.69 + 1e-9);
+  assert.equal(tower.sides, false);
+  assert.ok(tower.inner >= 0 && tower.inner < tower.half);
+  // the side glass width is never negative for any bay width
+  for (let w = 0.2; w < 5; w += 0.1) {
+    const { half, sides } = doorLeaf(0, w);
+    assert.ok(half * 2 <= w + 1e-9, `leaf fits a ${w} m bay`);
+    if (sides) assert.ok(w / 2 - half > 0);
+  }
 });

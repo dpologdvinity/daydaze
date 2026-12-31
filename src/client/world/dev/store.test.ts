@@ -27,6 +27,9 @@ import {
   patch,
   resetPrefs,
   subscribe,
+  applyPendingTeleport,
+  goAndTeleport,
+  setDevRoom,
 } from "./store.ts";
 
 test("parsePrefs keeps well-formed fields", () => {
@@ -259,4 +262,29 @@ test("nearestNpcTarget returns offset facing spot for closest finite NPC", () =>
   assert.ok(Math.abs(overlapping.x - 2) < 1e-9);
   assert.ok(Math.abs(overlapping.z - 4.5) < 1e-9);
   assert.ok(Math.abs(Math.abs(overlapping.yaw) - Math.PI) < 1e-9);
+});
+
+test("goAndTeleport travels first and teleports only after the new room mounts", () => {
+  const calls: string[] = [];
+  actions.teleportTo = (x, z) => calls.push(`tp ${x},${z}`);
+  setDevRoom("city");
+  // already there: teleports at once, no travel
+  goAndTeleport("city", 1, 2, 0, (r) => calls.push(`go ${r}`), 0);
+  assert.deepEqual(calls, ["tp 1,2"]);
+  // another room: travels, parks the teleport
+  calls.length = 0;
+  goAndTeleport("plaza", 3, 4, 0, (r) => calls.push(`go ${r}`), 0);
+  assert.deepEqual(calls, ["go plaza"]);
+  // still in the old room: nothing applies
+  assert.equal(applyPendingTeleport(1), false);
+  goAndTeleport("plaza", 3, 4, 0, () => {}, 0);
+  setDevRoom("plaza");
+  assert.equal(applyPendingTeleport(1), true);
+  assert.deepEqual(calls, ["go plaza", "tp 3,4"]);
+  // consumed once, and stale ones are dropped
+  assert.equal(applyPendingTeleport(1), false);
+  goAndTeleport("city", 5, 6, 0, () => {}, 0);
+  setDevRoom("city");
+  assert.equal(applyPendingTeleport(60_000), false);
+  actions.teleportTo = null;
 });
