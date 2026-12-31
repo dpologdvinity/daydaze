@@ -82,7 +82,7 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
         height={2.1}
         at={BAGS}
       />
-      {/* a pair of gloves at y 0.8, over the benches (x +-5.5, z 2) */}
+      {/* a pair of gloves resting on the benches (top at y 0.55) (x +-5.5, z 2) */}
       <DetailSet
         dir="boxing"
         model="boxing-gloves"
@@ -90,8 +90,8 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
         depth={0.22}
         height={0.28}
         at={[
-          [5.4, 0.8, 2, 0],
-          [5.7, 0.8, 2, Math.PI],
+          [5.4, 0.58, 2, 0],
+          [5.7, 0.58, 2, Math.PI],
         ]}
       />
       {/* benches against the side walls, just south of the bags */}
