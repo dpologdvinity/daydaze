@@ -6,8 +6,9 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { MODEL_COST } from "../budget.ts";
 import { pointInPolygon } from "../../core/walk.ts";
-import { BUILDINGS, SUBURB_LAWNS } from "../layout.ts";
+import { BUILDINGS, SUBURB_LAWNS, isInfill } from "../layout.ts";
 import { CREDITS } from "../../core/credits.ts";
+import { facingOf } from "./dressing.ts";
 import {
   CUTE_DIR,
   CUTE_ROWS,
@@ -148,12 +149,31 @@ test("lawn rows stand on a house lawn, door rows beside a door", () => {
   });
 });
 
-test("crates and bags only in infill back lots; props needing hands are dropped", () => {
-  for (const row of CUTE_ROWS) {
-    if (/crate|trash-bag/.test(row.file))
+test("crates and bags stand 0.8 to 1.8 m out from an infill front; props needing hands are dropped", () => {
+  const props = cuteProps();
+  CUTE_ROWS.forEach((row, r) => {
+    if (/crate|trash-bag/.test(row.file)) {
       assert.equal(String(row.only), String(/^infill-/), row.file);
+      assert.ok(props[r].spots.length > 0, `${row.file} has spots`);
+      for (const s of props[r].spots)
+        assert.ok(
+          BUILDINGS.some((b) => {
+            if (!isInfill(b)) return false;
+            const { front: f } = facingOf(b);
+            // meters out from the wall (positive on the street side)
+            const out = (s.z - f.faceZ) * f.out1;
+            return (
+              out >= 0.8 - 1e-9 &&
+              out <= 1.8 + 1e-9 &&
+              s.x >= f.x0 &&
+              s.x <= f.x1
+            );
+          }),
+          `${row.file} at ${s.x},${s.z} is 0.8 to 1.8 m out from an infill front`,
+        );
+    }
     assert.ok(!/megaphone|lambis|planter_box/.test(row.file), row.file);
-  }
+  });
 });
 
 test("faceStreet props face the street (+z or -z) within a small wobble", () => {

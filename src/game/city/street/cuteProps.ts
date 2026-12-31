@@ -99,7 +99,8 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     odds: 1,
     tag: "ambient",
   },
-  // back-alley dressing: crates and bags in the infill rows' back lots, spray cans by Arts District walls
+  // delivery clutter at the street fronts of the infill rows (their back alleys
+  // already hold the yard dumpsters, bags and bins), spray cans by Arts District walls
   {
     file: "plastic-crate-01",
     height: 0.27,
