@@ -1,8 +1,7 @@
 // Dev-only 3D overlay showing sneeze/cough infection cones and distance lines
 // between the player and nearby characters. Mounted by DevProbe. Its geometry,
 // materials and marker slots are built once and reused; the per-frame update
-// writes into them, though the reach query still builds a small record per
-// nearby character (collectReachCharacters), so the frame is not allocation-free.
+// writes into them, and the reach query reuses its character records.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";

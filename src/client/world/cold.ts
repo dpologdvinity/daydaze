@@ -169,26 +169,48 @@ export type NpcSpot = { x: number; z: number; yaw?: number | undefined };
 /** Live positions of mounted street walkers (walker index -> position), for the cold sim and dev helpers. */
 export const mountedWalkers = new Map<number, NpcSpot>();
 
-/** Collects mounted NPCs with live positions, yaw, and sick status. */
+/** Walker ids ("ped-<index>"), built once per index so the dev overlay's per-frame query makes no strings. */
+const pedIds = new Map<number, string>();
+
+/** Writes one character into `out[n]`, reusing the record already there. */
+function fillReach(
+  out: ReachCharacter[],
+  n: number,
+  id: string,
+  pos: NpcSpot,
+  now: number,
+  hourBucket: number,
+): void {
+  const c = out[n] ?? (out[n] = { id, x: 0, z: 0 });
+  c.id = id;
+  c.x = pos.x;
+  c.z = pos.z;
+  c.yaw = pos.yaw;
+  c.sick =
+    !healedNpcs.has(id) &&
+    (isNpcInfected(id, now) || npcHasCold(id, hourBucket));
+}
+
+/**
+ * Collects mounted NPCs with live positions, yaw, and sick status. Fills `out`
+ * in place, reusing its records, so a caller that passes the same buffer every
+ * frame allocates nothing once the buffer has grown to the crowd size.
+ */
 export function collectReachCharacters(
   now = Date.now(),
   out: ReachCharacter[] = [],
 ): ReachCharacter[] {
-  out.length = 0;
   const hourBucket = Math.floor(now / 3_600_000);
-  const push = (id: string, pos: NpcSpot): void => {
-    out.push({
-      id,
-      x: pos.x,
-      z: pos.z,
-      yaw: pos.yaw,
-      sick:
-        !healedNpcs.has(id) &&
-        (isNpcInfected(id, now) || npcHasCold(id, hourBucket)),
-    });
-  };
-  for (const [idx, pos] of mountedWalkers) push(`ped-${idx}`, pos);
-  for (const [id, pos] of mountedBystanders) push(id, pos);
+  let n = 0;
+  for (const [idx, pos] of mountedWalkers) {
+    let id = pedIds.get(idx);
+    if (id === undefined) pedIds.set(idx, (id = `ped-${idx}`));
+    fillReach(out, n++, id, pos, now, hourBucket);
+  }
+  for (const [id, pos] of mountedBystanders) {
+    fillReach(out, n++, id, pos, now, hourBucket);
+  }
+  out.length = n;
   return out;
 }
 
