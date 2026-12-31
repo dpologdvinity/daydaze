@@ -268,7 +268,8 @@ function actorBody(owner: THREE.Object3D | null): NpcBody | undefined {
 }
 
 /** Move a gameplay actor at its authoritative position, using the same
- * clearance as the visible crowd. Returns the new position, or `from` when blocked. */
+ * clearance as the visible crowd. Returns the new position, or `from` when blocked.
+ * With `out`, the position is written into it and `out` is returned (no new pair); `out` must not be `from`. */
 export function stepNpcActor(
   owner: THREE.Object3D | null,
   area: WalkArea,
@@ -277,11 +278,22 @@ export function stepNpcActor(
   to: Vec2,
   y: number,
   step: number,
+  out?: Vec2,
 ): Vec2 {
-  return stepNpcBody(actorBody(owner), area, statics, from, to, y, step);
+  return stepNpcBody(
+    actorBody(owner),
+    area,
+    statics,
+    from,
+    to,
+    y,
+    step,
+    noBodies,
+    out,
+  );
 }
 
-/** Instanced actors and full dolls share the same authoritative clearance. `own` is her body (updated on success), `additional` are extra bodies to avoid; returns `from` when blocked. */
+/** Instanced actors and full dolls share the same authoritative clearance. `own` is her body (updated on success), `additional` are extra bodies to avoid; returns `from` when blocked. With `out`, the result is written into it and `out` is returned (no new pair); `out` must not be `from`. */
 export function stepNpcBody(
   own: NpcBody | undefined,
   area: WalkArea,
@@ -291,15 +303,20 @@ export function stepNpcBody(
   y: number,
   step: number,
   additional: readonly NpcBody[] = noBodies,
+  out?: Vec2,
 ): Vec2 {
-  const next = stepInArea(area, from, to, step);
+  const next = stepInArea(area, from, to, step, out);
   if (
     blocksNpcStep(actorBodies, from, next, y, own) ||
     blocksNpcStep(additional, from, next, y, own) ||
     (playerPresent && blocksNpcStep(playerOnly, from, next, y)) ||
     blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
-  )
-    return from;
+  ) {
+    if (!out) return from;
+    out[0] = from[0];
+    out[1] = from[1];
+    return out;
+  }
   if (own) {
     own.shape.cx = next[0];
     own.shape.cz = next[1];

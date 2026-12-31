@@ -6,10 +6,9 @@
 // draw calls (a doll per person would blow the low tier's budget; the
 // city's pedestrians only get dolls when near, and the queues bake theirs);
 // the star herself is a real Doll so she reads as the one person who matters.
-// The frame loops reuse module-level scratch objects, but the collision step
-// (`stepNpcBody`/`stepNpcActor`) returns a new [x, z] pair per figure per
-// frame (an engine-wide limit of the shared walk step), so this is
-// allocation-light, not allocation-free. No real light is
+// The frame loops reuse module-level scratch objects, and the collision step
+// (`stepNpcBody`/`stepNpcActor`) writes into a shared out pair, so the figures
+// add no result pair per frame. No real light is
 // added (the glow is unlit). Schedules: game/city/events/flashMob.ts and
 // celebrity.ts; clocks: eventClocks.ts.
 
@@ -90,6 +89,8 @@ scratch.pivot.add(scratch.arm);
 /** Scratch [x, z] pairs for one figure's collision step (current and goal). */
 const eventFrom: [number, number] = [0, 0];
 const eventGoal: [number, number] = [0, 0];
+/** Out pair for the collision step, shared by every figure and the star. */
+const eventNext: [number, number] = [0, 0];
 /** Arm angle (radians from straight down) hanging at the side, and raised up and out. */
 const ARM_DOWN = 0.15;
 const ARM_UP = 2.5;
@@ -218,6 +219,7 @@ function place(
         y,
         Math.min(0.25, 3.5 * dt),
         crowd.people,
+        eventNext,
       );
       x = next[0];
       z = next[1];
@@ -484,6 +486,7 @@ function Celebrity() {
       starAt,
       0,
       Math.min(0.25, 1.2 * dt),
+      eventNext,
     );
     walking.current.speed =
       dt > 0 ? Math.hypot(next[0] - body.at[0], next[1] - body.at[1]) / dt : 0;

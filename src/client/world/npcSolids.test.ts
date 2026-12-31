@@ -142,6 +142,27 @@ test("an arriving moving NPC waits to appear until the spawn is clear", () => {
   }
 });
 
+test("actor and body steps reuse an out pair, moved or blocked", () => {
+  const out: [number, number] = [9, 9];
+  assert.equal(stepNpcActor(null, area, [], [0, 0], [2, 0], 0, 0.25, out), out);
+  assert.deepEqual(out, [0.25, 0]);
+  const obstacle = new THREE.Group();
+  const remove = registerNpc(obstacle, 1.8);
+  const bodies: NpcBody[] = [];
+  try {
+    collectNpcBodies(bodies, area, [], null, 0.05);
+    // blocked by the obstacle at the origin: `out` holds the start position
+    assert.equal(
+      stepNpcActor(null, area, [], [-0.9, 0], [0, 0], 0, 0.3, out),
+      out,
+    );
+    assert.deepEqual(out, [-0.9, 0]);
+  } finally {
+    remove();
+    collectNpcBodies(bodies, area, [], null, 0.05);
+  }
+});
+
 test("authoritative actors stop at other NPCs instead of moving their logical position through them", () => {
   const obstacle = new THREE.Group();
   const remove = registerNpc(obstacle, 1.8);

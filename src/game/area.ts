@@ -115,8 +115,25 @@ export function isBlocked(area: WalkArea, p: Vec2): boolean {
  * One frame of walking towards `goal`: at most `maxStep` meters, clamped to
  * the walkable surfaces, and slid along whichever axis is still open when a
  * blocker is in the way. Bad input or no open axis leaves you at `from`.
+ * With `out`, the result is written into it and `out` is returned, so a
+ * per-frame caller can reuse one pair (`out` may be `from` itself); without
+ * it the result is a fresh or shared pair as before.
  */
 export function stepInArea(
+  area: WalkArea,
+  from: Vec2,
+  goal: Vec2,
+  maxStep: number,
+  out?: Vec2,
+): Vec2 {
+  const result = stepInAreaPlain(area, from, goal, maxStep);
+  if (!out) return result;
+  out[0] = result[0];
+  out[1] = result[1];
+  return out;
+}
+
+function stepInAreaPlain(
   area: WalkArea,
   from: Vec2,
   goal: Vec2,
