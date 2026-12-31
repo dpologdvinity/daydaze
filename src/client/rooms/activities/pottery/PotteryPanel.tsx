@@ -94,7 +94,7 @@ export function PotteryPanel() {
     >
       <p className="game-call">
         Target: {state.target} · {result.score}/100 · symmetry {result.symmetry}
-        % · wall {(result.thickness * 1000).toFixed(1)} mm
+        % · wall {(result.thickness * 100).toFixed(1)}
       </p>
       {state.phase === "throw" && (
         <>
@@ -219,11 +219,11 @@ export function PotteryPanel() {
               }
             />
           </label>
-          {/* walls under 35 mm collapse the pot (scorePot) */}
+          {/* walls under 3.5 (thickness x 100) collapse the pot (scorePot) */}
           <p role="status">
             {result.collapsed
               ? "The wall got too thin and collapsed. Start with fresh clay."
-              : `Target band radius ${guide.radii[band].toFixed(2)} · target height ${guide.height.toFixed(2)} · yours ${state.clay.height.toFixed(2)}. Keep the walls above 35 mm.`}
+              : `Target band radius ${guide.radii[band].toFixed(2)} · target height ${guide.height.toFixed(2)} · yours ${state.clay.height.toFixed(2)}. Keep the wall score above 3.5.`}
           </p>
           {result.collapsed ? (
             <button type="button" onClick={() => startPot(state.target)}>
