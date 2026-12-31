@@ -33,6 +33,7 @@ import { mountedWalkers } from "../cold.ts";
 import { readTransform, transformJsx } from "./transform.ts";
 import {
   actions,
+  applyPendingTeleport,
   canvas,
   devState,
   nearestNpcTarget,
@@ -329,6 +330,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       player.before.yaw = target.yaw;
       return true;
     };
+    // a jump from another room parked its teleport until this room mounted
+    applyPendingTeleport();
     return () => {
       actions.teleport = null;
       actions.teleportTo = null;

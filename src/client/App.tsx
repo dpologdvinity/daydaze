@@ -2386,6 +2386,7 @@ export function App() {
         {DevPanel && (
           <LazyPanel>
             <DevPanel
+              room={here.room}
               onGo={(room) => travel(room, ROOMS[room].spawn)}
               onGame={setGame}
               save={save}

@@ -127,8 +127,10 @@ import {
   actions,
   canvas,
   devState,
+  goAndTeleport,
   patch,
   resetPrefs,
+  setDevRoom,
   useDev,
   type DevTab,
 } from "./store.ts";
@@ -903,10 +905,12 @@ function GoSection({
                 z: spot.position[1],
                 yaw: spot.yaw,
               });
-              actions.teleportTo?.(
+              goAndTeleport(
+                "city",
                 spot.position[0],
                 spot.position[1],
                 spot.yaw,
+                onGo,
               );
             }
           }}
@@ -918,10 +922,13 @@ function GoSection({
         recentJumps={recentJumps}
         onJumpRecent={(jump) => {
           pushJump(jump);
-          if (isRoomId(jump.room)) onGo(jump.room);
           if (jump.x !== undefined && jump.z !== undefined) {
-            actions.teleportTo?.(jump.x, jump.z, jump.yaw);
-          }
+            if (isRoomId(jump.room)) {
+              goAndTeleport(jump.room, jump.x, jump.z, jump.yaw, onGo);
+            } else {
+              actions.teleportTo?.(jump.x, jump.z, jump.yaw);
+            }
+          } else if (isRoomId(jump.room)) onGo(jump.room);
         }}
       />
     </>
@@ -1350,11 +1357,14 @@ function CamOverrideControl() {
  * The command palette is only mounted while the panel is not minimized.
  */
 export function DevPanel({
+  room,
   onGo,
   onGame,
   save,
   onCoins,
 }: {
+  /** The room the player is in now (the URL's `?room=` only holds the boot room). */
+  room: RoomId;
   onGo: (room: RoomId) => void;
   onGame: (game: MinigameId) => void;
   /** The player's save, for showing and dumping; edits go through onCoins. */
@@ -1362,6 +1372,8 @@ export function DevPanel({
   onCoins: (n: number) => void;
 }) {
   const s = useDev();
+  // read at click time by the Go tab, bookmarks and the share URL
+  useEffect(() => setDevRoom(room), [room]);
   const drag = useDrag();
   const resize = useResize();
   const [paletteOpen, setPaletteOpen] = useState(false);

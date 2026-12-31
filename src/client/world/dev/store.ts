@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
 import type { DevWeather } from "../../city/weather/daylight.ts";
 import type { CameraPreset } from "./cameraPresets.ts";
+import type { RoomId } from "../../../game/rooms.ts";
 
 /** The panel's tabs. */
 export type DevTab =
@@ -450,3 +451,61 @@ export const actions: {
   stepFrame: null,
   resetMemoryBaseline: null,
 };
+
+// The room the player is in, pushed by the panel (App's `here.room`). `?room=`
+// only records the boot room, so nothing may read the URL for this (#1813).
+let devRoom = "city";
+
+/** Records the live room; called by the panel whenever the room changes. */
+export function setDevRoom(room: string): void {
+  devRoom = room;
+}
+
+/** The live room, read at click time so handlers never see a stale value. */
+export function getDevRoom(): string {
+  return devRoom;
+}
+
+/** A teleport waiting for a room swap to finish; stale after PENDING_TELEPORT_MS. */
+interface PendingTeleport {
+  room: string;
+  x: number;
+  z: number;
+  yaw?: number | undefined;
+  expires: number;
+}
+const PENDING_TELEPORT_MS = 5000;
+let pendingTeleport: PendingTeleport | null = null;
+
+/**
+ * Travels to `room` (when not already there) and places the player at x,z. The
+ * room swap happens after a fade and builds a new player, so a teleport called
+ * right away would hit the outgoing room (#1814, #1821): it is parked and the
+ * new room's probe applies it on arrival with `applyPendingTeleport`.
+ */
+export function goAndTeleport(
+  room: RoomId,
+  x: number,
+  z: number,
+  yaw: number | undefined,
+  onGo: (room: RoomId) => void,
+  now: number = Date.now(),
+): void {
+  if (room === devRoom) {
+    pendingTeleport = null;
+    actions.teleportTo?.(x, z, yaw);
+    return;
+  }
+  pendingTeleport = { room, x, z, yaw, expires: now + PENDING_TELEPORT_MS };
+  onGo(room);
+}
+
+/** Probe hook: runs the parked teleport if it is fresh; true when one ran. */
+export function applyPendingTeleport(now: number = Date.now()): boolean {
+  const p = pendingTeleport;
+  pendingTeleport = null;
+  if (!p || now > p.expires || p.room !== devRoom || !actions.teleportTo)
+    return false;
+  actions.teleportTo(p.x, p.z, p.yaw);
+  return true;
+}
