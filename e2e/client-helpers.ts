@@ -30,7 +30,11 @@ export const VELVET = `${STILL}&room=velvet-room`;
  */
 export function collectErrors(page: Page) {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("pageerror", (e) => {
+    errors.push(`pageerror: ${e.message}`);
+    // the stack names the failing call site, which the message alone never does
+    console.log(`pageerror stack: ${e.stack ?? "(none)"}`);
+  });
   page.on("console", (m) => {
     // headless machines with no sound card: the browser's own complaint
     if (m.text().includes("error from the audio device")) return;
