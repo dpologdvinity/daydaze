@@ -255,8 +255,7 @@ function Playable() {
     const [fx, fz] = STATIONS.floor_piano.at;
     const [dx, dz] = STATIONS.drums.at;
     const drumHeads: [number, number, number, number][] = [
-      // note the kick's head is a flat disc like the rest, not turned to face
-      // out of the drum
+      // the first (kick) head is turned upright below to face out of the drum
       [0, 0.4, -0.04, 0.38],
       [-0.5, 0.76, 0.2, 0.21],
       [0.3, 0.96, -0.25, 0.16],
@@ -279,10 +278,18 @@ function Playable() {
       pads: Array.from({ length: 8 }, (_, i) =>
         m.makeTranslation(fx - 2.1 + i * 0.6, 0.02, fz).clone(),
       ),
-      heads: drumHeads.map(([hx, hy, hz, r]) =>
+      heads: drumHeads.map(([hx, hy, hz, r], i) =>
+        // the kick (index 0) shares its shell's X quarter-turn so the head
+        // stands upright facing the player; the rest are flat discs
         m
-          .makeTranslation(dx + hx, hy, dz + hz)
-          .scale(new THREE.Vector3(r, 1, r))
+          .compose(
+            new THREE.Vector3(dx + hx, hy, dz + hz),
+            new THREE.Quaternion().setFromAxisAngle(
+              new THREE.Vector3(1, 0, 0),
+              i === 0 ? Math.PI / 2 : 0,
+            ),
+            new THREE.Vector3(r, 1, r),
+          )
           .clone(),
       ),
     };
