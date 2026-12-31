@@ -7,6 +7,7 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/db1595288b3a406c8d0c54c93c9b9d41)](https://app.codacy.com/gh/dpologdvinity/daydaze/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 ![Node 24.15.0+](https://img.shields.io/badge/node-%3E%3D24.15.0-339933?logo=node.js&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+[![outdated dependencies](https://img.shields.io/github/issues-pr/dpologdvinity/daydaze/dependencies?label=outdated%20dependencies)](https://github.com/dpologdvinity/daydaze/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies)
 
 A multiplayer open-city game for adults: GTA-style city life meets IMVU-style
 dress-up. Drive the city, get into trouble, dress up a doll avatar, hang out
