@@ -7,6 +7,7 @@
 // hotspot at the decks ("warehouse-decks" in src/game/hotspots.ts) is offered
 // by ui/panels/VenueGames.tsx, not drawn here.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
@@ -434,8 +435,10 @@ function Lights() {
   const red = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (red.current)
-      red.current.intensity =
-        5 + (calm ? 0 : Math.sin(clock.elapsedTime * 4.4) * 1.5);
+      setGraded(
+        red.current,
+        5 + (calm ? 0 : Math.sin(clock.elapsedTime * 4.4) * 1.5),
+      );
   });
   return (
     <>

@@ -8,6 +8,7 @@
 // src/game/venues/nightlife/tikiBar.ts. There is no drink hook here: Malia only
 // chats, so nothing in the room is age-gated.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -132,7 +133,7 @@ export function TikiBar({ onPick }: { onPick: PickHandler }): JSX.Element {
     const t = clock.elapsedTime;
     const f = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05;
     FLAME.color.setRGB(3 * f, 1.8 * f, 0.5 * f);
-    if (fire.current) fire.current.intensity = 7 * f;
+    if (fire.current) setGraded(fire.current, 7 * f);
   });
   const stools = useMemo(
     () => STOOL_XS.map((x) => [x, 0, STOOL_Z, Math.PI] as const),

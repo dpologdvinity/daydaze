@@ -11,11 +11,22 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitOverride": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noUncheckedSideEffectImports": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "e2e", "scripts", "art/crowd", "vite.config.ts"],
-  "exclude": ["server/src/worker", "server/worker-configuration.d.ts"]
+  "include": [
+    "src/**/*",
+    "server/**/*",
+    "e2e/**/*",
+    "scripts/**/*",
+    "art/crowd/**/*",
+    "vite.config.ts"
+  ],
+  "exclude": ["server/src/worker/**/*", "server/worker-configuration.d.ts"]
 }

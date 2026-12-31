@@ -2,8 +2,11 @@
 // frame and a glowing 2:1 face drawn on a 512 x 256 canvas texture. Used by the
 // stadium, gym, gridiron and dome rooms. The texture is redrawn only when the text changes
 // (see the note on `lines`).
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { canvasTex } from "./materials.ts";
+
+/** Widest text on the 512 px face (px): fillText squeezes anything longer. */
+const MAX_TEXT = 480;
 
 /**
  * A big screen: a dark frame and a glowing face showing a title and up to
@@ -11,8 +14,8 @@ import { canvasTex } from "./materials.ts";
  * the CSS color of the border and the title; the first line is drawn big, the
  * others smaller. `width` is the face width in meters (its height is half). It
  * lies in the local XY plane facing +z; `children` ride on the same group.
- * `lines` should be a stable array (or the text will redraw every render): the
- * effect depends on its identity as well as its contents. Text is not clipped.
+ * `lines` may be an inline array: the redraw depends only on the text itself.
+ * Each line is squeezed to fit the face width.
  */
 export function Jumbotron({
   title,
@@ -32,7 +35,13 @@ export function Jumbotron({
 }) {
   const tex = useMemo(() => canvasTex(512, 256, () => undefined), []);
   const key = `${title}|${lines.join("|")}`;
+  // the effect reads the latest props through this ref, so it reruns only when `key` changes
+  const latest = useRef({ title, lines });
   useEffect(() => {
+    latest.current = { title, lines };
+  });
+  useEffect(() => {
+    const { title, lines } = latest.current;
     const canvas = tex.image;
     if (!(canvas instanceof HTMLCanvasElement)) return;
     const ctx = canvas.getContext("2d");
@@ -45,14 +54,14 @@ export function Jumbotron({
     ctx.textAlign = "center";
     ctx.fillStyle = accent;
     ctx.font = "800 40px sans-serif";
-    ctx.fillText(title, 256, 56);
+    ctx.fillText(title, 256, 56, MAX_TEXT);
     ctx.fillStyle = "#ffffff";
     lines.slice(0, 3).forEach((line, i) => {
       ctx.font = i === 0 ? "800 64px sans-serif" : "700 34px sans-serif";
-      ctx.fillText(line, 256, 132 + i * 52);
+      ctx.fillText(line, 256, 132 + i * 52, MAX_TEXT);
     });
     tex.needsUpdate = true;
-  }, [key, tex, title, lines, accent]);
+  }, [key, tex, accent]);
   const height = width / 2;
   return (
     <group

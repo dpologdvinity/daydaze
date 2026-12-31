@@ -357,10 +357,11 @@ function Beams({
     const g = group.current;
     if (!g) return;
     const t = clock.elapsedTime * (calm ? 0.25 : 1);
-    g.children.forEach((m, i) => {
+    for (let i = 0; i < g.children.length; i++) {
+      const m = g.children[i];
       m.rotation.z = Math.sin(t * 0.7 + i * 1.7) * 0.5;
       m.rotation.x = Math.cos(t * 0.5 + i * 2.3) * 0.4;
-    });
+    }
   });
   const mid = [(box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2] as const;
   return (

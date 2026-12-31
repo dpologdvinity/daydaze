@@ -2,6 +2,7 @@
 // Drawn by `../../activities/Pottery.tsx` (the Clay Day room); positions are
 // that room's meters.
 import { craftDesk } from "./craftDesk.ts";
+import { ownedCeramicPot } from "./ownedCeramicPot.ts";
 import { HobbyProp } from "../../shared/HobbyProp.tsx";
 import { PotMesh } from "../../activities/pottery/PotMesh.tsx";
 
@@ -10,8 +11,7 @@ import { PotMesh } from "../../activities/pottery/PotMesh.tsx";
 export function CraftDisplay() {
   const { save } = craftDesk.use();
   const records = save?.crafts.records;
-  const ceramic = records?.["collector-ceramic"] ?? records?.["clay-planter"];
-  const pot = ceramic?.owned ? ceramic.pot : undefined;
+  const pot = ownedCeramicPot(records);
   return (
     <>
       <HobbyProp

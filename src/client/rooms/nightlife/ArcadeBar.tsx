@@ -7,7 +7,7 @@
 // which serves a mocktail below the 18+ tier.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   BAR,
@@ -207,6 +207,9 @@ const PLAYABLE_GAMES: Partial<Record<number, MinigameId>> = {
   [PLAYABLE.trivia]: "trivia",
 };
 
+/** Triangle wave in [-1, 1] with period 2: the puck ping-pongs without leaving the playfield. */
+const tri = (v: number) => 1 - Math.abs((((v % 2) + 2) % 2) - 1) * 2;
+
 /** The cabinets down the back wall: bodies, lit marquees, control decks
  * and screens tilted up at the player. */
 function Cabinets() {
@@ -225,6 +228,13 @@ function Cabinets() {
       attract,
     };
   }, []);
+  // release the canvas textures on unmount (several ids share the attract one)
+  useEffect(
+    () => () => {
+      for (const t of new Set(Object.values(screens))) t.dispose();
+    },
+    [screens],
+  );
   const z = CABINET_Z;
   return (
     <>
@@ -234,7 +244,8 @@ function Cabinets() {
           width={0.98}
           depth={0.9}
           height={2.1}
-          at={CABINET_XS.map((x) => [x, 0, z, -Math.PI / 2] as const)}
+          // yaw 0: the model front (control panel side) is +z, toward the floor
+          at={CABINET_XS.map((x) => [x, 0, z, 0] as const)}
         />
       </Suspense>
       {CABINET_XS.map((x, i) => {
@@ -325,7 +336,6 @@ function AirHockey() {
     // bouncing between the ends and off the rails: tri() is a triangle wave
     // in [-1, 1] with period 2, so the puck ping-pongs without ever leaving
     // the 1.92 x 0.92 m playfield
-    const tri = (v: number) => 1 - Math.abs((((v % 2) + 2) % 2) - 1) * 2;
     p.position.z = HOCKEY[1] + tri(t * 0.9) * 0.82;
     p.position.x = HOCKEY[0] + tri(t * 0.63 + 0.3) * 0.38;
   });

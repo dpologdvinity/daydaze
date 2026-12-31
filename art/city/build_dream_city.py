@@ -785,7 +785,7 @@ def main():
         assert len(primitive)==1, (name,"must remain one draw primitive")
         tris=sum(document["accessors"][p["indices"]]["count"]//3 for p in primitive)
         costs[key]["lo" if name.endswith("-lo") else "tris"]=tris
-    dest=ROOT/"src/game/city/dreamCosts.generated.ts"
+    dest=ROOT/"src/game/city/buildings/dreamCosts.generated.ts"
     dest.write_text("/** Exact exported triangle counts from art/city/build_dream_city.py. Do not edit. */\nexport const DREAM_MODEL_COST = "+json.dumps(costs,indent=2)+" as const;\n")
     if PREVIEW:
         for obj in objects:

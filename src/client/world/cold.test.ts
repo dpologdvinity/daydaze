@@ -182,6 +182,10 @@ test("collectReachCharacters includes mounted walkers with yaw and sick status",
     assert.equal(same, out);
     assert.equal(out.length, 1);
     assert.equal(out[0].id, "ped-4");
+    // Reuses the records too (no per-call allocation).
+    const first = out[0];
+    collectReachCharacters(55_000, out);
+    assert.equal(out[0], first);
   } finally {
     mountedWalkers.clear();
     infectedNpcs.clear();

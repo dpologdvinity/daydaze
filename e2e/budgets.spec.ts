@@ -107,11 +107,15 @@ test.describe("room low-tier draw call budgets", () => {
   ] as const) {
     test(`${room} renders within the low-tier draw call budget`, async ({
       browser,
+      viewport,
     }) => {
       // Initialize lazily inside the test body so recordTestMap's beforeEach
       // has already patched browser.newContext() to watch requests.
       if (!budgetContext || !budgetPage || budgetPage.isClosed()) {
-        budgetContext = await browser.newContext();
+        // browser.newContext() does not apply the project's `use` options, so
+        // pass the configured viewport explicitly.
+        budgetContext = await browser.newContext({ viewport });
+        await skipOnboarding(budgetContext);
         budgetPage = await budgetContext.newPage();
       }
       const page = budgetPage;
@@ -130,6 +134,10 @@ test.describe("room low-tier draw call budgets", () => {
       await expect(canvas).toHaveAttribute("data-frames", "10", {
         timeout: 120_000,
       });
+      expect(page.viewportSize()).toEqual(viewport);
+      await expect(
+        page.getByRole("dialog", { name: "Welcome to Daydaze" }),
+      ).toHaveCount(0);
       expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
     });
   }

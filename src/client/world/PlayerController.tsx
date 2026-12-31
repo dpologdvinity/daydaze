@@ -122,7 +122,7 @@ import {
   resolveRunMode,
   type RunMode,
 } from "../../game/dance/stamina.ts";
-import { TIME_SCALE } from "../timeScale.ts";
+import { getTimeScale } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
 import { gaitOf } from "../../game/avatar/gaits.ts";
@@ -659,7 +659,7 @@ export function PlayerController({
   // slides and reactions, then step the fixed-rate walker and publish the pose.
   useFrame((state, rawDt) => {
     // frame time, slowed by `?timescale` (1 normally)
-    const dt = rawDt * TIME_SCALE;
+    const dt = rawDt * getTimeScale();
     tickReactionClock(dt);
     // whether a fight may start from here: standing, free and not in a game
     fightPosition.eligible =

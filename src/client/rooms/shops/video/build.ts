@@ -127,8 +127,12 @@ function posterAtlas() {
     ctx.fill();
     ctx.fillStyle = "#141018";
     if (i % 2 === 0) {
-      for (let k = 0; k < 8; k++)
-        ctx.fillRect(x + k * 16, y + 110 - ((k * 37 + i) % 40), 14, 90);
+      for (let k = 0; k < 8; k++) {
+        const top = 110 - ((k * 37 + i) % 40);
+        // end at the cell's bottom edge (h) so a tall building never bleeds
+        // into the poster below
+        ctx.fillRect(x + k * 16, y + top, 14, Math.min(90, h - top));
+      }
     } else {
       ctx.beginPath();
       ctx.arc(x + 48, y + 112, 11, 0, Math.PI * 2);
@@ -247,8 +251,9 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
 }
 
 /**
- * The CRT color-bar picture, 7 vertical bars. The texture repeats in v so the
- * room can scroll it, though bars that do not vary in y show no motion.
+ * The CRT color-bar picture, 7 vertical bars crossed by a dark horizontal
+ * band. The texture repeats in v and the room scrolls it, so the band is what
+ * visibly rolls (the bars alone are constant in y).
  * The caller owns and disposes it.
  */
 export function barsTexture(): THREE.CanvasTexture {
@@ -266,6 +271,8 @@ export function barsTexture(): THREE.CanvasTexture {
       ctx.fillStyle = b;
       ctx.fillRect((i * 128) / 7, 0, 128 / 7 + 1, 96);
     });
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(0, 36, 128, 22);
   });
   t.wrapT = THREE.RepeatWrapping;
   return t;

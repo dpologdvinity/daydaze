@@ -291,7 +291,7 @@ def main():
         render_board(groups,Path(probe),4)
         return
     (OUTPUT/"metadata.json").write_text(json.dumps(receipt,indent=2)+"\n")
-    (ROOT/"src/game/city/dreamLandmarkCosts.generated.ts").write_text("/** Exact landmark export costs from art/city/convert_dream_landmarks.py. */\nexport const DREAM_LANDMARK_COST = "+json.dumps(costs,indent=2)+" as const;\n")
+    (ROOT/"src/game/city/buildings/dreamLandmarkCosts.generated.ts").write_text("/** Exact landmark export costs from art/city/convert_dream_landmarks.py. */\nexport const DREAM_LANDMARK_COST = "+json.dumps(costs,indent=2)+" as const;\n")
     if preview:
         render_board(groups,Path(preview),3)
 

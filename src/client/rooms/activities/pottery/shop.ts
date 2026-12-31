@@ -146,8 +146,8 @@ export function buildPotteryShop(): THREE.Group {
   kit.mat(
     chalkboard("clay-prices", 512, 384, "clay day", [
       "throw a pot: free",
-      "bisque fire: 1 day",
-      "glaze + fire: 2 days",
+      "kiln fire: a moment",
+      "glaze + fire: no wait",
       "ask Mara for help",
       "wash your hands!",
     ]),

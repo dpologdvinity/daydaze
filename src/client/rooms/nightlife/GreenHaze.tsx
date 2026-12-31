@@ -6,6 +6,7 @@
 // src/client/adult.ts), so never route real players here before the age check
 // ships. Layout comes from src/game/venues/nightlife/greenHaze.ts.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -24,6 +25,7 @@ import { surface } from "../../city/worldTexture.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { buildGreenHazeShop, CEILING } from "./greenhaze/build.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
+import { isMesh } from "../../world/guards.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { Batch } from "../shared/batch.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
@@ -293,8 +295,9 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), GROW_LIGHT, {
         position: [gx, y, gz],
       });
-    b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), WOOD, {
-      position: [gx, 1.225, gz],
+    // the shelf sits on the lower light bar: wider and higher so no faces are coplanar
+    b.add(new THREE.BoxGeometry(0.66, 0.05, gd - 0.2), WOOD, {
+      position: [gx, 1.26, gz],
     });
     // two nooks: an L of couches round a low table on a rug
     NOOKS.forEach(({ table: [tx, tz] }, i) => {
@@ -495,13 +498,28 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const mural = useMemo(muralTex, []);
   useEffect(() => () => mural.dispose(), [mural]);
   const shell = useShell(mural);
+  // the merged shell's geometries and its per-call mural material
+  useEffect(
+    () => () => {
+      disposeGroup(shell);
+      shell.traverse((o) => {
+        if (
+          isMesh(o) &&
+          o.material instanceof THREE.MeshBasicMaterial &&
+          o.material.map === mural
+        )
+          o.material.dispose();
+      });
+    },
+    [shell, mural],
+  );
   const fitout = useMemo(buildGreenHazeShop, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   const leaf = useMemo(leafPoints, []);
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (glow.current && !calm)
-      glow.current.intensity = 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2;
+      setGraded(glow.current, 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2);
   });
   return (
     <>

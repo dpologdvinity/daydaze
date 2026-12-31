@@ -67,7 +67,7 @@ import { crime } from "../../world/heat.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { react } from "../../world/reaction.ts";
 import { injuryDesk } from "../../world/injury.ts";
-import { TIME_SCALE } from "../../timeScale.ts";
+import { getTimeScale } from "../../timeScale.ts";
 import { wallSeconds } from "../../../game/core/clock.ts";
 import { onlineSession } from "../../net/session.ts";
 import { cityHour } from "../weather/daylight.ts";
@@ -348,10 +348,11 @@ export function CarHits({ player }: { player: Player }) {
   }, [player, pose]);
 
   useFrame((_, dt) => {
-    const frameDt = TIME_SCALE === 1 ? dt : Math.min(dt, 0.25);
+    const scale = getTimeScale();
+    const frameDt = scale === 1 ? dt : Math.min(dt, 0.25);
     tickStreetClock(frameDt);
     const now = streetSeconds();
-    const gameDt = frameDt * TIME_SCALE;
+    const gameDt = frameDt * scale;
 
     const q = queue.current;
     if (q.length > 0) {

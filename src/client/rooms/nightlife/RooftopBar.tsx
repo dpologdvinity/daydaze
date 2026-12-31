@@ -8,6 +8,7 @@
 // ("skylark-bar" in src/game/hotspots.ts) is offered by ui/panels/VenueGames.tsx,
 // not drawn here.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -181,12 +182,13 @@ function FirePit() {
     const g = flames.current;
     // flames lick by scaling each cone's height; frozen under reduced motion
     if (g && !calm)
-      g.children.forEach((c, i) => {
-        c.scale.y = 1 + Math.sin(t * (7 + i * 2.3) + i) * 0.25;
-      });
+      for (let i = 0; i < g.children.length; i++)
+        g.children[i].scale.y = 1 + Math.sin(t * (7 + i * 2.3) + i) * 0.25;
     if (light.current)
-      light.current.intensity =
-        3 + (calm ? 0 : Math.sin(t * 11) * 0.5 + Math.sin(t * 6.7) * 0.4);
+      setGraded(
+        light.current,
+        3 + (calm ? 0 : Math.sin(t * 11) * 0.5 + Math.sin(t * 6.7) * 0.4),
+      );
   });
   return (
     <group position={[FIRE[0], 0, FIRE[1]]}>

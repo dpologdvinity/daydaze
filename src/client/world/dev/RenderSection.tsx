@@ -9,6 +9,7 @@
 import { useState } from "react";
 import * as THREE from "three";
 import { DEFAULT_EXPOSURE } from "../exposure.ts";
+import { renderStats } from "../fps.ts";
 import { sampleStats } from "./format.ts";
 import { topTriangleOffenders, type TriangleOffender } from "./sceneUtil.ts";
 import { actions, canvas, patch, useDev } from "./store.ts";
@@ -221,6 +222,10 @@ export function RenderSection() {
     msHistory,
     dprOverride,
   } = useDev();
+  // While the post stack is mounted its own ToneMapping pass does the tone
+  // mapping, so the renderer's exposure and operator are ignored (#1818).
+  const { active } = renderStats.use();
+  const postOn = !!active && (active.post || active.ao || active.natural);
   const [lightFilter, setLightFilter] = useState("");
   const [metric, setMetric] = useState<"fps" | "ms">("fps");
   const [offendersOpen, setOffendersOpen] = useState(false);
@@ -409,6 +414,7 @@ export function RenderSection() {
           <button
             type="button"
             className="dp-btn dp-btn-sm"
+            disabled={postOn}
             onClick={() => {
               gl.toneMappingExposure = DEFAULT_EXPOSURE;
               patch({});
@@ -424,11 +430,19 @@ export function RenderSection() {
           max={3}
           step={0.05}
           value={gl.toneMappingExposure}
+          disabled={postOn}
           onChange={(v) => {
             gl.toneMappingExposure = v;
             patch({});
           }}
         />
+        {postOn && (
+          <div className="dp-muted" style={{ fontSize: 10.5 }}>
+            Exposure and tone map are ignored while the post stack is on (its
+            own ToneMapping pass runs). Switch off post effects, ambient
+            occlusion and the natural look in Graphics to use them.
+          </div>
+        )}
         <div
           className="dp-row"
           style={{ flexWrap: "nowrap", alignItems: "center" }}
@@ -458,6 +472,7 @@ export function RenderSection() {
           <select
             className="dp-select"
             aria-label="Tone mapping"
+            disabled={postOn}
             style={{ gridColumn: "2 / 4" }}
             value={gl.toneMapping}
             onChange={(e) => {

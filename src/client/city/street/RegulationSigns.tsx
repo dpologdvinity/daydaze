@@ -4,6 +4,12 @@
 // position (`regulationPoles`, game/city/street/regulationPoles.ts). The
 // plates are a canvas atlas on one merged two-sided mesh; the poles are one
 // instanced cylinder. Built once from the road graph.
+import {
+  CELL_H,
+  CELL_W,
+  SIZES,
+  artFrameHeight,
+} from "./regulationSignSizes.ts";
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -12,22 +18,12 @@ import { isMesh } from "../../world/guards.ts";
 
 /** Pole height (m), standing on the sidewalk top (0.14 m). */
 const POLE_H = 2.7;
-/** Plate width and height in meters per sign index (same order as the atlas
- * cells; ONE WAY is a wide plate). */
-const SIZES: readonly [number, number][] = [
-  [0.3, 0.45],
-  [0.3, 0.45],
-  [0.9, 0.3],
-  [0.45, 0.6],
-  [0.3, 0.45],
-  [0.3, 0.45],
-];
 
 /** The atlas: six 256x384 cells across a 1536x384 canvas, in `SIZES` order
  * (no parking, no standing, one way, speed limit, street cleaning, bus stop). */
 function atlas(): THREE.Texture {
-  const w = 256;
-  const h = 384;
+  const w = CELL_W;
+  const h = CELL_H;
   const canvas = document.createElement("canvas");
   canvas.width = w * SIZES.length;
   canvas.height = h;
@@ -68,23 +64,28 @@ function atlas(): THREE.Texture {
     // 1: no standing anytime
     plate(w, "#f4f4f2", "#c8102e");
     lines(w, "#c8102e", ["NO", "STANDING", "ANY TIME"], 40);
-    // 2: one way, white arrow on black (drawn sideways in a tall cell,
-    // the plate is laid out wide by SIZES)
-    plate(2 * w, "#141414", "#f4f4f2");
+    // 2: one way, white arrow on black. The cell is stretched onto a wide
+    // plate, so draw in a frame of the plate's own aspect (artFrameHeight) and
+    // scale it vertically into the cell: the stretch then cancels out.
+    const fh = artFrameHeight(2);
     g.save();
-    g.translate(2 * w + w / 2, h / 2);
-    g.rotate(-Math.PI / 2);
+    g.translate(2 * w, 0);
+    g.scale(1, h / fh);
+    g.fillStyle = "#141414";
+    g.fillRect(0, 0, w, fh);
+    g.strokeStyle = "#f4f4f2";
+    g.lineWidth = 3;
+    g.strokeRect(4, 4, w - 8, fh - 8);
     g.fillStyle = "#f4f4f2";
-    g.fillRect(-150, -34, 220, 68);
+    g.fillRect(18, fh / 2 - 9, 70, 18);
     g.beginPath();
-    g.moveTo(70, -80);
-    g.lineTo(150, 0);
-    g.lineTo(70, 80);
+    g.moveTo(88, fh / 2 - 22);
+    g.lineTo(124, fh / 2);
+    g.lineTo(88, fh / 2 + 22);
     g.closePath();
     g.fill();
-    g.fillStyle = "#141414";
-    g.font = '900 44px "Helvetica Neue", Arial, sans-serif';
-    g.fillText("ONE WAY", -40, 2);
+    g.font = '900 26px "Helvetica Neue", Arial, sans-serif';
+    g.fillText("ONE WAY", 190, fh / 2 + 1);
     g.restore();
     // 3: speed limit
     plate(3 * w, "#f4f4f2", "#1b1b1b");

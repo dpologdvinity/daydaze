@@ -2,7 +2,7 @@
 // Starlight coasters, drop tower, swing ride, teacups, pirate ship, log flume
 // and the Haunted House front. Ride motion comes from the pure helpers in
 // src/game/venues/water/amusementPark.ts; a module-level scratch object keeps
-// most of useFrame from allocating (a few `forEach` closures remain). The
+// most of useFrame from allocating (`teacupTurns` still returns a small object per frame). The
 // player-seat and ride state machine is in `../AmusementPark.tsx`;
 // `coasterRiders` is how the scene moves a train under a riding player. Used
 // by `../AmusementPark.tsx` and `./Fairground.tsx` (`useStripes`). Meters, room
@@ -166,12 +166,12 @@ export function FerrisWheel() {
       matrix.makeTranslation(pose.x, pose.y, pose.z);
       place(k, matrix);
     }
-    RIDERS.forEach((r, i) => {
+    for (let i = 0; i < RIDERS.length; i++) {
       const g = riders.current[i];
-      if (!g) return;
-      ferrisPose(FERRIS, r.gondola / GONDOLAS + turn, pose);
+      if (!g) continue;
+      ferrisPose(FERRIS, RIDERS[i].gondola / GONDOLAS + turn, pose);
       g.position.set(pose.x, pose.y, pose.z);
-    });
+    }
   };
   return (
     <group>
@@ -557,9 +557,7 @@ export function Teacups() {
   useFrame(({ clock }) => {
     const turn = teacupTurns(clock.elapsedTime, calm);
     if (plate.current) plate.current.rotation.y = turn.plate;
-    cups.current.forEach((g) => {
-      if (g) g.rotation.y = turn.cup;
-    });
+    for (const g of cups.current) if (g) g.rotation.y = turn.cup;
   });
   const [x, z] = TEACUPS_AT;
   return (

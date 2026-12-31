@@ -12,6 +12,14 @@ export const DANCE_OFF_SECONDS = 30;
 export type DanceOffState =
   { on: true; left: number } | { on: false; startsIn: number };
 
+/** Whether a dance-off is on at `t` seconds; allocation-free, for per-frame callers. */
+export function danceOffOn(t: number): boolean {
+  return (
+    ((t % DANCE_OFF_EVERY) + DANCE_OFF_EVERY) % DANCE_OFF_EVERY <
+    DANCE_OFF_SECONDS
+  );
+}
+
 /** Where the dance-off clock stands at `t` seconds. */
 export function danceOffAt(t: number): DanceOffState {
   const into = ((t % DANCE_OFF_EVERY) + DANCE_OFF_EVERY) % DANCE_OFF_EVERY;
