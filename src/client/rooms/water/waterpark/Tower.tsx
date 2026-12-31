@@ -4,11 +4,11 @@
 // slide 0; tapping a slide rides that one. A drag of more than 6 px is an
 // orbit, not a tap. Used by `../WaterPark.tsx`, which passes `onRide`. All the
 // geometry, materials and instanced meshes are built once per mount (a slide's
-// is rebuilt if the detail tier changes) and are not disposed. The speed-slide
+// is rebuilt if the detail tier changes) and are disposed on unmount. The speed-slide
 // race (`./SlideRace.tsx`) rides the first two flumes' sampled paths.
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { gradientMap } from "../../../avatar/toon.ts";
 import {
@@ -278,6 +278,20 @@ function SlideRide({
   onTap: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const built = useMemo(() => buildSlide(slide, quality), [slide, quality]);
+  // a tier change rebuilds the slide: free the old geometry and its own material
+  // (the toon() finishes are cached and shared, so they stay)
+  useEffect(
+    () => () => {
+      built.trough.dispose();
+      built.troughMaterial.dispose();
+      built.gangway.dispose();
+      for (const m of [built.ribs, built.supports]) {
+        m.geometry.dispose();
+        m.dispose();
+      }
+    },
+    [built],
+  );
   return (
     <group onClick={onTap}>
       <mesh geometry={built.trough} material={built.troughMaterial} />
@@ -297,6 +311,15 @@ export function Tower({ onRide }: { onRide: (slide: number) => void }) {
   const quality = useDetail();
   const structure = useMemo(towerGeometry, []);
   const foam = useMemo(landingFoam, []);
+  useEffect(
+    () => () => {
+      structure.dispose();
+      foam.geometry.dispose();
+      if (!Array.isArray(foam.material)) foam.material.dispose();
+      foam.dispose();
+    },
+    [structure, foam],
+  );
   const tap = (slide: number) => (e: ThreeEvent<MouseEvent>) => {
     // a drag is an orbit, not a tap
     if (e.delta > 6) return;
