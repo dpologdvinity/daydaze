@@ -7,6 +7,7 @@ import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
 import {
   BAR,
+  BARTENDER_X,
   DANCE,
   STAGE,
 } from "../../../../game/venues/nightlife/laNoche.ts";
@@ -164,7 +165,7 @@ export function LaNocheNpcs({
         look={BARTENDER_LOOK}
         mood="dance"
         dance="bartending"
-        at={[(BAR.back + 6.2) / 2, 0, (BAR.z0 + BAR.z1) / 2]}
+        at={[BARTENDER_X, 0, (BAR.z0 + BAR.z1) / 2]}
         rot={-Math.PI / 2}
         seed={132}
         situation="action-ordering"

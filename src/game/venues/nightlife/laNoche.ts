@@ -15,7 +15,9 @@ export const STAGE = { x0: -4, x1: 4, z0: -6, z1: -3.8, height: 0.45 } as const;
 export const DANCE: Vec2 = [-0.4, 0.4];
 
 /** The bar along the right wall; its front at x = BAR.front. */
-export const BAR = { front: 5.2, back: 6, z0: -2.6, z1: 2.6 } as const;
+export const BAR = { front: 5.2, back: 5.75, z0: -2.6, z1: 2.6 } as const;
+/** Yara stands between the counter and the back-bar cabinet (x 5.92..6.28). */
+export const BARTENDER_X = 5.84;
 /** Stools sit at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 4.75;
 export const STOOL_ZS: readonly number[] = [-1.8, -0.6, 0.6, 1.8];
