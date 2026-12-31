@@ -585,7 +585,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
       />
       <TalkingNpc
         name="Jade"
-        role="coat-check"
+        role="budtender"
         look={BUDTENDER_LOOK}
         mood="idle"
         at={[BUDTENDER[0], 0, BUDTENDER[1]]}
