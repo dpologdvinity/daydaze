@@ -3,7 +3,7 @@
 // different seeds must differ.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seededRand } from "./faceCanvas.ts";
+import { seededRand } from "./seededRand.ts";
 
 const take = (r: () => number, n: number) => Array.from({ length: n }, r);
 

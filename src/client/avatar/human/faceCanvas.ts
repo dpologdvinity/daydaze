@@ -38,6 +38,7 @@ import {
 } from "../../../game/avatar/irisPatterns.ts";
 import { makeCanvas } from "../../canvas.ts";
 import { RefCache } from "./refCache.ts";
+import { seededRand } from "./seededRand.ts";
 
 /**
  * Paints the 3D doll's makeup. The face has a planar UV over the front of the
@@ -162,14 +163,6 @@ const mixRgb = (a: readonly number[], b: readonly number[], t: number) =>
 // decoded once and shared across every avatar; a failed load is dropped so
 // the next face retries it.
 const images = new Map<string, Promise<HTMLImageElement>>();
-/** A deterministic 0..1 stream (Lehmer LCG) so a face paints the same each time. */
-export function seededRand(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-}
 
 /** Memoizes an async `load` by `key` in `cache`, forgetting a rejected load so
  * a transient failure is retried by the next caller. */
