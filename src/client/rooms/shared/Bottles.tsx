@@ -381,6 +381,10 @@ export function Bottles({
     setMeshes(built);
     return () => {
       for (const mesh of built) {
+        // leave the scene first: until the rebuild's state lands, the old
+        // meshes would still be drawn, and a disposed BatchedMesh throws in
+        // the frustum cull (#1777)
+        mesh.removeFromParent();
         mesh.dispose();
         const mat = mesh.material;
         if (mat instanceof THREE.Material) mat.dispose();
