@@ -1,7 +1,7 @@
 // The Gridiron's fit-out beyond the field and posts: trim for the three
 // banks of stands (a padded barrier with section numbers, a back wall with a
 // frieze and hanging banners), a press box on posts behind the west bank,
-// four 25 m floodlight towers at 4000 K, a running track on the sidelines,
+// four 25 m floodlight towers (a warm white), a running track on the sidelines,
 // the goalpost's yellow pad, a canopy over the team bench, and the
 // scoreboard's two posts. Built once in `useMemo`; the field, posts, fans and
 // scoreboard are Gridiron.tsx's.
@@ -21,21 +21,36 @@ import { hdr } from "../../shared/materials.ts";
 import type { Bank } from "../../shared/Stands.tsx";
 import { place, standsTrim, tower } from "../../real/stands.ts";
 
-/** The three banks: west and east sidelines, and behind the end zone. */
+/**
+ * The three banks, each a stand with `at` (x, z) its front-edge center, `yaw`
+ * (so the rows climb away from the field) and its `length` and `rows`: west and
+ * east sidelines (x = -/+13), and behind the north end zone (the goal at z = -9;
+ * -z is north). Shared with Gridiron.tsx, which seats the fans.
+ */
 export const BANKS: readonly Bank[] = [
   { at: [-13, -14], yaw: Math.PI / 2, length: 34, rows: 8 },
   { at: [13, -14], yaw: -Math.PI / 2, length: 34, rows: 8 },
   { at: [0, GOAL[1] - 8], yaw: 0, length: 26, rows: 9 },
 ];
 
+/** Scoreboard face z: clear of the north bank's front barrier (GOAL[1] - 8). */
+export const SCOREBOARD_Z = GOAL[1] - 7;
+/** Scoreboard support post x offsets and z (0.2 m behind the board face). */
+export const SCOREBOARD_POST_XS = [-2.6, 2.6] as const;
+export const SCOREBOARD_POST_Z = SCOREBOARD_Z - 0.2;
+export const SCOREBOARD_POST_RADIUS = 0.15;
+
+/** The floodlight lenses' HDR color (a warm white pushed past 1 so bloom picks it up). */
 const FLOOD = hdr("#fff1de", 2.6);
+/** The bench canopy's underside, one shared material for the module. */
 const CANOPY = new THREE.MeshStandardMaterial({
   color: "#7a1040",
   roughness: 0.7,
 });
+/** The running track's red-brown. */
 const TRACK = "#a23a2a";
 
-/** The press box's sign. */
+/** The press box's sign: white "PRESS BOX" on near-black. */
 function pressSign() {
   return sign("gridiron-press", 256, 64, (ctx, w, h) => {
     ctx.fillStyle = "#1a1a22";
@@ -47,7 +62,7 @@ function pressSign() {
   });
 }
 
-/** Everything the ground adds. */
+/** Everything the ground adds, as one merged group in room coordinates (meters; +x east, +z south). */
 export function buildGridiron(): THREE.Group {
   const kit = new Kit();
 
@@ -65,6 +80,8 @@ export function buildGridiron(): THREE.Group {
     ),
   );
 
+  // (`place` converts a bank-local "along, back" to room x and z; 7.2 m back is
+  // the bank's back wall, so the box sits 2.6 m beyond it)
   // the press box behind the west bank: a glass band on four posts
   const west = BANKS[0];
   if (west) {
@@ -123,8 +140,18 @@ export function buildGridiron(): THREE.Group {
     );
   kit.mat(CANOPY, DOWN, [BENCH_X + 0.4, 2.5, 0.5], [1.1, 1, 5.2]);
 
-  // the scoreboard's two posts, behind the end zone
-  for (const sx of [-2.6, 2.6])
-    kit.piece("metal", CYL, "#6a6f78", [sx, 6, GOAL[1] - 14.2], [0.3, 12, 0.3]);
+  addScoreboardPosts(kit);
   return kit.build();
+}
+
+/** The scoreboard's two posts, in front of the north stands. */
+export function addScoreboardPosts(kit: Kit): void {
+  for (const sx of SCOREBOARD_POST_XS)
+    kit.piece(
+      "metal",
+      CYL,
+      "#6a6f78",
+      [sx, 6, SCOREBOARD_POST_Z],
+      [SCOREBOARD_POST_RADIUS * 2, 12, SCOREBOARD_POST_RADIUS * 2],
+    );
 }

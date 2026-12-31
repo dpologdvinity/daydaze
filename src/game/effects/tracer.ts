@@ -1,5 +1,6 @@
-// Acid's tracers: how much of the last frame's history survives into the next.
-// Pure, so the frame-rate independence is tested.
+// Acid's tracers: how much of the last frame's history survives into the next
+// (the client blends the previous frame in at this strength; part of the acid
+// look from substances.ts). Pure, so the frame-rate independence is tested.
 
 /** Fade kept per frame at 60 Hz: a trail dies in about half a second. */
 export const TRACER_DAMP = 0.86;

@@ -1,4 +1,8 @@
-// The menu's ladder and career details and earned name tag picker.
+// The Game menu's progression details: the three XP ladders, the career shift
+// ladders and the earned name tag picker. Display only: ranks, XP thresholds
+// and pay come from `src/game/progression/progression.ts` and
+// `src/game/economy/careers.ts`. Both exports are lazy-loaded by `Overlay.tsx`;
+// the always-on level badge is `../panels/Progression.tsx`.
 import {
   CAREERS,
   CAREER_DEFS,
@@ -26,8 +30,12 @@ const HINTS: Record<Ladder, string> = {
   hustle: "Work a counter, cook, fish, or make pottery.",
 };
 
-// Collapsible per-ladder rank, XP progress to the next rank (rank is 0-based
-// internally, shown as rank+1 of 10) and the career shift ladders.
+/**
+ * Collapsible per-ladder rank with XP progress to the next rank (rank is
+ * 0-based internally, shown as rank+1 of 10), then the career shift ladders
+ * (rank from shifts worked; pay rises by RAISE_PER_RANK per rank). Ranks at or
+ * below the current one are marked `data-earned`.
+ */
 export function LadderPanel({
   progression,
   shifts,
@@ -41,6 +49,7 @@ export function LadderPanel({
       <p>Every game moves you forward. Choose the path you enjoy.</p>
       {LADDERS.map((ladder) => {
         const rank = rankOf(progression.xp[ladder]);
+        // XP threshold of the next rank; undefined at the top rank.
         const next = RANK_XP[rank + 1];
         return (
           <details key={ladder} className="ladder" data-ladder={ladder}>
@@ -50,6 +59,7 @@ export function LadderPanel({
               <small>{rank + 1} / 10</small>
             </summary>
             <p>{HINTS[ladder]}</p>
+            {/* Progress within the current rank; full (1 of 1) at the top rank. */}
             <progress
               aria-label={`${LADDER_LABELS[ladder]} rank progress`}
               value={
@@ -68,6 +78,7 @@ export function LadderPanel({
                   <span>{name}</span>
                   <small>
                     {RANK_XP[index].toLocaleString("en-US")} XP
+                    {/* Rank-up coin bonus: 100 coins per rank index (as paid by the progression rules). */}
                     {index > 0 ? ` · +${index * 100} coins` : ""}
                   </small>
                 </li>
@@ -82,6 +93,7 @@ export function LadderPanel({
         const def = CAREER_DEFS[id];
         const rank = careerRank(shifts.worked, id);
         const worked = careerShifts(shifts.worked, id);
+        // Shifts needed for the next career rank; undefined at the top rank.
         const next = RANK_SHIFTS[rank + 1];
         return (
           <details key={id} className="ladder" data-career={id}>
@@ -118,7 +130,11 @@ export function LadderPanel({
   );
 }
 
-/** The earned name tag title: one select, in the menu's Settings pane. */
+/**
+ * The earned name tag title: one select, in the menu's Settings pane. Offers
+ * only ranks already reached on each ladder; the value is `<ladder>:<rank
+ * index>`, and "No title" clears it (null).
+ */
 export function TitlePicker({
   progression,
   onTitle,

@@ -2,7 +2,8 @@
 // and balloons, lamp posts along the midway and the path out to the Starlight,
 // and the cobbled path strip. Everything is instanced through Copies and
 // Segments; cart parts are built in each cart's own frame and turned by its
-// `rot`.
+// `rot`. Used by `../AmusementPark.tsx`. Meters, room space (+z south). The
+// merged geometries and materials here are module-level and never disposed.
 
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -13,6 +14,7 @@ import { Copies, Segments, type Copy, type Segment } from "./Instanced.tsx";
 import { ball, cube, cylinder, merged } from "./models.ts";
 import { useStripes } from "./Rides.tsx";
 
+// World up, for turning cart-local points about y.
 const UP = new THREE.Vector3(0, 1, 0);
 
 // Food carts stand at the back corners of the midway. Their front faces +z in
@@ -26,12 +28,15 @@ const CARTS: readonly {
   { at: [11.5, -9.5], rot: -Math.PI / 2, color: "#3fe0d0" },
 ];
 
-/** A point in a cart's frame, in world space. */
+/** A point in a cart's own frame (x across, y up, z toward its counter) turned
+ * by the cart's `rot` and moved to its spot, in room coordinates. */
 function inCart(cart: (typeof CARTS)[number], local: Vec3): Vec3 {
   const p = new THREE.Vector3(...local).applyAxisAngle(UP, cart.rot);
   return [cart.at[0] + p.x, p.y, cart.at[1] + p.z];
 }
 
+// The cart's parts, each merged by material: the painted box body, the dark
+// trim, the glowing serving window and sign, and the awning.
 const CART_PAINT = merged([
   { g: cube(), size: [1.6, 1, 1.1], at: [0, 0.8, 0] },
 ]);
@@ -62,6 +67,7 @@ const CART_AWNING = merged([
   { g: cube(), size: [1.9, 0.12, 1.2], rot: [-0.2, 0, 0], at: [0, 1.95, 0.8] },
 ]);
 
+// Materials: tinted paint (white, tinted per copy), trim, glow.
 const PAINT = new THREE.MeshStandardMaterial({ roughness: 0.5 });
 const TRIM = new THREE.MeshStandardMaterial({
   color: "#2b1238",
@@ -75,6 +81,7 @@ const COBBLES = surface("cobblestone_floor_04", {
   roughness: 0.9,
 });
 
+// Balloon colors, cycled by cart and balloon.
 const BALLOON_COLORS = ["#ff2f9a", "#3fe0d0", "#ffb02e", "#9b5cff", "#3dff9a"];
 // Five balloons above each cart, in the cart's frame, tied to the awning.
 const BALLOON_LOCAL: readonly Vec3[] = [
@@ -84,6 +91,7 @@ const BALLOON_LOCAL: readonly Vec3[] = [
   [-0.3, 2.6, 0.8],
   [0.5, 3.0, 0.9],
 ];
+// A balloon: an egg and a tiny knot below it.
 const BALLOON = merged([
   { g: ball(12, 9), size: [0.2, 0.24, 0.2] },
   { g: ball(6, 4), size: [0.03, 0.03, 0.03], at: [0, -0.26, 0] },
@@ -121,8 +129,11 @@ const LAMPS: readonly [number, number][] = [
   ]),
 ];
 
-// the lit path itself, a strip of warm paving on the dark fairground
-const PATH = { x: 1.4, z: -21, width: 1.6, length: 26 };
+// the lit path itself, a strip of warm paving on the dark fairground: center
+// x and z, width and length in meters (it runs from the back fence at z -8
+// north to z -34), centered on x 0 to match the lamps and carnival arch
+const PATH = { x: 0, z: -21, width: 1.6, length: 26 };
+// Poles (3.4 m), their caps and warm globes: one instanced draw each.
 const LAMP_POLES: readonly Segment[] = LAMPS.map(([x, z]): Segment => ({
   from: [x, 0, z],
   to: [x, 3.4, z],
@@ -146,7 +157,8 @@ const LAMP_GLOW = new THREE.MeshBasicMaterial({
   toneMapped: false,
 });
 
-/** Food carts with striped awnings, balloons tied to them, and lamp posts along the midway. */
+/** Food carts with striped awnings, balloons tied to them, and lamp posts along
+ * the midway and the path out to the Starlight, plus the cobbled path strip. */
 export function Fairground() {
   const awning = useStripes("#ff2f9a", "#fff1c8");
   const awningMaterial = useMemo(

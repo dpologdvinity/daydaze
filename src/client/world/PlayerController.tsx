@@ -1,5 +1,9 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+// Also owns sitting and standing, slide rides, jumps, stamina, footsteps and
+// the published readouts (playerSpot, data-* attributes on the canvas) that
+// other systems read. Mounted once per room by World.tsx; `createPlayer`,
+// `walkTo`, `placePlayer` and `sitInSeat` are the entry points other code uses.
 import {
   coldPaceMultiplier,
   coldStage,
@@ -35,7 +39,7 @@ import {
   type Holds,
 } from "../../game/dance/moves.ts";
 
-// the pose for lying on a bed
+// the clip id held while lying on a bed (the first "lay" still pose)
 const LAY_HOLD = stillClipsOf("lay")[0]?.id ?? "built";
 import {
   modelSuffix,
@@ -75,6 +79,7 @@ import {
 } from "../../game/core/npcBodies.ts";
 import type { SolidVolume } from "../../game/core/solids.ts";
 
+/** Tallest ledge (meters) a walker steps onto without a jump. */
 const KNEE_STEP_HEIGHT = 0.5;
 import type { Seat } from "../../game/seats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
@@ -174,6 +179,9 @@ const Doll = lazy(() =>
 /** Frame time the simulation may catch up on; longer gaps (a hidden tab) are dropped. */
 const MAX_CATCH_UP = 0.25;
 
+// Buffers reused every frame, refilled by the collectors, so the walk allocates nothing.
+// The step options below point at them: statics and ground height are swapped
+// in per frame by the active room (city or apartment).
 const dynamicCitySolids: SolidVolume[] = [];
 const npcBodies: NpcBody[] = [];
 const NO_WORLD_SOLIDS: readonly SolidVolume[] = [];
@@ -236,6 +244,7 @@ export type Player = {
   ride: { slide: Slide; length: number; t: number; swim: number } | null;
 };
 
+/** A fresh player standing at `spawn`, not seated or riding. */
 export function createPlayer(spawn: Spawn): Player {
   const walk = createWalker(spawn);
   const [x, z] = walk.pos;
@@ -253,21 +262,10 @@ export function createPlayer(spawn: Spawn): Player {
   };
 }
 
-/** Puts the player on a point at once, without walking there. */
-export function placePlayer(player: Player, x: number, z: number) {
-  player.walk.pos = [x, z];
-  player.walk.y = 0;
-  player.walk.vy = 0;
-  player.walk.grounded = true;
-  player.walk.supportId = null;
-  player.walk.climb = null;
-  player.before.pos = player.walk.pos;
-  player.before.yaw = player.walk.yaw;
-  player.before.y = 0;
-  player.pos.set(x, 0, z);
-  player.acc = 0;
-  player.placeSeq++;
-}
+// `placePlayer` lives in placePlayer.ts so light modules (net/ride.ts) can use
+// it without loading this file; re-exported for existing importers.
+import { placePlayer } from "./placePlayer.ts";
+export { placePlayer };
 
 /** Puts the player at the top of a slide. Ignored mid-ride or mid-portal. */
 export function startRide(player: Player, slide: Slide, t = 0) {
@@ -281,12 +279,13 @@ export function walkTo(player: Player, area: WalkArea, point: Vec2) {
   setTarget(player.walk, area, point);
 }
 
-// a chair's stand-up when the clip pack isn't known: about a second
+// seconds a chair's stand-up takes when the clip pack isn't known
 const RISE_FALLBACK = 1;
 // a sit-down's length when its clip isn't known
 const SIT_FALLBACK_SECONDS = 1;
-// the sit pose puts the underside of the thighs this far above the feet
+// the sit pose puts the underside of the thighs this far (meters) above the feet
 const THIGH_HEIGHT = 0.48;
+// scratch for the seat transition math (no allocation per frame)
 const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
 const seatFrom: [number, number] = [0, 0];
 const seatTo: [number, number] = [0, 0];
@@ -331,11 +330,16 @@ export function sitInSeat(
   gl.domElement.dataset.seated = seat.id;
 }
 
+/** Speed down a water-park slide, meters per second along its path. */
 const SLIDE_SPEED = 6.5;
+/** How long she treads water in the pool before climbing out, seconds. */
 const SWIM_SECONDS = 1.6;
+/** Hips above the feet while sliding, meters (the path is the rider's hips). */
 const SEAT = 0.42;
 
+/** Cache of each area's portal-free twin (built once per area). */
 const NO_PORTALS = new WeakMap<WalkArea, WalkArea>();
+/** The area with its portals removed, so a walk target cannot trigger a door. */
 function withoutPortals(area: WalkArea): WalkArea {
   let cached = NO_PORTALS.get(area);
   if (!cached) {
@@ -379,14 +383,12 @@ function ride(
   return null;
 }
 
-/** Meters between footsteps. */
+/** Meters between footsteps on foot. */
 const STEP_METRES = 0.72;
+/** Meters between glide sounds on skates. */
 const GLIDE_METRES = 2.2;
 /** Where a flip pivots: about her hips. */
 const HIP = 0.95;
-
-/** One footstep: the recording for pavement, planks or sand once it has
- * loaded; otherwise the synthesized step for the material underfoot. */
 
 /** How the sea holds her at a point: dry, wading or afloat (always, diving). */
 function stateIn(water: Water | null, at: Vec2): WaterState {
@@ -394,12 +396,16 @@ function stateIn(water: Water | null, at: Vec2): WaterState {
   return water.dive ? "swim" : waterState(water.depthAt(at[0], at[1]));
 }
 
-/** Meters of the doll's feet above the room's surface level (the sand, the
+/** Feet height (meters) relative to the surface level while swimming and moving. */
+const FLOAT_Y = -0.5;
+/** Feet height (meters) while treading water in place. */
+const TREAD_Y = -1.15;
+/**
+ * Meters of the doll's feet above the room's surface level (the sand, the
  * seabed). Wading stands on the seabed under the surface; swimming lowers
  * her until the stroke's body floats half under; treading drops her to the
- * shoulders. Diving lifts her off the bottom. */
-const FLOAT_Y = -0.5;
-const TREAD_Y = -1.15;
+ * shoulders. Diving lifts her off the bottom.
+ */
 function seaLevel(
   water: Water | null,
   state: WaterState,
@@ -413,6 +419,11 @@ function seaLevel(
   return moving ? FLOAT_Y : TREAD_Y;
 }
 
+/**
+ * Tracks which movement keys are held (by KeyboardEvent.code), ignoring keys
+ * meant for dialogs or fields, and Shift-sprint state. Clears on blur so a key
+ * released in another window cannot stay stuck.
+ */
 function useHeldKeys() {
   const held = useRef(new Set<string>());
   const shiftSprint = useRef(createShiftSprintState());
@@ -449,6 +460,7 @@ function useHeldKeys() {
   return { held, shiftSprint };
 }
 
+// scratch for worldDirection
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -466,6 +478,12 @@ function worldDirection(local: Vec2, camera: THREE.Camera): Vec2 | null {
   return len > 0 ? [x / len, z / len] : null;
 }
 
+/**
+ * Drives the local player each frame: reads keys, joystick and tap targets,
+ * steps the walker at a fixed rate, picks the doll's clip and pace, handles
+ * seats, slides, jumps, water, portals and reactions, and renders her doll.
+ * Writes `player.pos` and the shared readouts (playerSpot, coldDesk, stamina).
+ */
 export function PlayerController({
   editing = false,
   player,
@@ -483,10 +501,13 @@ export function PlayerController({
   room,
   home,
 }: {
+  /** The dressing room is open: no jumping or walking input. */
   editing?: boolean;
   player: Player;
   area: WalkArea;
+  /** Lets the controller know about 3D areas (city, apartment). */
   room?: RoomId;
+  /** The apartment's layout, which its 3D walking collides with. */
   home?: HomeSave;
   look: Look;
   swim: SwimLook | null;
@@ -499,6 +520,7 @@ export function PlayerController({
   onMove: () => void;
   /** DOM name tag and chat bubble, pinned above the doll's head each frame. */
   tag: RefObject<HTMLDivElement | null>;
+  /** Fires when she walks through a door. */
   onPortal: (portal: Portal) => void;
   /** In a sea room: the depth under her, which wades, swims or dives her. */
   water?: Water | null;
@@ -526,7 +548,6 @@ export function PlayerController({
   const { active: inFight, sparring } = fighting.use();
   const g = useRef<THREE.Group>(null);
   const gait = useRef<WalkState>({ speed: 0 });
-  // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
   // carrying apartment furniture: both hands full, so the carry walk
   const { key: carried } = carrying.use();
   const venue = useVenue(room ?? "city");
@@ -538,6 +559,7 @@ export function PlayerController({
     gaitOf(worn.gait).clip,
     modelSuffix(look) === "-m",
   );
+  // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
   const pace = useRef(createPace(clipSpeed));
   const marker = useRef<THREE.Mesh>(null);
   const { held, shiftSprint } = useHeldKeys();
@@ -633,9 +655,13 @@ export function PlayerController({
       tracker.reset();
     };
   }, []);
+  // The per-frame update. Order matters: collect NPC bodies, resolve seats,
+  // slides and reactions, then step the fixed-rate walker and publish the pose.
   useFrame((state, rawDt) => {
+    // frame time, slowed by `?timescale` (1 normally)
     const dt = rawDt * TIME_SCALE;
     tickReactionClock(dt);
+    // whether a fight may start from here: standing, free and not in a game
     fightPosition.eligible =
       !outsideFightReaction() &&
       (!reactingNow() || fighting.get().active) &&
@@ -877,6 +903,8 @@ export function PlayerController({
           driving.approaching && area.portals.length > 0
             ? withoutPortals(area)
             : area;
+        // multiple of the base walk speed: skates or the pace ramp, then water,
+        // injury (65%), cold and the dev slider
         const speedScale =
           (skates.get().on
             ? SKATE_SPEED
@@ -1033,7 +1061,8 @@ export function PlayerController({
       shorelineRef.current.reset();
     }
 
-    // footsteps: one every stride's half, softer on sand and grass
+    // footsteps: one per STEP_METRES walked; the recording follows the surface
+    // underfoot (pavement, planks, sand, shallows...) and her shoes
     const footContact = footstepContact(
       wet,
       !uses3D || (player.walk.grounded && !justJumped && !player.walk.climb),
@@ -1085,7 +1114,7 @@ export function PlayerController({
     coldDesk.yaw = player.yaw;
     coldDesk.onBedOrCouch = riding === "lay" || player.seat !== null;
 
-    // only the start of a walk matters, so the state is set once, not per frame
+    // only the start of a walk matters (it ends a dance), so the state is set once, not per frame
     if (moving !== walking.current) {
       walking.current = moving;
       if (moving) onMove();
@@ -1163,6 +1192,7 @@ export function PlayerController({
         g.current.position.z -= hip * Math.sin(flip) * Math.cos(yaw);
       }
     }
+    // pin the DOM name tag and chat bubble above her head
     const el = tag.current;
     if (el) {
       // above the doll's feet, which sit on the seat while riding
@@ -1189,6 +1219,7 @@ export function PlayerController({
         el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
       }
     }
+    // the pulsing ring where a tap walk is headed
     if (marker.current) {
       const t = player.walk.target;
       marker.current.visible = t !== null;

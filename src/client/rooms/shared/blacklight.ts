@@ -7,7 +7,9 @@
 
 import * as THREE from "three";
 
-/** The glow strength every patched material reads; 0 is off. */
+/** The glow strength every patched material reads; 0 is off. The UV night sets
+ * `uvGlow.value` and every patched program reads it live (it is the uniform
+ * object itself, not a copy). */
 export const uvGlow = { value: 0 };
 
 /** The GLSL that makes a surface fluoresce, added after the emissive map. */
@@ -35,6 +37,7 @@ export function injectBlacklight(fragmentShader: string): string {
     .replace(hook, hook + CHUNK);
 }
 
+/** Materials already patched, so a second call is a no-op. */
 const patched = new WeakSet<THREE.Material>();
 
 /** True for the lit materials the patch knows how to extend. */

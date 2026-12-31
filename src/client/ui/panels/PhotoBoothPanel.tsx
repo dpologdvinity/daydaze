@@ -1,4 +1,10 @@
 // The photo booth sheet: isolated portrait preview, consent, posing and prints.
+// Flow: pick solo or invite a friend (consent: the friend must accept) ->
+// choose a pose and press Ready -> a synced countdown -> the shutter captures
+// the preview canvas and files the print to the album. The session state and
+// networking are in `../../net/photoBooth.ts` and `photoBoothStore.ts`; the
+// portrait is its own small R3F canvas, separate from the main game canvas.
+// Styles: `../styles/photoBooth.css`. Mounted by `App.tsx`.
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
@@ -35,9 +41,16 @@ import {
 import { Button, Sheet } from "../kit/index.ts";
 import "../styles/photoBooth.css";
 
+/** The live booth session (non-null once started or invited). */
 type Session = NonNullable<ReturnType<typeof booth.get>["session"]>;
+/** What the preview needs: your look and body (or the ones the session fixed) and the session. */
 type PortraitProps = { look: Look; body: BodyShape; session: Session };
 
+/**
+ * Inside the canvas: each frame, flags in `ready` whether the local doll (and
+ * the partner's, when paired) has finished loading its meshes, using the
+ * `captureReady` flag the dolls set on their root objects. Cleared on unmount.
+ */
 function Readiness({
   paired,
   ready,
@@ -61,6 +74,11 @@ function Readiness({
   return null;
 }
 
+/**
+ * The little studio: lights, backdrop, floor, and one doll (two when paired).
+ * Paired dolls stand side by side, swapped by role so both players see the
+ * host on the same side.
+ */
 function PortraitScene({
   look,
   body,
@@ -111,18 +129,33 @@ function PortraitScene({
   );
 }
 
+/**
+ * The preview canvas plus its controls for one session (re-mounted per
+ * session id). A 100 ms poll drives the countdown from the session's shared
+ * timestamp and captures the canvas once when the shutter is due; the result
+ * becomes a print, or `failed`.
+ */
 function Portrait({ look, body, session }: PortraitProps) {
   const reducedMotion = useReducedMotion();
+  // The preview's canvas element, read when the shutter fires.
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  // Set by <Readiness> from inside the canvas: the dolls are drawn and capturable.
   const ready = useRef(false);
+  // The shutter fires once per session.
   const captured = useRef(false);
+  // The last countdown second that played its tick sound.
   const lastTick = useRef(0);
+  // `ready` mirrored into state so the Ready button re-renders.
   const [loaded, setLoaded] = useState(false);
+  // A pose change is rate-limited by the session (`nextPoseAt`).
   const [poseCooling, setPoseCooling] = useState(false);
+  // Render at 2x pixel density unless the page was opened with ?quality=low.
   const [highQuality, setHighQuality] = useState(
     () => readFlags(location.search).quality !== "low",
   );
+  // Seconds left in the countdown (starts at 3).
   const [remaining, setRemaining] = useState(3);
+  // The captured photo, once taken; `failed` when capture was not possible.
   const [print, setPrint] = useState<PhotoPrint | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -170,6 +203,7 @@ function Portrait({ look, body, session }: PortraitProps) {
     const timer = window.setInterval(poll, 100);
     return () => window.clearInterval(timer);
   }, [session.id]);
+  // Picks a pose if the session allows it, then waits for the new pose to load before Ready.
   const select = (pose: BoothPose) => {
     if (!chooseBoothPose(pose)) return;
     setPoseCooling(true);
@@ -280,6 +314,11 @@ function Portrait({ look, body, session }: PortraitProps) {
   );
 }
 
+/**
+ * The booth sheet. `look` and `body` are your appearance; `inPark` says
+ * whether the player is in the amusement park, which is where the booth
+ * listens for invitations. Renders nothing while the booth store is closed.
+ */
 export function PhotoBoothPanel({
   look,
   body,
@@ -289,6 +328,7 @@ export function PhotoBoothPanel({
   body: BodyShape;
   inPark: boolean;
 }) {
+  // The latest appearance, readable by the invite listener without re-subscribing.
   const appearance = useRef({ look, body });
   useEffect(() => {
     appearance.current = { look, body };
@@ -298,6 +338,7 @@ export function PhotoBoothPanel({
     [inPark],
   );
   const { open, session, note } = booth.use();
+  // Friends close enough to invite, refreshed twice a second while choosing.
   const [partners, setPartners] = useState(boothPartners);
   useEffect(() => {
     if (!open || session) return;

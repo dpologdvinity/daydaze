@@ -1,24 +1,30 @@
 // Race league: seasons of races, points per finish, and standings with
 // tiebreaks. Pure reducers over plain data; the XP each result is worth is data
-// too, for the progression system to read.
+// too, for the progression system to read. The race results come from the
+// Speedway (speedway/race.ts standings) and are saved per season.
 
 /** Points for 1st, 2nd, ...; later finishers score 0. */
 export const POINTS_BY_FINISH: readonly number[] = [
   25, 18, 15, 12, 10, 8, 6, 4, 2, 1,
 ];
+/** Extra point for the fastest lap (awarded even outside the points). */
 export const FASTEST_LAP_BONUS = 1;
+/** Races in a season when no length is given. */
 export const DEFAULT_SEASON_LENGTH = 8;
 
 /** XP per race (feeds Street). `dnf` is for starting and not finishing. */
 export const RACE_XP = { dnf: 5, finish: 15, podium: 30, win: 50 } as const;
 
+/** One race's outcome. */
 export type RaceResult = {
   raceId: string;
   /** Driver ids in finishing order. Drivers who did not finish are left out. */
   finishers: readonly string[];
+  /** The driver with the fastest lap; must be among the finishers. */
   fastestLap?: string;
 };
 
+/** A season so far; it is `complete` once it holds `length` races. */
 export type Season = {
   id: string;
   /** Races the season runs for. */
@@ -27,6 +33,7 @@ export type Season = {
   complete: boolean;
 };
 
+/** One driver's row in the standings (`rank` is 1-based). */
 export type StandingEntry = {
   id: string;
   rank: number;
@@ -36,10 +43,12 @@ export type StandingEntry = {
   races: number;
 };
 
+/** A recorded race's new season, or why it was rejected. */
 export type RecordResult =
   | { ok: true; season: Season }
   | { ok: false; reason: "duplicate-race" | "bad-field" | "season-over" };
 
+/** An empty season; `length` is floored and at least 1 (non-finite gives the default). */
 export function newSeason(id: string, length = DEFAULT_SEASON_LENGTH): Season {
   return {
     id,
@@ -52,7 +61,11 @@ export function newSeason(id: string, length = DEFAULT_SEASON_LENGTH): Season {
   };
 }
 
-/** Adds a race. The season completes when it reaches its length. */
+/**
+ * Adds a race. The season completes when it reaches its length. Rejects:
+ * `season-over`, a repeated `raceId` (`duplicate-race`), and an empty,
+ * duplicate-driver, or fastest-lap-not-a-finisher result (`bad-field`).
+ */
 export function recordRace(season: Season, result: RaceResult): RecordResult {
   if (season.complete || season.races.length >= season.length) {
     return { ok: false, reason: "season-over" };
@@ -78,7 +91,11 @@ export function recordRace(season: Season, result: RaceResult): RecordResult {
   };
 }
 
-/** Standings by points; ties go to wins, then podiums, then the latest race's finish, then id. */
+/**
+ * Standings by points (finish points plus fastest-lap bonuses); ties go to
+ * wins, then podiums (top 3), then the best finish in the latest race (a driver
+ * who skipped it ranks last), then earlier races the same way, then id.
+ */
 export function standings(season: Season): StandingEntry[] {
   const rows = new Map<string, StandingEntry>();
   const row = (id: string): StandingEntry => {
@@ -124,7 +141,10 @@ export function standings(season: Season): StandingEntry[] {
   return sorted.map((e, i) => ({ ...e, rank: i + 1 }));
 }
 
-/** XP for one race: `place` is 1-based, null for a driver who did not finish. */
+/**
+ * XP for one race: `place` is 1-based, null for a driver who did not finish. A
+ * place that is not a whole number within 1..`fieldSize` counts as a DNF.
+ */
 export function raceXp(place: number | null, fieldSize: number): number {
   if (
     place === null ||

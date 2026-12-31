@@ -1,7 +1,7 @@
-// The band shell's card in the overlay: the park band's name, what it is
+// The band shell's card in the HUD overlay: the park band's name, what it is
 // playing or when its next set is, and a chat with the bandleader (the
 // handwritten lines in src/game/dialogue/bandleader.ts). Shown within earshot
-// of the shell; BandShell writes `bandDesk`.
+// of the shell; `BandShell.tsx` writes `bandDesk`, this reads it.
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import {
@@ -11,18 +11,20 @@ import {
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
 import { bandDesk } from "./bandDesk.ts";
-import { cityHour } from "../weather/daylight.ts";
+import { cityHour, cityTimeOfDay } from "../weather/daylight.ts";
 import { CloseIcon } from "../../ui/icons.tsx";
 
 /** Whether the bandleader has already greeted you this session. */
 let met = false;
 
+/** A random chat situation; the time-of-day one follows the city hour. */
 function chatSituation(): DialogueSituation {
   const options: DialogueSituation[] = ["tapped", "idle", "weather"];
   options.push(cityHour() < 12 ? "morning" : "afternoon");
   return options[Math.floor(Math.random() * options.length)] ?? "tapped";
 }
 
+/** The band card; null away from the shell or after the player closes it. */
 export function BandPanel(): JSX.Element | null {
   const desk = bandDesk.use();
   const [line, setLine] = useState("");
@@ -35,7 +37,11 @@ export function BandPanel(): JSX.Element | null {
         const picked = pickLine({
           role: "bandleader",
           situation,
-          context: { neighborhood: "uptown", venue: "band-shell" },
+          context: {
+            neighborhood: "uptown",
+            venue: "band-shell",
+            time: cityTimeOfDay(),
+          },
           rng: Math.random,
           recent: recent.current,
         });

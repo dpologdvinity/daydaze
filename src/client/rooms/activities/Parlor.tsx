@@ -1,7 +1,11 @@
 // Ink & Needle, a Lower East Side piercing studio: dark red walls hung with
 // flash, checker linoleum, a reclined client chair under a task lamp, glass
 // jewelry cases down both walls and a talking piercer. The static fit-out is
-// one merged group (parlor/build.ts); the cases keep their twinkling glints.
+// one merged group (`./parlor/build.ts`); the cases keep their twinkling glints.
+// Mounted by the room switch in `src/client/rooms/`; the layout (bounds, case
+// rectangles, the piercer's spot) is `PARLOR` in
+// `src/game/venues/dining/salon.ts`. Frame: x east, z south, the sign on the
+// back (north) wall at `bounds.z0`.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -33,11 +37,14 @@ const VELVET = new THREE.MeshStandardMaterial({
   color: "#7a1f3a",
   roughness: 0.95,
 });
+/** The shop's signature hot pink: sign and portal pads. */
 const PINK = "#ff2f9a";
 const { bounds } = PARLOR;
+/** Room width (x) and depth (z) in meters. */
 const W = bounds.x1 - bounds.x0;
 const D = bounds.z1 - bounds.z0;
 
+/** Vix, the piercer's look. */
 const PIERCER: Look = {
   skin: "#c48d68",
   hairStyle: "shag",
@@ -49,18 +56,21 @@ const PIERCER: Look = {
   shadow: "#d23cff",
 };
 
-/** The jewelry on velvet in a glass case: little glints that twinkle. */
+/** One jewelry case (rectangle `c` from `PARLOR.cases`): a lacquer base, a
+ * velvet top lit from inside, a glass hood and eight glints along its length
+ * that twinkle (held still under reduced motion). */
 function Case({ c }: { c: (typeof PARLOR.cases)[number] }) {
   const calm = useReducedMotion();
+  // the group of eight glint spheres, scaled in place each frame
   const glints = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const g = glints.current;
     if (!g || calm) return;
-    g.children.forEach((m, i) => {
-      m.scale.setScalar(
+    for (let i = 0; i < g.children.length; i++) {
+      g.children[i].scale.setScalar(
         0.6 + Math.abs(Math.sin(clock.elapsedTime * 2 + i)) * 0.6,
       );
-    });
+    }
   });
   const cx = (c.x0 + c.x1) / 2;
   const cz = (c.z0 + c.z1) / 2;
@@ -117,6 +127,8 @@ function Case({ c }: { c: (typeof PARLOR.cases)[number] }) {
  * piercer, or use the parlor's panel to pick a spot and a piece.
  */
 export function Parlor({ onPick }: { onPick: PickHandler }): JSX.Element {
+  // The static fit-out, a ceiling plane and the checker floor texture, built
+  // once and freed on unmount.
   const built = useMemo(() => {
     const group = buildParlor();
     // none of it takes clicks: only the floor does
@@ -125,6 +137,7 @@ export function Parlor({ onPick }: { onPick: PickHandler }): JSX.Element {
     });
     const ceilingMat = ceilingMaterial();
     const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    // the ceiling plane spans the room at height H, facing down
     ceiling.position.set(0, H, 0);
     ceiling.scale.set(W, 1, D);
     ceiling.raycast = () => {};

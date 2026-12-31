@@ -5,6 +5,8 @@
 // lean, and the practical light fixtures (track rails, fluorescent tubes).
 // Everything static goes through the food rooms' `Kit`, so a shop merges to a
 // handful of draw calls. Copy is handwritten; nothing here names a real brand.
+// Positions are room-space meters (y up, +z south); yaws are radians about +y,
+// where a piece with yaw 0 faces +z and yaw PI / 2 faces +x.
 
 import * as THREE from "three";
 import { canvasTex, hdr } from "../shared/materials.ts";
@@ -18,10 +20,12 @@ import {
   sign,
 } from "../shops/food/real/kit.ts";
 
+/** A point or size in meters: [x, y, z]. */
 export type V3 = readonly [number, number, number];
 
-/** A unit square whose UVs show cell `i` of a `cols` by `rows` atlas, sized
- * `w` by `h` meters. Cell 0 is the top-left; cells run left to right. */
+/** A `w` by `h` meter plane (facing +z) whose UVs show cell `i` of a `cols` by
+ * `rows` atlas. Cell 0 is the top-left; cells run left to right, then down
+ * (an index past the last row wraps to the first). */
 export function cellQuad(
   cols: number,
   rows: number,
@@ -48,7 +52,9 @@ export type CellDraw = (
   h: number,
 ) => void;
 
-/** An atlas of `cols * rows` hand-drawn cells as a cached sign material. */
+/** An atlas of `cols * rows` hand-drawn cells (each `cw` by `ch` pixels, drawn
+ * by `draw` and clipped to its cell) as a sign material cached by `key`. `glow`
+ * above 0 makes it lit. */
 export function atlas(
   key: string,
   cols: number,
@@ -78,7 +84,9 @@ export function atlas(
   );
 }
 
-/** Fits `text` on one line no wider than `maxW`, in `font` at `px` or smaller. */
+/** Fits `text` on one line no wider than `maxW`, in `font` at `px` or smaller
+ * (in 2 px steps, never below 8 px, so a very long line can still overflow).
+ * Leaves `ctx.font` set to the result and returns the size in pixels. */
 export function fit(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -96,7 +104,8 @@ export function fit(
   return size;
 }
 
-/** Slate chalkboard with chalk lines: a price list or a day's special. */
+/** Slate chalkboard with chalk lines: a price list or a day's special (a
+ * `w` by `h` pixel canvas cached by `key`; the title, then `lines`). */
 export function chalkboard(
   key: string,
   w: number,
@@ -129,7 +138,9 @@ export function chalkboard(
   });
 }
 
-/** A printed or marker-lettered paper sign: a flyer, a house rule, a card. */
+/** A printed or marker-lettered paper sign: a flyer, a house rule, a card
+ * (a `w` by `h` pixel canvas cached by `key`; the first of `lines` is bold and
+ * larger; `border` rules a frame in `ink`). */
 export function paperSign(
   key: string,
   w: number,
@@ -158,8 +169,10 @@ export function paperSign(
   });
 }
 
-/** The paper-and-photocopy look of a flyer or gig poster: a color block, a
- * big headline, small print. `seed` varies the composition. */
+/** The paper-and-photocopy look of a flyer or gig poster, drawn into the
+ * pixel box `x, y, w, h` of an atlas: a color block, a big headline, small
+ * print. `seed` varies the composition (circle, bar or triangle by `seed % 3`);
+ * `palette` is [paper, ink, spot]. Meant as a `CellDraw` body. */
 export function flyer(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -207,8 +220,9 @@ export function flyer(
 
 // ---- spines -------------------------------------------------------------
 
-/** One book or record standing in a run: base center, which way its front
- * faces (`yaw`), and its size and lean. */
+/** One book or record standing in a run: base center (`x, y, z`, meters, y the
+ * shelf board's top), which way its front faces (`yaw`), and its size and
+ * lean. */
 export type Spine = {
   x: number;
   y: number;
@@ -272,7 +286,8 @@ export function spineTexture(): THREE.CanvasTexture {
 
 /** Builds a unit book base-centered on y = 0 with its front on +z. Drops
  * hidden bottom and back faces (BoxGeometry groups 3 and 5) when indexed,
- * leaving non-indexed geometry intact. */
+ * leaving non-indexed geometry intact. It expects a `BoxGeometry`: an indexed
+ * geometry without those groups would come back empty. */
 export function buildSpineGeometry(
   source: THREE.BufferGeometry,
 ): THREE.BufferGeometry {
@@ -295,7 +310,11 @@ export function buildSpineGeometry(
 const SPINE_GEO = buildSpineGeometry(BOX);
 
 /** One instanced mesh for every book or record in `slots`: a single draw
- * call, each its own size, color and lean. `palette` indexes `Spine.color`. */
+ * call, each its own size, color and lean. `palette` indexes `Spine.color`
+ * (wrapping). `detail` is the grayscale texture the color multiplies (a new
+ * `spineTexture()` unless given), `jitter` a lightness spread (0 to 1) so
+ * same-colored neighbors differ, and `geometry` the unit book (a record
+ * sleeve for the vinyl shop). The mesh is not tappable (raycast is a no-op). */
 export function spineMesh(
   slots: readonly Spine[],
   palette: readonly string[] = BOOK_COLORS,
@@ -331,8 +350,9 @@ export function spineMesh(
   return mesh;
 }
 
-/** Where a row of books stands: a start and end on the floor plan, the shelf
- * board's top `y`, the way the books face, and how tall the shelf may hold. */
+/** Where a row of books stands: a start and end `[x, z]` on the floor plan,
+ * the shelf board's top `y`, the way the books face (`yaw`), and the tallest
+ * book (`maxH`, meters) the shelf may hold. */
 export type Row = {
   a: readonly [number, number];
   b: readonly [number, number];
@@ -344,9 +364,11 @@ export type Row = {
 };
 
 /**
- * Fills `row` with spines left to right: widths 1.5 to 5 cm, heights grouped
- * in runs like one genre or one series, an occasional gap with a book
- * leaning into it, and a short stack lying flat on top now and then. `rnd` is
+ * Fills `row` with spines from `a` toward `b`: widths 1.5 to 4.8 cm (override
+ * with `wMin` and `wMax`, in meters), heights grouped in runs of 3 to 11 books
+ * like one genre or one series, and now and then a gap where a book was taken
+ * (the book beside it leans, see the finding on this file). `minH` is the
+ * shortest book. `colors` is how many palette entries to draw from. `rnd` is
  * a seeded generator, so the shop is the same on every load.
  */
 export function fillRow(
@@ -371,7 +393,8 @@ export function fillRow(
     }
     const w = wMin + rnd() * (wMax - wMin);
     if (t + w > len - 0.01) break;
-    // a gap where a book was taken: the next one leans into it
+    // a gap where a book was taken: this book is the one beside it, and it
+    // leans (the space is added after it, below)
     const gap = rnd() < 0.035;
     const h = Math.min(row.maxH, Math.max(minH, hBase + (rnd() - 0.5) * 0.06));
     const lean = gap ? 0.2 + rnd() * 0.18 : 0;
@@ -404,8 +427,10 @@ export const TUBE = hdr("#f1f8e6", 1.5);
 /** A cooler's cold light, 6000 K and up. */
 export const COLD = hdr("#d8ecff", 1.7);
 
-/** A ceiling track along x (or z when `alongZ`) with `n` spot cans spaced on
- * it, each aimed down and slightly toward `aim` (a unit-ish x/z lean). */
+/** A ceiling track `len` long, centered at `[x, y, z]`, along x (or z when
+ * `alongZ`) with `n` spot cans spaced along it, each hung 10 cm below the rail
+ * and tipped by `lean` radians about the rail's axis (toward the wall it
+ * washes). `glow` is the lens color. */
 export function trackLight(
   kit: Kit,
   [x, y, z]: V3,
@@ -428,8 +453,9 @@ export function trackLight(
 
 // ---- shelving -----------------------------------------------------------
 
-/** Maps a point in a unit's own frame (x along the run, y up, z out of the
- * face) to the room: the unit stands at `cx, cz`, its face turned by `yaw`. */
+/** Returns a function that maps a point in a unit's own frame (x along the
+ * run, y up, z out of the face) to the room: the unit stands at `cx, cz`, its
+ * face turned by `yaw`. */
 export function frame(cx: number, cz: number, yaw: number) {
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
@@ -450,7 +476,7 @@ export type Unit = {
   len: number;
   depth: number;
   height: number;
-  /** The top surface of each board, floor up (the lowest is the kick). */
+  /** The top surface of each board, in meters above the floor, lowest first. */
   boards: readonly number[];
 };
 
@@ -504,7 +530,9 @@ export function shelfUnit(
 }
 
 /** The rows of books for every board of `u`, filled from a seeded generator:
- * each board its own run of spines, facing out of the unit. */
+ * each board its own run of spines, facing out of the unit, inset 4.5 cm from
+ * the end panels and at most 36 cm tall (less if the next board is closer).
+ * `opts` passes `minH`, `wMin` and `wMax` on to `fillRow`. */
 export function unitBooks(
   u: Unit,
   rnd: () => number,
@@ -561,12 +589,13 @@ export function sleeveTexture(): THREE.CanvasTexture {
   });
 }
 
-/** A low-poly leaf clump, 6 by 4 segments. */
+/** A low-poly leaf clump, 6 by 4 segments (36 triangles). */
 const LEAF = new THREE.SphereGeometry(0.5, 6, 4);
 
 /**
- * A floor plant about `h` tall: a clay pot, a trunk and a loose spiral of
- * broad leaves, built from a few dozen triangles so a shop can stand several.
+ * A floor plant about `h` meters tall standing at `[x, z]`: a clay pot (in
+ * `pot`), a trunk and a loose spiral of 12 broad leaves, built from under a
+ * thousand triangles so a shop can stand several.
  */
 export function bigPlant(
   kit: Kit,
@@ -639,8 +668,9 @@ export const GARMENT_COLORS: readonly string[] = [
 ];
 
 /** Extrudes a silhouette drawn in (z, y) of the unit cell (z -0.5..0.5, y 0..1)
- * one unit along x, so a spine's width scales its thickness and its depth and
- * height scale the outline. */
+ * one unit along x (centered, x -0.5..0.5), so an instance's x scale is its
+ * thickness and its z and y scales stretch the outline. Used for the thrift
+ * rack's garments, hangers and trousers. */
 function silhouette(
   points: readonly (readonly [number, number])[],
 ): THREE.BufferGeometry {
@@ -656,8 +686,9 @@ function silhouette(
   return g;
 }
 
-/** A garment on a hanger, hanging from y = 1: a neckline, shoulders, sleeve
- * bumps and a straight body. Right half, mirrored below. */
+/** A garment hanging from y = 1: a neckline, shoulders, sleeve bumps and a
+ * straight body. The outline is traced down the right side to the hem, across,
+ * and back up the mirrored left. */
 export const GARMENT_GEO = (() => {
   const half: [number, number][] = [
     [0, 0.9],
@@ -690,8 +721,8 @@ export const HANGER_GEO = silhouette([
   [-0.42, 0.0],
 ]);
 
-/** Trousers folded over a rail: a waist band, two legs hanging side by side
- * with a notch between them at the hem. Hangs from y = 1. */
+/** Trousers folded over a rail: one slab, two legs hanging side by side with a
+ * notch between them at the hem. Hangs from y = 1. */
 export const PANTS_GEO = silhouette([
   [-0.3, 0.0],
   [-0.03, 0.0],

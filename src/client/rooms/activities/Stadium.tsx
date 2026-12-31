@@ -1,7 +1,11 @@
 // Seaside Stadium scene: the penalty end with goal, floodlights, stands and a
 // scoreboard, plus the penalty shootout's keeper, ball and camera. Play ticks
-// the ./stadium/session.ts store each frame and holds the camera through
-// cameraHold while a shootout runs.
+// the `./stadium/session.ts` store each frame and holds the camera through
+// `cameraHold` while a shootout runs. Layout (pitch, goal, spot, dugout) is
+// `src/game/venues/outdoors/stadium.ts` and the kick rules are
+// `src/game/minigames/penalty.ts`. Frame: x east, z south; the goal line is at
+// z -8 (`GOAL`, 0.4 m beyond the pitch's north edge) and the penalty spot
+// 11 m out toward +z. "Goal space" has its origin on the goal line's middle.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -18,20 +22,24 @@ import { ROOMS } from "../../../game/rooms.ts";
 import {
   DUGOUT_X,
   GOAL,
-  goalToRoom,
   PITCH,
   SPOT,
 } from "../../../game/venues/outdoors/stadium.ts";
 import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { Jumbotron } from "../shared/Jumbotron.tsx";
 import { canvasTex } from "../shared/materials.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Stands } from "../shared/Stands.tsx";
-import { BANKS, buildStadium } from "./stadium/build.ts";
+import {
+  BANKS,
+  buildStadium,
+  SCOREBOARD_Y,
+  SCOREBOARD_Z,
+} from "./stadium/build.ts";
 import { StadiumNpcs } from "./stadium/Npcs.tsx";
 import { disposeGroup } from "../shops/food/real/kit.ts";
 import { distantSkyline, WINDOWS } from "../real/outdoor.ts";
@@ -40,14 +48,18 @@ import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, poster } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+/** Grass under the stands, beyond the walkable pitch. */
 const OUTFIELD = surface("leafy_grass", {
   scale: 0.6,
   color: "#7ab87a",
   roughness: 1,
 });
+/** Blue plastic for the ad boards and the dugout bench. */
 const SEAT_BLUE = surface("plastic", { scale: 1, color: "#2e7dff" });
 
-/** Ad boards round the pitch, corner flags and a row of kit by the dugout. */
+/** Ad boards behind the goal (north) and along the east touchline, corner
+ * flags, and a row of bottles and kit bags by the dugout, batched into one
+ * group. */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -97,10 +109,13 @@ function buildDressing() {
 }
 import { directionAt, leave, penalties, tick } from "./stadium/session.ts";
 
+/** The stadium's cyan: scoreboard accent and portal pads. */
 const CYAN = "#4fe3ff";
+/** Pitch width (x) and depth (z) in meters. */
 const PITCH_W = PITCH.x1 - PITCH.x0;
 const PITCH_D = PITCH.z1 - PITCH.z0;
 
+/** The goalkeeper's look. */
 const KEEPER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "low-pony",
@@ -112,7 +127,10 @@ const KEEPER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
-/** The grass: mown in stripes, with the box, the arc and the spot. */
+/** The pitch texture (24 px per meter): grass mown in 2 m stripes, the
+ * six-yard and eighteen-yard boxes, the penalty spot and the arc. The goal
+ * line itself falls 0.4 m beyond the texture's north edge, so only the box
+ * sides show. */
 function pitchTexture() {
   const px = 24;
   return canvasTex(PITCH_W * px, PITCH_D * px, (ctx) => {
@@ -153,7 +171,8 @@ function pitchTexture() {
   });
 }
 
-/** The goal: white posts and bar, the net hung back from them. */
+/** The goal: white posts and bar, the net hung back from them (a wireframe
+ * back, roof and two sides, 1.8 m deep at the back). */
 function Goal() {
   const [x, z] = GOAL;
   const white = (
@@ -211,7 +230,8 @@ function Goal() {
   );
 }
 
-/** The scoreboard over the end stand: goals so far out of the kicks. */
+/** The scoreboard over the end stand: goals scored and missed so far, and
+ * which kick is next. */
 function Board() {
   const s = penalties.use();
   const taken = s.game.results.length;
@@ -228,17 +248,20 @@ function Board() {
               `KICK ${Math.min(taken + 1, KICKS)} OF ${KICKS}`,
             ]
       }
-      position={[0, 9.5, GOAL[1] - 10]}
+      position={[0, SCOREBOARD_Y, SCOREBOARD_Z + 0.2]}
     />
   );
 }
 
-/** The keeper, the ball and the camera while you're taking kicks. */
+/** The keeper, the ball and the camera while you're taking kicks. Drives the
+ * session clock (`tick`), claims the camera while a shootout runs and leaves
+ * on unmount. */
 function Play() {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
   const keeper = useRef<THREE.Group>(null);
   const ball = useRef<THREE.Mesh>(null);
+  // the kick whose boot sound already played (one click per kick)
   const heard = useRef<unknown>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -256,20 +279,21 @@ function Play() {
     tick(now);
     const s = penalties.get();
     const playing = s.phase !== "off";
-    cameraHold.by = playing ? "stadium" : null;
+    setCameraHold("stadium", playing);
     const k = keeper.current;
     const b = ball.current;
+    // seconds since the current phase began
     const elapsed = (now - s.since) / 1000;
     if (s.phase === "flying" && s.kick) {
       if (heard.current !== s.kick) {
         heard.current = s.kick;
         playClick();
       }
+      // the flight is stored at 30 frames a second
       const i = Math.min(s.kick.frames.length - 1, Math.floor(elapsed * 30));
       const [x, y, z] = s.kick.frames[i];
-      const [rx, rz] = goalToRoom([x, z]);
       if (b) {
-        b.position.set(rx, 0.11 + y, rz);
+        b.position.set(GOAL[0] + x, 0.11 + y, GOAL[1] + z);
         b.rotation.x -= dt * 14;
       }
       // the keeper leaves her line and dives the way she guessed
@@ -323,7 +347,7 @@ function Play() {
  * Seaside Stadium, the football ground on the Fairground forecourt: the
  * penalty end under floodlights and the stars, a goal with its net, stands
  * packed round three sides and a scoreboard over the end. Take five
- * penalties against the keeper.
+ * penalties against the keeper. `onPick` is the floor-click handler.
  */
 export function Stadium({ onPick }: { onPick: PickHandler }) {
   const grass = useMemo(pitchTexture, []);
@@ -336,7 +360,7 @@ export function Stadium({ onPick }: { onPick: PickHandler }) {
     [],
   );
   useEffect(() => () => skyline.dispose(), [skyline]);
-  // under the floods after dark
+  // under the floods after dark (the lamp is mounted only at night)
   const night = useDaylight().neon > 0.55;
   return (
     <>
@@ -348,14 +372,13 @@ export function Stadium({ onPick }: { onPick: PickHandler }) {
         fill={0.9}
         sun={2.6}
       />
-      {night && (
-        <pointLight
-          position={[0, 14, -2]}
-          color="#f4f8ff"
-          intensity={10}
-          distance={34}
-        />
-      )}
+      {/* Keep the light count stable at dusk and dawn. */}
+      <pointLight
+        position={[0, 14, -2]}
+        color="#f4f8ff"
+        intensity={night ? 10 : 0}
+        distance={34}
+      />
       <primitive object={fitout} />
       <Floor
         width={PITCH_W}

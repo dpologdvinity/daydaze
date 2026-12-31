@@ -5,6 +5,8 @@ import { createStore } from "../../shared/store.ts";
  * null while she walks the hall. The panel sets it, the scene frames it. */
 export const tour = createStore<{ focus: number | null }>({ focus: null });
 
+/** Frame exhibit `focus` (an index into EXHIBITS), or pass null to end the
+ * tour and release the camera. */
 export function look(focus: number | null) {
   tour.set({ focus });
 }

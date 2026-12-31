@@ -1,7 +1,9 @@
 // Canvas drawings for the small printed signs every food interior hangs by
 // its door: the health-inspection letter grade and a lit EXIT sign. Plain 2D
 // painting for `sign()` (food/real/kit.ts); no fonts are loaded, so every
-// stack ends in a generic family.
+// stack ends in a generic family. Used by most of the food rooms (and the
+// patisserie, espresso lab and skate diner); part of the shops rooms (see
+// ../../README.md).
 
 import { PRINT } from "../real/kit.ts";
 
@@ -23,7 +25,7 @@ export function drawGrade(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Sanitary inspection", w / 2, h * 0.92, w * 0.9);
 }
 
-/** A lit red EXIT sign. */
+/** A lit red EXIT sign: red letters on near-black, meant to be drawn with a glow. */
 export function drawExit(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#2a0a0a";
   ctx.fillRect(0, 0, w, h);

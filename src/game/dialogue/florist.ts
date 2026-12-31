@@ -1,7 +1,10 @@
 // Petal & Stem's florist: unhurried shop talk about stems, wrapping and
 // what a bouquet says. Handwritten; Willa never pushes a sale.
+// Place in repo: the `florist` role in index.ts, spoken at Petal & Stem.
+// Covers first greeting, idle, goodbye and tapped; other situations fall back.
 import type { RoleBank } from "./types.ts";
 
+// Bank for the florist role.
 export const floristBank: RoleBank = {
   "greeting-first": [
     "Welcome in. Smell the lilies first, they say hello before I do.",

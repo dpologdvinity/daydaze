@@ -1,4 +1,6 @@
-// Named snapshots of the whole character, available on every dressing tab.
+// Named snapshots of the whole character (look, body shape and swimwear),
+// available on every dressing tab. Mounted by `MirrorPanel.tsx`; the storage
+// rules (cap, name length, replace-by-name) are in `src/game/avatar/closet.ts`.
 import { useState } from "react";
 import {
   deleteLook,
@@ -12,10 +14,13 @@ import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import { unlockedLook } from "../../../game/economy/shop.ts";
 import { playWardrobeEquip, playWardrobeSave } from "./wardrobeAudio.ts";
 
-// Save/load/delete UI over `closet.looks` (capped at MAX_LOOKS, names at
-// MAX_NAME chars). Saving an existing name replaces it. Loading re-runs the
-// look through `unlockedLook` so garments the player no longer owns in
-// `wardrobe` are dropped. `note` is the polite status line after each action.
+/**
+ * Save/load/delete UI over `closet.looks` (capped at MAX_LOOKS, names at
+ * MAX_NAME chars). Saving an existing name replaces it. Loading re-runs the
+ * look through `unlockedLook` so garments the player no longer owns in
+ * `wardrobe` are dropped (the saved body and swimwear load as stored). The
+ * `look`, `body` and `swim` props are what is worn now and get saved.
+ */
 export function SavedLooks({
   closet,
   setCloset,
@@ -37,8 +42,10 @@ export function SavedLooks({
   setSwim: (swim: SwimLook) => void;
   wardrobe: readonly string[];
 }) {
+  // The text in the name field, and the polite status line shown after each action.
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  // Older saves may lack the list.
   const looks = closet.looks ?? [];
   return (
     <section className="closet-outfits" aria-label="Saved looks">
@@ -54,6 +61,8 @@ export function SavedLooks({
           const trimmed = name.trim();
           const existed = looks.some((saved) => saved.name === trimmed);
           const next = saveLook(closet, name, look, body, swim);
+          // saveLook returns the same object when it refuses: an empty name,
+          // or the cap is reached with a new name.
           if (next === closet) {
             setNote(
               trimmed === ""

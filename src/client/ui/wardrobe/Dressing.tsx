@@ -1,5 +1,9 @@
 // The dressing room drawer: slides in from the right (a bottom sheet on
-// phones), Esc closes it, and focus returns to the toggle.
+// phones), Esc closes it, and focus returns to the toggle. The toggle button is
+// portaled into the HUD's top-right cluster; the drawer's contents (the Mirror)
+// are passed as `children` by `hud/Overlay.tsx`. Styles: `../styles/dressing.css`.
+// The drawer is always mounted (`data-open` drives its slide), so the Mirror
+// inside can keep its state between openings.
 import {
   useCallback,
   useEffect,
@@ -11,7 +15,8 @@ import { createPortal } from "react-dom";
 import { CloseIcon, MirrorIcon } from "../icons.tsx";
 import { driving } from "../../world/driving.ts";
 
-/** Includes passengers and requests, which have no race HUD of their own. */
+/** True while the player is driving, riding or about to drive; includes
+ * passengers and requests, which have no race HUD of their own. */
 const isInVehicle = () =>
   driving.session !== null ||
   driving.request !== null ||
@@ -39,8 +44,11 @@ export function Dressing({
   toggleHost: HTMLElement | null;
   children: ReactNode;
 }) {
+  // The toggle (focus returns here on close) and the drawer title (focus lands here on open).
   const toggle = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  // Vehicle state is not a React store, so poll it every 100 ms. The dressing
+  // room cannot be opened in a vehicle, and closes if one starts.
   const [inVehicle, setInVehicle] = useState(isInVehicle);
   useEffect(() => {
     const id = window.setInterval(() => setInVehicle(isInVehicle()), 100);
@@ -48,6 +56,7 @@ export function Dressing({
   }, []);
 
   // Focus moves after the drawer is visible, so it waits one frame for React.
+  // Opening is refused while in a vehicle.
   const setOpen = useCallback(
     (next: boolean) => {
       // Check live state as well as the HUD: a ride can start between polls.
@@ -60,6 +69,7 @@ export function Dressing({
     [onOpenChange],
   );
 
+  // A ride that starts with the drawer open closes it.
   useEffect(() => {
     if (inVehicle && open) setOpen(false);
   }, [inVehicle, open, setOpen]);

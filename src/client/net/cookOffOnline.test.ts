@@ -33,12 +33,13 @@ if (IN_ONLINE_CHILD) {
 
   const handlers = new Map<string, (p: unknown) => void>();
   const sent: { to: string; m: CookMessage }[] = [];
+  let sendOk = true;
   Object.assign(session, {
     sendGame: (to: string, data: string) => {
       const m = parseCook(data);
       assert.ok(m);
       sent.push({ to, m });
-      return true;
+      return sendOk;
     },
     on: (ev: string, fn: (p: unknown) => void) => {
       handlers.set(ev, fn);
@@ -53,6 +54,7 @@ if (IN_ONLINE_CHILD) {
     cookOff.set({ invite: null, asked: null, match: null, note: "" });
     peerCard.set({ mutes: [] });
     sent.length = 0;
+    sendOk = true;
   };
 
   test("an invite shows with the sender's name, or is declined", () => {
@@ -181,5 +183,15 @@ if (IN_ONLINE_CHILD) {
       match: null,
       note: "",
     });
+  });
+
+  test("an accept that could not be sent keeps the invite and says so", () => {
+    reset();
+    sendOk = false;
+    cookOff.set({ invite: { id: "rival", name: "Rival", seed: 3 } });
+    answerCook(true);
+    assert.equal(cookOff.get().match, null);
+    assert.equal(cookOff.get().invite?.id, "rival");
+    assert.match(cookOff.get().note, /Could not accept/);
   });
 }

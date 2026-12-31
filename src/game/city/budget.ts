@@ -385,17 +385,18 @@ export function modelsInBudget(): string[] {
   ];
 }
 
+/** The city's undergrowth (growth.ts) the low tier may draw. */
 const GROWTH = ALL_GROWTH;
 
 /** What a car's wheels cost beyond the one wheel in its GLB: the file has one
  * wheel at the origin and the client draws it at all four axles. A distance
- * twin's wheel is a 10-sided disc (36 triangles); a near body's is its tyre and
+ * twin's wheel is a 10-sided disc (36 triangles); a near body's is its tire and
  * hub (420 for the dearest, the sedan's, which traffic and parked cars share).
  * carBodies.test.ts holds both to the shipped files. */
 export const WHEEL_TRIS = { near: 420, lo: 36 } as const;
 const EXTRA_WHEELS = 3;
 
-/** A rolling jeepney wheel (carGeometry.ts JEEPNEY_WHEEL): tyre, rim, spokes, hub caps. */
+/** A rolling jeepney wheel (carGeometry.ts JEEPNEY_WHEEL): tire, rim, spokes, hub caps. */
 export const JEEPNEY_WHEEL_TRIS = 132;
 /** A procedural jeepney as Traffic draws it: shell 156, trim 60, chrome 380 and
  * dark 36 triangles, plus four wheels and four 12-triangle lamp boxes. Six draws. */
@@ -430,7 +431,7 @@ const CITY_LANE_METERS = laneMetersWithin([0, 0], 1e6);
  * each as a jeepney or a body's full model (when NEAR_BODY.low covers the
  * range) or distance twin, with one merged draw per body model. On a road she may be at
  * the wheel of the dearest road car: its near model (six draws: paint,
- * glass, trim, tyres, rims, lamps; the wheels instanced four to a car) with
+ * glass, trim, tires, rims, lamps; the wheels instanced four to a car) with
  * underglow and beams.
  */
 export function trafficCost(at: Vec2): {
@@ -489,10 +490,11 @@ export const PARK_GROUND = {
     40 * 6 * 2 +
     32 * 14 * 2,
 } as const;
+/** Meters from the park's bounds within which its ground is drawn. */
 const PARK_GROUND_RANGE = 120;
 
 /**
- * The kerb-parked cars within range of `at` on the low tier: each a body's
+ * The curb-parked cars within range of `at` on the low tier: each a body's
  * distance twin, or within NEAR_BODY.low (carDetail.ts) its full body, one
  * merged draw per body and detail level in range (their own meshes, apart from
  * the traffic's). Exact: the spots are fixed.
@@ -519,6 +521,12 @@ export function parkedCost(
   return { drawCalls: draws > 0 ? draws + wheels + 1 : 0, triangles };
 }
 
+/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
+export function streetPropModel(prop: Prop): string {
+  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
+  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
+}
+
 /**
  * The Meshy street props within LOW_RANGE of `at` on the low tier (the client
  * draws each prop's twin there, or its model where it has none): one draw per
@@ -526,12 +534,6 @@ export function parkedCost(
  * spots are fixed. `props` are the layout's STREET_PROPS plus, in the client's
  * test, the facade-derived ones that live in src/client.
  */
-/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
-export function streetPropModel(prop: Prop): string {
-  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
-  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
-}
-
 export function meshyStreetCost(
   at: Vec2,
   props: readonly Prop[] = STREET_PROPS,
@@ -573,6 +575,7 @@ function nearCarTris(body: string): number {
   return costOf(`cars/${body}`).tris + EXTRA_WHEELS * WHEEL_TRIS.near;
 }
 
+/** The MODEL_COST row for `model`; throws so a missing row fails loudly. */
 function costOf(model: string): { tris: number; parts: number } {
   const cost = MODEL_COST[model];
   if (!cost) throw new Error(`no cost for ${model}`);
@@ -598,7 +601,9 @@ export const SEASON_MODEL: Readonly<
   "seasons/bat": { tris: 1046, parts: 5 },
   "seasons/lantern": { tris: 354, parts: 2 },
 };
+/** Meters from her within which seasonal models show on the low tier. */
 const SEASON_NEAR_LOW = 60;
+/** The most instances of one seasonal model drawn. */
 const SEASON_CAP = 160;
 /** An icosahedron bulb and a tetrahedron cord speck. */
 const BULB_TRIS = 20;
@@ -665,6 +670,7 @@ export const FAR_HAIR_TRIS = 2_844;
  * any doll past 4.6 m wears. Its eyes hide with the far body (HumanDoll).
  * About six draw calls a doll. */
 export const NPC_DOLL_TRIS = 8_300;
+/** Draw calls per far NPC doll (body, hair, outfit, shoes, ...). */
 const NPC_DOLL_CALLS = 6;
 /** A crowd figure: a far-tier baked walker's ceiling (src/game/social/crowd.ts). */
 export const CROWD_FIGURE_TRIS = CROWD_TRIS.far;
@@ -888,6 +894,10 @@ export function realCityCost(
  * mesh (all venues' proxies batched with index-range visibility). */
 const WALK_IN_MERGED_CALLS = 7;
 
+/** Triangles of one walk-in shell's merged geometry: the wall boxes between
+ * its door and window openings (the `skinBoxes`), floor, ceiling, glass and
+ * frames (`shellTris`), and its furnishing proxies, one 12-triangle box each
+ * plus one for the venue (`proxyTris`). Counts are upper bounds. */
 function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
   const { bounds, wall, height, door, entrance, windows, props } = w.shell;
   const holes = [
@@ -916,6 +926,9 @@ function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
   return { shellTris, proxyTris: (1 + props.length) * 12 };
 }
 
+/** The walk-in shells' cost, merged into WALK_IN_MERGED_CALLS draws; every
+ * shell counts, wherever the player stands (the `_at` and `_overview`
+ * parameters keep the signature in step with the other cost functions). */
 export function walkInShellsCost(
   _at: Vec2,
   _overview = false,
@@ -937,6 +950,8 @@ export function walkInShellsCost(
 const TREE_PIT_CAPACITY = 1024;
 const TREE_PIT_TRIS = 12 + 12 + 12 * 12;
 
+/** Cost of the tree pits for `treeCount` street trees: three instanced draws
+ * (soil, frame, guard) however many, capped at TREE_PIT_CAPACITY. */
 export function treePitsCost(treeCount: number): {
   drawCalls: number;
   triangles: number;
@@ -947,6 +962,8 @@ export function treePitsCost(treeCount: number): {
     : { drawCalls: 3, triangles: n * TREE_PIT_TRIS };
 }
 
+/** The low-tier models the player's own doll wears (priced as STATIC_CITY_LAYERS'
+ * "player-doll"). */
 const PLAYER_DOLL_MODELS = [
   "doll/body-lo",
   "doll/hair-bob-lo",
@@ -1004,9 +1021,9 @@ export function planView(
     POINT_LIGHTS[tier],
     at,
     bays ? BAY_RANGE[tier] : 0,
-    // pulled out to the overview the bays are gone, and the infill and the
-    // yards' ground can reach farther (the park gate, already near the cap
-    // there, is what sets how far on the low tier)
+    // pulled out to the overview the bays are gone, and the yards' ground can
+    // reach farther (the park gate, already near the cap there, is what sets
+    // how far on the low tier); the infill range is a legacy argument
     bays ? INFILL_RANGE[tier] : OVERVIEW_INFILL_RANGE[tier],
     bays ? GROUND_RANGE[tier] : OVERVIEW_GROUND_RANGE[tier],
     // the same range CityFurniture draws the poles to (furnitureVisible)
@@ -1028,7 +1045,7 @@ export function lowTierCost(
   triangles: number;
   planTriangles: number;
   /** Triangles by part (plan, dream architecture, bays, lots, models by folder, ships,
-   * queues, live, seasons, traffic, kerb cars, the El), to see what to trim. */
+   * queues, live, seasons, traffic, curb cars, the El), to see what to trim. */
   parts: Record<string, number>;
 } {
   const plan = planView(at, "low", bays);

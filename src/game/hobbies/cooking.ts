@@ -1,5 +1,9 @@
 // Home cooking consumes harvested farm and garden groceries only after a
 // complete recipe attempt. The permanent recipe journal tracks mastery.
+// A recipe is a run of timed steps (wash, chop, ...); each right step scores
+// 25, so a perfect run scores 100. Every finished run leaves a receipt (its id,
+// score and the exact produce it used) so merging two copies of a save, or
+// replaying a run after a failed save, spends the pantry only once. Pure.
 import {
   MAX_MERGED_HISTORY,
   trimHistory,
@@ -20,10 +24,13 @@ import {
 } from "../venues/outdoors/garden.ts";
 import { isRecord, typedKeys } from "../core/typed.ts";
 
+/** The produce a recipe can call for: the farm's groceries and the garden's produce. */
 export type Ingredient =
   "carrot" | "tomato" | "corn" | "wheat" | "strawberry" | "pepper" | "herb";
+/** The kitchen actions a recipe's steps are made of. */
 export const COOK_ACTIONS = ["wash", "chop", "mix", "heat", "plate"] as const;
 export type CookAction = (typeof COOK_ACTIONS)[number];
+/** Button labels of the actions. */
 export const COOK_LABEL: Record<CookAction, string> = {
   wash: "Wash",
   chop: "Chop",
@@ -32,12 +39,14 @@ export const COOK_LABEL: Record<CookAction, string> = {
   plate: "Plate",
 };
 
+/** A recipe: its title, the produce it uses up and its steps in order. */
 type Recipe = {
   title: string;
   ingredients: Partial<Record<Ingredient, number>>;
   steps: readonly CookAction[];
 };
 
+/** Every recipe by id; `practice` needs no ingredients. */
 export const RECIPES = {
   practice: {
     title: "Practice toast",
@@ -76,42 +85,60 @@ export const RECIPES = {
   },
 } as const satisfies Record<string, Recipe>;
 export type RecipeId = keyof typeof RECIPES;
+/** The recipe ids, in catalog order. */
 export const RECIPE_IDS = typedKeys(RECIPES);
 
+/** Times a recipe was completed (up to 10,000) and its best score. */
 type RecipeRecord = { completed: number; best: number };
+/** The produce one run actually used, per source: [crop id, amount] pairs. */
 type RecipeMaterials = {
   farm: [CropId, number][];
   garden: [GardenCropId, number][];
 };
+/** A history receipt for one finished run. */
 type CompletedRecipe = HobbyReceipt & {
   recipe: RecipeId;
   score: number;
   materials?: RecipeMaterials;
 };
+/** The player's cooking journal. */
 export type CookingSave = {
+  /** Mastery per recipe; missing means never cooked. */
   records: Partial<Record<RecipeId, RecipeRecord>>;
+  /** Total completed runs across recipes; the next run's expected `sequence`. */
   sequence: number;
   last: { id: string; recipe: RecipeId; score: number } | null;
+  /** Recent receipts (trimmed), used to recognize a run already counted. */
   history?: CompletedRecipe[];
 };
+/** A journal with no recipes cooked. Shared; never mutate it. */
 export const EMPTY_COOKING: CookingSave = {
   records: {},
   sequence: 0,
   last: null,
 };
 
+/** A run score: 0..100 in steps of 25 (four right steps of 25 each). */
 const validScore = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isInteger(value) &&
   value >= 0 &&
   value <= 100 &&
   value % 25 === 0;
+/** A run id: 1-64 letters, digits or dashes. */
 const validId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(value);
+/** Type guard: a known recipe id (own keys only). */
 function isRecipeId(value: unknown): value is RecipeId {
   return typeof value === "string" && Object.hasOwn(RECIPES, value);
 }
 
+/**
+ * A journal from untrusted data: only known recipes with valid counts and
+ * scores, `sequence` recomputed as the sum of completions, and history entries
+ * kept only when they fit those records (valid id, score, recipe, a sequence
+ * within the total, unique ids, materials matching the recipe).
+ */
 export function cleanCooking(value: unknown): CookingSave {
   if (!isRecord(value)) return EMPTY_COOKING;
   const records: CookingSave["records"] = {};
@@ -174,6 +201,7 @@ export function cleanCooking(value: unknown): CookingSave {
   };
 }
 
+/** A [crop id, amount] list (amounts 1..3, no repeats), or null if any entry is bad. */
 function cleanCosts<T extends string>(
   value: unknown,
   isId: (value: unknown) => value is T,
@@ -196,6 +224,10 @@ function cleanCosts<T extends string>(
   }
   return result;
 }
+/**
+ * The materials of a receipt, only if the farm and garden amounts together add
+ * up exactly to the recipe's ingredients; else undefined.
+ */
 function cleanRecipeMaterials(
   value: unknown,
   recipe: RecipeId,
@@ -217,13 +249,16 @@ function cleanRecipeMaterials(
     : undefined;
 }
 
+/** The slice of a save holding the groceries and produce. */
 type Pantry = { farm: FarmSave; garden: GardenSave };
+/** How many of an ingredient the pantry holds (farm groceries plus garden produce). */
 export function pantryCount(save: Pantry, ingredient: Ingredient): number {
   return (
     (isCropId(ingredient) ? save.farm.groceries[ingredient] : 0) +
     (isGardenCropId(ingredient) ? save.garden.produce[ingredient] : 0)
   );
 }
+/** A recipe's ingredients as [ingredient, amount] pairs. */
 export function recipeIngredients(
   recipe: RecipeId,
 ): readonly [Ingredient, number][] {
@@ -235,22 +270,30 @@ export function recipeIngredients(
   }
   return list;
 }
+/** Whether the pantry has every ingredient of the recipe. */
 export function canCook(save: Pantry, recipe: RecipeId): boolean {
   return recipeIngredients(recipe).every(
     ([ingredient, count]) => pantryCount(save, ingredient) >= count,
   );
 }
 
+/** A recipe attempt in progress. */
 export type CookingRun = {
+  /** Stable id for this attempt, so a retry or a merge counts it once. */
   id: string;
+  /** Set when the run was done before the account confirmed it. */
   accountPending?: true;
   confirmed?: true;
   recipe: RecipeId;
+  /** The journal's `sequence` when the run began; stale runs are refused. */
   sequence: number;
+  /** Index of the next step to answer. */
   step: number;
+  /** Points so far (25 per right step). */
   score: number;
 };
 
+/** Starts a run of `recipe` (the id defaults to the journal's sequence number). */
 export function beginRecipe(
   cooking: CookingSave,
   recipe: RecipeId,
@@ -258,6 +301,7 @@ export function beginRecipe(
 ): CookingRun {
   return { id, recipe, sequence: cooking.sequence, step: 0, score: 0 };
 }
+/** Answers the next step; a right action scores 25. Does nothing once all steps are answered. */
 export function answerRecipe(run: CookingRun, action: CookAction): CookingRun {
   const expected = RECIPES[run.recipe].steps[run.step];
   if (!expected) return run;
@@ -268,7 +312,12 @@ export function answerRecipe(run: CookingRun, action: CookAction): CookingRun {
   };
 }
 
-/** Incomplete, stale or unaffordable runs never spend any produce. */
+/**
+ * Completes a run: spends the ingredients (farm groceries first, the rest from
+ * garden produce), records the score and adds a receipt that holds the exact
+ * materials used. Incomplete, stale (wrong `sequence`), already-counted,
+ * invalid or unaffordable runs return `save` unchanged and spend nothing.
+ */
 export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
   save: T,
   run: CookingRun,
@@ -332,8 +381,12 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
   };
 }
 
-/** Completed recipes and quality records remain when another snapshot wins
- * the ordinary pantry save. Each recipe contributes its highest known count. */
+/**
+ * Completed recipes and quality records remain when another snapshot wins the
+ * ordinary pantry save. Each recipe contributes its highest known count and
+ * best score; `sequence` grows by the extra completions. Returns `base` itself
+ * when nothing is higher.
+ */
 export function mergeCookingRecords(
   base: CookingSave,
   incoming: CookingSave,
@@ -389,7 +442,10 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
     : { ...merged, cooking: { ...merged.cooking, history } };
 }
 
-/** Guest recipes are ready locally. Account recipes need a confirmed receipt. */
+/**
+ * Whether the meal for run `id` is ready to serve. Guest recipes are ready
+ * locally; account recipes need a confirmed receipt.
+ */
 export function recipeMealReady(cooking: CookingSave, id: string): boolean {
   return (
     cooking.history?.some(
@@ -411,6 +467,10 @@ export function missingCookingRuns(
   );
 }
 
+/**
+ * The incoming receipts the base has not counted yet: not already in the base
+ * history and not older than its checkpoint (or `known` to the account).
+ */
 function newRecipeReceipts(
   base: CookingSave,
   incoming: CookingSave,
@@ -424,8 +484,11 @@ function newRecipeReceipts(
   );
 }
 
-/** Undo only the incoming branch's unmatched recipe consumption before a
- * material conflict is replayed against the cloud journal. */
+/**
+ * Undo only the incoming branch's unmatched recipe consumption before a
+ * material conflict is replayed against the cloud journal: the materials each
+ * such receipt used are handed back to the pantry.
+ */
 export function refundCookingRuns<T extends Pantry>(
   save: T,
   stored: CookingSave,
@@ -447,7 +510,11 @@ export function refundCookingRuns<T extends Pantry>(
   };
 }
 
-/** Re-apply the cloud's unmatched costs to the restored incoming pantry. */
+/**
+ * Re-apply the cloud's unmatched costs to the restored incoming pantry: for
+ * each stored receipt the incoming side lacks, take the recipe's ingredients
+ * out again (never below zero).
+ */
 export function subtractCookingRuns<T extends Pantry>(
   save: T,
   stored: CookingSave,

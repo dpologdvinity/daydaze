@@ -41,13 +41,27 @@ import {
 import { getStaminaSnapshot } from "../../world/stamina.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 
+/** Milliseconds between pursuit updates (a timer, not the render loop). */
 const TICK_MS = 50;
+/** Meters per second the responding officer runs on foot and the cruiser drives. */
 const OFFICER_SPEED = 2.1;
 const CRUISER_SPEED = 14;
+/** The officer doll: the default look in navy. */
 const OFFICER_LOOK = { ...DEFAULT_LOOK, outfitColor: "#172c50" };
 
+/**
+ * The responding unit's live pose, shared with Chase (siren and lights) and
+ * Traffic (the cruiser body): `cruiser` is true while it comes by car, `yaw`
+ * uses the traffic convention (0 faces +x), `travel` is meters moved so far.
+ */
 export const pursuer = { cruiser: false, x: 0, z: 0, yaw: 0, travel: 0 };
 
+/**
+ * Runs the local police response on a timer: while she has stars, a unit is
+ * spawned out of sight, approaches (on foot, or by cruiser if she is driving),
+ * and capture time builds while it sees her. Renders the officer doll when on
+ * foot. Pauses for dialogs offline and while the tab is hidden (pursuitPause.ts).
+ */
 export function PlayerPursuit({ player }: { player: Player }) {
   const { stars } = wantedHud.use();
   const canvas = useThree((s) => s.gl.domElement);

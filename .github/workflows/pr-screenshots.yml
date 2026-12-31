@@ -4,6 +4,12 @@ name: PR screenshots
 # pick, scripts/shots/pr-shots.ts). No line, or `Shots: none`, captures nothing and
 # passes the gate; authors may attach their own screenshots instead. Editing
 # the description re-runs this workflow (scripts/shots/pr-shot-request.ts).
+# A description with no "shots:" text at all asks for nothing, and then no job
+# takes a runner: `pick` and `gate` are skipped by an `if:` on the event's
+# description, and a skipped job reports success, so the required
+# screenshot-review check still passes. (The PR template carries no literal
+# "Shots:" line for that reason; the filter is only a superset of
+# scripts/shots/pr-shot-request.ts, which does the real parsing.)
 # Every PR reports the required screenshot-review check. Requested shots
 # also need approval of the capture from this run's test merge commit, unless
 # the head only merges main into an already approved PR and what main brought
@@ -26,6 +32,8 @@ permissions:
   contents: read
 jobs:
   pick:
+    # nothing to pick unless the description mentions "shots:" (contains() ignores case)
+    if: contains(github.event.pull_request.body, 'shots:')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # actions: read lists and downloads earlier runs' shot-approval artifacts
@@ -200,8 +208,10 @@ jobs:
   gate:
     name: screenshot-review
     needs: [pick, shots, review]
-    # GitHub accepts skipped jobs as required checks. Always report a verdict.
-    if: always()
+    # GitHub accepts skipped jobs as required checks: no "shots:" in the
+    # description means no request, so skip (success) without a runner. With
+    # one, always report a verdict.
+    if: always() && contains(github.event.pull_request.body, 'shots:')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

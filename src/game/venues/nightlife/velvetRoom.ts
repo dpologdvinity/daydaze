@@ -18,6 +18,7 @@ export const BANQUETTE_MODEL: ModelSize = { w: 3.2, h: 1.082, d: 2.082 };
 export const COUNTER_FRONT_Z = -4.39;
 /** The bar is drawn at this scale: a 1.12 m counter, the height of the old one. */
 export const BAR_SCALE = 0.86;
+/** The bar's middle along x (room-local meters). */
 export const BAR_X = -0.8;
 
 /**
@@ -73,6 +74,7 @@ export const CROWN_CLEARANCE = CROWN_Y - (CROWN_MODEL.d * CROWN_SCALE) / 2;
 
 /** The banquette's center: its back against the east wall, opening west. */
 export const BANQUETTE_AT: Vec2 = [4.85, 0.7];
+/** Rotation about the vertical axis in radians (faces west). */
 export const BANQUETTE_YAW = -Math.PI / 2;
 /** The top of its cushions, measured from the mesh. */
 export const BANQUETTE_SEAT_Y = 0.55;

@@ -1,7 +1,11 @@
-// Downloaded street-food models: instanced carts, pooled truck motion,
-// nearby vendors. Timers own UI/audio; the frame callback only mutates meshes.
+// Downloaded street-food models: the instanced food carts, the ice-cream truck
+// driving its street loop (`ICE_CREAM_ROUTE`), and the vendors as talking dolls
+// when you are near. A 100 ms timer owns the UI/audio state (it fills
+// `foodVendors`, which FoodVendorPanel.tsx reads, and runs the vendor sounds
+// and the truck's jingle loop); the frame callback only moves meshes and sets
+// a few canvas data attributes for tests. Rules and layout: game/city/street/vendors.ts.
 import { Html, useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import {
@@ -32,10 +36,12 @@ import {
 import { boxMapped } from "../worldTexture.ts";
 import { foodMotion, foodVendors, walkingForFood } from "./foodVendors.ts";
 
+/** A 1x1 white map shared by every cart and truck mesh. */
 // A shared neutral map enables boxMapped's weathering over vertex colors.
 const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 WHITE.needsUpdate = true;
 
+/** The hot-dog cart's spot: an imported (Meshy) model replaces the kit cart there. */
 const HOTDOG = FOOD_CARTS.find((cart) => cart.kind === "hot-dog");
 
 /** This optional import can fail independently of the original vendor layer. */
@@ -77,11 +83,14 @@ function ImportedHotdog({
   return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />);
 }
 
+/** Carts, truck and vendors; `player` supplies the position for ranges and ordering. */
 export function StreetFood({ player }: { player: Player }) {
+  const canvas = useThree((s) => s.gl.domElement);
   const assets = useGLTF([
     "/models/vendors/truck.glb",
     "/models/vendors/cart.glb",
   ]);
+  // true once the imported hot-dog model is placed; the kit cart is skipped then
   const importedHotdog = useRef(false);
   const truck = useRef<THREE.Group>(null);
   const colors = useMemo(
@@ -129,21 +138,25 @@ export function StreetFood({ player }: { player: Player }) {
       ICE_CREAM_ROUTE.at(t, pose);
       const at: [number, number] = [player.pos.x, player.pos.z];
       const hour = cityHour();
+      const day = new Date().getDay();
       let near: FoodKind | null = canOrderFood(
         "ice-cream",
         at,
         pose,
         walkingForFood(),
-        0,
+        day,
         hour,
       )
         ? "ice-cream"
         : null;
-      const vendors = visibleFoodVendors(at, 0, hour);
+      const vendors = visibleFoodVendors(at, day, hour);
       const nearby = visibleFoodVendors(at);
       for (let i = 0; i < FOOD_CARTS.length; i++) {
         const c = FOOD_CARTS[i];
-        if (!near && canOrderFood(c.kind, at, pose, walkingForFood(), 0, hour))
+        if (
+          !near &&
+          canOrderFood(c.kind, at, pose, walkingForFood(), day, hour)
+        )
           near = c.kind;
       }
       const stop = serviceIsOpen("ice-cream") ? pose.stop : -1;
@@ -232,13 +245,10 @@ export function StreetFood({ player }: { player: Player }) {
     }
   }, [parts, scratch]);
   useEffect(() => {
-    const canvas = document.querySelector("canvas");
-    if (canvas) {
-      canvas.dataset.iceCreamStop = String(state.stop);
-      canvas.dataset.foodNear = state.near ?? "";
-      canvas.dataset.foodVendors = String(state.vendors);
-    }
-  }, [state.stop, state.near, state.vendors]);
+    canvas.dataset.iceCreamStop = String(state.stop);
+    canvas.dataset.foodNear = state.near ?? "";
+    canvas.dataset.foodVendors = String(state.vendors);
+  }, [canvas, state.stop, state.near, state.vendors]);
   return (
     <>
       <group ref={truck}>
@@ -292,6 +302,7 @@ export function StreetFood({ player }: { player: Player }) {
   );
 }
 
+/** A "closed" sign over a cart that is in range but outside its opening hours. */
 function ClosedCart({ cart }: { cart: (typeof FOOD_CARTS)[number] }) {
   const closed = useServiceStatus(cart.kind);
   return (

@@ -1,8 +1,12 @@
 // The Marquise Rooftop scene: deck, infinity pool, hot tub, loungers, pool bar,
 // cabanas and a merged skyline 40 m below. Layout numbers come from
-// src/game/minigames/hotelRooftop.ts; the deck is three Floor pieces round the sunken
-// pool, so the pool itself is not walkable. Swimming guests bob only when
-// reduced motion is off.
+// `src/game/minigames/hotelRooftop.ts`; the deck is three Floor pieces round
+// the sunken pool, so the pool itself is not walkable. Swimming guests bob
+// only when reduced motion is off. The extra fit-out (railings, lights) is
+// `./hotel/build.ts`; the telescope is shared with the stargazing rooms. The
+// bar's bottles are age-tiered by `Bottles` (soft-drink labels below 18).
+// Frame: x east, z south; the deck's front edge (the view) is the north side
+// (infinity edge at `POOL.z0`), the hotel door and the sign on the south.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -48,12 +52,15 @@ import { GameShowHost } from "../shared/GameShowHost.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { causticTex } from "../water/waterpark/materials.ts";
 
+/** Deck bounds in meters, and its width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-/** The street is 40 m down. */
+/** The street is 40 m down (y, with the deck at 0). */
 const STREET_Y = -40;
 
+// shared deck finishes (never disposed): pool tile, stucco, teak, canvas,
+// cushions, glass rails, steel
 const TILE = surface("rounded_square_tiled_wall", {
   scale: 1.6,
   color: "#bfe8f0",
@@ -87,6 +94,7 @@ const UMBRELLA = new THREE.MeshStandardMaterial({
   roughness: 0.85,
 });
 
+/** Simone the bartender's look. */
 const BARTENDER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "sleek-bob",
@@ -97,6 +105,7 @@ const BARTENDER_LOOK: Look = {
   outfitColor: "#e8e2ff",
   shadow: "#ffb02e",
 };
+/** Dani the lifeguard's look (the bartender's, restyled). */
 const LIFEGUARD_LOOK: Look = {
   ...BARTENDER_LOOK,
   skin: "#e6b48e",
@@ -105,7 +114,9 @@ const LIFEGUARD_LOOK: Look = {
   outfit: "hoodie-bikers",
   outfitColor: "#ff2f9a",
 };
-/** Guests: lying out, in the pool and in the tub. */
+/** Guests: two in the pool and one in the tub. `at` is [x, y, z] (y below 0
+ * puts a swimmer in the water), `rot` her yaw, `swim` her swimwear and `bob`
+ * makes her float up and down. */
 const GUESTS: readonly {
   look: Look;
   swim: SwimLook;
@@ -154,7 +165,9 @@ const GUESTS: readonly {
   },
 ];
 
-/** The towers all round, below and beyond the deck, as one mesh. */
+/** The towers all round, below and beyond the deck, as one mesh: 48 boxes on
+ * an arc across the back and sides (the open side is the pool's), 30 to
+ * 120 m out, taller the farther they are, with their feet at the street. */
 function skylineGeometry() {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 48; i++) {
@@ -178,6 +191,9 @@ function skylineGeometry() {
   return merged;
 }
 
+/** The static deck: the pool basin and coping, the infinity edge, the deck's
+ * skirt, glass rails, the hot tub drum, loungers and umbrellas, the bar and
+ * pergola, cabanas, plants and string lights, merged per material. */
 function useDeck() {
   const prop = useBeachProps(BEACH_PROPS);
   return useMemo(() => {
@@ -186,7 +202,8 @@ function useDeck() {
     const pd = POOL.z1 - POOL.z0;
     const pcx = (POOL.x0 + POOL.x1) / 2;
     const pcz = (POOL.z0 + POOL.z1) / 2;
-    // the pool's tiled basin, sunk into the deck, and its coping
+    // the pool's tiled basin, sunk 1.4 m into the deck, its walls and coping
+    // (the north side is the open infinity edge below)
     b.add(new THREE.BoxGeometry(pw, 0.05, pd), TILE, {
       position: [pcx, -1.4, pcz],
     });
@@ -262,7 +279,8 @@ function useDeck() {
         position: [x + 1.2, 0, LOUNGER_Z],
       }),
     );
-    // the pool bar: stucco front, teak top, a back bar of bottles
+    // the pool bar: stucco front and a teak top (the bottles on it are a
+    // separate component)
     const bd = BAR.z1 - BAR.z0;
     const bz = (BAR.z0 + BAR.z1) / 2;
     b.add(new THREE.BoxGeometry(BAR.x1 - BAR.x0, 1.05, bd), STUCCO, {
@@ -325,7 +343,9 @@ function useDeck() {
   }, [prop]);
 }
 
-/** The pool's water: caustics drifting across a bright tiled blue. */
+/** The pool's water material: a translucent bright blue lit by a tiled
+ * caustic map (drifted in `HotelRooftop`'s frame loop), shared by the pool and
+ * the tub. */
 function useWater() {
   return useMemo(() => {
     const caustic = causticTex();
@@ -350,6 +370,8 @@ function useWater() {
  * afternoon pool deck forty floors up, an infinity pool spilling toward the
  * skyline, pink-cushioned loungers under striped umbrellas, a bubbling hot
  * tub, a pool bar under a pergola and two canvas cabanas. Swimwear on.
+ * `onPick` is the floor-click handler, `onGame` starts a game-show minigame
+ * and `player` is passed to the telescope.
  */
 export function HotelRooftop({
   onPick,
@@ -362,6 +384,7 @@ export function HotelRooftop({
 }): JSX.Element {
   const calm = useReducedMotion();
   const deck = useDeck();
+  // the shared pool-deck fit-out as one merged Kit (not disposed on unmount)
   const extras = useMemo(() => {
     const kit = new Kit();
     buildPoolDeck(kit, ADULT_OK);
@@ -377,16 +400,19 @@ export function HotelRooftop({
     },
     [skyline, water],
   );
+  // the guests' groups, filled by the ref callbacks below, bobbed each frame
   const swimmers = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }, dt) => {
     if (calm) return;
+    // drift the caustics slowly across the water
     water.caustic.offset.x += dt * 0.02;
     water.caustic.offset.y += dt * 0.013;
     const t = clock.elapsedTime;
-    GUESTS.forEach((g, i) => {
+    for (let i = 0; i < GUESTS.length; i++) {
+      const g = GUESTS[i];
       const s = swimmers.current[i];
       if (s && g.bob) s.position.y = g.at[1] + Math.sin(t * 1.6 + i) * 0.04;
-    });
+    }
   });
   const stools = useMemo(
     () => STOOL_ZS.map((z) => [STOOL_X, 0, z, 0] as const),

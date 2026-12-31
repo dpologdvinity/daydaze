@@ -14,6 +14,7 @@ import type { TrackId } from "../core/trackId.ts";
 import type { DialogueSituation } from "../dialogue/types.ts";
 import type { RoomId } from "../rooms.ts";
 
+// Time units, milliseconds.
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
@@ -23,6 +24,8 @@ const LENGTH = 6 * HOUR;
 /** 1970-01-01, where epoch time starts, was a Thursday (UTC weekday 4). */
 const EPOCH_WEEKDAY = 4;
 
+/** One weekly night. Several can run in one room at once (nightsAt); the first
+ * in CLUB_NIGHTS order wins the music and the talk. */
 export type ClubNight = {
   id:
     | "y2k-night"
@@ -61,6 +64,7 @@ export type ClubNight = {
     | "night-market"
     | "bonfire-singalong"
     | "game-show-night";
+  /** Shown in the calendar and venue card; may differ by age tier (byTier). */
   label: string;
   /** The clubs that host it. */
   clubs: readonly RoomId[];
@@ -73,12 +77,14 @@ export type ClubNight = {
   /** What the clubs' people talk about while it's on. */
   situation: DialogueSituation;
   /** What it does to the room: the decor that fills the air, and the light
-   * the room's palette takes on (see src/client/rooms/nightlife/NightDecor.tsx). A night
-   * without one only changes the music and the talk. */
+   * the room's palette takes on (see src/client/rooms/nightlife/NightDecor.tsx;
+   * `color` is that light). A night without one only changes the music and the
+   * talk. */
   decor?: NightDecor;
   /** The hour (UTC) it starts, when not the usual 23:00, and how many hours it
    * runs, when not six: a brunch is a daytime thing. */
   startHour?: number;
+  /** See `startHour`. */
   hours?: number;
 };
 
@@ -100,8 +106,11 @@ export const NIGHT_DECORS = [
   "lanterns",
   "embers",
 ] as const;
+/** One of NIGHT_DECORS. */
 export type NightDecor = (typeof NIGHT_DECORS)[number];
 
+/** The whole weekly schedule: thirty-six nights, listed with the older ones
+ * first and the ones with `decor` after the first eighteen. */
 export const CLUB_NIGHTS: readonly ClubNight[] = [
   {
     id: "y2k-night",
@@ -468,7 +477,8 @@ function sinceStart(night: ClubNight, ms: number): number {
   );
 }
 
-/** Whether the night is on at `ms` (epoch ms). */
+/** Whether the night is on at `ms` (epoch ms). A night that runs past midnight
+ * stays on into the next UTC day: `sinceStart` wraps from the latest start. */
 export const nightOn = (night: ClubNight, ms: number) =>
   sinceStart(night, ms) < lengthOf(night);
 
@@ -476,7 +486,7 @@ export const nightOn = (night: ClubNight, ms: number) =>
 export const nightsAt = (room: RoomId, ms: number) =>
   CLUB_NIGHTS.filter((n) => n.clubs.includes(room) && nightOn(n, ms));
 
-/** One row of the calendar: on now (and how long it has left), or how long
+/** One row of the calendar (see `schedule`): on now (and how long it has left), or how long
  * until it starts. */
 export type ScheduleRow = {
   id: ClubNight["id"];

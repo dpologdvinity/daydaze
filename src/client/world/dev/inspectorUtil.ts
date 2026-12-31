@@ -4,9 +4,11 @@
 import * as THREE from "three";
 import { isInstancedMesh, isMesh, isPoints } from "../guards.ts";
 
+/** The scene tree's type filter chips. */
 export type TypeFilter =
   "all" | "mesh" | "instanced" | "light" | "camera" | "group";
 
+/** The chips in display order. */
 export const TYPE_FILTERS: readonly { id: TypeFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "mesh", label: "Mesh" },
@@ -37,6 +39,7 @@ export function objectMatchesTypeFilter(
   }
 }
 
+/** What the inspector shows about a geometry; `triangles` is per instance (0 for lines and points). */
 export type GeometryStats = {
   vertices: number;
   triangles: number;
@@ -44,6 +47,7 @@ export type GeometryStats = {
   indexed: boolean;
 };
 
+/** Type guard for a Line (the base of LineSegments and LineLoop too). */
 function isLine(o: THREE.Object3D): o is THREE.Line {
   return o instanceof THREE.Line;
 }
@@ -70,6 +74,7 @@ export function geometryStats(o: THREE.Object3D): GeometryStats | null {
   return { vertices, triangles, instances, indexed };
 }
 
+/** Material properties that may hold a texture, in the order shown. */
 const TEXTURE_SLOTS: readonly string[] = [
   "map",
   "normalMap",
@@ -92,6 +97,7 @@ const TEXTURE_SLOTS: readonly string[] = [
   "thicknessMap",
 ];
 
+/** A readable name for a three.js wrap constant. */
 function wrapName(mode: number): string {
   if (mode === THREE.RepeatWrapping) return "repeat";
   if (mode === THREE.ClampToEdgeWrapping) return "clamp";
@@ -99,6 +105,7 @@ function wrapName(mode: number): string {
   return String(mode);
 }
 
+/** A texture image's pixel size; 0 x 0 when it is not an image-like object. */
 function imageSize(img: unknown): { width: number; height: number } {
   if (typeof img !== "object" || img === null) return { width: 0, height: 0 };
   const w: unknown = Reflect.get(img, "width");
@@ -109,6 +116,7 @@ function imageSize(img: unknown): { width: number; height: number } {
   };
 }
 
+/** One assigned texture slot on a material. */
 export type MaterialTextureInfo = {
   slot: string;
   name: string;
@@ -155,12 +163,14 @@ export function countMaterialUsers(
   return count;
 }
 
+/** One edited object: its uuid, scene path and the JSX to paste back into the source. */
 export type EditEntry = {
   uuid: string;
   path: string;
   jsx: string;
 };
 
+/** Keeps the latest edit per object, newest value winning. */
 export type DiffLedger = {
   record(entry: EditEntry): void;
   entries(): readonly EditEntry[];

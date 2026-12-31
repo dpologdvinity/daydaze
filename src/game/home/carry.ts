@@ -3,6 +3,8 @@
 // piece down. Pure; the room plays the clips and draws the piece in her hands.
 // A carried piece stays in the saved layout (the room just hides it), so
 // setting down is an ordinary `moveFurniture` and nothing new is saved.
+// Positions are [x, z] meters in the apartment frame; cells are the 1 m grid
+// squares anchored at HOME_ORIGIN.
 
 import { HOME_ORIGIN, centerOf } from "../seats.ts";
 import type { Vec2 } from "../core/walk.ts";
@@ -25,8 +27,11 @@ export const SMALL_PIECES: readonly FurnitureId[] = [
 /** How close (m) she must stand to a piece to pick it up. */
 export const REACH = 1.4;
 
-/** The index of the nearest small piece within reach of `pos`, or -1.
- * Only the owner carries: a guest can't rearrange the room. */
+/**
+ * The index in `furniture` of the nearest small piece whose center is within
+ * REACH of `pos`, or -1 if none (and always -1 for a guest: only the owner
+ * carries, since a guest can't rearrange the room).
+ */
 export function smallPieceNear(
   furniture: readonly Furniture[],
   pos: Vec2,
@@ -46,7 +51,7 @@ export function smallPieceNear(
   return best;
 }
 
-/** The grid cell under a floor point, or null off the floor. */
+/** The [column, row] grid cell under a floor point, or null off the 8 x 6 grid. */
 export function cellAt(point: Vec2): [number, number] | null {
   const column = Math.floor(point[0] - HOME_ORIGIN[0]);
   const row = Math.floor(point[1] - HOME_ORIGIN[1]);
@@ -66,9 +71,11 @@ export function heldPiece(
   return furniture.find((f) => pieceKey(f) === key);
 }
 
-/** The layout with the carried piece (found by its `pieceKey`) set down on
+/**
+ * The layout with the carried piece (found by its `pieceKey`) set down on
  * `cell`, or null when the cell isn't free, the piece is gone or it is not a
- * small one. */
+ * small one. Returns a new array; `furniture` is not mutated.
+ */
 export function setDown(
   furniture: readonly Furniture[],
   key: string,

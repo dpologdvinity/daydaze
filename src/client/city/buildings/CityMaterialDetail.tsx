@@ -1,4 +1,10 @@
-// Realistic-only surface scans and asphalt wear.
+// Realistic-tier-only surface detail for the city's instanced materials,
+// loaded on demand (it is the default export of its own chunk, mounted by
+// CityScene when the quality tier asks for it): AO and normal/roughness scans
+// per surface kind, worn and cracked asphalt, sidewalk cracks and stains, and
+// wall runoff streaks. It patches the shared materials' shaders once (guarded
+// by `patched`) and toggles them with the `detailActive` uniform, so unmounting
+// restores the plain look without recompiling.
 import { useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
 import * as THREE from "three";
@@ -6,7 +12,7 @@ import type { KindMeshes } from "../meshes.ts";
 import { EL_MATERIALS } from "../traffic/ElLine.tsx";
 import { groundDetailMaps, groundOcclusion } from "../worldTexture.ts";
 
-// Realistic-tier surface scans: [material kind, scan folder name] pairs.
+// Realistic-tier surface scans: [material kind in `KindMeshes`, scan folder name] pairs, which get an AO map.
 const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["road", "asphalt_02"],
   ["sidewalk", "concrete_pavement_02"],
@@ -56,8 +62,9 @@ const detailActive = { value: 0 };
 // Materials already patched with the detail shader, so each is patched once.
 const patched = new WeakSet<THREE.Material>();
 
-// Loads a tiling texture; `srgb` is true for color maps, false for data maps
-// (roughness, normal, damage masks). `onLoad` fires when it is ready.
+// Loads a tiling texture; `srgb` is true for color maps (and the damage atlas,
+// whose rgb is blended in as color), false for pure data maps (the leak mask).
+// `onLoad` fires when it is ready.
 function loadRepeatTexture(path: string, srgb: boolean, onLoad: () => void) {
   const texture = new THREE.TextureLoader().load(path, onLoad);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -187,6 +194,11 @@ function applyWallWeather(material: THREE.Material | THREE.Material[]) {
   });
 }
 
+/**
+ * Applies the detail to `meshes` (the plan's per-kind instanced meshes),
+ * `ground` and the El's materials while mounted, and undoes it on unmount.
+ * Renders nothing.
+ */
 export default function CityMaterialDetail({
   meshes,
   ground,

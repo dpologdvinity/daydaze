@@ -1,6 +1,8 @@
 // The two-player cook-off over the room's game relay: invites, acceptance with
 // a shared seed, and score exchange, kept in the cookOff store. A muted
-// player's invite, or one during a match, is turned down automatically.
+// player's invite, one during a match, or one while Kamayan Hall is closed is
+// turned down automatically. Accepts must echo the invite's seed. The panels
+// are `CookOffInvite.tsx` and, in the kitchen, `rooms/shops/food/`.
 
 import { serviceIsOpen } from "../city/weather/daylight.ts";
 import {
@@ -13,6 +15,7 @@ import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** The other cook and the seed both kitchens use (a 31-bit integer). */
 type Ask = { id: string; name: string; seed: number };
 
 /** A cook-off with another player: an invite either way, then a match both
@@ -30,13 +33,17 @@ export const cookOff = createStore<{
   note: "",
 });
 
+/** The only part of the session the senders use; tests pass a stub. */
 type CookRelay = Pick<OnlineSession, "sendGame">;
+/** Sends a cook-off message through `session` (default: the shared one);
+ * falsy when it could not be sent. */
 const send = (
   to: string,
   m: CookMessage,
   session: CookRelay | null = onlineSession(),
 ) => session?.sendGame(to, encodeCook(m));
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
@@ -116,7 +123,10 @@ export function answerCook(yes: boolean, relay?: CookRelay) {
     cookOff.set({ invite: null });
     return;
   }
-  send(invite.id, { k: "cook-accept", seed: invite.seed }, relay);
+  if (!send(invite.id, { k: "cook-accept", seed: invite.seed }, relay)) {
+    cookOff.set({ note: "Could not accept the cook-off right now." });
+    return;
+  }
   cookOff.set({
     invite: null,
     note: "You're in. Head to Kamayan Hall's kitchen.",

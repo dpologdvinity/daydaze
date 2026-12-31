@@ -1,17 +1,19 @@
-// Tires lying flat, in one instanced draw call. The ring is baked flat, so
-// each instance carries only a position and a heading.
+// Tires lying flat, in one instanced draw call, part of `activities/speedway`
+// (the corner tire walls in `Track.tsx`). The ring is baked flat into the
+// geometry, so each instance carries only a position.
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Vec2 } from "../../../../game/core/walk.ts";
+import { TYRE_RADIUS } from "./pitGarageLayout.ts";
 
-/** A tire center: `at` on the ground in meters, `y` the height of its center. */
+/** A tire center: `at` [x, z] on the ground in meters, `y` the height of its center. */
 export type Tyre = { at: Vec2; y: number };
 
-const TYRE_RADIUS = 0.42;
-
 /**
- * Tires lying flat, all in one draw call. The ring is baked flat into the
- * geometry, so each instance only carries a position and a heading.
+ * Tires lying flat, all in one draw call, as a 5 x 8 segment torus (a
+ * deliberately low-poly look). The ring is baked flat into the geometry, so
+ * each instance only carries a position; the instance matrices are rewritten
+ * when `tyres` changes.
  */
 export function Tyres({ tyres }: { tyres: readonly Tyre[] }) {
   const mesh = useRef<THREE.InstancedMesh>(null);

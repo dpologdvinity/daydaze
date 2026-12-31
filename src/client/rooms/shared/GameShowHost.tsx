@@ -12,6 +12,7 @@ import { useNight } from "../nightlife/useNight.ts";
 import { GamePad } from "./GamePad.tsx";
 import { TalkingNpc } from "./TalkingNpc.tsx";
 
+/** The host's fixed look, the same in every venue. */
 const HOST_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "waves",
@@ -23,7 +24,12 @@ const HOST_LOOK: Look = {
   shadow: "#5e3a24",
 };
 
-/** The game-show host and pad for `room`, or nothing when the night is off. */
+/**
+ * The game-show host and pad for `room`, or nothing when the night is off or
+ * the room does not run it (no entry in `GAME_SHOW_HOSTS`). Host `at` is [x, z]
+ * and `rot` a yaw, per `gameShowNight.ts`. `onGame` is called with the pad's
+ * minigame.
+ */
 export function GameShowHost({
   room,
   onGame,

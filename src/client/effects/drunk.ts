@@ -13,10 +13,13 @@ import {
 } from "../../game/effects/buzz.ts";
 import { activeTier, allows } from "../../game/core/age.ts";
 
+// The one drinking bar (module-level on purpose: there is one local player).
 const bar = soberBar();
+// Redraw listeners from `onBuzzChange`, called after any change a drink, food or
+// a dev skip makes. `ageBuzz` does not call them: it runs every frame already.
 const listeners = new Set<() => void>();
 
-/** The current drunk visuals, rewritten each frame by DrunkState. */
+/** The current drunk visuals, rewritten each frame by DrunkState (this object is mutated in place, never replaced). */
 export const liveDrunk: DrunkLook = {
   sway: 0,
   wobble: 0,
@@ -62,7 +65,8 @@ export function setDrinkListener(
   return previous;
 }
 
-/** Alcohol only exists on 18+ servers; at 13+ the drink is a mocktail and the buzz stays 0. */
+/** Alcohol only exists on 18+ servers; at 13+ the drink is a mocktail (the soft-drink listener
+ * fires) and the buzz stays 0. At 18+ it starts absorbing and the drink listener fires. */
 export function drink(kind: Drink): void {
   if (!allows(activeTier(), "alcohol")) {
     softDrinkListener?.();
@@ -87,7 +91,7 @@ export function passTime(seconds: number): void {
   for (const listen of listeners) listen();
 }
 
-/** Moves the drinking on by `seconds` of play. Called once a frame. */
+/** Moves the drinking on by `seconds` of play. Called once a frame; silent (no listener call). */
 export function ageBuzz(seconds: number): void {
   stepBar(bar, seconds);
 }

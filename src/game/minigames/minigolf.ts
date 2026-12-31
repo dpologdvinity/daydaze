@@ -5,18 +5,22 @@
 // Hole space: x across, z along the hole (the tee near 0, the cup towards
 // -z). Meters and seconds.
 
+/** A point on a hole: x across, z along it. */
 export type Vec2 = readonly [x: number, z: number];
 
+/** One hole's layout. */
 export type Hole = {
   name: string;
   par: number;
   /** The green's outline; its edges are the walls the ball bounces off. */
   walls: readonly Vec2[];
+  /** Round posts the ball bounces off: center and radius. */
   bumpers: readonly { at: Vec2; r: number }[];
   tee: Vec2;
   cup: Vec2;
 };
 
+/** The three holes, in play order. */
 export const HOLES: readonly Hole[] = [
   {
     name: "Straight Shot",
@@ -69,22 +73,28 @@ export const HOLES: readonly Hole[] = [
   },
 ];
 
+/** Ball and cup radii, meters. */
 export const BALL_RADIUS = 0.04;
 export const CUP_RADIUS = 0.085;
 /** A putt's speed off the club, m/s, from the lightest tap to the hardest. */
 export const PUTT_SPEED = [0.8, 6] as const;
 /** After this many strokes the ball is picked up. */
 export const MAX_STROKES = 6;
+// Rolling deceleration (m/s^2) and how much speed a wall or a bumper returns
+// (restitution).
 const ROLL_DECEL = 1.1;
 const WALL_BOUNCE = 0.72;
 const BUMPER_BOUNCE = 0.85;
 /** Faster than this over the cup and the ball lips out and rolls on. */
 const DROP_SPEED = 1.7;
+// Simulation step, seconds.
 const DT = 1 / 240;
 /** Playback frames recorded per second by `putt()`. */
 export const SAMPLE_RATE = 30;
+// The longest roll simulated, seconds.
 const MAX_TIME = 14;
 
+/** A putt's input. */
 export type Putt = {
   /** The way it's hit: radians, 0 straight down the hole (-z), positive to +x. */
   aim: number;
@@ -92,6 +102,7 @@ export type Putt = {
   power: number;
 };
 
+/** One wall or bumper contact, for the client to play a sound on. */
 export type PuttHit = {
   /** Playback frame index where the ball struck a wall rail or obstacle. */
   frame: number;
@@ -100,6 +111,7 @@ export type PuttHit = {
   speed: number;
 };
 
+/** How a putt ended and the ball's path. */
 export type PuttResult = {
   /** Where it came to rest (the cup's center if it dropped). */
   rest: Vec2;
@@ -110,6 +122,7 @@ export type PuttResult = {
   hits: readonly PuttHit[];
 };
 
+// Non-finite input (NaN, Infinity) counts as 0.
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
 /** Pushes the ball out of one wall segment and reflects it if it's moving
@@ -158,7 +171,10 @@ export function onGreen(hole: Hole, [x, z]: Vec2): boolean {
   return inside;
 }
 
-/** Rolls one putt from `from` on `hole`. */
+/** Rolls one putt from `from` on `hole`: the ball slows evenly, bounces off
+ * walls and bumpers, and drops when it is over the cup slowly enough (faster
+ * than DROP_SPEED it lips out and rolls on). Stops when nearly still or after
+ * MAX_TIME. */
 export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
   const power = Math.max(0, Math.min(1, finite(input.power)));
   const aim = finite(input.aim);
@@ -225,8 +241,9 @@ export function putt(hole: Hole, from: Vec2, input: Putt): PuttResult {
 
 // --- a round -----------------------------------------------------------------
 
-/** Strokes taken on each hole so far; the last entry is the hole in play. */
+/** A round of mini golf, immutable (scorePutt and nextHole return new ones). */
 export type Round = {
+  /** Strokes taken on each hole so far; the last entry is the hole in play. */
   strokes: readonly number[];
   /** Where the ball lies on the hole in play. */
   ball: Vec2;
@@ -234,16 +251,19 @@ export type Round = {
   done: boolean;
 };
 
+/** A round at the first tee. */
 export const NEW_ROUND: Round = {
   strokes: [0],
   ball: HOLES[0].tee,
   done: false,
 };
 
+/** The hole in play, from 0. */
 export function holeIndex(round: Round): number {
   return round.strokes.length - 1;
 }
 
+/** Whether the last hole is finished. */
 export function roundOver(round: Round): boolean {
   return round.done && holeIndex(round) === HOLES.length - 1;
 }

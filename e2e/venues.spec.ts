@@ -273,16 +273,16 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
     timeout: 150_000,
   });
 
-  // Plant carrot on plot 0 (Farm + FarmPanel lazy-load after city, and
+  // Plant carrot on plot 1 (Farm + FarmPanel lazy-load after city, and
   // canvas[data-frames] stays 10 across room switches)
   const plantBtn = page.getByRole("button", {
-    name: "Plant Carrot on plot 0",
+    name: "Plant Carrot on plot 1",
   });
   await expect(plantBtn).toBeVisible({ timeout: 150_000 });
   await plantBtn.click();
 
-  // Water plot 0
-  const waterBtn = page.getByRole("button", { name: "Water plot 0" });
+  // Water plot 1
+  const waterBtn = page.getByRole("button", { name: "Water plot 1" });
   await expect(waterBtn).toBeVisible({ timeout: 20_000 });
   await waterBtn.click();
 
@@ -291,8 +291,8 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   await expect(skipBtn).toBeVisible({ timeout: 20_000 });
   await skipBtn.click();
 
-  // Harvest plot 0
-  const harvestBtn = page.getByRole("button", { name: "Harvest plot 0" });
+  // Harvest plot 1
+  const harvestBtn = page.getByRole("button", { name: "Harvest plot 1" });
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
 

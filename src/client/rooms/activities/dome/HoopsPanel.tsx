@@ -16,6 +16,7 @@ import {
   timeLeft,
 } from "./session.ts";
 
+/** The main button's label per phase ("off" never renders it). */
 const ACTION: Record<string, string> = {
   aim: "Aim",
   power: "Shoot!",
@@ -23,6 +24,7 @@ const ACTION: Record<string, string> = {
   over: "Play again",
 };
 
+/** The call line for how the last shot went. */
 const CALL: Record<string, string> = {
   swish: "Swish!",
   "rim-in": "Off the rim and in!",
@@ -58,6 +60,7 @@ export function HoopsPanel(): JSX.Element {
     );
 
   const spot = spotFor(s.game);
+  // whole seconds left, rounded up, for the clock readout
   const seconds = Math.ceil(timeLeft(now));
   return (
     <Panel title="Hot Shots" className="game-panel" aria-label="Hot Shots">

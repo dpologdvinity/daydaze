@@ -1,9 +1,13 @@
 // The amusement park's main rides: Ferris wheel, carousel, the Comet and
 // Starlight coasters, drop tower, swing ride, teacups, pirate ship, log flume
 // and the Haunted House front. Ride motion comes from the pure helpers in
-// src/game/venues/water/amusementPark.ts; a module-level scratch object keeps useFrame from
-// allocating. `coasterRiders` is how the scene moves a train under a riding
-// player.
+// src/game/venues/water/amusementPark.ts; a module-level scratch object keeps
+// most of useFrame from allocating (a few `forEach` closures remain). The
+// player-seat and ride state machine is in `../AmusementPark.tsx`;
+// `coasterRiders` is how the scene moves a train under a riding player. Used
+// by `../AmusementPark.tsx` and `./Fairground.tsx` (`useStripes`). Meters, room
+// space; the rides sit north (-z) of the midway and in the east lot (+x). The
+// tube geometries and canvas textures made here are not disposed on unmount.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -63,6 +67,7 @@ import {
 } from "./models.ts";
 import { CAROUSEL_AT, DROP_TOWER_AT, SWING_AT, TEACUPS_AT } from "./layout.ts";
 
+// Dark purple steel for towers, rails and struts.
 const STEEL = new THREE.MeshStandardMaterial({
   color: "#2a1d3a",
   metalness: 0.6,
@@ -91,7 +96,8 @@ const scratch = {
   axis: new THREE.Vector3(0, 1, 0),
 };
 
-/** Stripes for awnings and canopies: alternating colors around the canopy. */
+/** Stripes for awnings and canopies: eight bands alternating `a` and `b`,
+ * repeated 4 times round the canopy. Memoized on the two colors. */
 export function useStripes(a: string, b: string) {
   return useMemo(
     () =>
@@ -110,9 +116,11 @@ export function useStripes(a: string, b: string) {
   );
 }
 
+// Gondolas on the Ferris wheel (12, evenly spaced round the rim).
 const GONDOLAS = 12;
 /** The cabins' pastel tints, in turn round the wheel. */
 const GONDOLA_TINTS = ["#ff9ad0", "#9ff0e6", "#ffd68a"];
+// Rim radius, its prebuilt lattice and bulbs, and the hub's position.
 const RIM_RADIUS = FERRIS.radius;
 const RIM_LATTICE = rimLattice(RIM_RADIUS);
 const RIM_BULBS = rimBulbs(RIM_RADIUS);
@@ -140,8 +148,9 @@ const RIDERS: readonly { gondola: number; look: Look }[] = (
   },
 }));
 
-/** A ferris wheel that always turns. Gondolas stay upright on the rim, a
- * few of them with riders. */
+/** A ferris wheel that always turns (one turn per 36 s, a third of that speed
+ * under reduced motion). Gondolas stay upright on the rim, four of them with
+ * seated riders (`RIDERS`); the player's own ride is posed by the scene. */
 export function FerrisWheel() {
   const calm = useReducedMotion();
   const rim = useRef<THREE.Group>(null);
@@ -205,6 +214,8 @@ export function FerrisWheel() {
   );
 }
 
+// Horses on the carousel ring, and the canopy's bulb ring (24 bulbs, 3.5 m
+// out and up at y 3.5).
 const CAROUSEL_HORSES = 8;
 const CANOPY_BULBS: [number, number, number][] = Array.from(
   { length: 24 },
@@ -229,8 +240,8 @@ const HORSE_ITEMS: readonly Copy[] = Array.from(
     };
   },
 );
-/** Ramon Ruiz's carousel horse (CC-BY): the model faces along +x, so each is
- * turned a quarter to run along the ring. */
+/** Ramon Ruiz's carousel horse (CC-BY, credited in docs/assets.md): the model
+ * faces along +x, so each is turned a quarter to run along the ring. */
 const HORSE_SPOTS: readonly Spot[] = HORSE_ITEMS.map((h) => ({
   x: h.position[0],
   y: 0.24,
@@ -240,7 +251,8 @@ const HORSE_SPOTS: readonly Spot[] = HORSE_ITEMS.map((h) => ({
   sy: 1,
   sz: 1,
 }));
-// Scallops hang from the canopy's lower edge, alternating two stripe colors.
+// Scallops hang from the canopy's lower edge (24 half-spheres, 3.95 m out at
+// y 3.4), alternating two stripe colors.
 const SCALLOP_GEOMETRY = new THREE.SphereGeometry(
   0.3,
   10,
@@ -258,7 +270,8 @@ const SCALLOPS: readonly Copy[] = Array.from({ length: 24 }, (_, i): Copy => {
   };
 });
 
-/** The carousel: a striped canopy over a ring of painted horses that turns. */
+/** The carousel: a striped canopy over a ring of painted horses that turns
+ * (the horses ride a group rotated by `carouselTurn`; the canopy stays still). */
 export function Carousel() {
   const calm = useReducedMotion();
   const ring = useRef<THREE.Group>(null);
@@ -299,16 +312,24 @@ export function Carousel() {
   );
 }
 
+// Default meters between coaster cars, and the Comet's three car slots (the
+// model brings its own colors, so only the count matters).
 const CAR_SPACING = 2.4;
 const CAR_COLORS = ["#ffb02e", "#ff2f9a", "#3dff9a"];
 
-/** Meters along each coaster's track of the player's car while she rides it;
- * the scene writes it every frame, the train follows it. */
+/** Meters along each track ride's track of the player's car while she rides
+ * it (absent otherwise); `../AmusementPark.tsx` writes it every frame and the
+ * train follows it. */
 export const coasterRiders: Partial<Record<TrackRide, number>> = {};
+// Scratch Euler (YXZ order) for car heading and pitch.
 const tilt = new THREE.Euler(0, 0, 0, "YXZ");
 
 /** A coaster: a glowing line of track with a train always running it; while
- * the player rides, its lead car carries her. */
+ * the player rides, its lead car carries her. `id` names the ride in
+ * `coasterRiders`; `parts` are the built track pieces; `track` is the pure
+ * track used to pose cars; `neon` the glow color; `colors` has one entry per
+ * car; `speed` is meters/second normal and calm. Used for the Comet, the
+ * Starlight and the log flume. The glowing tube geometry is not disposed. */
 function CoasterTrack({
   id,
   parts,
@@ -374,7 +395,8 @@ function CoasterTrack({
   );
 }
 
-/** The Comet: the midway's coaster loop behind the right-hand booths. */
+/** The Comet: the midway's coaster loop behind the east-side (right-hand)
+ * booths. */
 export function Coaster() {
   return (
     <CoasterTrack
@@ -402,6 +424,7 @@ export function Starlight() {
   );
 }
 
+// The drop tower's four tapering legs and the ring of light round its top.
 const TOWER_LEGS: readonly Segment[] = [
   [-0.9, -0.9],
   [0.9, -0.9],
@@ -421,7 +444,8 @@ const TOWER_RING = Array.from({ length: 24 }, (_, i) => {
   );
 });
 
-/** A drop tower: the car lifts, pauses, drops, and rests. */
+/** A drop tower: the car lifts, pauses, drops, and rests (the height is
+ * `dropTowerHeight` between `TOWER_BASE` and `TOWER_TOP`). */
 export function DropTower() {
   const calm = useReducedMotion();
   const car = useRef<THREE.Mesh>(null);
@@ -451,6 +475,7 @@ export function DropTower() {
   );
 }
 
+// Chairs on the swing ride.
 const SWING_ARMS = 8;
 
 // Each arm is a spoke from the mast, a chain and a chair. Built once in the arm's frame.
@@ -486,7 +511,7 @@ const SWING_CHAIRS: readonly Box[] = Array.from(
   },
 ).flat();
 
-/** A swing ride: a turning crown of chairs on chains. */
+/** A swing ride: a turning crown of chairs on chains round a mast. */
 export function SwingRide() {
   const calm = useReducedMotion();
   const arms = useRef<THREE.Group>(null);
@@ -511,6 +536,7 @@ export function SwingRide() {
   );
 }
 
+// Teacups on the plate, their colors, and the bulb ring under the canopy.
 const CUPS = 5;
 const CUP_COLORS = ["#ff6ac8", "#3fe0d0", "#ffb02e", "#3dff9a", "#9b5cff"];
 const TEACUP_RIM: [number, number, number][] = Array.from(
@@ -521,7 +547,8 @@ const TEACUP_RIM: [number, number, number][] = Array.from(
   },
 );
 
-/** Teacups: a platform of cups that spin on their own while the plate turns. */
+/** Teacups: a platform of cups that spin on their own while the plate turns
+ * (`teacupTurns` gives both angles). */
 export function Teacups() {
   const calm = useReducedMotion();
   const plate = useRef<THREE.Group>(null);
@@ -584,7 +611,7 @@ export function Teacups() {
 }
 
 // The pirate ship, in the swinging frame: the pivot at the origin, the boat's
-// keel PIRATE_ARM below, its length along z.
+// keel PIRATE_ARM below, its length along z (bow and stern at +-z).
 const SHIP_BOXES: readonly Box[] = [
   // hull: a deep middle and raked bow and stern
   {
@@ -643,7 +670,8 @@ const SHIP_FRAME: readonly Segment[] = [-1.6, 1.6]
     { from: [-1.7, PIRATE_PIVOT, 0], to: [1.7, PIRATE_PIVOT, 0], radius: 0.1 },
   ]);
 
-/** A pirate ship: a boat on two arms swinging like a pendulum. */
+/** A pirate ship: a boat on two arms swinging like a pendulum about the
+ * x axis (`shipSwing`; positive carries the keel toward +z). */
 export function PirateShip() {
   const calm = useReducedMotion();
   const boat = useRef<THREE.Group>(null);
@@ -664,6 +692,7 @@ export function PirateShip() {
   );
 }
 
+// The flume's wooden trough and its splash pool water.
 const TROUGH = new THREE.MeshStandardMaterial({
   color: "#6b3f2a",
   roughness: 0.8,
@@ -706,8 +735,9 @@ export function LogFlume() {
   );
 }
 
-/** The Haunted House in the east lot: a crooked dark manor with lit windows,
- * a pointed roof and its sign over the door on the west face. */
+/** The Haunted House in the east lot (at x 25, z -16): a dark manor with lit
+ * windows, a pointed roof and its sign over the door on the west face (-x).
+ * Its position is hard-coded here, not from the ride data. */
 export function HauntedFacade() {
   return (
     <group position={[25, 0, -16]}>

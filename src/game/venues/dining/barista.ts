@@ -2,6 +2,9 @@
 // and toppings, and the drinks on the chalkboard.
 import type { Station } from "../../economy/orders.ts";
 
+/** Espresso Lab's station: `ingredients` are what the player can pour (ids
+ * match the recipes); each `menu` recipe is the exact multiset to serve (order
+ * ignored, repeats count, e.g. "Doppio" is two shots). */
 export const ESPRESSO: Station = {
   ingredients: [
     { id: "espresso", label: "Espresso shot" },

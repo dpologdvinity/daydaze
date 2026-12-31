@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MIDWAY_CART } from "../../../../game/venues/water/amusementParkDecor.ts";
-import { BOOTHS } from "./layout.ts";
+import { BOOTHS, MIDWAY_FLOOR } from "./layout.ts";
 
 /** Kenney's stalls, 2.3x (Midway.tsx): 2.4 m across the counter, 2.76 m deep. */
 const STALL = { across: 2.4, deep: 2.76 };
@@ -24,4 +24,23 @@ test("the midway cart is turned like the west booths and clear of each of them",
   // in line with the booths: the cart's body sits within their depth
   for (const booth of west)
     assert.ok(Math.abs(booth.at[0] - at[0]) < STALL.deep / 2, booth.sign);
+});
+
+test("every booth stands inside the midway floor bounds", () => {
+  const [cx, cz] = MIDWAY_FLOOR.center;
+  const minX = cx - MIDWAY_FLOOR.width / 2;
+  const maxX = cx + MIDWAY_FLOOR.width / 2;
+  const minZ = cz - MIDWAY_FLOOR.depth / 2;
+  const maxZ = cz + MIDWAY_FLOOR.depth / 2;
+  for (const booth of BOOTHS) {
+    const [bx, bz] = booth.at;
+    assert.ok(
+      bx - STALL.deep / 2 >= minX && bx + STALL.deep / 2 <= maxX,
+      `${booth.sign} x=${bx} exceeds floor x ${minX}..${maxX}`,
+    );
+    assert.ok(
+      bz - STALL.across / 2 >= minZ && bz + STALL.across / 2 <= maxZ,
+      `${booth.sign} z=${bz} exceeds floor z ${minZ}..${maxZ}`,
+    );
+  }
 });

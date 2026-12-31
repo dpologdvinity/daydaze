@@ -5,7 +5,7 @@
 // candlelit table, a reading nook, a console with a lamp and a vase, flags and
 // gig bills pinned like a real bar's, a coat rail and a host stand at the door.
 // The south side stays open for the camera. Models (chairs, chandelier,
-// plants) are placed by Decor.tsx.
+// plants) are placed by ./Decor.tsx, which also merges this Kit.
 
 import * as THREE from "three";
 import { surface } from "../../../city/worldTexture.ts";
@@ -50,7 +50,9 @@ import {
 } from "./layout.ts";
 
 const frame = wallFrame(WALL_X, BACK_Z);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room width (x) and, since the room is square, the length of the back wall, the ceiling and the side walls, in meters. */
 const L = WALL_X * 2;
 
 // violet lacquer above, near-black plum lacquer below
@@ -117,10 +119,18 @@ const TIN = new THREE.MeshStandardMaterial({
 });
 const OAK_RUG = surface("fabric_pattern_05", { scale: 1.2, color: "#7a3a52" });
 
+/** Heights (meters) of the two glass shelves; Decor.tsx puts bottle rows at the same y. */
 const SHELVES = [1.6, 2.2] as const;
+/** Dark plum of the fluted pilasters (sRGB hex). */
 const PILASTER = "#1f0f2a";
 
-/** Adds the Violet Hour's shell, bar and furniture to `kit`. */
+/**
+ * Adds the Violet Hour's shell, bar and furniture to `kit`: tin ceiling,
+ * lacquer walls with pilasters, floor wear and the rug, the marble bar and
+ * mirrored back bar with its nameplate, the banquette corner and coat rail,
+ * the east wall's mirror bays, the nook's table and rug, the host stand,
+ * sconces, the restroom door, the console lamp and the two flags.
+ */
 export function buildViolet(kit: Kit) {
   // ceiling: tin tiles, with a deep cove and a brass picture rail round it
   kit.mat(TIN, DOWN, [0, HEIGHT, 0], [L, 1, L]);
@@ -404,7 +414,7 @@ export function buildViolet(kit: Kit) {
       sized("W", 0.34, 0.95, 0.16),
     );
   });
-  // gig bills and the one neon (the pun) are placed in Decor.tsx
+  // gig bills pinned here; the one neon (the pun) is placed in Decor.tsx
   poster(
     kit.batch,
     { x: -WALL_X + 0.06, y: 2.0, z: -2.6, ry: WALL_YAW.W },
@@ -537,6 +547,7 @@ export function buildViolet(kit: Kit) {
   flag(kit, "vh-sunset", SUNSET, 0.45);
 }
 
+/** Flag stripe colors, top to bottom (sRGB hex): the rainbow pride flag and the lesbian pride flag. */
 const PRIDE = [
   "#e40303",
   "#ff8c00",
@@ -555,7 +566,7 @@ const SUNSET = [
   "#a30262",
 ];
 
-/** A cloth flag pinned flat to the east wall at `a`, in horizontal stripes. */
+/** A cloth flag pinned flat to the east wall at `a` (z, meters; 0.7 x 1.0 m, centered 2.3 m up), in horizontal stripes. */
 function flag(kit: Kit, key: string, stripes: readonly string[], a: number) {
   kit.mat(
     sign(key, 64, 96, (ctx, w, h) => {

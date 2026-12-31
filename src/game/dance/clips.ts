@@ -15,6 +15,7 @@ import { RUN_CLIP, needsRun, runRate, walkRate } from "./stride.ts";
 import type { Mood } from "../avatar/look.ts";
 import type { Gait } from "../avatar/gaits.ts";
 
+// Every baked clip by id, for O(1) lookups.
 const BY_ID: ReadonlyMap<string, MocapClip> = new Map(
   MOCAP_CLIPS.map((c) => [c.id, c]),
 );
@@ -40,6 +41,7 @@ export function naturalPace(
 export const clipOf = (id: string | undefined): MocapClip | undefined =>
   id === undefined ? undefined : BY_ID.get(id);
 
+// The ids of every clip whose kind is one of `kinds`, in table order.
 const idsOf = (...kinds: MocapClip["kind"][]) =>
   MOCAP_CLIPS.filter((c) => kinds.includes(c.kind)).map((c) => c.id);
 
@@ -49,7 +51,8 @@ export const IDLE_CLIPS: readonly string[] = idsOf("idle");
 /** Where a seated doll with no held pose of her own sits. */
 export const SEAT_CLIP = idsOf("seat")[0] ?? "";
 
-/** The clip an isolated portrait or lineup must finish loading before capture. */
+/** The clip an isolated portrait or lineup must finish loading before capture:
+ * the seat loop when seated, the gait when walking, else her held `pose`. */
 export function captureClipFor(
   gait: Gait,
   walking: boolean,
@@ -59,13 +62,16 @@ export function captureClipFor(
 }
 
 /** An afloat doll's strokes while she moves, and her tread when she stops. */
+/** Looped stroke while she moves. */
 export const SWIM_CLIP = "swim-front";
+/** Looped tread once she stops. */
 export const TREAD_CLIP = "swim-tread";
 
 /** The Lean mood: an elbow on the bar. */
 export const LEAN_CLIP = "pose-lean";
 
-/** A doll's idle loop: the player breathes, an NPC's seed picks one. */
+/** A doll's idle loop picked by seed (any integer, negatives wrap): the
+ * plain table pick, used where idlePlan's timed variety is not wanted. */
 export function idleFor(seed: number): string {
   const n = IDLE_CLIPS.length;
   return IDLE_CLIPS[((Math.floor(seed) % n) + n) % n] ?? "";

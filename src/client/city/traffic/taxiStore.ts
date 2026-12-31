@@ -10,7 +10,7 @@ import type {
   DialogueSituation,
 } from "../../../game/dialogue/types.ts";
 import { createStore } from "../../rooms/shared/store.ts";
-import { cityHour } from "../weather/daylight.ts";
+import { cityTimeOfDay } from "../weather/daylight.ts";
 
 /**
  * idle, the cab driving up (arriving), the map open (choosing), or the ride
@@ -69,20 +69,12 @@ export function driverSays(
 ) {
   loadDialogue().then(
     () => {
-      const hour = cityHour();
       const picked = pickLine({
         role: "taxi-driver",
         situation,
         context: {
           ...context,
-          time:
-            hour >= 21 || hour < 5
-              ? "late-night"
-              : hour < 12
-                ? "morning"
-                : hour < 18
-                  ? "afternoon"
-                  : "evening",
+          time: cityTimeOfDay(),
         },
         rng: Math.random,
         recent,

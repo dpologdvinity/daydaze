@@ -1,8 +1,12 @@
 // Handwritten lines for ticket booth cashiers at the parks, keyed by situation.
-// Read through `pickLine`, never directly.
+// Registered as the `ticket-cashier` role in index.ts. Read through `pickLine`,
+// never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the ticket-cashier role. Some `tapped` and `idle` lines are tagged to
+// the fairground neighborhood, and one greeting to the `water-park` venue.
+// `event-ride-ended` plays when a park ride run finishes.
 export const ticketCashierBank: RoleBank = {
   "greeting-first": [
     "Hi! Tickets for the day, or are you flying solo?",

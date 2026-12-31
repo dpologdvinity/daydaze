@@ -1,6 +1,8 @@
 // The reef dive's readouts: an air gauge, the depth, and a checklist of the
-// sea life she can spot (the goal is five kinds; the wreck counts for two).
-// Everything comes from the dive store; the scene fills it in.
+// sea life she can spot (the goal is five kinds; in the score the wreck counts
+// for two). Everything comes from the dive store (`./session.ts`); the scene
+// (`../ReefDive.tsx`) fills it in. Rules and the species list are
+// `src/game/minigames/dive.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -14,6 +16,9 @@ import {
 } from "../../../../game/minigames/dive.ts";
 import { dive } from "./session.ts";
 
+/** The dive HUD panel: depth, score, an air meter (`role="meter"`, in seconds
+ * of air left), a status line (out of air, the last find, or progress to the
+ * goal) and a spotted/unspotted checklist. */
 export function DivePanel(): JSX.Element {
   const s = dive.use();
   const gauge = gaugeOf(s.air);

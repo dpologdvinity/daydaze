@@ -1,5 +1,10 @@
 // The Ice Rink room: the rink and its skaters, the ice show and the curling
-// sheet, plus a cocoa stand.
+// sheet, plus a cocoa stand. The rink's shape (`RINK`, an ellipse of radii rx
+// and rz), the ice and ad textures and the fit-out are `./icerink/build.ts`;
+// the ice-show program is `src/game/events/iceShow.ts` and its session
+// `./icerink/session.ts`; the curling game is `./icerink/curling.ts` and
+// `./icerink/CurlingSheet.tsx`. Frame: x east, z south; the door and cocoa
+// stand are in the south, the boards have a gap facing +z.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -23,7 +28,8 @@ import { Batch } from "../shared/batch.ts";
 import { bunting, GLOSS, painted, plant, poster } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
-// white dasher boards, a timber cocoa stand under a red awning
+// white dasher boards, a timber cocoa stand under a red awning (shared,
+// never disposed)
 const BOARDS = surface("plastic", {
   scale: 1,
   color: "#f4f7ff",
@@ -38,8 +44,8 @@ const AWNING = surface("plastic", {
   roughness: 0.6,
 });
 
-/** Cocoa mugs on the stand, pennants over it, benches of rental skates,
- * evergreens and posters. */
+/** Cocoa mugs on the stand, pennants over it, a bench of rental skates by the
+ * door, plants and a poster, batched into one group. */
 function buildDressing() {
   const b = new Batch();
   const mug = new THREE.CylinderGeometry(0.045, 0.04, 0.1, 10);
@@ -78,9 +84,12 @@ import { Sparkles } from "../shared/Sparkles.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { Bulbs } from "../water/amusementpark/Bulbs.tsx";
 
+/** The dialogue context for the cocoa cashier. */
 const CONTEXT: DialogueContext = { venue: "ice-rink", neighborhood: "uptown" };
 
-// skaters lap the ice in a loose line, each in her own lane and pace
+// skaters lap the ice in a loose line, each in her own lane and pace: `lane`
+// is the fraction of the rink's radii she follows, `speed` radians a second
+// round it and `at` her starting angle
 const SKATERS: readonly {
   look: Look;
   lane: number;
@@ -138,11 +147,16 @@ const SKATERS: readonly {
   },
 ];
 
+/** A fake walk-speed ref the Doll reads, so skaters glide with a walk cycle at
+ * a fixed pace. */
 const GLIDE = { current: { speed: 1.1 } };
 /** Half the boards' opening at the front, radians either side of +z. */
 const BOARD_GAP = 0.2;
+/** Bulb colors cycled along the oval of string lights. */
 const LIGHT_COLORS = ["#ffe9b0", "#9ad8ff", "#ffe9b0"];
 
+/** One skater gliding laps of the ice (slowed under reduced motion), hidden
+ * while a curling end is on so the ice is clear. */
 function Skater({
   look,
   lane,
@@ -160,7 +174,8 @@ function Skater({
     const x = Math.cos(a) * RINK.rx * lane;
     const z = Math.sin(a) * RINK.rz * lane;
     g.current.position.set(x, 0.06, z);
-    // facing along the lap (anticlockwise seen from above), leaning in
+    // facing along the lap (the angle runs from east toward south, so
+    // clockwise with north up; the heading is the ellipse's tangent)
     g.current.rotation.set(
       0,
       Math.atan2(-Math.sin(a) * RINK.rx, Math.cos(a) * RINK.rz),
@@ -176,9 +191,13 @@ function Skater({
 
 /** Your program on the ice: a lap of the rink on the music; a stuck jump
  * lifts you into turns in the air, a stuck spin spins you on the spot,
- * and the camera follows from the middle of the ice. */
+ * and the camera follows from the middle of the ice. Drives the show clock,
+ * takes the player's seat for the lap and releases it on unmount. Renders
+ * nothing. */
 function IceShow({ player }: { player: Player }) {
   const calm = useReducedMotion();
+  // whether this component put the player on the ice (so it knows to take
+  // her off)
   const skating = useRef(false);
   const camera = useThree((st) => st.camera);
   const eye = useMemo(() => new THREE.Vector3(), []);
@@ -208,20 +227,24 @@ function IceShow({ player }: { player: Player }) {
     cameraHold.by = "ice-rink";
     skating.current = true;
     const t = show.routineTime(now);
+    // one lap per 18 s program, starting from the south (the door side)
     const a = Math.PI / 2 + (t / 18) * Math.PI * 2;
     const x = Math.cos(a) * RINK.rx * 0.55;
     const z = Math.sin(a) * RINK.rz * 0.55;
+    // flourishes for stuck elements, within 0.35 s of the element's time and
+    // lasting 0.7 s: `lift` meters of hop and `turn` radians of extra spin
     let lift = 0;
     let turn = 0;
-    PROGRAM.forEach((e, i) => {
-      if (s.routine.marks[i] !== "stuck" || calm) return;
+    for (let i = 0; !calm && i < PROGRAM.length; i++) {
+      if (s.routine.marks[i] !== "stuck") continue;
+      const e = PROGRAM[i];
       const f = (t - (e.at - 0.35)) / 0.7;
-      if (f < 0 || f > 1) return;
+      if (f < 0 || f > 1) continue;
       if (e.kind === "jump") {
         lift = Math.sin(f * Math.PI) * 0.7;
         turn = f * Math.PI * 2 * (e.difficulty >= 0.3 ? 3 : 2);
       } else if (e.kind === "spin") turn = f * Math.PI * 6;
-    });
+    }
     // eslint-disable-next-line no-restricted-syntax -- one-time lazy init of the player's seat, not per frame
     player.seat ??= { position: new THREE.Vector3(), yaw: 0 };
     player.seat.position.set(x, 0.06 + lift, z);
@@ -240,7 +263,8 @@ function IceShow({ player }: { player: Player }) {
 /**
  * The Park Ice Rink: a white oval of ice under string lights, rink boards
  * round it, snow drifting down, skaters gliding laps and a hot cocoa stand by
- * the door. The player walks the ice like anyone else.
+ * the door. The player walks the ice like anyone else. `onPick` is the
+ * floor-click handler; `player` is skated round during the ice show.
  */
 export function IceRink({
   onPick,
@@ -262,6 +286,8 @@ export function IceRink({
     },
     [ice, ads],
   );
+  // 28 string-light bulbs on an oval just outside the boards, a little
+  // uneven in height
   const lights = useMemo(
     () =>
       Array.from({ length: 28 }, (_, i): [number, number, number] => {

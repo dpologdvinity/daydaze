@@ -1,11 +1,14 @@
 // The dive shack's counter at Seaside Swim: rent the scuba gear (tank and
 // mask go on her), return it, and a pointer to the dive buoy. The rental is a
-// store, so the city's door (App's travel) can tell whether she may go down.
+// store (`scuba` in `../../../avatar/human/afloat.ts`), so the city's door
+// (App's travel) can tell whether she may go down. Shown by the Open Water
+// room's panel for the dive shack (`../OpenWater.tsx`).
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { scuba } from "../../../avatar/human/afloat.ts";
 
+/** The scuba rental counter: rent (tank and mask go on) or return the gear. */
 export function ShackPanel(): JSX.Element {
   const gear = scuba.use();
   return (

@@ -1,8 +1,11 @@
-// Handwritten lines for the Water Park snack bar cashier, keyed by situation.
+// Handwritten lines for the Water Park snack bar cashier, keyed by situation
+// (orders, tips, swimsuits, a woozy customer, weather); registered as the
+// `snack-cashier` role in index.ts. The venue-tagged lines use `water-park`.
 // Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the snack-cashier role. {drink}, {item} and {name} come from the dialogue context (see fillPlaceholders).
 export const snackCashierBank: RoleBank = {
   "greeting-first": [
     "Hi! Welcome to the snack shack. Everything's cold, everything's fried, everything's good.",

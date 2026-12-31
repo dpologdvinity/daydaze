@@ -2,8 +2,10 @@
 // and you sing it back, one note longer each round. A wrong note ends the
 // song. Pure and deterministic: a song's seed fixes its notes.
 
+/** The four shells she sings on. */
 export const SHELLS = 4;
 
+// A deterministic number in [0, 1) from `n` (a sine hash); not unpredictable.
 function rand(n: number): number {
   const v = Math.sin(n * 78.233 + 12.9898) * 43758.5453;
   return v - Math.floor(v);
@@ -16,15 +18,18 @@ export function phrase(seed: number, length: number): number[] {
   );
 }
 
+/** A song in progress, immutable (sing returns a new one). */
 export type Song = {
   seed: number;
   /** Rounds sung back right; round r asks for r + 1 notes. */
   rounds: number;
   /** Notes sung back so far this round. */
   sung: number;
+  /** A wrong note ended the song. */
   over: boolean;
 };
 
+/** A fresh song: the first round asks for one note. */
 export function newSong(seed: number): Song {
   return { seed, rounds: 0, sung: 0, over: false };
 }
@@ -34,7 +39,9 @@ export function current(song: Song): number[] {
   return phrase(song.seed, song.rounds + 1);
 }
 
-/** You sing `shell`: the next note right, the round complete, or wrong. */
+/** You sing `shell`: `note` (the next note was right), `round` (the phrase is
+ * complete and the next one is a note longer), or `wrong` (the song is over).
+ * A finished song only answers `wrong`. */
 export function sing(
   song: Song,
   shell: number,

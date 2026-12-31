@@ -4,11 +4,10 @@
 
 ## Screenshots
 
-<!-- Opt-in. Leave "none" unless a capture would show the change. List registry
-names or raw queries (see docs/guides/dev-tools.md), use "auto" for the file-based
-pick, or attach your own images below instead. -->
-
-Shots: none
+<!-- Opt-in, and absent by default: with no such line nothing is captured and no
+runner is used. To capture, add a line made of the word "Shots", a colon, then
+registry names or raw queries (see docs/guides/dev-tools.md), or "auto" for the
+file-based pick; or attach your own images below instead. -->
 
 ## How it was checked
 

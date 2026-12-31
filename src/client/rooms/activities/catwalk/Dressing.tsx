@@ -4,7 +4,9 @@
 // sofas with their guests, chandeliers, camera tripods, dress forms and
 // mannequins. Models are downloaded (see docs/assets.md, "Catwalk") and live in
 // `public/models/catwalk/`; every repeated piece is instanced, and the glow is
-// emissive color, never a real light (the room already uses its four).
+// emissive color, never a real light (the room already uses its four). Room
+// meters; +x east, +z south, so the runway and LED walls are at the north end
+// (z0) and the door, mannequins and flowers at the south end.
 import { useFrame } from "@react-three/fiber";
 import {
   Suspense,
@@ -49,8 +51,9 @@ import { Prop, useFitted, useFittedParts } from "../../shared/Prop.tsx";
 
 /** Where the downloaded models live under `public/models/`. */
 const DIR = "catwalk";
+/** The room's hot pink, for the pilaster glow strips. */
 const PINK = "#ff4fb3";
-/** Scratch objects for placing instances once, never inside a frame loop. */
+/** Scratch object for writing instance matrices in effects, never inside a frame loop (nothing here allocates per frame). */
 const DUMMY = new THREE.Object3D();
 
 /** A model may fail to load: the room carries on without it, with plain boxes
@@ -69,7 +72,7 @@ function Optional({
   );
 }
 
-/** A three.js resource made once per mount and disposed when the room goes. */
+/** A three.js resource (material, texture) made once per mount and disposed when the room goes. */
 function useOwned<T extends { dispose(): void }>(make: () => T): T {
   // shortcut: made once per mount; the makers read no props, so no deps to track
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,7 +81,7 @@ function useOwned<T extends { dispose(): void }>(make: () => T): T {
   return item;
 }
 
-/** Writes `spots` into an instanced mesh's matrices when they change. */
+/** Writes `spots` (position, yaw `ry`, optional roll `rz`) into an instanced mesh's matrices when they change; the scale stays 1. */
 function useInstances(
   mesh: RefObject<THREE.InstancedMesh | null>,
   spots: readonly Spot[],
@@ -167,7 +170,7 @@ function ledTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** The backstage LED walls either side of the entrance arch, scrolling. */
+/** The backstage LED walls either side of the entrance arch (x = +/-4.8 on the north wall), scrolling slowly sideways unless reduced motion is on. */
 function LedWalls(): JSX.Element {
   const tex = useOwned(ledTexture);
   const calm = useReducedMotion();
@@ -194,13 +197,14 @@ function LedWalls(): JSX.Element {
   );
 }
 
-/** Pilasters along both side walls, each with a glowing strip down its face. */
+/** The pilasters' dark glossy body material (module state, shared by every mount). */
 const PILASTER_BODY = new THREE.MeshStandardMaterial({
   color: "#241830",
   roughness: 0.35,
   metalness: 0.4,
 });
 
+/** Pilasters along both side walls, four a side, each with a glowing pink strip down its inward face, merged into one group. */
 function buildPilasters(): THREE.Group {
   const b = new Batch();
   const body = PILASTER_BODY;
@@ -257,7 +261,7 @@ function Vanities(): JSX.Element {
   );
 }
 
-/** Garment rails along the east wall. */
+/** Garment rails backstage (positions from `RAILS`). */
 function Rails(): JSX.Element {
   return (
     <>
@@ -277,6 +281,7 @@ function Rails(): JSX.Element {
   );
 }
 
+/** The shirts on the garment rails, instanced per model part; each shirt is tinted by its spot's color and the wooden hanger (the last part) is left white. */
 function Hangers(): JSX.Element {
   const parts = useFittedParts(
     "shirthanger",
@@ -372,7 +377,7 @@ function Chandeliers(): JSX.Element {
   );
 }
 
-/** Press cameras on tripods in the photographers' pit, aimed at the runway. */
+/** Press cameras on tripods in the photographers' pit (x = +/-3.1, z = 4.4), turned in toward the runway (north). */
 function Cameras(): JSX.Element {
   return (
     <>
@@ -449,7 +454,7 @@ function Forms(): JSX.Element {
   );
 }
 
-/** The whole Catwalk dressing; `looks` dress the guests on the sofas. */
+/** The whole Catwalk dressing; `looks` dress the guests on the sofas. Each model group is optional: if its model fails to load the room carries on, with plain boxes over the footprints the player collides with. */
 export function CatwalkDressing({
   looks,
 }: {

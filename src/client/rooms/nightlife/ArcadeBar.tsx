@@ -1,7 +1,10 @@
 // Player 2, the Arts District arcade bar room: the shell, bar and wall
 // dressing (one merged Kit, ./arcadebar/build.ts), cabinet screens (the
 // playable ones open their minigame from the cabinet's hotspot), pinball, air
-// hockey and the bar. Layout constants are local to this file.
+// hockey and the bar. Cabinet, bar, pinball and hockey positions come from
+// src/game/venues/nightlife/arcadeBar.ts; only the wall bounds and neon
+// colors are local to this file. The bartender's tap calls drink("cocktail"),
+// which serves a mocktail below the 18+ tier.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
@@ -55,14 +58,14 @@ const MARQUEES = [
   PINK,
 ];
 
-// wood-grain cabinets for the pinball and air hockey bodies
+// wood-veneer material for the pinball and air hockey bodies
 const CABINET = surface("wood_veneer", {
   scale: 1.5,
   color: "#3a3050",
   roughness: 0.5,
 });
-// the back bar on the right wall, in the frame of <Bottles>: x runs along
-// the wall (room z), z out from it
+// the back bar on the east (right) wall, in the frame of <Bottles>: x runs
+// along the wall (room z), z out from it; y is shelf height in meters (SHELVES)
 const ROWS: readonly ShelfRow[] = SHELVES.map((y) => ({
   x0: BAR.z0 + 0.2,
   x1: BAR.z1 - 0.2,
@@ -153,6 +156,7 @@ type Box = readonly [
   d: number,
 ];
 
+// Scratch math objects for the instancing callback, so nothing is allocated per use.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -194,6 +198,7 @@ function Boxes({
   );
 }
 
+/** Cabinet index -> the minigame its hotspot opens (the rest are decoration). */
 const PLAYABLE_GAMES: Partial<Record<number, MinigameId>> = {
   [PLAYABLE.gemGlam]: "gem-glam",
   [PLAYABLE.bassline]: "bassline",
@@ -214,7 +219,8 @@ function Cabinets() {
       "star-siege": screen("star-siege"),
       trivia: screen("trivia"),
       "last-call": attract,
-      // played on the rooftop, not at a cabinet
+      // no cabinet plays these (Last Call is at the bar), so they never
+      // reach a screen: the record just needs a texture for every id
       "game-show": attract,
       attract,
     };
@@ -316,7 +322,9 @@ function AirHockey() {
     const p = puck.current;
     if (!p || calm) return;
     const t = clock.elapsedTime;
-    // bouncing between the ends and off the rails
+    // bouncing between the ends and off the rails: tri() is a triangle wave
+    // in [-1, 1] with period 2, so the puck ping-pongs without ever leaving
+    // the 1.92 x 0.92 m playfield
     const tri = (v: number) => 1 - Math.abs((((v % 2) + 2) % 2) - 1) * 2;
     p.position.z = HOCKEY[1] + tri(t * 0.9) * 0.82;
     p.position.x = HOCKEY[0] + tri(t * 0.63 + 0.3) * 0.38;
@@ -375,8 +383,9 @@ function Bar() {
 }
 
 /**
- * Player 2, the Arts District's arcade bar: neon carpet, a row of cabinets
- * down the back wall (Gem Glam, Bassline and the midway games play), pinball
+ * Player 2, the Arts District's arcade bar: a checkered tile floor, a row of
+ * eight cabinets down the back wall (five play: Gem Glam, Bassline, the
+ * midway, Star Siege and trivia), pinball
  * along the left, air hockey on the floor and a bar on the right where Last
  * Call is played. The bartender pours.
  */

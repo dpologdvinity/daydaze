@@ -1,13 +1,14 @@
 // The Plaza's night sky: a violet gradient dome with a pink city glow on the
 // horizon, and stars that hold still under reduced motion.
 import { Stars } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useReducedMotion } from "../../../motion.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
 // Night sky: violet overhead, a sodium-pink city glow on the horizon.
+// Shared across mounts; `h` is the view direction's height (0 at the horizon).
 export const SKY = new THREE.ShaderMaterial({
   uniforms: {
     uTop: { value: new THREE.Color("#04020c") },
@@ -33,7 +34,9 @@ export const SKY = new THREE.ShaderMaterial({
   fog: false,
 });
 
-// Office towers far behind the shops: lit windows in warm and pink.
+// Texture for the office towers far behind the shops: a 64 px grid of 8 px
+// cells, about one in four lit (warm, pink or dim violet), placed by a
+// deterministic hash. Repeats [1, 1].
 export const WINDOWS = canvasTex(
   64,
   64,
@@ -53,6 +56,10 @@ export const WINDOWS = canvasTex(
   [1, 1],
 );
 
+/** A row of box towers from x -60 to 60, merged into one geometry. Heights
+ * (6 to 18 m), widths and depth jitter come from a seeded hash, so the same
+ * `(zFar, seed)` always gives the same skyline; towers stand between `zFar`
+ * and 16 m beyond it (north). UVs are scaled so window cells stay 4 m. */
 function skylineGeometry(zFar: number, seed: number) {
   const parts: THREE.BufferGeometry[] = [];
   let x = -60;
@@ -79,6 +86,10 @@ function skylineGeometry(zFar: number, seed: number) {
   return merged;
 }
 
+/** The sky: gradient dome, stars, two rows of towers and a moon, all far
+ * behind the shops (north). The dome is centered at the origin and does not
+ * follow the camera. Geometry and the cloned window texture are not disposed
+ * on unmount. */
 export function Sky() {
   const calm = useReducedMotion();
   const skyline = useMemo(() => skylineGeometry(-30, 0), []);
@@ -90,6 +101,14 @@ export function Sky() {
     t.magFilter = THREE.NearestFilter;
     return t;
   }, []);
+  useEffect(
+    () => () => {
+      skyline.dispose();
+      far.dispose();
+      windows.dispose();
+    },
+    [skyline, far, windows],
+  );
   return (
     <>
       <mesh material={SKY} scale={90} renderOrder={-1}>

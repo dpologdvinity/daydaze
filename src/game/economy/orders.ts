@@ -4,11 +4,14 @@
 // shift (barista.ts) and the boba bar (boba.ts) are both stations. Pure: the
 // client keeps the clock.
 
+/** One order station: what can go in a cup, and the drinks or dishes on its menu. */
 export type Station = {
   ingredients: readonly { id: string; label: string }[];
+  /** Each order's recipe is a list of ingredient ids, matched in any order. */
   menu: readonly { name: string; recipe: readonly string[] }[];
 };
 
+/** Tickets in one shift. */
 export const TICKETS = 8;
 /** At most this much fits in one cup. */
 export const CUP_SIZE = 6;
@@ -18,16 +21,20 @@ export const MAX_TIP = 5;
 /** Tip lost per second a ticket waits. */
 const TIP_FALLOFF = 1 / 3;
 
+/** A shift in progress. */
 export type Shift = {
+  /** Seeds the ticket sequence. */
   seed: number;
   /** Tickets handed over so far. */
   served: number;
+  /** Right orders so far, and the tips (coins) they earned. */
   right: number;
   tips: number;
   /** What's in the cup now. */
   cup: readonly string[];
 };
 
+/** A fresh shift: nothing served, an empty cup. */
 export const newShift = (seed: number): Shift => ({
   seed,
   served: 0,
@@ -36,7 +43,7 @@ export const newShift = (seed: number): Shift => ({
   cup: [],
 });
 
-/** The ticket at position `n` of a shift; one seed, one sequence. */
+/** The ticket at position `n` of a shift; one seed, one sequence. Throws on an empty menu. */
 export function ticket(station: Station, seed: number, n: number) {
   const h = Math.imul(seed ^ (n * 0x9e3779b1), 0x85ebca6b) >>> 0;
   const order = station.menu[h % station.menu.length];
@@ -44,7 +51,9 @@ export function ticket(station: Station, seed: number, n: number) {
   return order;
 }
 
+/** Whether every ticket has been handed over. */
 export const shiftOver = (s: Shift) => s.served >= TICKETS;
+/** The shift's score: points for right orders plus tips. */
 export const score = (s: Shift) => s.right * ORDER_POINTS + s.tips;
 
 /** Adds to the cup, if it's one of the station's and there's room. */
@@ -54,6 +63,7 @@ export function pour(station: Station, s: Shift, what: string): Shift {
   return { ...s, cup: [...s.cup, what] };
 }
 
+/** Empties the cup (a wrong pour). */
 export const dump = (s: Shift): Shift => ({ ...s, cup: [] });
 
 /** Whether a cup holds exactly a recipe, in any order. */

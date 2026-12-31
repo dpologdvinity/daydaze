@@ -1,6 +1,7 @@
 /**
  * Shader patches for the doll's skin and lashes, applied in each material's
- * `onBeforeCompile` (HumanDoll.tsx). Both refuse a shader that lacks their
+ * `onBeforeCompile` (HumanDoll.tsx): skin scatter, lash coverage, and the
+ * garment cover mask (tuck) pair. Each refuses a shader that lacks its
  * anchor, so a three upgrade that moves a chunk breaks the test
  * (skinShading.test.ts) instead of quietly dropping the effect.
  */
@@ -37,6 +38,8 @@ diffuseColor.a *= 1.0 + lashMip * 0.25;
 #endif
 `;
 
+/** Returns `shader` with `before` and `after` placed around the first
+ * occurrence of `anchor` (the anchor stays); throws when it is missing. */
 function insert(shader: string, anchor: string, before: string, after = "") {
   if (!shader.includes(anchor))
     throw new Error(`skinShading: no ${anchor} in the shader`);
@@ -73,7 +76,8 @@ const TUCK = `
 }
 `;
 
-/** Adds the worn cover masks to a standard material's vertex shader. */
+/** Adds the worn cover masks to a standard material's vertex shader. Reads the
+ * mask with `gl_VertexID` and `texelFetch`, so it needs WebGL 2. */
 export function addTuck(vertexShader: string): string {
   return insert(
     insert(vertexShader, "#include <common>", TUCK_PARS),
@@ -83,7 +87,8 @@ export function addTuck(vertexShader: string): string {
   );
 }
 
-/** Hide a fragment only when all its interpolated skin vertices are covered. */
+/** Hide a fragment only when all its interpolated skin vertices are covered
+ * (the interpolated mask is above 0.999, so it is 1 at all three corners). */
 export function addGarmentCover(fragmentShader: string): string {
   return insert(
     fragmentShader,

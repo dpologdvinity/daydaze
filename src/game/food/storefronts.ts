@@ -17,7 +17,8 @@ function isNeighborhoodId(value: string): value is NeighborhoodId {
   return NEIGHBORHOOD_IDS.some((n) => n === value);
 }
 
-/** The city neighborhood a storefront stands in: its own when built. */
+/** The city neighborhood a storefront stands in: its own when the city has built
+ * it, Downtown otherwise. */
 function cityHood(hood: NeighborhoodId): Neighborhood {
   switch (hood) {
     case "little-manila":
@@ -34,7 +35,10 @@ function cityHood(hood: NeighborhoodId): Neighborhood {
   }
 }
 
-/** `street`: the side the row's street is on, where its doors stand. */
+/** A strip of storefront lots along a north-south street: x0..x1 is its depth
+ * into the block (x, meters), z0 where it starts and `count` the 6.5 m slots
+ * running south (+z). `street`: the side the row's street is on ("west" is
+ * toward -x), where its doors stand. */
 type Row = {
   x0: number;
   x1: number;
@@ -45,6 +49,8 @@ type Row = {
 
 // Rows sit beside the cross streets. Their sidewalks run 4 m beyond the kerb,
 // and every storefront stops short of them.
+// STEP is the slot pitch along a row; DEPTH the frontage of a standard shop.
+// The 0.5 m difference is the gap between shops.
 const STEP = 6.5;
 const DEPTH = 6;
 // Downtown's rows, for its own venues and those of neighborhoods not yet
@@ -114,8 +120,10 @@ function doorOf(row: Row, z: number): { door: Vec2; landing: Vec2 } {
   const out = row.street === "west" ? -1 : 1;
   return { door: [front + out * 1.5, z], landing: [front + out * 4, z] };
 }
+// Sign colors, cycled by venue index.
 const NEON = ["#ff4fb3", "#4fe3ff", "#ffd84f", "#7dff6b", "#b06bff", "#ff8a3d"];
 
+// A rectangle's four corners as [x, z] pairs, in order around its edge.
 function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -176,8 +184,8 @@ function rowCursor(rows: readonly Row[]) {
   };
 }
 
-/** Each venue's slot, in data order: its own neighborhood's next free lot,
- * else Downtown's. */
+/** Each venue's slot, in data order: its own neighborhood's next free lot, or
+ * Downtown's when its neighborhood has no rows or they are full. */
 const SLOTS: readonly Slot[] = (() => {
   const pools = new Map<
     NeighborhoodId | "downtown-pool",
@@ -200,6 +208,7 @@ function isDoorVenue(index: number): boolean {
   return isDoorRoom(FOOD_VENUES[index]);
 }
 
+/** A food interior's street door and where a doll lands on leaving (x, z). */
 export type RoomExit = { room: RoomId; door: Vec2; landing: Vec2 };
 
 /** Each interior room's street door, and the spot a doll lands on leaving it. */

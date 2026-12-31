@@ -1,5 +1,7 @@
 // The per-frame driver for buzz and high: decays them, publishes the look the
 // doll and `DrunkPost` read, and mirrors it onto canvas data attributes.
+// Mounted inside the R3F canvas by the world; the meters live in `./drunk.ts`
+// and `./high.ts`, the curves in `src/game/effects/`. Renders nothing.
 import { ADULT_OK } from "../adult.ts";
 import { isMusicRoom } from "../../game/venues/nightlife/musicRooms.ts";
 import type { RoomId } from "../../game/rooms.ts";
@@ -40,9 +42,15 @@ import {
 } from "./drunk.ts";
 
 /**
- * Fades the buzz, works out this frame's drunk look and publishes it to the
- * doll and the post pass. Always mounted, so `data-buzz` and `data-sway` read
- * on every quality tier. Writes the canvas attributes only when they change.
+ * Ages the buzz and high meters, works out this frame's drunk and high looks and
+ * publishes them (`liveDrunk`, `liveHigh`) to the doll and the post pass. Always
+ * mounted, so `data-buzz` and `data-sway` read on every quality tier. Writes the
+ * canvas attributes only when they change.
+ *
+ * Props: `intensity` is the player's effect-strength setting; `room` (when in a
+ * room) gates the music-room audio lift and the dance-floor molly hints;
+ * `highAudio` turns that audio lift off; `mood` is the doll's mood ("dance"
+ * counts as dancing for the molly heat hint).
  */
 export function DrunkState({
   intensity,
@@ -58,16 +66,23 @@ export function DrunkState({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const calm = useReducedMotion();
+  // what `data-buzz` / `data-sway` last showed (buzz -1 forces the first write)
   const shown = useRef({ buzz: -1, calm, intensity });
+  // last levels sent to the audio bus, so it is called only on a change
   const acidHeard = useRef(0);
   const highHeard = useRef(0);
+  // last frame's weed phase and level: the hint rules fire on a transition
   const weedPhase = useRef<Phase | null>(null);
   const weedLevel = useRef(0);
+  // last frame's molly phase, and whether she was dancing at the peak
   const mollyPhase = useRef<Phase | null>(null);
   const mollyDancingPeak = useRef(false);
 
+  // a drink or dose changes the meters while the scene may be idle (on-demand
+  // frameloop), so ask for a frame
   useEffect(() => onBuzzChange(() => invalidate()), [invalidate]);
   useEffect(() => onHighChange(() => invalidate()), [invalidate]);
+  // leaving the scene drops the music-room audio lift
   useEffect(() => {
     return () => {
       getSharedAudioBus().setHighLevel(0);
@@ -134,6 +149,7 @@ export function DrunkState({
       mollyDancingPeak.current = meters.molly.phase === "peak" && isDancing;
       if (heat) showToast(heat);
     }
+    // the screen look for the high, written into the shared object `DrunkPost` reads
     const lifted = highParams(meters, intensityFactor(intensity), calm);
     liveHigh.glow = lifted.glow;
     liveHigh.hue = lifted.hue;

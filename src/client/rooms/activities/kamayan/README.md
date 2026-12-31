@@ -4,7 +4,7 @@ Kamayan Hall. Filipino feast hall with a cook-off kitchen. Rules and data live i
 
 ## Files
 
-| File        | What it does                                              |
-| ----------- | --------------------------------------------------------- |
-| `Npcs.tsx`  | Tess the server and the other people in the hall          |
-| `Stove.tsx` | The cook-off kitchen's gas ranges and cooking interaction |
+| File        | What it does                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Npcs.tsx`  | Tess the server, Lola Nena, Tita Joy on the videoke and the seated family                                                          |
+| `Stove.tsx` | The cook-off kitchen (`Kitchen`): gas ranges, woks with instanced ingredient pieces, steam, the served plate and the player's seat |

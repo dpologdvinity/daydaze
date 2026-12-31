@@ -1,5 +1,7 @@
 // Picks and runs the sound for wherever the player is: a jukebox track in
 // venues, an ambience bed in open places, and the click and unlock hooks.
+// Mounted once by App.tsx; it renders nothing and drives src/audio/ from the
+// current room, time of day and the player's record or car-radio pick.
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../game/core/age.ts";
 import { eventTrack } from "../game/events/events.ts";
@@ -28,7 +30,8 @@ import { useInPark, useNeighborhood, useVenue } from "./city/here.ts";
 import { musicPick } from "./musicPick.ts";
 import { carExtras } from "./city/traffic/carExtras.ts";
 
-// what plays where: venues get a jukebox track, open places an ambience bed
+// The room's default jukebox track. A room missing here has no default music
+// (a picked record, club night or file music bed can still play there).
 const MUSIC: Partial<Record<RoomId, TrackId>> = {
   "velvet-room": "canopy-lofi",
   "violet-hour": "canopy-lofi",
@@ -97,6 +100,8 @@ const MUSIC: Partial<Record<RoomId, TrackId>> = {
   // a backing track to sing over
   karaoke: "sugar-rush-pop",
 };
+// The synthesized ambience bed per room, used when no looped sound file covers
+// the room (or its files failed to load); rooms not listed get none here.
 const AMBIENCE: Partial<Record<RoomId, Ambience>> = {
   aquarium: "aquarium",
   "ice-rink": "rink",
@@ -122,7 +127,9 @@ export function RoomAudio({
   room: transportRoom,
   muted,
 }: {
+  /** The room the player is travelling in; in the city, the venue they stand in wins (useVenue). */
   room: RoomId;
+  /** The master mute: silences the shared audio bus. */
   muted: boolean;
 }) {
   // walking into a city venue plays that venue's music and sounds (#668)
@@ -130,6 +137,7 @@ export function RoomAudio({
   const [unlocked, setUnlocked] = useState(false);
   const neighborhood = useNeighborhood();
   const inPark = useInPark();
+  // the city hour (0-24) picks day or night beds; refreshed every 30 s
   const [hour, setHour] = useState(cityHour);
   useEffect(() => {
     const id = window.setInterval(() => setHour(cityHour()), 30_000);
@@ -146,6 +154,7 @@ export function RoomAudio({
         ? radio
         : null;
 
+  // `unlocked` flips true once the AudioContext is running, after a gesture
   useEffect(() => {
     const unlock = () => {
       unlockAudio();
@@ -189,11 +198,13 @@ export function RoomAudio({
     return () => window.clearInterval(id);
   }, [room]);
 
+  // underwater (open water, dives): the ambience mix muffles to a submerged bed
   const submerged = submergedView.use().on;
   // Files that failed to load fall back to the room's synthesized audio.
   const [failed, setFailed] = useState<ReadonlySet<AmbienceId>>(
     () => new Set(),
   );
+  // per-bed target volumes (0 to 1) for the looped sound files here and now
   const fileLevels = ambienceFor(
     room,
     neighborhood,
@@ -202,6 +213,7 @@ export function RoomAudio({
     submerged,
     Boolean(pick ?? nightTrack),
   );
+  // true when a looped file already supplies the room's music
   const hasBed = hasMusicBed(fileLevels, failed);
   // the synthesizer loads with the first unlock, not with the first paint
   useEffect(() => {
@@ -228,7 +240,8 @@ export function RoomAudio({
     };
   }, [room, unlocked, pick, nightTrack, hasBed]);
 
-  // the effect re-runs only when a level really changes
+  // fileLevels is a new object every render; the string key (and the ref it
+  // guards) makes the effect below re-run only when a level really changes
   const levelsKey = AMBIENCE_IDS.map((id) =>
     (fileLevels[id] ?? 0).toFixed(3),
   ).join();
@@ -259,6 +272,7 @@ export function RoomAudio({
     },
     [],
   );
+  // the synthesized bed fills in only where no loaded file covers the room
   const bed: Ambience | null = filesCover(fileLevels, failed)
     ? null
     : (AMBIENCE[room] ?? null);

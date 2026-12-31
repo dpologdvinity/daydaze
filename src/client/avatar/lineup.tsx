@@ -1,6 +1,11 @@
 // Dev-only doll lab, not linked from the game. Open
-// /src/client/avatar/lineup.html?shot=face|body|lineup|far on the dev server.
-// Writes draw-call and triangle counts to data-stats on <body> for before/after.
+// /src/client/avatar/lineup.html?shot=<name> on the dev server, where <name> is
+// a key of `SHOTS` below (lineup is the default; face, body, far, walk, dance,
+// hairs, jewelry... are others). Other flags (hair, men, cam, still, studio)
+// are documented at their reads. It is its own page and entry point (not part
+// of the game bundle). Writes approximate draw-call (material slots) and
+// triangle counts to `data-stats` on <body> for before/after comparisons, and
+// `data-frames` and `data-ready` for screenshot scripts to wait on.
 import "../adult.ts";
 import { QualityContext } from "../world/quality.ts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -86,6 +91,7 @@ const appearance = appearanceId
 if ((appearanceId || asset) && !appearance)
   throw new Error(`Unknown appearance case or asset: ${appearanceId ?? asset}`);
 
+/** Camera position, look-at point and field of view for each appearance-case framing (`appearanceCases.ts`). */
 const FRAMING = {
   face: { cam: [0.08, 1.57, 0.95], target: [0, 1.55, 0], fov: 30 },
   ear: { cam: [0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
@@ -103,6 +109,7 @@ const FRAMING = {
   { cam: readonly number[]; target: readonly number[]; fov: number }
 >;
 
+// An appearance case framed "walk" plays its gait in place at the clip's own natural pace.
 const appearanceWalk =
   appearance?.framing === "walk"
     ? {
@@ -130,7 +137,7 @@ const reviewFar =
   hairReviewPair && new URLSearchParams(location.search).get("lod") === "far";
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
-// shots whose dolls walk in place, side on
+// shots whose dolls walk in place, side on (the dolls are turned a quarter turn)
 const walksInPlace = ["walk", "limbswalk", "trackwalk"].includes(shot);
 // ?still=1 draws 8 frames on demand and stops: SwiftShader queues GPU work,
 // so a live loop leaves a capture minutes behind
@@ -145,6 +152,8 @@ const studio =
 // bridge read as an irritated patch, #497), so the face shots judge skin in
 // white light.
 const whiteLight = studio || ["face", "eyetile", "lipTile"].includes(shot);
+// Body traits from `?<trait>=<n>` for each of BODY_TRAITS (default body otherwise);
+// `cleanBody` clamps any bad number.
 const bodyParams = cleanBody(
   Object.fromEntries(
     BODY_TRAITS.map((trait) => {
@@ -257,6 +266,7 @@ const WALKING = GAIT_LIST.map((g) => ({
   current: { speed: naturalPace(g.clip, false) ?? 1.4 },
 }));
 
+/** Six varied looks (skin tones, hair, makeup, outfits) the other shots borrow from. */
 const LINEUP: Look[] = [
   {
     ...DEFAULT_LOOK,
@@ -345,10 +355,12 @@ const WEAR_PICK = new URLSearchParams(location.search)
   .filter((code) => decodeWear(code) !== null);
 // ?shoes=a,b,c picks a shoe per doll for fit and pose reviews.
 const SHOE_PICK = new URLSearchParams(location.search).get("shoes")?.split(",");
+/** `look` with the `i`th picked shoe (cycling), if any pick is a valid shoe. */
 const shod = (look: Look, i: number): Look => {
   const shoes = SHOE_PICK?.[i % SHOE_PICK.length];
   return isShoe(shoes) ? { ...look, shoes } : look;
 };
+/** `look` with the `i`th picked wear code (cycling), if there are picks. */
 const worn = (look: Look, i: number): Look => {
   const wear = WEAR_PICK?.[i % WEAR_PICK.length];
   return wear ? { ...look, wear } : look;
@@ -690,6 +702,9 @@ function startersLooks(): Look[] {
 let hairsCache: Look[] | undefined;
 const hairsOnce = (): Look[] => (hairsCache ??= hairsLooks());
 
+// One entry per shot: `looks` (one doll each), `x(i)` the doll's x position,
+// the camera `cam` and `target` (meters) and `fov` (degrees). `?cam=` and
+// `?target=` override the first two.
 const SHOTS = {
   starters: {
     looks: startersLooks(),
@@ -809,7 +824,7 @@ const SHOTS = {
     target: [0, 0.5, 0] as const,
     fov: 30,
   },
-  // wheelchair users, a woman, a man and a woman in a long skirt, from the front
+  // wheelchair users (three feminine builds, one in a long skirt), from the front
   chair: {
     looks: [
       { ...LINEUP[0], gait: "wheelchair" },
@@ -1005,7 +1020,7 @@ const SHOTS = {
     target: [0, 1.5, 0] as const,
     fov: 26,
   },
-  // every hair style from behind and the side, close enough to judge strands
+  // six hair styles from behind and the side, close enough to judge strands
   hair: {
     looks: (
       ["waves", "ponytail", "bob", "braids", "afro", "buns"] as const
@@ -1115,7 +1130,7 @@ const SHOTS = {
     target: [0, 1.58, 0] as const,
     fov: 28,
   },
-  // every free outfit, front on
+  // six outfits, front on
   outfits: {
     looks: (
       ["flares", "mini", "fur", "jeans", "shorts", "blouse"] as const
@@ -1176,6 +1191,8 @@ const expectedReviewHair = hairReviewPair
     )
   : [];
 
+/** Rough render cost of what is visible under `root`: material slots (a proxy
+ * for draw calls) and triangles, skipping anything hidden or under a hidden parent. */
 function measure(root: THREE.Object3D) {
   let calls = 0;
   let tris = 0;
@@ -1199,6 +1216,9 @@ const PREVIEW_EXPRESSIONS = [
   ["gurn", 0],
 ] as const;
 
+/** Re-poses every bone to its bind pose, and sets neutral expressions, each
+ * frame before rendering (priority 1, so it runs before the default render),
+ * so catalog thumbnails do not depend on load time or the idle animation. */
 function NeutralPreview() {
   const { scene: source } = useGLTF(
     `/models/doll/body${(appearance ? appearance.look.body === "masculine" : portraitLift) ? "-m" : ""}.glb`,
@@ -1236,6 +1256,11 @@ function NeutralPreview() {
   return null;
 }
 
+/** Waits until every doll is fully loaded and shown (no far twins pending, the
+ * expected hair visible), then sets `data-ready` on <body> (after 10 settled
+ * frames), `data-appearance-ready` for appearance cases (12), and the
+ * `data-stats` measure. In `?still=1` mode it keeps asking for frames until
+ * then. `count` dolls named `doll-<i>`; `selection` is a native face preview code. */
 function Probe({
   count,
   selection,
@@ -1299,6 +1324,7 @@ function Probe({
   return null;
 }
 
+/** The whole lab page: the canvas, lighting and one doll per look of the chosen shot. */
 function Lab() {
   const [previewFace, setPreviewFace] = useState<string | null>(null);
   useEffect(() => {

@@ -1,7 +1,8 @@
 // Trivia night's quiz host and floor pad: while the night is on in a club
 // that runs it, a host stands in the room (tap for a line from the night's
 // host bank) with a glowing pad in front that opens the hosted round. The
-// layout is in src/game/events/triviaNight.ts.
+// layout is in src/game/events/triviaNight.ts. Twin of `GameShowHost.tsx`; it
+// also joins the night's shared team scoreboard (`BoardRelay`).
 
 import { useEffect } from "react";
 import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
@@ -14,6 +15,7 @@ import { useNight } from "../nightlife/useNight.ts";
 import { GamePad } from "./GamePad.tsx";
 import { TalkingNpc } from "./TalkingNpc.tsx";
 
+/** The host's fixed look, the same in every club. */
 const HOST_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "waves",
@@ -31,7 +33,11 @@ function BoardRelay() {
   return null;
 }
 
-/** The quiz host and pad for `room`, or nothing when trivia night is off. */
+/**
+ * The quiz host and pad for `room`, or nothing when trivia night is off or the
+ * room does not run it (no entry in `TRIVIA_HOSTS`). `onGame` is called with
+ * the pad's minigame.
+ */
 export function TriviaHost({
   room,
   onGame,

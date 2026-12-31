@@ -17,9 +17,10 @@ import { driving } from "../../world/driving.ts";
 import { playerSpot } from "../../world/playerSpot.ts";
 import { leave, press, start, tick, volley } from "./volleySession.ts";
 
-/** How close to the net the game offers itself, in meters. */
+/** How close to the net (`VOLLEYBALL` in game/city/layout.ts) the game offers itself, in meters. */
 const NEAR = 9;
 
+/** The call line after a resolved touch (a lost one is "too early"/"too late" instead). */
 const CALL = {
   dug: "Dug it! Now spike",
   rally: "They dug your spike",
@@ -45,7 +46,7 @@ export function VolleyStop(): JSX.Element | null {
   return <VolleyGame label="Beach volleyball" prize="volleyball" />;
 }
 
-/** A volleyball match's panel, for whichever court it's played on. */
+/** A volleyball match's panel, for whichever court it's played on: `label` titles it, `prize` names the court's prize game. Ends the match when unmounted. */
 export function VolleyGame({
   label,
   prize,

@@ -8,8 +8,10 @@ import { GROUND, PARK } from "../../city/park/park.ts";
 import { GLADES } from "./forest.ts";
 import { BOUNDS as GARDEN } from "./garden.ts";
 
+/** A floor rectangle in meters (x0 < x1, z0 < z1). */
 export type Box = { x0: number; x1: number; z0: number; z1: number };
 
+/** A group of butterflies sharing one box of air. */
 export type Flock = {
   /** The ground the flock flutters over; a butterfly stays inside this box. */
   box: Box;
@@ -94,6 +96,8 @@ export const isOut = (sun: number): boolean => sun > OUT_AT;
 
 /** One butterfly's loop: a rate and a phase for each of its sines. */
 export type Wander = {
+  /** w1/w2 are the rates (rad/s) of the two x sines, w3/w4 of the two z sines;
+   * p1..p4 are their phases (radians). */
   w1: number;
   w2: number;
   w3: number;
@@ -116,7 +120,7 @@ export function wanderOf(seed: number, i: number): Wander {
     w2: 0.17 + r(2) * 0.1,
     w3: 0.09 + r(3) * 0.08,
     w4: 0.19 + r(4) * 0.1,
-    p1: r(5) * 6.283,
+    p1: r(5) * 6.283, // 6.283 is 2 * PI: a random phase round the circle
     p2: r(6) * 6.283,
     p3: r(7) * 6.283,
     p4: r(8) * 6.283,
@@ -128,7 +132,7 @@ export function wanderOf(seed: number, i: number): Wander {
 
 /**
  * A butterfly on its `loop` at time `t` seconds, written into `out`. Two slow
- * sines per axis (a loop of 30 to 75 s) keep it inside the flock's box and
+ * sines per axis (periods of roughly 20 to 80 s) keep it inside the flock's box and
  * make the path wander; `yaw` follows the path's own velocity. Allocates
  * nothing: the client calls it every frame.
  */
@@ -165,7 +169,8 @@ export function flutter(
   return out;
 }
 
-/** The place a flock list belongs to, for tests: every box lies inside it. */
+/** The extent of each place that has flocks (park, forest, garden), for tests:
+ * every flock box lies inside its place. */
 export const PLACES: Record<string, Box> = {
   park: PARK,
   forest: { x0: -28, x1: 28, z0: -50, z1: 22 },

@@ -1,22 +1,27 @@
 // Splits one mesh's triangles into separate pieces, for the Character Lab: loose
 // pieces (hair cards, bows, straps: the geometry's disconnected islands) or body
 // regions (the bone each vertex follows: sleeves, torso, legs). Pure geometry
-// work, no scene: AppearanceEdits turns each piece into a mesh of its own.
+// work, no scene: `appearanceEdits.ts` turns each piece into a mesh of its own.
 import * as THREE from "three";
 import type { SplitMode } from "./appearanceSettings.ts";
 
+/** One result piece: a display `label` for the lab's list and its own `geometry`. */
 export type SplitPiece = { label: string; geometry: THREE.BufferGeometry };
 
 /** The most pieces a split makes; any smaller loose pieces join the last one. */
 export const MAX_PIECES = 32;
 
+/** Triangles in `g`, indexed or not (a geometry with no position attribute has 0). */
 const triangleCount = (g: THREE.BufferGeometry) =>
   Math.floor((g.index?.count ?? g.getAttribute("position")?.count ?? 0) / 3);
 
+/** The vertex a triangle corner (`triangle * 3 + k`) reads, through the index when there is one. */
 const vertexAt = (g: THREE.BufferGeometry, corner: number) =>
   g.index ? g.index.getX(corner) : corner;
 
-/** Positions closer than this count as one point, so a UV seam does not cut a piece in two. */
+/** Positions are rounded to 1/WELD (0.1 mm for meter-scale models) before being
+ * compared, so vertices sharing a spot count as one point and a UV or normal
+ * seam does not cut a piece in two. */
 const WELD = 1e4;
 
 /** Each triangle's loose piece (disconnected island), numbered from 0 by size, largest first. */
@@ -24,6 +29,7 @@ export function islandsOf(g: THREE.BufferGeometry): number[] {
   const position = g.getAttribute("position");
   const count = triangleCount(g);
   if (!position) return [];
+  // position key -> weld id; weldOf maps each vertex to its id
   const welded = new Map<string, number>();
   const weldOf = new Int32Array(position.count);
   for (let v = 0; v < position.count; v++) {
@@ -35,6 +41,7 @@ export function islandsOf(g: THREE.BufferGeometry): number[] {
     }
     weldOf[v] = id;
   }
+  // union-find over weld ids: triangles join the points they touch
   const parent = Array.from({ length: welded.size }, (_, i) => i);
   const find = (a: number): number => {
     let root = a;
@@ -77,7 +84,9 @@ export const REGIONS = [
 ] as const;
 export type Region = (typeof REGIONS)[number];
 
-/** The region a Mixamo bone name belongs to ("mixamorigLeftForeArm" is the left arm). */
+/** The region a Mixamo bone name belongs to ("mixamorigLeftForeArm" is the left
+ * arm; the `mixamorig` prefix, with or without a colon, is optional). Fingers,
+ * toes and the shoulder follow their limb; anything unrecognized is "Other". */
 export function regionOfBone(name: string): Region {
   const n = name.replace(/^mixamorig:?/i, "").toLowerCase();
   if (/^(head|neck)/.test(n)) return "Head & neck";
@@ -91,8 +100,10 @@ export function regionOfBone(name: string): Region {
 }
 
 /**
- * Each triangle's body region (an index into REGIONS), by the bone most of its
- * corners follow. Null when the geometry has no skin weights.
+ * Each triangle's body region (an index into REGIONS): each corner takes the
+ * region of its heaviest bone, and the triangle takes the region two corners
+ * agree on (else its first corner's). `boneNames` maps a skin index to its bone.
+ * Null when the geometry has no skin weights.
  */
 export function regionsOf(
   g: THREE.BufferGeometry,
@@ -101,6 +112,7 @@ export function regionsOf(
   const skinIndex = g.getAttribute("skinIndex");
   const skinWeight = g.getAttribute("skinWeight");
   if (!skinIndex || !skinWeight) return null;
+  // the region of the bone with the largest of the vertex's four weights
   const regionOfVertex = (v: number): number => {
     let best = 0;
     let bestWeight = -1;
@@ -136,7 +148,10 @@ export function regionsOf(
   return out;
 }
 
-/** A new geometry of just the triangles in `group`, with every attribute (and morph target) remapped. */
+/** A new geometry of just the triangles in `group` (those whose entry in
+ * `triangleGroup` equals it), with every attribute remapped to the vertices
+ * kept; position, normal and color morph targets come along. Attributes become
+ * float arrays. */
 export function extractGroup(
   source: THREE.BufferGeometry,
   triangleGroup: readonly number[],

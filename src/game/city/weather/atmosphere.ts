@@ -1,5 +1,9 @@
 // Pure atmospheric rules for the city: exponential height-fog density,
 // golden-hour light shafts, driving motion blur, dust motes and splash height.
+// Each function maps the day's lighting inputs (sun 0..1, golden 0..1, rain
+// 0..1, a storm flag) to render parameters; src/client/city/weather/ applies
+// them. Pure; the ones with an `out` argument reuse it so per-frame calls
+// allocate nothing.
 import { onRoad } from "../traffic/drive.ts";
 import { groundAt } from "../buildings/ground.ts";
 
@@ -14,7 +18,9 @@ const smoothstep = (edge0: number, edge1: number, x: number): number => {
 /**
  * Exponential height-fog base density for the city. Scales up at night and in
  * storms for closer mist, and eases down with far draw distance so distant
- * skylines stay readable out to the horizon.
+ * skylines stay readable out to the horizon. `sun` is daylight 0..1, `rain`
+ * 0..1 and `far` the far draw distance in meters (the far term runs from 1.2
+ * at 240 m or less down to 0.72 at about 833 m or more; 1 at 600 m).
  */
 export function cityFogDensity({
   sun,
@@ -33,6 +39,9 @@ export function cityFogDensity({
   return base * weatherBoost * distScale;
 }
 
+/** God-ray pass parameters: `active` false means skip the pass; `weight`,
+ * `exposure`, `decay` and `density` are the radial-blur shader's uniforms;
+ * `tint` is the ray color as linear RGB 0..1. */
 export type SunShaftsLook = {
   active: boolean;
   weight: number;
@@ -42,6 +51,7 @@ export type SunShaftsLook = {
   tint: [number, number, number];
 };
 
+/** A switched-off look with the default decay, density and tint. */
 export function createSunShaftsLook(): SunShaftsLook {
   return {
     active: false,
@@ -55,8 +65,10 @@ export function createSunShaftsLook(): SunShaftsLook {
 
 /**
  * Screen-space god-ray parameters from sun elevation, golden-hour glow, rain
- * and camera-to-sun alignment (`dot(camForward, sunDir)`). Peaks at dawn/dusk
- * and turns off at night, in heavy downpours or when looking away from the sun.
+ * and camera-to-sun alignment (`dot(camForward, sunDir)`, -1..1). Strongest
+ * at golden hour, off at night or when looking away from the sun, and dimmed
+ * (not fully off) by rain: down to 35% in rain, 12% in a storm. Fills and
+ * returns `out`.
  */
 export function sunShaftsLook(
   {
@@ -111,6 +123,7 @@ export function drivingBlurStrength(speed: number): number {
   return smoothstep(4, 30, absSpeed);
 }
 
+/** Dust mote look: `opacity` 0..1 and `warmth` 0..1 (how far the tint leans to warm sunlight). */
 export type DustLook = { opacity: number; warmth: number };
 
 /**
@@ -140,8 +153,9 @@ export function dustVisibility(
 }
 
 /**
- * Surface Y where raindrop ground splashes sit in the city: 0.03 on roads and
- * the beach, 0.16 on raised sidewalks, parks and boardwalk.
+ * Surface Y (meters) where raindrop ground splashes sit at world (x, z):
+ * 0.03 on roads, sand and puddles (the beach), 0.16 on raised sidewalks, parks
+ * and boardwalk (just above their 0.14 m top).
  */
 export function rainSplashY(x: number, z: number): number {
   if (onRoad([x, z], 0.15)) return 0.03;

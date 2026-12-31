@@ -7,14 +7,19 @@
 import { CLUES } from "./gameShowClues.ts";
 import type { ClueCategory } from "./gameShowClues.ts";
 
+/** Rounds in a show. */
 export const ROUNDS = 8;
 /** Clues a prompt reveals, one by one. */
 export const CLUE_COUNT = 3;
-/** Points for a right answer by the number of clues seen at the buzz. */
+/** Points for a right answer by the number of clues seen at the buzz (1 clue
+ * is 300, 2 is 200, 3 is 100). */
 const STAKES = [300, 200, 100] as const;
 /** What a second free spin pays instead of a third spin. */
 export const FREE_SPIN_CONSOLATION = 100;
 
+/** One slice of the wheel. `cash` and `bonus` both add `value` to the stake
+ * (they differ only in how the wheel labels them); `double` doubles it; `free-spin`
+ * pays FREE_SPIN_CONSOLATION and spins once more (see settleWheel). */
 export type Wedge =
   | { kind: "cash"; value: number }
   | { kind: "bonus"; value: number }
@@ -23,6 +28,7 @@ export type Wedge =
   | { kind: "bankrupt" }
   | { kind: "free-spin" };
 
+/** The wheel, in clockwise order; a landing is an index into this list. */
 export const WEDGES: readonly Wedge[] = [
   { kind: "cash", value: 100 },
   { kind: "double" },
@@ -34,6 +40,7 @@ export const WEDGES: readonly Wedge[] = [
   { kind: "cash", value: 200 },
 ];
 
+/** One prompt: three clues that get easier, four shuffled answers. */
 export type Card = {
   category: ClueCategory;
   clues: readonly [string, string, string];
@@ -42,6 +49,7 @@ export type Card = {
   right: number;
 };
 
+/** What one finished round scored. */
 export type RoundResult = {
   /** Clues seen when you buzzed, or null when you never did. */
   buzzedAt: number | null;
@@ -54,9 +62,12 @@ export type RoundResult = {
   score: number;
 };
 
+/** A whole show, immutable: playRound returns a new one. */
 export type Show = {
+  /** Fixes the prompts, their answer order and every wheel landing. */
   seed: number;
   cards: readonly Card[];
+  /** One per finished round; its length is the current round. */
   results: readonly RoundResult[];
 };
 
@@ -73,6 +84,8 @@ function rand(seed: number, a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+// A seeded Fisher-Yates shuffle (a copy); `salt` makes each shuffle in a show
+// independent.
 function shuffled<T>(items: readonly T[], seed: number, salt: number): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
@@ -98,8 +111,10 @@ export function newShow(seed: number): Show {
   return { seed, cards, results: [] };
 }
 
+/** The card being played, or null once the show is over. */
 export const current = (s: Show): Card | null =>
   s.cards[s.results.length] ?? null;
+/** Whether every round has been played. */
 export const over = (s: Show): boolean => s.results.length >= s.cards.length;
 
 /** Points a right answer is worth after seeing `at` clues. */
@@ -108,11 +123,13 @@ export const stakeFor = (at: number): number =>
 /** What a wrong buzz costs: half the stake it would have won. */
 export const penaltyFor = (at: number): number => stakeFor(at) / 2;
 
-/** The wedge index spin number `n` (0 or 1) of round `round` lands on. */
+/** The wedge index spin number `n` (0, or 1 for the spin a free spin earns) of
+ * round `round` lands on. */
 export function spin(seed: number, round: number, n: number): number {
   return Math.floor(rand(seed, 100 + round, n) * WEDGES.length);
 }
 
+// The round's points after one landing on `wedge` with `stake` banked.
 function apply(wedge: Wedge, stake: number): number {
   switch (wedge.kind) {
     case "cash":

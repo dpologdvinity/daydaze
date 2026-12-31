@@ -22,12 +22,14 @@ import {
   start,
 } from "./session.ts";
 
+/** What the call line says for each kick result. */
 const CALL: Record<Result, string> = {
   good: "It's good!",
   "wide-left": "Wide left",
   "wide-right": "Wide right",
   short: "Short",
 };
+/** The main button's label per phase ("off" never renders it). */
 const ACTION: Record<string, string> = {
   aim: "Line it up",
   power: "Kick!",
@@ -60,6 +62,8 @@ export function FieldGoalPanel(): JSX.Element {
         </button>
       </Panel>
     );
+  // The wind arrow is as the kicker sees it, facing the goal (north): the
+  // kick's wind is in m/s, positive toward +x (the kicker's right, shown "→").
   const { distance, wind } = current();
   const last = s.series.results[s.series.results.length - 1];
   return (

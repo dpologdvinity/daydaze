@@ -6,6 +6,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the grid-crew role; CityEventPopup.tsx maps the `blackout` city event to it.
 export const gridCrewBank: RoleBank = {
   "greeting-first": [
     "Stay behind the cones, please. Thanks for coming by.",

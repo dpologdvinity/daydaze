@@ -17,7 +17,8 @@ import {
   writeSurfHissMix,
   type SurfHissPlayer,
 } from "./surfAudio.ts";
-import { getSharedAudioBus } from "./audioBus.ts";
+import { getSharedAudioBus, resetSharedAudioBusForTests } from "./audioBus.ts";
+import { toAudioContext } from "./fakeAudioContext.ts";
 import type { SoundPlayback } from "./soundFiles.ts";
 import type { OneShotId } from "./soundIds.ts";
 
@@ -277,6 +278,102 @@ describe("SurfHissLoop", () => {
     } finally {
       bus.setSfxMuted(prevMuted);
       bus.setMasterVolume(prevVol);
+    }
+  });
+});
+
+describe("SurfHissLoop with a running audio context", () => {
+  /** A fake context whose nodes record what the loop does to them. */
+  function installFake(state: string) {
+    const previous: unknown = Reflect.get(globalThis, "AudioContext");
+    const log = {
+      starts: 0,
+      stops: 0,
+      targets: new Array<number>(),
+      buffers: 0,
+    };
+    const param = () => ({
+      value: 0,
+      setValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      setTargetAtTime: (v: number) => log.targets.push(v),
+    });
+    const node = () => ({
+      type: "",
+      buffer: null,
+      loop: false,
+      connect: (t: unknown) => t,
+      disconnect() {},
+      gain: param(),
+      frequency: param(),
+      Q: param(),
+      start: () => log.starts++,
+      stop: () => log.stops++,
+    });
+    const fake = {
+      currentTime: 2,
+      state,
+      sampleRate: 8000,
+      destination: {},
+      createGain: node,
+      createBiquadFilter: node,
+      createBufferSource: node,
+      createBuffer: (_c: number, length: number) => {
+        log.buffers++;
+        return { getChannelData: () => new Float32Array(length) };
+      },
+      close: () => Promise.resolve(),
+    };
+    Reflect.set(
+      globalThis,
+      "AudioContext",
+      class {
+        constructor() {
+          return toAudioContext(fake);
+        }
+      },
+    );
+    resetSharedAudioBusForTests();
+    return {
+      log,
+      restore() {
+        resetSharedAudioBusForTests();
+        Reflect.set(globalThis, "AudioContext", previous);
+      },
+    };
+  }
+
+  it("builds the graph once, glides it toward the level, and stops on silence", () => {
+    const fake = installFake("running");
+    try {
+      const loop = new SurfHissLoop();
+      loop.update(0.3, 1500);
+      loop.update(0.5, 1800);
+      assert.equal(fake.log.starts, 1);
+      assert.equal(fake.log.buffers, 1);
+      assert.deepEqual(fake.log.targets, [0.3, 1500, 0.5, 1800]);
+      loop.update(0, 0);
+      assert.equal(fake.log.stops, 1);
+      loop.update(0, 0);
+      assert.equal(fake.log.stops, 1);
+      // A later ride rebuilds the graph on the same context.
+      loop.update(0.2, 900);
+      assert.equal(fake.log.starts, 2);
+      loop.stop();
+      loop.stop();
+    } finally {
+      fake.restore();
+    }
+  });
+
+  it("stays silent while the context is suspended", () => {
+    const fake = installFake("suspended");
+    try {
+      const loop = new SurfHissLoop();
+      loop.update(0.4, 1000);
+      assert.equal(fake.log.starts, 0);
+    } finally {
+      fake.restore();
     }
   });
 });

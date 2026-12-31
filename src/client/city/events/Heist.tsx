@@ -1,8 +1,10 @@
 // The heist at City Trust, as seen on the street: the robbers running for the
 // getaway car (or standing caught, hands up), the squad cars' flashing light
 // bars, a red strobe over the bank door, and the alarm bell and sirens, louder
-// the nearer the camera is. The cars themselves are drawn with the traffic (Traffic.tsx);
-// everything moves on the shared heist clock (game/city/events/heist.ts).
+// the nearer the camera is. The cars themselves are drawn with the traffic
+// (traffic/Traffic.tsx); everything moves on the shared heist clock
+// (`heistClock`, eventClocks.ts) through the pure frame in
+// game/city/events/heist.ts.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -29,15 +31,18 @@ import { heistClock } from "./eventClocks.ts";
 
 /** Robbers are drawn only while the camera is this near the bank. */
 const ROBBER_RANGE = 160;
-/** How far off the alarm bell and the sirens can still be heard, meters. */
+/** How far off the alarm bell can still be heard, meters (volume falls off squared). */
 const BELL_RANGE = 240;
+/** Same for the squad-car sirens, meters. */
 const SIREN_RANGE = 420;
 /** Light bar on the cop body's roof, in its own frame (nose down +z). */
 const BAR_Y = 1.62;
+/** Each half of the bar sits this far (m) left or right of the car's center line. */
 const BAR_SIDE = 0.32;
 /** Seconds each side of a light bar stays lit before the other takes over. */
 const FLASH = 0.18;
 
+// HDR (x3) colors so the lit halves glow past the tone-map; DIM_* are the unlit halves
 const RED = new THREE.Color("#ff2236").multiplyScalar(3);
 const BLUE = new THREE.Color("#2a5bff").multiplyScalar(3);
 const DIM_RED = new THREE.Color("#ff2236").multiplyScalar(0.25);
@@ -64,7 +69,10 @@ const ROBBER_LOOKS: readonly Look[] = (
   shadow: "#8a5a3c",
 }));
 
-/** One robber: placed every frame from the shared heist frame. */
+/**
+ * One robber: placed every frame from the shared heist `frame` (mutated in
+ * place by `Heist`, so props never change). `seed` varies the doll's idle.
+ */
 function Robber({
   look,
   actor,
@@ -77,6 +85,7 @@ function Robber({
   seed: number;
 }) {
   const g = useRef<THREE.Group>(null);
+  // the walk-speed ref the Doll reads each frame to pick its gait
   const walking = useMemo(() => ({ current: { speed: 0 } }), []);
   // a bust: hands up (state, so the doll re-renders once)
   const [handsUp, setHandsUp] = useState(false);
@@ -117,6 +126,7 @@ export function Heist() {
   const strobe = useRef<THREE.Mesh>(null);
   const bell = useRef<DistantLoop | null>(null);
   const siren = useRef<DistantLoop | null>(null);
+  // scratch objects reused every frame so the frame callback stays allocation-light
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const local = useMemo(() => new THREE.Matrix4(), []);
   const turn = useMemo(() => new THREE.Quaternion(), []);
@@ -137,6 +147,7 @@ export function Heist() {
     heistFrame(t, frame);
     const live = heistInto(t) !== null;
     if (live !== on) setOn(live);
+    // the robbers only mount while a heist is on (`on` state); see nearBank below
     const cx = camera.position.x;
     const cz = camera.position.z;
 
@@ -202,6 +213,8 @@ export function Heist() {
         frame.alarm && (calm || Math.floor(t * 3) % 2 === 0);
   });
 
+  // Evaluated on render only, and the component re-renders only when `on`
+  // flips, so the range check is a snapshot taken when the heist starts.
   const nearBank =
     Math.hypot(
       camera.position.x - BANK_DOOR[0],

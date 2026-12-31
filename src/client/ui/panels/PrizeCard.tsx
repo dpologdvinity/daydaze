@@ -1,6 +1,7 @@
 // The prize card that slides in after a scored game: grade, score, coins paid,
 // a personal-best ribbon and any daily challenge bonus. It reads the prizeDesk
-// store and dismisses itself after 5 s; a new prize restarts the timer.
+// store (`../state/prizeDesk.ts`, which grades and pays the score) and
+// dismisses itself after 5 s; a new prize restarts the timer. Mounted by `App.tsx`.
 
 import { Card, Button } from "../kit/index.ts";
 import { useEffect } from "react";
@@ -9,6 +10,7 @@ import { ONLINE } from "../../net/online.ts";
 import { dismissPrize, prizeDesk } from "../state/prizeDesk.ts";
 import { openWeeklyBoard } from "../state/weeklyBoardStore.ts";
 
+/** How long the card stays up, in ms. */
 const SHOW_MS = 5000;
 // `?prizehold=1` keeps the card up until dismissed, for tests: a slow runner
 // can poll less often than every 5 s and miss the card. Development builds only.
@@ -17,8 +19,10 @@ const HOLD =
   new URLSearchParams(window.location.search).get("prizehold") === "1";
 
 /** The prize card a finished game slides in: the grade, the score, the coins
- * paid and a personal-best ribbon. */
+ * paid, XP, a note, a personal-best ribbon and any daily challenge bonus; with
+ * online play on, also a shortcut to that game's weekly board. */
 export function PrizeCard() {
+  // `at` changes with each new prize, which restarts the dismiss timer below.
   const { shown, at, challenge, xp, note } = prizeDesk.use();
   useEffect(() => {
     if (!shown || HOLD) return;

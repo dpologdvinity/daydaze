@@ -1,6 +1,10 @@
-// Ramen Rush at Steam Ladle Ramen (orders.ts): the broth goes in first, then
-// the noodles, then the toppings, each bowl as the ticket calls it.
+// Ramen Rush at Steam Ladle Ramen (orders.ts): a broth, noodles and toppings,
+// each bowl as the ticket calls it. The shared order game (orders.ts) matches a
+// recipe in any order, so the sequence she adds things in does not matter, and
+// an id repeated in a recipe (chashu twice) means that much of it.
 import type { Station } from "../economy/orders.ts";
+
+/** The counter's ingredients and the six bowls the tickets ask for. */
 
 export const RAMEN: Station = {
   ingredients: [

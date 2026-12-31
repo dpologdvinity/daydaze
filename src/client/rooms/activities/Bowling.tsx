@@ -1,7 +1,11 @@
-// Glow Bowl, the blacklit bowling alley (dressing in ./bowling/build.ts): four instanced lanes, the pin
-// geometry, the player's ten-frame game on lane three and looping fake games on
-// the other lanes. Lane positions come from game/venues/outdoors/bowlingAlley.ts; scratch
-// objects keep useFrame allocation-free.
+// Glow Bowl, the blacklit bowling alley (dressing in ./bowling/build.ts): four
+// instanced lanes, the pin geometry, the player's ten-frame game on lane three
+// and looping fake games on the other lanes. Lane positions come from
+// `src/game/venues/outdoors/bowlingAlley.ts`; scratch objects keep useFrame
+// allocation-free. Pin and ball physics are `src/game/minigames/bowling.ts`
+// and the session `./bowling/session.ts`. Frame: x east; the lanes run north
+// (-z) from the foul line at z 2 to the pins and pit; the concourse, benches
+// and shoe counter are south of the foul line, the door at z 10.4.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -23,7 +27,6 @@ import {
   COUNTER,
   FOUL_Z,
   LANE_XS,
-  laneToRoom,
   PINS_Z,
   PIT_END_Z,
   PLAY_LANE,
@@ -37,7 +40,7 @@ import {
 } from "../../../audio/soundFiles.ts";
 import { playBowlRoll, playPinCrash } from "../../../audio/worldSounds.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { BowlingNpcs } from "./bowling/Npcs.tsx";
 import {
   aimAt,
@@ -60,17 +63,23 @@ import { Kit } from "../shops/food/real/kit.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 
+/** Half the room's width, the front (south) wall z, the back wall z (1.2 m
+ * behind the pit), the lanes' length from the foul line to the pit, and the
+ * wall height, in meters. */
 const WALL_X = 6;
 const FRONT_Z = 10.4;
 const BACK_Z = PIT_END_Z - 1.2;
 const LANE_LEN = FOUL_Z - PIT_END_Z;
 const HEIGHT = 4.2;
+// blacklight neon accents
 const PINK = "#ff4fb3";
 const CYAN = "#4fe3ff";
 const LIME = "#b6ff4f";
+/** Room x of the lane the player bowls on. */
 const PLAY_X = LANE_XS[PLAY_LANE];
 
-/** A pin: belly, neck and head turned on a lathe, 38 cm tall. */
+/** A pin: belly, neck and head turned on a lathe, 38 cm tall, 14 segments
+ * round. Shared by the player's rack and the other lanes' racks. */
 function pinGeometry() {
   const profile: [number, number][] = [
     [0, 0],
@@ -90,6 +99,8 @@ function pinGeometry() {
   );
 }
 
+// Scratch objects reused each frame so `useFrame` allocates nothing (the
+// camera `eye` and `look` points included).
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -121,11 +132,12 @@ const RETURN = surface("plastic", {
   color: "#6a4aa0",
   roughness: 0.3,
 });
+/** Colors cycled over the ball rack. */
 const BALL_COLORS = [PINK, CYAN, LIME, "#ffb02e", "#9b5cff", "#ff2f4f"];
 
-/** A ball rack by the benches, shoe cubbies behind the counter and league
- * posters. (The plants, lounge couches and bins are House Interior Pack
- * models: Concourse.) */
+/** A ball rack along the west wall, shoe cubbies on the east wall behind the
+ * counter and league posters, batched into one group. (The plants, lounge
+ * couches and bins are House Interior Pack models: Concourse.) */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -183,7 +195,8 @@ function buildDressing() {
 }
 
 /** The lanes: decks, gutters, the dividers between them, the arrows and
- * dots that glow under the blacklight, and the pinsetters' hood. */
+ * dots that glow under the blacklight (one instanced mesh), the foul lines,
+ * ball returns, the pit and the pinsetters' hood. */
 function Lanes() {
   const marksAt = useMemo(() => {
     // the target arrows 4.6 m down, and the guide dots at 2 m
@@ -286,15 +299,17 @@ function Lanes() {
   );
 }
 
-/** Seconds from one bowl to the next on the other lanes, the ball's roll
- * and how long the knocked pins lie before the sweep racks them again. */
+/** Seconds from one bowl to the next on the other lanes. */
 const OTHER_EVERY = 9;
+/** Seconds a ball takes to roll down the lane. */
 const OTHER_ROLL = 2.4;
+/** Seconds the knocked pins lie before the sweep racks them again. */
 const OTHER_DOWN = 3;
 
 /** The other three lanes, bowled by the regulars: a ball rolls down every
  * few seconds and knocks some pins flat, then the rack comes back. Pins and
- * balls are one draw call each. */
+ * balls are one draw call each. Under reduced motion every lane rests on a
+ * full rack with its ball gone. */
 function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
   const calm = useReducedMotion();
   const pins = useRef<THREE.InstancedMesh>(null);
@@ -309,17 +324,18 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
     if (!pm || !bm) return;
     const { m, q, p, s, axis } = scratch;
     const t = clock.elapsedTime;
-    lanes.forEach((lane, li) => {
+    for (let li = 0; li < lanes.length; li++) {
+      const laneX = LANE_XS[lanes[li]];
+      // each lane is offset 3.1 s from the last; `k` counts bowls, its
+      // fraction the position in the current one
       const k = (t + li * 3.1) / OTHER_EVERY;
       const into = calm ? OTHER_EVERY : (k % 1) * OTHER_EVERY;
       // how many this bowl takes down, the same all cycle long
       const n = Math.floor(k) * 3 + li;
       const knocked = 4 + ((n * 7) % 7);
       const roll = Math.min(1, into / OTHER_ROLL);
-      const [bx, bz] = laneToRoom(lane, [
-        Math.sin(n) * 0.08 * roll,
-        roll * HEADPIN_Z + 0.4,
-      ]);
+      const bx = laneX + Math.sin(n) * 0.08 * roll;
+      const bz = FOUL_Z - (roll * HEADPIN_Z + 0.4);
       const gone = into > OTHER_ROLL + 0.3;
       bm.setMatrixAt(
         li,
@@ -331,19 +347,23 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
       );
       const fall = Math.min(1, Math.max(0, (into - OTHER_ROLL) / 0.35));
       const swept = into > OTHER_ROLL + OTHER_DOWN;
-      PIN_SPOTS.forEach((spot, i) => {
-        const [x, z] = laneToRoom(lane, spot);
+      for (let i = 0; i < PIN_SPOTS.length; i++) {
+        const [px, pz] = PIN_SPOTS[i];
         const down = !swept && (i * 5 + n) % 10 < knocked ? fall : 0;
         axis.set(Math.cos(i + n), 0, Math.sin(i + n)).normalize();
         q.setFromAxisAngle(axis, down * Math.PI * 0.5);
         m.compose(
-          p.set(x + axis.z * down * 0.2, 0, z - axis.x * down * 0.2),
+          p.set(
+            laneX + px + axis.z * down * 0.2,
+            0,
+            FOUL_Z - pz - axis.x * down * 0.2,
+          ),
           q,
           s.set(1, 1, 1),
         );
         pm.setMatrixAt(li * PIN_SPOTS.length + i, m);
-      });
-    });
+      }
+    }
     pm.instanceMatrix.needsUpdate = true;
     bm.instanceMatrix.needsUpdate = true;
   });
@@ -378,7 +398,8 @@ function OtherRacks({ geometry }: { geometry: THREE.BufferGeometry }) {
   );
 }
 
-/** The scoreboard monitor over your lane: your frames and running totals. */
+/** The scoreboard monitor over your lane: your ten frames, the rolls in each
+ * and the running totals, drawn into a canvas whenever the game changes. */
 function Monitor() {
   const lane = useLane();
   const tex = useMemo(() => canvasTex(512, 128, () => undefined), []);
@@ -427,6 +448,8 @@ function Monitor() {
  * Your lane: the rack, the ball and the aim arrow, played from the shared
  * session. While a game is on, this holds the camera: behind the foul line
  * to aim, riding behind the ball as it rolls, and over the pins as they go.
+ * The standing pins and the ball come from the lane's playback `roll`
+ * frames (pin: [x, z, fallen]; lane space has z down the lane).
  */
 function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   const calm = useReducedMotion();
@@ -434,6 +457,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   const pins = useRef<THREE.InstancedMesh>(null);
   const ball = useRef<THREE.Mesh>(null);
   const arrow = useRef<THREE.Group>(null);
+  // the ball's accumulated roll angle
   const spin = useRef(0);
   // The rolling recording ends when the ball reaches the pins or play stops.
   const heard = useRef<{
@@ -492,7 +516,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
     const lane = getLane();
     const now = performance.now();
     const playing = lane.phase !== "off";
-    cameraHold.by = playing ? "bowling" : null;
+    setCameraHold("bowling", playing);
     const r = lane.roll;
     const h = heard.current;
     const elapsed = r ? (now - lane.sweepAt) / 1000 : 0;
@@ -526,7 +550,8 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
         const lx = at ? at[0] : sx;
         const lz = at ? at[1] : sz;
         const fall = at ? at[2] : 0;
-        // the way it's traveling, in the room (down the lane is -z)
+        // the way it's traveling, in the room (down the lane is -z); the
+        // tip axis is perpendicular to it
         const dx = lx - sx;
         const dz = -(lz - sz);
         const len = Math.hypot(dx, dz);
@@ -628,9 +653,11 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
 
 /** The Strawberry Strike trophy (Meshy, 30 cm), fitted at 2.2x so it reads
  * from the lanes, on a lit plinth in the concourse. The plinth footprint is
- * TROPHY_DISPLAY (game/venues/outdoors/bowlingAlley.ts), the same square BLOCKERS keeps solid. */
+ * TROPHY_DISPLAY (`src/game/venues/outdoors/bowlingAlley.ts`), the same square
+ * BLOCKERS keeps solid. */
 const TROPHY = { width: 0.37, depth: 0.34, height: 0.66 } as const;
 const TROPHY_SHADE = hdr("#ffffff", 1.8);
+/** Plinth height in meters, and its shared materials. */
 const PLINTH_H = 0.9;
 const PLINTH = new THREE.MeshStandardMaterial({
   color: "#5a3f86",
@@ -685,6 +712,8 @@ function TrophyDisplay() {
   );
 }
 
+/** The concourse south of the foul line: lounge couches, plants and bins
+ * (models), the trophy plinth and the shoe counter with its glow strips. */
 function Concourse() {
   return (
     <>
@@ -794,6 +823,8 @@ function Concourse() {
   );
 }
 
+/** The side and back walls, and the batched dressing (rack, cubbies,
+ * posters). The south wall is the door side and has none here. */
 function Shell() {
   const wall = <primitive object={WALL} attach="material" />;
   const depth = FRONT_Z - BACK_Z;
@@ -822,10 +853,12 @@ function Shell() {
  * Glow Bowl, behind Suburbia's strip mall: four lanes under blacklight,
  * glowing arrows and pins, planets over the lanes and stars on the ceiling,
  * benches on the concourse and the shoe counter by the door. You bowl a
- * full ten-frame game on lane three; the others are mid-game.
+ * full ten-frame game on lane three; the others are mid-game. `onPick` is
+ * the floor-click handler.
  */
 export function Bowling({ onPick }: { onPick: PickHandler }) {
   const pin = useMemo(pinGeometry, []);
+  // the merged ceiling stars, planets and fit-out (not disposed on unmount)
   const dressing = useMemo(() => {
     const kit = new Kit();
     buildBowl(kit);

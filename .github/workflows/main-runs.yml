@@ -14,6 +14,17 @@ name: main-runs
 # `tree/screenshots/main` and the before images of merged-shots.yml come from:
 # if main's head changed files that can change a frame (scripts/shots/shots-paths.ts)
 # since the last screenshots run on main, dispatch one.
+#
+# Required check: no (a housekeeping job; the runs it dispatches carry the checks).
+# Cost: a short job every 10 minutes on a public repo (free minutes). It checks out
+#   only scripts/ and reads two small API lists, then exits when main already has runs.
+# Concurrency: one sweep at a time, never cancelled, so two ticks cannot dispatch the
+#   same workflow twice.
+# Permissions: none by default; the job grants `actions: write` (to dispatch
+#   workflows) and `contents: read`. It uses GITHUB_TOKEN, which is allowed to start
+#   workflow_dispatch runs even though its pushes start nothing.
+# Related: automerge.yml, ci.yml, playwright.yml, screenshots.yml, merged-shots.yml
+#   (its own sweep for merged PRs' shots) and scripts/shots/shots-paths.ts.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -30,6 +41,7 @@ jobs:
       actions: write
       contents: read
     steps:
+      # scripts/ only: shots-paths.ts decides whether the changed files need new shots
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts
@@ -41,6 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # main's head right now; any run (even a queued or cancelled one) for it counts
           sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           for wf in ci.yml playwright.yml; do
             n=$(gh run list --workflow "$wf" --branch main --commit "$sha" --json databaseId --jq length)
@@ -52,6 +65,8 @@ jobs:
             fi
           done
           # screenshots.yml: compare with the head of its newest run on main
+          # (the head of the newest run, whatever its result, is the comparison base;
+          # with no run yet, the head commit's own files decide)
           last=$(gh run list --workflow screenshots.yml --branch main --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "$last" = "$sha" ]; then
             echo "screenshots.yml already ran on $sha."

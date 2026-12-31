@@ -1,5 +1,11 @@
 // The Speedway room: race tracks and the bumper-car arena, driving the car
-// with the fixed-step physics in `game/driving/` against bots or a friend.
+// with the fixed-step physics in `src/game/driving/` against bots or a friend.
+// Session rules are `src/game/speedway/`; the scene pieces (track, pits,
+// grandstand, bumper arena, cars) are in `./speedway/`. A click on a spot ring
+// (or a panel) sets `driving.request`; this room turns the request into a
+// session in `useFrame`, steps it at a fixed rate and places the car meshes by
+// interpolating the last two ticks. Races on the oval, boardwalk, a pink-slip
+// stake (`../pinkSlipController.ts`) or a friend, and bumper cars.
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Vector3, type Group } from "three";
@@ -49,7 +55,8 @@ import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { RoomSky } from "../shared/RoomSky.tsx";
 import { surface } from "../../city/worldTexture.ts";
 
-// the infield's blacktop, all round the pits and the tracks
+// the infield's blacktop, all round the pits and the tracks (shared, never
+// disposed)
 const BLACKTOP = surface("asphalt_02", {
   scale: 0.25,
   color: "#b4aed6",
@@ -77,7 +84,8 @@ import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 
 /** The Turbine Trophy (Meshy, 34 cm) fitted at 2.6x on a podium plinth on the
- * apron, between the race spots and the grandstand. */
+ * apron, between the race spots and the grandstand. The model file is
+ * `starlight-race-comet-cup`. */
 function TrophyPodium() {
   return (
     <TrophyPlinth
@@ -98,11 +106,15 @@ function TrophyPodium() {
     </TrophyPlinth>
   );
 }
+/** Neon cyan and pink as hex strings, for the plinth trim. */
 const NEON_HEX = { cyan: "#4fe3ff", pink: "#ff4fb3" } as const;
 
+/** A race track with its world origin (meters, where track space's origin
+ * sits in the room) and the bots' skill. */
 type RaceSetup = { track: Track; origin: Vec2; skill: BotSkill };
 
-// Each race track sits behind the grandstand, in its own place in the world.
+// Each race track sits behind the grandstand, in its own place in the world;
+// the request ids are the spot ids of `SPEEDWAY_SPOTS`.
 const RACES: Record<"race-oval" | "race-boardwalk", RaceSetup> = {
   "race-oval": {
     track: TRACKS[0],
@@ -115,8 +127,11 @@ const RACES: Record<"race-oval" | "race-boardwalk", RaceSetup> = {
     skill: "medium",
   },
 };
+/** Bots in a normal race; with the player that fills the six car meshes. */
 const RACE_BOTS = 5;
+/** The rental kart the player drives (undefined if the roster lacks it). */
 const KART = carById("zip-kart");
+/** Body colors for the six race cars and the six bumper cars. */
 const CAR_COLORS = [
   "#ffffff",
   "#ff4fb3",
@@ -126,7 +141,9 @@ const CAR_COLORS = [
   "#7dff6b",
 ];
 
-/** A session for a control's request, with the world origin it runs at. */
+/** A session for a control's request, with the world origin it runs at, or
+ * null when the request is not a Speedway one (city driving, the harbor race)
+ * or its data is missing (no pink-slip entry, no friend race). */
 function setupFor(
   request: Exclude<DriveRequest, "leave">,
 ): { session: Session; origin: Vec2 } | null {
@@ -163,7 +180,10 @@ function setupFor(
   return { session: startRace(track, KART, RACE_BOTS, skill), origin };
 }
 
-/** Lerps one car between the last two ticks, turning the short way round. */
+/** Shows and places one car, lerping between the last two ticks by `alpha`
+ * (0..1), turning the short way round. `origin` shifts track space into the
+ * room; with a `track` the car also rides the banking (lifted, pitched and
+ * rolled), without one (bumper cars) it stays level. */
 function place(
   group: Group | null | undefined,
   a: CarState,
@@ -191,8 +211,15 @@ function place(
   group.rotation.z = track ? bankRoll(track, x, z, yaw) : 0;
 }
 
+/** The player's seat record for riding a bumper car. */
 type BumperSeat = NonNullable<Player["seat"]>;
+/** Seat height above the floor, meters. */
 const BUMPER_SEAT_Y = 0.2;
+
+/** Puts the seat 0.12 m behind the car's center, facing its way, and shakes
+ * it after a collision: a decaying wobble (0.38 s) pushing along the impact
+ * direction, a small hop and a tilt. `alpha` is the tick interpolation;
+ * reduced motion skips the wobble. */
 
 function placeBumperSeat(
   seat: BumperSeat,
@@ -232,7 +259,9 @@ function cashBumpers() {
     award("bumper-cars", s.cars[0].hits);
 }
 
-/** The Speedway: a pit apron, the race tracks, a bumper arena and a grandstand. */
+/** The Speedway: a pit apron, the race tracks, a bumper arena and a grandstand.
+ * `onPick` is the floor-click handler; the player is seated in a bumper car
+ * while one runs. */
 export function Speedway({
   onPick,
   player: driver,
@@ -249,15 +278,21 @@ export function Speedway({
   const pinkPlayer = pinkEntry && carById(pinkEntry.stake);
   const pinkRival = pinkEntry && carById(pinkEntry.prize);
   const canvas = useThree((s) => s.gl.domElement);
+  // the running session's world origin, and its fixed-step function
   const origin = useRef<Vec2>(ARENA_ORIGIN);
   const step = useRef<() => void>(() => {});
+  // car meshes, filled by the ref callbacks below: kart race, pink-slip pair,
+  // stock-car oval field and bumper cars
   const raceCars = useRef<(Group | null)[]>([]);
   const pinkCars = useRef<(Group | null)[]>([]);
+  // the running pink-slip race; one waiting to be settled; and whether
+  // settling should also clear the stake entry
   const pinkSession = useRef<Session | null>(null);
   const pendingPink = useRef<Session | null>(null);
   const clearPink = useRef(false);
   const stockCars = useRef<(Group | null)[]>([]);
   const bumperCars = useRef<(Group | null)[]>([]);
+  // the player's own car mesh, for the chase camera
   const player = useRef<Group | null>(null);
   // Set while mounted. A request taken before the mount effect has run would
   // be wiped by StrictMode's simulated unmount, so frames wait for this.
@@ -270,8 +305,11 @@ export function Speedway({
   useEffect(() => {
     live.current = true;
     pinkSlipDesk.set({ sceneMount: Symbol("Speedway") });
-    // Mirrors the drive for the browser tests, outside the frame loop.
+    // Settles a finished pink-slip race (a first-place finish wins the
+    // stake; anything else forfeits it).
     const settlePending = () => {
+      // (the same interval also mirrors the drive for the browser tests,
+      // outside the frame loop)
       const session = pendingPink.current;
       if (!session) return;
       pendingPink.current = null;
@@ -329,6 +367,8 @@ export function Speedway({
   useFrame((_, dt) => {
     if (!live.current) return;
     framed.current = true;
+    // An armed pink-slip stake takes precedence over any pending request
+    // until its race has started.
     const request =
       driving.request !== null &&
       pinkSlipDesk.get().entry &&
@@ -370,7 +410,8 @@ export function Speedway({
       player.current = null;
       return;
     }
-    // The countdown must wait for both downloaded car bodies to mount.
+    // The countdown must wait for both downloaded car bodies to mount (the
+    // clock is not advanced until they have).
     const loadingPink =
       pinkSession.current === session &&
       (!pinkCars.current[0] || !pinkCars.current[1]);

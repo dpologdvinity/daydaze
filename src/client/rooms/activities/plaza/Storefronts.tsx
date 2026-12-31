@@ -2,14 +2,15 @@
 // ropes and the end walls, all merged through Batch into one mesh per material,
 // plus the neon signs, chasing marquee bulbs, a mannequin and three point
 // lights. Shop positions come from ./layout.ts; module-level textures and
-// materials are never disposed.
+// materials are shared. Each mount owns its merged meshes and shop materials.
 
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Look } from "../../../../game/avatar/look.ts";
 import { ADULT_OK } from "../../../adult.ts";
 import { useReducedMotion } from "../../../motion.ts";
+import { disposeGroup } from "../../shops/food/real/kit.ts";
 import { Batch } from "../../shared/batch.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import {
@@ -30,7 +31,9 @@ import {
 import { BarFront } from "./BarFront.tsx";
 import { HALF_WIDTH, SHOP_HEIGHT, SHOP_Z, SHOPS, type Shop } from "./layout.ts";
 
+/** Facade thickness in meters; the facade stands north of the glass plane. */
 const DEPTH = 0.5;
+/** Door and shutter height in meters. */
 const DOOR_H = 2.6;
 
 // Glazed tile facade: dark lacquered bricks with a faint sheen per course.
@@ -104,7 +107,7 @@ const PIXEL_MATS = [
   neonMat("#3fe0d0", 3),
 ];
 
-// Arcade heart, one lit square per cell.
+// Arcade heart, one lit square per "X"; centered on the arcade facade.
 const HEART = [
   ".XX.XX.",
   "XXXXXXX",
@@ -114,7 +117,8 @@ const HEART = [
   "...X...",
 ];
 
-// Velvet ropes: [shop, x0, x1, z], x relative to the shop center.
+// Velvet ropes: [shop id, x0, x1, z]; x is relative to the shop center, z is
+// meters in front of the shop line (SHOP_Z, +z toward the street).
 const ROPES = [
   ["velvet-room", -1.9, -1.0, 0.55],
   ["velvet-room", 1.0, 1.9, 0.55],
@@ -169,6 +173,8 @@ function awningTex(color: string) {
   });
 }
 
+/** Points every ~0.3 m along a line in the z = 0 plane, from the start up to
+ * but excluding the end. */
 function edge(x0: number, y0: number, x1: number, y1: number) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3);
   return Array.from(
@@ -178,6 +184,7 @@ function edge(x0: number, y0: number, x1: number, y1: number) {
   );
 }
 
+/** Looks a shop up by id; throws if the layout has no such shop. */
 function shopAt(id: string) {
   const found = SHOPS.find((s) => s.id === id);
   if (!found) throw new Error(`No shop called ${id}`);
@@ -185,7 +192,11 @@ function shopAt(id: string) {
 }
 
 /** Facade, windows, awning or shutter, and door, for one shop. */
-function addShop(b: Batch, s: Shop) {
+function addShop(
+  b: Batch,
+  s: Shop,
+  owned: (THREE.MeshStandardMaterial | THREE.MeshBasicMaterial)[],
+) {
   const { x, width: w, color, accent } = s;
   const z = SHOP_Z;
   const facade = new THREE.MeshStandardMaterial({
@@ -199,6 +210,7 @@ function addShop(b: Batch, s: Shop) {
     color: hdr("#ffffff", s.open ? 1.1 : 0.7),
     toneMapped: false,
   });
+  owned.push(facade, glass);
   b.add(new THREE.BoxGeometry(w, SHOP_HEIGHT, DEPTH), facade, {
     position: [x, SHOP_HEIGHT / 2, z - DEPTH / 2],
   })
@@ -244,6 +256,7 @@ function addShop(b: Batch, s: Shop) {
       map: awningTex(color),
       roughness: 0.6,
     });
+    owned.push(awning);
     b.add(new THREE.PlaneGeometry(w - 0.5, 0.45), awning, {
       position: [x, 3.1, z + 0.12],
       rotation: [-0.25, 0, 0],
@@ -281,7 +294,9 @@ function addRope(b: Batch, x: number, x0: number, x1: number, z: number) {
   }
 }
 
-/** Blade signs and plain walls closing the street at both ends. */
+/** The tall brick blocks closing the street at both ends (x +-14), each with
+ * a lacquer blade sign standing out toward the street (labeled by
+ * `SideSigns`). */
 function addSideBlocks(b: Batch) {
   const z0 = SHOP_Z - 0.5;
   const z1 = 3.5;
@@ -304,7 +319,8 @@ function addSideBlocks(b: Batch) {
 /** Every static shop-front piece, one mesh per material. */
 function buildStatics() {
   const b = new Batch();
-  for (const s of SHOPS) addShop(b, s);
+  const owned: (THREE.MeshStandardMaterial | THREE.MeshBasicMaterial)[] = [];
+  for (const s of SHOPS) addShop(b, s, owned);
   for (const [id, x0, x1, z] of ROPES) addRope(b, shopAt(id).x, x0, x1, z);
   addSideBlocks(b);
   const arcade = shopAt("arcade");
@@ -324,7 +340,7 @@ function buildStatics() {
   b.add(new THREE.CylinderGeometry(0.32, 0.36, 0.24, 28), GOLD, {
     position: [boutique.x - 1.55, 0.12, SHOP_Z + 0.38],
   });
-  return b.build();
+  return { group: b.build(), owned };
 }
 
 /** Chasing marquee bulbs around the club sign. */
@@ -354,6 +370,7 @@ function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   }, [spots]);
   const calm = useReducedMotion();
   const on = useMemo(() => hdr("#ffe6a0", 5), []);
+  // the last chase step uploaded, so the colors only change when it moves
   const shown = useRef(-1);
   const off = useMemo(() => hdr("#ffb02e", 0.8), []);
   useFrame(({ clock }) => {
@@ -363,7 +380,8 @@ function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
     // the chase steps six times a second: upload only when it moves
     if (step === shown.current) return;
     shown.current = step;
-    spots.forEach((_, i) => m.setColorAt(i, (i + step) % 3 ? on : off));
+    for (let i = 0; i < spots.length; i++)
+      m.setColorAt(i, (i + step) % 3 ? on : off);
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
   return (
@@ -437,13 +455,23 @@ function ShopSigns({ shop }: { shop: Shop }) {
  */
 export function Storefronts() {
   const statics = useMemo(buildStatics, []);
+  useEffect(
+    () => () => {
+      disposeGroup(statics.group);
+      for (const mat of statics.owned) {
+        if (mat.map !== BRICK) mat.map?.dispose();
+        mat.dispose();
+      }
+    },
+    [statics],
+  );
   const club = shopAt("club");
   const velvet = shopAt("velvet-room");
   const boutique = shopAt("boutique");
   const bar = shopAt("bar");
   return (
     <>
-      <primitive object={statics} />
+      <primitive object={statics.group} />
       {SHOPS.map((s) => (
         <ShopSigns key={s.id} shop={s} />
       ))}
@@ -502,7 +530,8 @@ export function Storefronts() {
   );
 }
 
-/** Neon labels on the blade signs at each end of the street. */
+/** Neon labels on the blade signs at each end of the street (karaoke in the
+ * west, hotel in the east); the text runs vertically. */
 function SideSigns() {
   const z1 = 3.5;
   return (

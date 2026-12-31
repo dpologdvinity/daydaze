@@ -1,4 +1,7 @@
-// A completed home recipe, using the source geometry at close range.
+// A completed home recipe, using the source geometry at close range: the dish
+// model (and a plate for some) from `public/models/food/`, in three detail
+// levels chosen by distance (`useStaticAssetDetail`). Shown by
+// `CookingDisplay.tsx` on the player's counter.
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RecipeId } from "../../../../game/hobbies/cooking.ts";
@@ -7,6 +10,8 @@ import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { Prop } from "../../shared/Prop.tsx";
 import { useStaticAssetDetail } from "../../shared/useStaticAssetDetail.ts";
 
+/** Per recipe: the dish's footprint width in meters and whether it sits on a
+ * separate plate model (the others are served in their own bowl). */
 const DISHES: Record<RecipeId, { width: number; plate: boolean }> = {
   practice: { width: 0.16, plate: true },
   "tomato-salad": { width: 0.28, plate: false },
@@ -17,6 +22,8 @@ const DISHES: Record<RecipeId, { width: number; plate: boolean }> = {
   "garden-salsa": { width: 0.24, plate: false },
 };
 
+/** One detail level of the dish (and its plate), standing on y = 0. Publishes
+ * `data-plated-recipe-<recipe>-<detail>` on the canvas for browser tests. */
 function DishModel({
   recipe,
   detail,
@@ -55,6 +62,7 @@ function DishModel({
   );
 }
 
+/** A plain plate shown while a dish model loads or if it fails. */
 function DishFallback() {
   return (
     <mesh position={[0, 0.009, 0]}>
@@ -64,6 +72,8 @@ function DishFallback() {
   );
 }
 
+/** The finished `recipe` dish at the origin of its group. Starts on the plain
+ * plate, then the low model, then better ones as the camera nears. */
 export function RecipeDish({ recipe }: { recipe: RecipeId }) {
   const { group, detail } = useStaticAssetDetail();
   const invalidate = useThree((state) => state.invalidate);

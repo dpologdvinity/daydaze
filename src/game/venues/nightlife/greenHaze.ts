@@ -5,6 +5,7 @@
 // floor and blockers (rooms.ts) and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -14,9 +15,13 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 6 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.6];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const GREEN_HAZE_DOOR = {
   position: [156, -245.5] as const,
   landing: [156, -249.5] as const,
@@ -26,7 +31,8 @@ export const GREEN_HAZE_DOOR = {
 export const COUNTER = { x0: -3.5, x1: 3.5, z0: -4.6, z1: -3.8 } as const;
 export const BUDTENDER: Vec2 = [0.6, -5.1];
 
-/** Two couch nooks, each an L of couches round a low table. */
+/** Two couch nooks, each an L of couches round a low table: the table's center
+ * (room-local meters) and the yaw (radians) the couches face. */
 export const NOOKS: readonly { table: Vec2; yaw: number }[] = [
   { table: [-4.4, 0.6], yaw: Math.PI / 2 },
   { table: [4.4, 0.6], yaw: -Math.PI / 2 },
@@ -70,6 +76,7 @@ export const COUCH_SEATS: readonly CouchSeat[] = NOOKS.flatMap(
 /** The grow wall down the west side, behind glass. */
 export const GROW = { x0: -7, x1: -6.2, z0: -5, z1: -1.6 } as const;
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -88,6 +95,7 @@ export const PLANTERS: readonly Vec2[] = [
   [6.3, 5.2],
 ];
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   ...WALL_CASES.map(([x, z]) => box(x - 0.6, z - 0.275, x + 0.6, z + 0.275)),

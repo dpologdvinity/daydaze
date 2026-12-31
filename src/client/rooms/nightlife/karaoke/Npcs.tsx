@@ -1,6 +1,8 @@
 // The Karaoke Loft's people: Marisol hosting by the stage, Jo the server (her
-// tap calls `onDrink`), Bel singing on stage and two friends dancing on the
-// floor.
+// tap calls `onDrink`), Bel (a regular who dances at the mic's side; she does
+// not sing, the player does, see ./Stage.tsx) and two friends dancing on the
+// floor, who cheer when the singer is on a streak. Positions are room-local
+// meters; mounted by ../Karaoke.tsx.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -10,11 +12,13 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 import { useCrowdCheering } from "./Stage.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "karaoke",
   neighborhood: "nightlife-row",
 };
 
+// Marisol the host, Jo the server and Bel the regular on stage.
 const HOST_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "waves",
@@ -80,8 +84,10 @@ const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   },
 ];
 
-/** The Loft's host by the stage, a server on the floor, a singer mid-song
- * and her friends. `onDrink` is what the server's tap brings; see Karaoke. */
+/** The Loft's host by the stage, a server on the floor, a dancing regular
+ * on stage and her friends. `onDrink` is what the server's tap brings (see
+ * ../Karaoke.tsx; age-gated by drink()). `rot` is the yaw in radians (0 faces
+ * south, +z; Math.PI faces the stage). */
 export function KaraokeNpcs({
   onDrink,
 }: {

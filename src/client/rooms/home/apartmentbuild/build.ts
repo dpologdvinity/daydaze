@@ -4,7 +4,9 @@
 // glass, a second window with a room for an air conditioner, outlets, a light
 // switch and a thermostat, and the practice shelf's boards and books. It only
 // dresses the walls and ceiling; the floor stays the player's, and the
-// furniture, carry and hotspot logic are in ../Apartment.tsx.
+// furniture, carry and hotspot logic are in ../Apartment.tsx (which also draws
+// the sky behind the back window, the trim and the curtains). Coordinates are
+// room meters: x -4 to 4 and z -3 (the back wall, north) to 3, y up.
 
 import * as THREE from "three";
 import { DOWN, FACE, Kit, seeded } from "../../shops/food/real/kit.ts";
@@ -13,17 +15,20 @@ import { canvasTex } from "../../shared/materials.ts";
 
 /** The flat's floor runs x -4..4 and z -3..3; walls are 3 m high. */
 const HEIGHT = 3;
-/** The back window: its center x, sill and head. */
+/** The back window: its center (`x`, `y`) and size (`w` wide, `h` tall), in
+ * meters; `Apartment.tsx` draws its sky and frame from the same numbers. */
 const WIN = { x: -1.5, y: 1.7, w: 2, h: 1.2 } as const;
+/** The painted trim and sash color. */
 const IVORY = "#f1ebe0";
 
 /** The view through the back window: a brick building across the street,
- * lit windows, a water tower and the black rails of a fire escape. */
+ * lit windows, a water tower and the black rails of a fire escape. The canvas
+ * is clear above the roofline, so the sky behind shows through. */
 const VIEW = new THREE.MeshBasicMaterial({
   map: canvasTex(256, 154, (ctx) => {
     ctx.clearRect(0, 0, 256, 154);
     const rnd = seeded(23);
-    // the building across the street, lower three fifths of the pane
+    // the building across the street, the lower half of the pane
     ctx.fillStyle = "#4a3028";
     ctx.fillRect(0, 70, 256, 84);
     ctx.fillStyle = "#3a2420";
@@ -81,7 +86,8 @@ function radiator(kit: Kit, x: number) {
   kit.cyl("metal", "#b9a47a", [x + 0.55, 0.78, z + 0.02], 0.03, 0.14);
 }
 
-/** The window's sash lines, casing and curtain rod on the back wall. */
+/** The window's sash lines, lock rail and curtain rod on the back wall, and
+ * the view in the glass. */
 function backWindow(kit: Kit) {
   const { x, y, w, h } = WIN;
   // muntins: a cross over the glass, two sashes meeting at the lock rail
@@ -117,7 +123,8 @@ function westWindow(kit: Kit) {
   kit.box("matte", IVORY, [-3.92, y - 0.1, z], [0.04, 0.06, 1.4]);
 }
 
-/** Outlets, a switch, a thermostat and the smoke detector. */
+/** Outlets, a switch, a thermostat, the ceiling with its flush dome light and
+ * the smoke detector. */
 function fittings(kit: Kit) {
   for (const [x, z, ry] of [
     [1.9, -2.94, 0],
@@ -145,7 +152,9 @@ function fittings(kit: Kit) {
   );
 }
 
-/** The practice shelf's boards and a row of spines on each, on its front face. */
+/** The practice shelf's boards, and a row of book spines on each but the top
+ * one (the grow pots stand on it), on the shelf's front face. The shelf is the
+ * box in `Apartment.tsx` at x 3.4, z -2.2. */
 function shelfBooks(kit: Kit) {
   const [x, z] = [3.4, -1.95];
   const rnd = seeded(61);

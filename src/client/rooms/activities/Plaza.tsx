@@ -1,5 +1,8 @@
-// The Plaza room: the starting square with its street, storefronts, palms,
-// string lights and the gate to the Amusement Park.
+// The Plaza room: the outdoor night street that links every venue, with its
+// storefronts, palms, string lights, searchlights and the gates to the
+// Amusement Park and the Water Park. The pieces live in `./plaza/`; room
+// geometry and portals are `ROOMS.plaza` in `src/game/rooms.ts`. Frame: the
+// shops stand along the north side (z -7), the curb is at z 7, +x is east.
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense, useMemo } from "react";
 import * as THREE from "three";
@@ -20,12 +23,15 @@ import type { PickHandler } from "../shared/Floor.tsx";
 import { DECO, Neon, NeonText, SCRIPT } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 
-// Found by destination, so other portals on the Plaza can come and go.
+// Portals are found by destination, so other portals on the Plaza can come
+// and go.
 const parkGate = ROOMS.plaza.portals.find((p) => p.target === "amusement-park");
 
 const WATER_GATE = ROOMS.plaza.portals.find((p) => p.target === "water-park");
 
-/** A turquoise neon arch at the east end of the street, out to the pools. */
+/** A turquoise neon arch at the east end of the street, out to the pools:
+ * a neon loop over two palms, with its signs facing west into the street.
+ * Renders nothing if the portal is missing. */
 function WaterParkGate() {
   const palms = useMemo(() => {
     const b = new Batch();
@@ -34,6 +40,8 @@ function WaterParkGate() {
     return b.build();
   }, []);
   const arch = useMemo(() => {
+    // the arch outline in the x = 0 plane: up one post, a half circle of
+    // radius 1 over the top, down the other
     const pts = [new THREE.Vector3(0, 0.1, -1), new THREE.Vector3(0, 2.3, -1)];
     for (let i = 1; i < 12; i++) {
       const a = Math.PI - (i / 12) * Math.PI;
@@ -70,7 +78,8 @@ function WaterParkGate() {
   );
 }
 
-// Searchlights from the club roof, sweeping the clouds.
+// Searchlights from the club roof, sweeping the clouds. `phase` offsets each
+// beam's sweep; `length` is in meters.
 const CLUB_X = SHOPS.find((s) => s.id === "club")?.x ?? 0;
 const SEARCHLIGHTS: readonly Beam[] = [
   {
@@ -141,12 +150,15 @@ const LOCALS: readonly {
   },
 ];
 
-/** Daydaze Plaza: the outdoor night street that links every venue. */
+/** Daydaze Plaza: the outdoor night street that links every venue. `onPick`
+ * is the floor-click handler (walk-to). */
 export function Plaza({ onPick }: { onPick: PickHandler }) {
   return (
     <>
       <color attach="background" args={["#05020f"]} />
       <fog attach="fog" args={["#1c0a3a", 16, 70]} />
+      {/* a one-frame environment map of three colored light panels, so the
+          wet ground and lacquer reflect the neon */}
       <Environment resolution={128} frames={1}>
         <Lightformer
           form="rect"
@@ -186,6 +198,7 @@ export function Plaza({ onPick }: { onPick: PickHandler }) {
           <CrowdFigure look={n.look} dance={n.dance} seed={i + 11} />
         </group>
       ))}
+      {/* aimed north beyond the club (z -40), 45 m up */}
       <Beams
         beams={SEARCHLIGHTS}
         aim={[CLUB_X, -40]}

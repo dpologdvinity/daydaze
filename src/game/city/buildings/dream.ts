@@ -5,6 +5,7 @@ import { BUILDINGS, type Building, type Neighborhood } from "../layout.ts";
 import { facingOf } from "../street/dressing.ts";
 import { hash } from "../hash.ts";
 
+/** Instanced model families, one mesh each. */
 export const DREAM_KINDS = [
   "observatory",
   "conservatory",
@@ -19,6 +20,7 @@ export const DREAM_KINDS = [
   "lantern",
   "terrace",
 ] as const;
+/** One of the instanced families in DREAM_KINDS. */
 export type DreamKind = (typeof DREAM_KINDS)[number];
 
 /** One-off textured landmarks; each is used at one authored address only. */
@@ -30,7 +32,9 @@ export const DREAM_LANDMARKS = [
   "rotunda",
   "shopfront",
 ] as const;
+/** One of the landmark names in DREAM_LANDMARKS. */
 export type DreamLandmark = (typeof DREAM_LANDMARKS)[number];
+/** Building id to the landmark that replaces its family mesh. */
 const DETAILED: Readonly<Record<string, DreamLandmark>> = {
   "vesper-hotel": "palace",
   "bus-shelter-block": "manor",
@@ -40,7 +44,10 @@ const DETAILED: Readonly<Record<string, DreamLandmark>> = {
   "pawn-gadgets": "shopfront",
 };
 
-/** A single instanced model: a 20 by 16 m body, 16 m tall before its roof. */
+/** A single instanced model: a 20 by 16 m body, 16 m tall before its roof.
+ * `x`/`y`/`z` place its base center (m), `sx`/`sy`/`sz` scale the 20 x 16 x 16
+ * unit body, `yaw` turns its +z front (three.js, 0 faces south), `far` picks the
+ * distance twin and `landmark` replaces the family mesh for the main module. */
 export type DreamSpot = {
   id: string;
   kind: DreamKind;
@@ -75,6 +82,7 @@ const FAMILIES: Record<Neighborhood, readonly DreamKind[]> = {
   fairground: ["lantern", "ribbon", "shell", "theater"],
 };
 
+/** Building id to the family used for the hand-picked landmark buildings. */
 const LANDMARKS: Readonly<Record<string, DreamKind>> = {
   "glass-tower": "observatory",
   "billboard-block": "lantern",
@@ -117,6 +125,7 @@ const LANDMARKS: Readonly<Record<string, DreamKind>> = {
   "gridiron-gate": "ribbon",
 };
 
+/** Soft pearl tints a building's body is painted, by its hash. */
 const PEARL = ["#fff3e5", "#eee5ff", "#e0f7f1", "#ffe5ec", "#e6efff"];
 
 /** Fixed assignments: prefer a street's palette while avoiding the same kind
@@ -155,7 +164,9 @@ const ASSIGNED = (() => {
 export const dreamKindOf = (b: Building): DreamKind =>
   ASSIGNED.get(b.id) ?? FAMILIES[b.neighborhood][0] ?? "conservatory";
 
-/** Split a long frontage, centering the main module on its playable entry. */
+/** Split a frontage of `width` m into modules (offsets along the facade from
+ * its center, `entry` being the door's offset), one `main` hall centered on the
+ * entry (up to 48 m) and wings of at most 48 m each. */
 function modules(
   width: number,
   entry: number,
@@ -228,7 +239,9 @@ export function dreamBuilding(
   });
 }
 
-/** Preserve the downloaded proportions and keep its front at the street edge. */
+/** Preserve the downloaded proportions and keep its front at the street edge:
+ * scale by the smaller of the footprint's two ratios and slide the model
+ * forward along its yaw (8 m is half the 16 m unit depth) to fill the lot. */
 export function landmarkPlacement(spot: DreamSpot) {
   const scale = Math.min(spot.sx, spot.sz);
   const forward = (spot.sz - scale) * 8;
