@@ -91,8 +91,8 @@ function Cars({
     const rider = coasterRiders["kiddie-train"];
     const lead =
       rider === undefined ? elapsed * speed : rider + KIDDIE_SEAT_BACK;
-    indexes.forEach((car, k) => {
-      const at = lead - KIDDIE_CARS[car];
+    for (let k = 0; k < indexes.length; k++) {
+      const at = lead - KIDDIE_CARS[indexes[k]];
       trackPose(KIDDIE_TRACK, at + AXLE, front);
       trackPose(KIDDIE_TRACK, at - AXLE, back);
       mid.x = (front.x + back.x) / 2;
@@ -101,7 +101,7 @@ function Cars({
       euler.set(0, Math.atan2(front.x - back.x, front.z - back.z), 0);
       quaternion.setFromEuler(euler);
       place(k, matrix.compose(position, quaternion, scale));
-    });
+    }
   };
   return (
     <InstancedModel
