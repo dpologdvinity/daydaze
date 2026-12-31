@@ -7,7 +7,10 @@ import type { RoleBank } from "./types.ts";
 // Bank for the hiker role. Has the full time-of-day set (morning to late-night) plus weather.
 export const hikerBank: RoleBank = {
   "greeting-first": [
-    "Morning! Watch the roots by the bridge, they grab ankles.",
+    {
+      text: "Morning! Watch the roots by the bridge, they grab ankles.",
+      when: { time: ["morning"] },
+    },
     "Hi! First time on the trail? The lookout is worth every step.",
     "Hey, trail friend. Stay on the dirt and the dirt will be good to you.",
     "Hello! Look left at the creek, there are ducks doing absolutely nothing.",
@@ -15,7 +18,10 @@ export const hikerBank: RoleBank = {
     "Hi there! If you hear a woodpecker, that's the good luck kind.",
     "Hey! You picked a great day for this. The leaves are showing off.",
     "Hi! Do you smell that? That's pine and happiness.",
-    "Oh hello! The bridge is slippery in the morning, take it slow.",
+    {
+      text: "Oh hello! The bridge is slippery in the morning, take it slow.",
+      when: { time: ["morning"] },
+    },
     "Welcome to the trail, {name}! Snacks are allowed, littering is not.",
     "Hi! I've been walking this loop for years and it still surprises me.",
     "Hey! The deer are shy, but if you're quiet they'll let you watch.",
@@ -29,7 +35,10 @@ export const hikerBank: RoleBank = {
     "Ha, my favorite hiking buddy. I saved you the sunny bench.",
     "You're back! I saw a fox yesterday and thought of you.",
     "Hi again! We should start a club. Trail Club. Very exclusive, two members.",
-    "Oh good, a familiar face. The lookout's been empty all morning.",
+    {
+      text: "Oh good, a familiar face. The lookout's been empty all morning.",
+      when: { time: ["morning"] },
+    },
     "Back for more? You get it. This place gets in your head in a good way.",
     "Hey, regular! I'll race you to the bridge. I'll lose, I'm slow.",
   ],
@@ -38,7 +47,10 @@ export const hikerBank: RoleBank = {
     "Need directions? Follow the dirt north, you can't miss the lookout.",
     "Shh, look, a rabbit by the ferns. Don't move. Okay, it's gone.",
     "Hi! I was counting birds. I got to eleven and lost track.",
-    "Want a tip? The best light at the lookout is late afternoon.",
+    {
+      text: "Want a tip? The best light at the lookout is late afternoon.",
+      when: { time: ["afternoon"] },
+    },
     "Hey! Do you have a minute? I found the coolest toadstool. Admiring only.",
     "Yep, I'm resting. My legs are a little dramatic today.",
     "Hello! Have you seen the fox? He's cheeky, he'll steal your attention.",

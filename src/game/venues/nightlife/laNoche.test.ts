@@ -75,3 +75,9 @@ test("the singer's and the band's places on the stage are clear of the plinths",
       );
     }
 });
+
+test("Yara stands between the counter and the back-bar cabinet (#1917)", async () => {
+  const { BAR, BARTENDER_X } = await import("./laNoche.ts");
+  assert.ok(BARTENDER_X > BAR.back, "clear of the counter");
+  assert.ok(BARTENDER_X < 5.92, "clear of the cabinet");
+});

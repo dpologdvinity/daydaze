@@ -624,7 +624,7 @@ export function buildMarket(): THREE.Group {
       128,
       "#fff6c8",
       "#c8261f",
-      ["CASH ONLY", "card over $10"],
+      ["CASH ONLY", "under $5, card above"],
       { border: true },
     ),
     FACE,

@@ -2,6 +2,7 @@
 // incubation, severity, energy drain, forced rest/pass-out, and care actions.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { npcKey } from "../social/npcMemory.ts";
 import {
   COUGH_DROP_MAX,
   COUGH_DROP_MS,
@@ -28,6 +29,7 @@ import {
   WAKE_ENERGY,
   NPC_FLOOR_GAP,
   crowdColdId,
+  npcColdId,
   npcCoughsInstead,
   npcReachDist,
   npcSneezeCooldown,
@@ -1068,4 +1070,11 @@ test("a germ cloud keeps its sneezer's floor height, and reaches that floor only
   assert.equal(cloudOnFloor(old, 9), true);
   assert.equal(cloudOnFloor(upstairs, 4.5), true);
   assert.equal(cloudOnFloor(upstairs, 0), false);
+});
+
+test("npcColdId separates same-named NPCs in different venues", () => {
+  assert.notEqual(
+    npcColdId(npcKey("club", "Bartender")),
+    npcColdId(npcKey("cafe", "Bartender")),
+  );
 });

@@ -15,7 +15,8 @@ type Timers = {
 
 /**
  * A debouncer for save uploads: `push` replaces the waiting value and restarts
- * the `delayMs` timer; `flush` uploads now (for example on page hide);
+ * the `delayMs` timer; `flush` uploads now (for example on page hide, where
+ * `put` gets `unloading = true` so the request can outlive the page);
  * `cancel` discards the waiting value (sign-out).
  */
 export function createSaveSync<T>({
@@ -23,7 +24,7 @@ export function createSaveSync<T>({
   delayMs,
   timers,
 }: {
-  put: (value: T) => void;
+  put: (value: T, unloading: boolean) => void;
   delayMs: number;
   timers: Timers;
 }) {
@@ -35,18 +36,18 @@ export function createSaveSync<T>({
     if (timer !== null) timers.clear(timer);
     timer = null;
   };
-  const flush = () => {
+  const flush = (unloading = false) => {
     stop();
     if (!waiting) return;
     const { value } = waiting;
     waiting = null;
-    put(value);
+    put(value, unloading);
   };
   return {
     push(value: T) {
       waiting = { value };
       stop();
-      timer = timers.set(flush, delayMs);
+      timer = timers.set(() => flush(), delayMs);
     },
     flush,
     cancel() {

@@ -395,3 +395,18 @@ test("a local setting change and a new photo both survive one cloud merge", () =
   assert.equal(merged.save.settings.muted, current.settings.muted);
   assert.deepEqual(merged.save.photoAssignments, ["museum-archive"]);
 });
+
+test("only an explicit flush marks the upload as unloading", () => {
+  const flags: boolean[] = [];
+  const timers = fakeTimers();
+  const sync = createSaveSync<number>({
+    put: (_v, unloading) => void flags.push(unloading),
+    delayMs: 3000,
+    timers,
+  });
+  sync.push(1);
+  timers.advance(3000);
+  sync.push(2);
+  sync.flush(true);
+  assert.deepEqual(flags, [false, true]);
+});

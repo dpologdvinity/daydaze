@@ -57,7 +57,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Deploy the Worker
-        run: npx wrangler deploy --config server/wrangler.jsonc --var ALLOWED_ORIGINS:"${{ vars.ALLOWED_ORIGINS }}"
+        run: npx wrangler deploy --config server/wrangler.jsonc --var ALLOWED_ORIGINS:"$ALLOWED_ORIGINS"
         env:
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

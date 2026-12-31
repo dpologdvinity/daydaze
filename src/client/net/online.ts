@@ -7,9 +7,9 @@ import { SOLO_ROOMS, type RoomId } from "../../game/rooms.ts";
 import { beforeTravel } from "./party.ts";
 import { enterApartment, homeVisit } from "./home.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { onlineSession, joinCopy, startSession } from "./session.ts";
+import { onlineSession, startSession, takeJoinCopy } from "./session.ts";
 
-export { ONLINE, onlineSession, joinCopy } from "./session.ts";
+export { ONLINE, onlineSession } from "./session.ts";
 
 /** Serializes async room transitions so fast room changes cannot finish out
  * of order, and runs `onUnmount` only when no newer transition replaced it. */
@@ -80,8 +80,7 @@ export function useOnlineRoom(room: RoomId, look: Look, home: HomeSave) {
         // only the live run takes the friend's copy: StrictMode's first,
         // discarded run must not use it up
         if (!isLive() || !session.identity()) return;
-        const copy = joinCopy.room === room ? joinCopy.copy : undefined;
-        joinCopy.room = null;
+        const copy = takeJoinCopy(room);
         // still in the old copy: a party leader tells the members where to
         // follow, and a member heading off alone leaves the party
         const partyCopy = await beforeTravel(room);

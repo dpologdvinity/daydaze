@@ -131,7 +131,10 @@ export const ticketCashierBank: RoleBank = {
     "Thunder means the gate closes. Grab your ponchos and head for the exit.",
     "Hot day, cold water at the window. Grab two.",
     "Beautiful day to ride everything. Let's do this.",
-    "Cool evening wind is coming in. Warm sweater, big smile.",
+    {
+      text: "Cool evening wind is coming in. Warm sweater, big smile.",
+      when: { time: ["evening"] },
+    },
     "Sunny weather, sunny passes, sunny you. Have fun out there.",
   ],
   "state-drunk": [

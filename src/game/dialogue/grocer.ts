@@ -14,7 +14,7 @@ export const grocerBank: RoleBank = {
       when: MARKET,
     },
     {
-      text: "Morning! I buy local produce straight off the truck.",
+      text: "Hi! I buy local produce straight off the truck.",
       when: MARKET,
     },
     {
@@ -28,7 +28,7 @@ export const grocerBank: RoleBank = {
     { text: "Hey there. Got greens, roots, or berries today?", when: MARKET },
     { text: "Shop's just warming up. Show me what you grew.", when: MARKET },
     {
-      text: "Good timing. The afternoon crowd loves fresh-picked stuff.",
+      text: "Good timing. The crowd loves fresh-picked stuff.",
       when: MARKET,
     },
     {

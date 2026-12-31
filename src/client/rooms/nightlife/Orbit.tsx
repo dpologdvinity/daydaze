@@ -7,6 +7,7 @@
 // on 18+ servers it is a real drink. Bassline (decks) and Star Siege (cabinet)
 // hotspots are offered by ui/panels/VenueGames.tsx, not drawn here.
 
+import { setGraded } from "./lightGrade.ts";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -360,8 +361,10 @@ function Lights() {
   const cyan = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (cyan.current)
-      cyan.current.intensity =
-        6 + (calm ? 0 : Math.sin(clock.elapsedTime * 3.1) * 1.5);
+      setGraded(
+        cyan.current,
+        6 + (calm ? 0 : Math.sin(clock.elapsedTime * 3.1) * 1.5),
+      );
   });
   return (
     <>

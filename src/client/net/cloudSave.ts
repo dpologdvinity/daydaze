@@ -167,7 +167,7 @@ export function useCloudSave(
       createSaveSync<SaveV1>({
         // the reply carries the server's XP and title, which replace ours,
         // unless we've switched to another account while it was in flight
-        put: (value) => {
+        put: (value, unloading) => {
           const sent = me?.id;
           const owner = account.get();
           if (
@@ -178,7 +178,7 @@ export function useCloudSave(
           )
             return;
           void onlineSession()
-            ?.storeSave(value)
+            ?.storeSave(value, false, unloading)
             .then((r) => {
               if (r.ok) accept(r.value, sent, value, r.progressRev);
             });
@@ -334,7 +334,7 @@ export function useCloudSave(
   }, [pushing, accept]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
-    const hide = () => sync.flush();
+    const hide = () => sync.flush(true);
     window.addEventListener("pagehide", hide);
     return () => window.removeEventListener("pagehide", hide);
   }, [pushing, sync]);

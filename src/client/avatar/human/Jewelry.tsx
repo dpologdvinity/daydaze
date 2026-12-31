@@ -7,8 +7,8 @@ import { BONE } from "./anims.ts";
 import {
   PIERCING_SPOTS,
   type PiercingSpot,
-  Piercings,
-  PiercingStyle,
+  type Piercings,
+  type PiercingStyle,
 } from "../../../game/avatar/look.ts";
 
 /** A piercing spot on the doll, in the model's own space (Y up): `p` the

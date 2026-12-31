@@ -6,6 +6,7 @@
 // src/client/adult.ts), so never route real players here before the age check
 // ships. Layout comes from src/game/venues/nightlife/greenHaze.ts.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -22,7 +23,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { buildGreenHazeShop } from "./greenhaze/build.ts";
+import { buildGreenHazeShop, CEILING } from "./greenhaze/build.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { Batch } from "../shared/batch.ts";
@@ -49,7 +50,7 @@ const PURPLE = "#b14dff";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 4.2;
+const H = CEILING; // one shared height: walls end at the ceiling plane
 
 // warm white paint, flat: a licensed shop's walls, not a plaster texture
 const WALL = new THREE.MeshStandardMaterial({
@@ -293,8 +294,9 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), GROW_LIGHT, {
         position: [gx, y, gz],
       });
-    b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), WOOD, {
-      position: [gx, 1.225, gz],
+    // the shelf sits on the lower light bar: wider and higher so no faces are coplanar
+    b.add(new THREE.BoxGeometry(0.66, 0.05, gd - 0.2), WOOD, {
+      position: [gx, 1.26, gz],
     });
     // two nooks: an L of couches round a low table on a rug
     NOOKS.forEach(({ table: [tx, tz] }, i) => {
@@ -501,7 +503,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (glow.current && !calm)
-      glow.current.intensity = 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2;
+      setGraded(glow.current, 5 + Math.sin(clock.elapsedTime * 0.8) * 1.2);
   });
   return (
     <>
@@ -585,7 +587,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
       />
       <TalkingNpc
         name="Jade"
-        role="coat-check"
+        role="budtender"
         look={BUDTENDER_LOOK}
         mood="idle"
         at={[BUDTENDER[0], 0, BUDTENDER[1]]}

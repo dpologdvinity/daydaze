@@ -195,11 +195,8 @@ export function Apartment({
         <boxGeometry args={[2, 1.2, 0.05]} />
         <meshBasicMaterial color={sky} toneMapped={false} />
       </mesh>
-      <mesh
-        position={[3.4, 1.1, -2.2]}
-        onClick={onShelf}
-        aria-label="Practice shelf"
-      >
+      {/* the accessible way in is the "Practice at the shelf" button in ApartmentPanel */}
+      <mesh position={[3.4, 1.1, -2.2]} onClick={onShelf}>
         <boxGeometry args={[0.9, 2.2, 0.5]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.7} />
       </mesh>

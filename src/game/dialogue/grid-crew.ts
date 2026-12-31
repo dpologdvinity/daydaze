@@ -11,7 +11,7 @@ export const gridCrewBank: RoleBank = {
   "greeting-first": [
     "Stay behind the cones, please. Thanks for coming by.",
     "Hi! Got a steady hand? I need someone to hold this flashlight.",
-    "Evening! Yes, the whole city's dark. No, it's not just you.",
+    "Hi! Yes, the whole city's dark. No, it's not just you.",
     "Hello, helper! Grab a vest from the truck.",
     "Hey, careful with the cables. Step over, not on.",
     "Welcome to the substation. It's louder than it looks.",

@@ -213,6 +213,7 @@ export function createApi({
     path: string,
     body: string | undefined,
     parse: (text: string) => T | null,
+    keepalive = false,
   ): Promise<ApiResult<T>> {
     let response: Response;
     let text: string;
@@ -220,6 +221,10 @@ export function createApi({
       response = await fetch(`${baseUrl}${path}`, {
         method,
         credentials: "include",
+        // keepalive lets a pagehide upload finish; browsers cap it near 64 KB
+        ...(keepalive && body !== undefined && body.length <= 60_000
+          ? { keepalive: true }
+          : {}),
         ...(body !== undefined && {
           headers: { "Content-Type": "application/json" },
           body,
@@ -268,12 +273,17 @@ export function createApi({
       call("GET", "/api/save", undefined, (text) =>
         loadSave(text, fallbackName),
       ),
-    putSave: (save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> =>
+    putSave: (
+      save: SaveV1,
+      hobbiesOnly = false,
+      keepalive = false,
+    ): Promise<ApiResult<SaveV1>> =>
       call(
         "PUT",
         hobbiesOnly ? "/api/save?hobbies=1" : "/api/save",
         serializeSave(save),
         (text) => loadSave(text, save.name),
+        keepalive,
       ),
     rooms: (roomId: RoomId) =>
       call("GET", `/api/rooms/${roomId}`, undefined, parseRoomCopies),

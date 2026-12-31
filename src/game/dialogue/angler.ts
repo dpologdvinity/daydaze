@@ -9,7 +9,10 @@ const MARINA = { venue: "marina" } as const;
 // Bank for the angler role (marina pier). Situations: greeting-first, tapped, idle, goodbye.
 export const anglerBank: RoleBank = {
   "greeting-first": [
-    { text: "Morning. Plenty of rail space if you're casting.", when: MARINA },
+    {
+      text: "Hey. Plenty of rail space if you're casting.",
+      when: MARINA,
+    },
     {
       text: "Hey there. Fish are biting slow, which keeps it peaceful.",
       when: MARINA,
@@ -54,7 +57,7 @@ export const anglerBank: RoleBank = {
     { text: "If I catch a boot today, I'm calling it vintage.", when: MARINA },
     { text: "Nothing beats a quiet hour by the harbor.", when: MARINA },
     { text: "The gulls really think every splash is for them.", when: MARINA },
-    { text: "Slow morning, good coffee, decent cast.", when: MARINA },
+    { text: "Slow day, good coffee, decent cast.", when: MARINA },
     { text: "Loose line misses half the bites.", when: MARINA },
     { text: "Best spot on the pier shifts with the shadow.", when: MARINA },
     { text: "Even no-catch days count as a good day here.", when: MARINA },

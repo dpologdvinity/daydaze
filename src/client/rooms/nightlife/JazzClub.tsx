@@ -11,6 +11,7 @@
 // band. There is no bartender or drink hook here; the back-bar bottles use the
 // tier-aware labels in shared/Bottles.tsx.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
 import type * as THREE from "three";
@@ -121,7 +122,7 @@ export function JazzClub({ onPick }: { onPick: PickHandler }): JSX.Element {
   useFrame(({ clock }) => {
     // candlelight breathing over the room: intensity 4 +/- 0.4, about 4.8 s a cycle
     if (glow.current && !calm)
-      glow.current.intensity = 4 + Math.sin(clock.elapsedTime * 1.3) * 0.4;
+      setGraded(glow.current, 4 + Math.sin(clock.elapsedTime * 1.3) * 0.4);
   });
   const stools = useMemo(
     () => STOOL_ZS.map((z) => [STOOL_X, 0, z, Math.PI / 2] as const),

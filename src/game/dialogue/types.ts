@@ -59,6 +59,7 @@ export const ROLE_IDS = [
   "angler",
   "gallerist",
   "farmhand",
+  "budtender",
 ] as const;
 
 /** One of ROLE_IDS. */

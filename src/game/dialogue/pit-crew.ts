@@ -78,7 +78,10 @@ export const pitCrewBank: RoleBank = {
     "Warm air, hot tires, a little drama in the wind. Perfect race day.",
     "Humid today, so the crew is drinking water like it's a sport.",
     "Thunder in the distance means the race might get cut short. Sad but true.",
-    "Cool evening breeze. Finally, I can breathe in the pits.",
+    {
+      text: "Cool evening breeze. Finally, I can breathe in the pits.",
+      when: { time: ["evening"] },
+    },
   ],
   "event-ride-ended": [
     "Checkered flag! Race is over, bring the cones in.",

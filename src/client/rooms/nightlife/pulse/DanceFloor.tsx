@@ -1,5 +1,6 @@
 // Pulse's room lights, with a point light that throbs on the beat unless the
 // player prefers reduced motion. Mounted by ../Pulse.tsx.
+import { setGraded } from "../lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
@@ -16,7 +17,7 @@ export function ClubLights() {
   const calm = useReducedMotion();
   useFrame(({ clock }) => {
     if (dance.current && !calm)
-      dance.current.intensity = 3 + Math.sin(clock.elapsedTime * 4) * 1.2;
+      setGraded(dance.current, 3 + Math.sin(clock.elapsedTime * 4) * 1.2);
   });
   return (
     <>
