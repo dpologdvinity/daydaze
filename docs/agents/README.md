@@ -22,8 +22,9 @@ does the heavy lifting. This folder is the playbook.
    the merge gate (`verify.yml`), targeted Playwright tests
    (`browser-test.yml`) and screenshots (`screenshots.yml`), so the owner's
    machine stays free.
-5. **Review by eye.** Inspect every screenshot for the PR's current head and
-   approve the workflow run after the images meet the owner's quality bar.
+5. **Review by eye.** For a PR that asked for shots or a recording, inspect
+   them for the current head against the owner's quality bar. They never gate
+   the merge; fix real problems in a follow-up PR.
 6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) merges in `main`,
    pushes the branch, enables GitHub auto-merge, and removes the worktree
    after GitHub merges the PR. To clean up stale `.worktrees/<name>`
@@ -48,9 +49,9 @@ Right after a PR opens, in this order:
 
 - Read every review thread and bot comment now. Fix or reply, and resolve
   the thread in the same push.
-- Look at the PR's screenshots the moment capture finishes, not when the whole
-  workflow run does (it pauses for `screenshot-review` approval) and not at
-  merge time. A poor shot is cheaper to fix before merge.
+- If you requested shots or a recording, look at them the moment the capture
+  finishes (the PR comment updates), not at merge time. They never gate the
+  merge, but a poor shot is cheaper to fix before it.
 - Wait on checks with one blocking command: `gh pr checks <n> --watch
   --interval 60`. If you use a single long `sleep` plus one check instead,
   repeat it until nothing is pending. `gh event listen` is not enabled for
@@ -65,60 +66,60 @@ Right after a PR opens, in this order:
 
 ## Screenshot review
 
-The required `screenshot-review` check runs on every PR to `main`. Captures
-are opt-in: the PR description's `Shots:` line picks them (`Shots: none` or no
-line: nothing; `Shots: auto`: the file-based pick in `scripts/shots/pr-shots.ts`;
-otherwise the listed registry names or raw queries, at most eight, parsed by
-`scripts/shots/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
-extra token fails selection so the mistake shows on the PR). Editing the
-description re-runs the workflow.
-A PR whose description has no `shots:` text at all takes no runner for this
-check: `pick` and `gate` are skipped by an `if:` and a skipped job counts as
-passing (the PR template carries no `Shots:` line for that reason). A PR with
-no requested shots passes after selection; attach your own
-screenshots to the PR if they show the change better. A PR that requested
-shots waits for its own successful capture and a reviewer approval. Auto-merge and `land.sh` can be
-armed while the check is pending. A new head needs a new capture and
-approval, except a catch-up merge from `main` that leaves the PR's own diff
-unchanged and brings in no file that maps to one of the PR's shots: that head
-passes with "Approval carried over from run N" and posts no new comment
-(`scripts/shots/shot-carry-over.ts`). Every passing run with shots uploads a
-`shot-approval` artifact (the PR's patch id and shots) for the next catch-up
-to compare against. If the lookup fails or anything is unsure, the PR gets a
-fresh capture and approval.
+The required `screenshot-review` check runs on every PR to `main` and **never
+waits on a capture or a person**: it passes as soon as the selection job
+(`pick`) succeeds. Screenshots and recordings are opt-in, and the author decides
+when a change is significant:
+
+- `Shots:` line: a significant change to how something looks (new or changed
+  models, textures, lighting, UI, rooms, venues). `Shots: auto` is the
+  file-based pick in `scripts/shots/pr-shots.ts`; otherwise list registry names
+  or raw queries (at most eight). `Shots: none` or no line: no capture.
+- `Recording:` line: the change is motion (animation, walking or driving,
+  minigames, camera, physics). `Recording: room=karaoke` records that scene,
+  `Recording: game=trivia` that minigame (its Play button pressed), one 15 s
+  clip through `record.yml`. `Recording: none` or no line: no clip.
+- Neither line for everything else (logic, tests, docs, CI, data, refactors,
+  tiny nudges). Attach your own screenshots if they show the change better.
+
+Both lines are parsed by `scripts/shots/pr-shot-request.ts` (the last line of
+each kind wins, and an unsafe or extra token fails selection so the mistake shows
+on the PR); editing the description re-runs the workflow. A PR whose description
+has neither `shots:` nor `recording:` text takes no runner for this check:
+`pick` and `gate` are skipped by an `if:` and a skipped job counts as passing
+(the PR template carries no `Shots:` or `Recording:` line for that reason).
+
+The capture (`shots`, `screenshots.yml`), the clip (`record`) and the PR
+comment run in parallel with the other checks. A failed or cancelled capture
+changes only the comment (it still posts, with the result), never the gate, and
+there is no approval environment: auto-merge and `land.sh` do not wait. Review
+the output when it lands, and fix real problems in a follow-up PR.
 
 1. The PR comment shows every shot inline (the PNGs of the permanent copy;
    the same grid is on the run's summary page) with the head SHA it was
    taken at: confirm it matches the PR and inspect every shot. Its gallery
-   link opens the same shots as JPEGs on the `screenshots` branch. Fork PRs
-   have neither: download the `screenshots` artifact from the run. If the
-   capture failed or no copy is available, re-run the failed jobs of the PR
-   screenshots run (`gh run rerun <run-id> --failed`): it recaptures on the
-   same test merge commit, replaces the failed shard's artifact and the merged
-   `screenshots` artifact, and updates the comment, so the new capture needs
-   its own approval like any other. Re-running a run whose head the PR has
-   since left fails (no gallery or comment is published for it); use the run
-   for the current head. If the gallery job reports a missing or expired shard artifact, re-run all
-   jobs instead. Push a new commit only when the code needs to change.
-2. On the run page, select **Review deployments**, then **screenshot-review**.
-   Approve only after the images pass review. The environment records the
-   approval and has no deployment steps. The required check then reports
-   its result on that PR commit.
-
-From the CLI, `gh run view RUN_ID --json headSha,url` shows the run's head and
-`gh run download RUN_ID -n screenshots` downloads its images. Once inspected,
-an authorized reviewer can use the
-[review pending deployments endpoint](https://docs.github.com/en/rest/actions/workflow-runs#review-pending-deployments-for-a-workflow-run)
-with the run ID and the `screenshot-review` environment ID from that run's
-`pending_deployments` response. Supplemental captures from a separate
-`screenshots.yml` run are available for diagnosis.
+   link opens the same shots as JPEGs on the `screenshots` branch. The clip is
+   linked from the same comment (the permanent MP4, or the `recording`
+   artifact on the run). Fork PRs get no comment: download the `screenshots`
+   artifact from the run. If the capture failed or no copy is available, re-run
+   the failed jobs of the PR screenshots run (`gh run rerun <run-id> --failed`):
+   it recaptures on the same test merge commit, replaces the failed shard's
+   artifact and the merged `screenshots` artifact, and updates the comment.
+   Re-running a run whose head the PR has since left fails (no gallery or
+   comment is published for it); use the run for the current head. If the
+   gallery job reports a missing or expired shard artifact, re-run all jobs
+   instead. Push a new commit only when the code needs to change.
+2. From the CLI, `gh run view RUN_ID --json headSha,url` shows the run's head,
+   `gh run download RUN_ID -n screenshots` downloads its images and
+   `-n recording` the clip. Supplemental captures from a separate
+   `screenshots.yml` run are available for diagnosis.
 
 For a new `spot=` or door shot, don't guess the camera: dispatch two or three
 raw-query framings in one `screenshots.yml` run before adding the registry
 entry, and pick the one that shows the whole facade, sign and door with the
 avatar not covering it. Include `view=full` or the framing flags do nothing ([framing tips](../guides/dev-tools.md#screenshot-tokens)).
 
-Once a PR merges, `merged-shots.yml` commits its approved shots as JPEGs to the
+Once a PR merges, `merged-shots.yml` commits its shots as JPEGs to the
 artifacts repo, grouped by ISO week and PR, with README galleries: the PR's
 description and linked issues, before/after pairs where `main`'s tour has a
 shot of the same name, the branch's `Record` MP4s, and links to the previous and
@@ -131,13 +132,9 @@ without downloading anything. To publish or redo one PR, run
 
 Keep `screenshot-review` required on `main` with **GitHub Actions** as its
 source, alongside the existing checks. Leave **Require branches to be up to date**
-off so green PRs merge in parallel.
-In **Settings → Environments → screenshot-review**, configure the authorized
-reviewers and disable administrator bypass for the environment. Allow
-self-review so the reviewer can approve after inspecting a run they started
-from the owner's account. Keep that environment free of secrets and
-deployment steps. When restoring the settings, configure the environment
-first, then add the required check after GitHub has reported it on a PR.
+off so green PRs merge in parallel. The old `screenshot-review` environment
+(reviewer approval) is no longer used by any workflow; it can be deleted in
+**Settings → Environments**.
 An open PR without the check needs a new run before it can merge.
 
 ## Runner budget
@@ -173,7 +170,7 @@ Cheap gate jobs also avoid taking a runner when they have nothing to do:
   `paths:` reports nothing and would leave a required check pending forever, so
   required checks never sit behind workflow-level `paths:`.
 - `screenshot-review` (`pick`, `gate`): skipped when the PR description has no
-  `shots:` text. `browser-tests`: skipped when `plan` found nothing to run
+  `shots:` or `recording:` text. `browser-tests`: skipped when `plan` found nothing to run
   (not required).
 - Not required, so they may use `paths:` or `if:`: `autofix` (only formattable
   files, never for Dependabot or its own push), `title` (a push re-checks only

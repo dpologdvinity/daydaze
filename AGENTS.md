@@ -156,7 +156,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   after git's 100 ms default lock timeout.
 - **Do not merge `main` into your branch by default.** PRs need not be up to
   date to merge, and every new head restarts CI (browser jobs run 13-17 min)
-  and resets `screenshot-review`. Merge `origin/main` (merge, no rebase) only
+  and re-runs any requested capture. Merge `origin/main` (merge, no rebase) only
   to resolve a conflict, or when a failure on your branch is already fixed on
   `main`. Never use GitHub's Update branch for anything else. Push early
   and open the PR as a draft once the first slice works, so CI starts. Keep it
@@ -178,15 +178,18 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - If Sourcery, Codacy or CodeRabbit opens a review thread, consider each
     suggestion: fix it (or reply explaining why not, e.g. missing-`node_modules`
     analyzer false positives) and resolve the thread.
-  - PR screenshots are opt-in: add a `Shots:` line to the PR description
-    (`Shots: city-day room=city&at=10,5`, or `Shots: auto` for the file-based
-    pick) only when the change is visual and the shots would show it; or attach
-    your own screenshots to the PR. No line means no capture. Inspect every
-    screenshot you requested for the current head and approve the
-    `screenshot-review` environment on that run only after reviewing the
-    artifact. GitHub requires that check again after each branch update.
-    If a visual decision needs extra shots, keep the PR draft while you
-    capture and review them. See [screenshot review](docs/agents/README.md#screenshot-review).
+  - PR screenshots and recordings are opt-in and never block the merge. You
+    decide whether a change is significant: add a `Shots:` line to the PR
+    description (`Shots: city-day room=city&at=10,5`, or `Shots: auto` for the
+    file-based pick) for a significant visual change, and a `Recording:` line
+    (`Recording: room=karaoke` or `Recording: game=trivia`, one ~15 s clip) when
+    motion is what changed (animation, walking or driving, minigames, camera,
+    physics). Add nothing for everything else; or attach your own screenshots.
+    The required `screenshot-review` check passes as soon as the selection runs,
+    with no approval step: capture and recording run in parallel, so inspect
+    them when they land (before or after the merge) and fix real problems in
+    a follow-up PR. If a visual decision needs extra shots, keep the PR draft
+    while you capture and review them. See [screenshot review](docs/agents/README.md#screenshot-review).
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
     hold; otherwise leave it to auto-merge:
     - every check is green;
@@ -228,10 +231,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
-    Same-repository PRs that ask for shots with a `Shots:` line in the
-    description (`pr-screenshots.yml`, read by `scripts/shots/pr-shot-request.ts`;
-    `Shots: auto` uses `scripts/shots/pr-shots.ts`) get a
-    comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
+    Same-repository PRs that ask for shots with a `Shots:` line (or a clip with
+    a `Recording:` line) in the description (`pr-screenshots.yml`, read by
+    `scripts/shots/pr-shot-request.ts`; `Shots: auto` uses
+    `scripts/shots/pr-shots.ts`; the clip is `record.yml`) get a
+    comment showing them inline (with a link to the clip), a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
     artifact (kept 7 days) and the permanent copy linked. When a PR merges,
     `merged-shots.yml` commits its shots as JPEGs to
@@ -270,7 +274,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   draft (when it opens or is marked ready), once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`,
   and Sourcery review succeeds or is skipped (its review limit) on the current head. After 30 minutes without
   those results, it warns and leaves auto-merge disabled. GitHub
-  holds the merge for the current head's required `screenshot-review` check.
+  holds the merge for the current head's required `screenshot-review` check,
+  which passes once the shot selection finishes and never waits for a capture.
   To turn on auto-merge by hand,
   wait for CodeRabbit's check on the head to complete successfully, neutrally
   or as `SKIPPED`, and for Sourcery review to succeed or be skipped, then
@@ -293,10 +298,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   runs the full suite after every merge: if two PRs that are green alone
   break `main` together, fix it first. A main-only merge you push re-runs the
   fast checks plus the browser tests both sides reach
-  (`scripts/main-merged-only.sh`, `scripts/ci/catch-up-tests.ts`), and keeps its
-  screenshot approval when main brought in nothing that changes the PR's shots
-  (`scripts/shots/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
-  before pushing: bots add commits.
+  (`scripts/main-merged-only.sh`, `scripts/ci/catch-up-tests.ts`). Pull your
+  branch (`git pull --no-rebase`) before pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room
   buttons. Headless WebGL is CPU SwiftShader, so run only the tests you need; a

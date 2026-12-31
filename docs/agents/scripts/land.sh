@@ -7,7 +7,7 @@
 # to that head. main merges a PR once it has no conflicts with main and every
 # required check passes (browser suites included); it need not be up to date, so
 # green PRs merge in parallel. The script then polls every 3 min (up to 4 hours)
-# for the merge, reporting failed checks, pending screenshot review and
+# for the merge, reporting failed checks and
 # unresolved review threads, and finally removes the worktree and the local and
 # remote branch. No local verify: the owner's machine stays free.
 #
@@ -39,7 +39,7 @@ cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
 # bots add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
-# No catch-up merge: each one restarts CI and resets screenshot-review. Only stop on a real conflict.
+# No catch-up merge: each one restarts CI and re-runs any requested capture. Only stop on a real conflict.
 git fetch origin main || exit 1
 git merge-tree --write-tree HEAD origin/main >/dev/null || { echo "$w CONFLICT with main: merge origin/main into $b, fix, rerun"; exit 1; }
 git push -q origin "HEAD:refs/heads/$b" || exit 1
@@ -69,8 +69,7 @@ for _ in $(seq 1 30); do
 done
 [ -n "$enabled" ] || { echo "$w NO-REVIEW: CodeRabbit: $coderabbit, Sourcery: $sourcery; auto-merge remains disabled"; exit 1; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
-echo "For mapped visual changes, inspect and approve the current run's screenshots: gh pr checks $pr."
-review_link=
+echo "Screenshots and recordings (Shots:/Recording: lines) never block the merge; inspect them in the PR comment."
 last_threads=
 # a full browser run is ~35 min: check every 3 min (agents share one API limit) for up to 4 hours
 for _ in $(seq 1 80); do
@@ -91,11 +90,6 @@ for _ in $(seq 1 80); do
         echo "Push a new head to restart screenshot review."
       fi
       exit 1
-    fi
-    pending_review=$(jq -r '.[] | select(.state == "WAITING" and .name == "review screenshots") | .link' <<< "$checks")
-    if [ -n "$pending_review" ] && [ "$pending_review" != "$review_link" ]; then
-      echo "$w SCREENSHOT REVIEW on PR #$pr: $pending_review"
-      review_link=$pending_review
     fi
   fi
   if threads=$(gh api graphql --paginate -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -F pr="$pr" \
