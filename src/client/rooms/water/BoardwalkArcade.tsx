@@ -10,6 +10,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
+import { isMesh } from "../../world/guards.ts";
 import {
   ATTENDANT,
   BOUNDS,
@@ -172,7 +173,7 @@ function carpetTex() {
  * Builds the whole static room (walls, neon stripes, lanes, claw machine,
  * pinball tables, prize counter and shelves) as one merged object via `Batch`.
  * `board` is the ring-board texture for the lane faces. Built once per texture;
- * the geometries and the `FACE` material are not disposed on unmount.
+ * the geometries and the `FACE` material are disposed by the caller on unmount.
  */
 function useRoom(board: THREE.Texture) {
   return useMemo(() => {
@@ -439,6 +440,18 @@ export function BoardwalkArcade({
     [board, carpet],
   );
   const room = useRoom(board);
+  // the merged geometries and the per-call FACE material (the one that wears the board texture)
+  useEffect(
+    () => () => {
+      room.traverse((o) => {
+        if (!isMesh(o)) return;
+        o.geometry.dispose();
+        if (!Array.isArray(o.material) && o.material.map === board)
+          o.material.dispose();
+      });
+    },
+    [room, board],
+  );
   return (
     <>
       <color attach="background" args={["#0c0818"]} />
