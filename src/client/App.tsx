@@ -878,98 +878,100 @@ export function App() {
         ),
       );
     };
-    coldDesk.onTissue = () =>
-      setSave((s) => {
-        if (Date.now() < coldDesk.sneezeBuildUpUntil) {
-          coldDesk.pendingSneezeCovered = true;
-        }
-        const next = grabTissue(s.cold, Date.now());
-        if (!next) {
-          setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
-          return s;
-        }
-        playNoseBlow(0);
-        setNotice("You wipe your nose. Your next sneeze is covered.");
-        return { ...s, cold: next };
-      });
-    coldDesk.onBuyTissues = () =>
-      setSave((s) => {
-        const r = buyTissues(s.cold, s.coins);
-        if (!r) {
-          setNotice("Can't buy tissues right now.");
-          return s;
-        }
-        setNotice("You bought a pack of tissues.");
-        return { ...s, cold: r.cold, coins: r.coins };
-      });
-    coldDesk.onCoughDrop = () =>
-      setSave((s) => {
-        const next = takeCoughDrop(s.cold, Date.now());
-        if (!next) {
-          setNotice(
-            s.cold.coughDrops < 1
-              ? "No cough drops left."
-              : "Your throat is already soothed.",
-          );
-          return s;
-        }
-        setNotice("Cough drop soothes your throat.");
-        return { ...s, cold: next };
-      });
-    coldDesk.onBuyCoughDrops = () =>
-      setSave((s) => {
-        const r = buyCoughDrops(s.cold, s.coins);
-        if (!r) {
-          setNotice("Can't buy cough drops right now.");
-          return s;
-        }
-        setNotice("You bought a pack of cough drops.");
-        return { ...s, cold: r.cold, coins: r.coins };
-      });
-    coldDesk.onFeverPatch = () =>
-      setSave((s) => {
-        const next = applyFeverPatch(s.cold, Date.now());
-        if (!next) {
-          setNotice(
-            s.cold.feverPatches < 1
-              ? "No fever patches left."
-              : "You already have a fever patch on.",
-          );
-          return s;
-        }
-        setNotice("Cooling fever patch applied — fever easing.");
-        return { ...s, cold: next };
-      });
-    coldDesk.onBuyFeverPatches = () =>
-      setSave((s) => {
-        const r = buyFeverPatches(s.cold, s.coins);
-        if (!r) {
-          setNotice("Can't buy fever patches right now.");
-          return s;
-        }
-        setNotice("You bought a pack of fever patches.");
-        return { ...s, cold: r.cold, coins: r.coins };
-      });
-    coldDesk.onFluTest = () =>
-      setSave((s) => {
-        const r = runFluTest(s.cold, Date.now(), s.coins);
-        if (!r) {
-          setNotice("Not enough coins for a flu test.");
-          return s;
-        }
+    // Handlers read the latest save, run side effects (sound, notices) once,
+    // then queue a pure updater: updaters must not have side effects (#1809).
+    coldDesk.onTissue = () => {
+      const s = latest.current;
+      if (Date.now() < coldDesk.sneezeBuildUpUntil) {
+        coldDesk.pendingSneezeCovered = true;
+      }
+      const next = grabTissue(s.cold, Date.now());
+      if (!next) {
+        setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
+        return;
+      }
+      playNoseBlow(0);
+      setNotice("You wipe your nose. Your next sneeze is covered.");
+      setSave((p) => ({ ...p, cold: next }));
+    };
+    coldDesk.onBuyTissues = () => {
+      const s = latest.current;
+      const r = buyTissues(s.cold, s.coins);
+      if (!r) {
+        setNotice("Can't buy tissues right now.");
+        return;
+      }
+      setNotice("You bought a pack of tissues.");
+      setSave((p) => ({ ...p, cold: r.cold, coins: r.coins }));
+    };
+    coldDesk.onCoughDrop = () => {
+      const s = latest.current;
+      const next = takeCoughDrop(s.cold, Date.now());
+      if (!next) {
         setNotice(
-          r.result === "flu"
-            ? "Flu test positive: it's the flu! Rest up."
-            : r.result === "severe"
-              ? "Result: bad cold (not the flu)."
-              : r.result === "mild"
-                ? "Result: mild cold."
-                : r.result === "incubating"
-                  ? "Result: early exposure (incubating)."
-                  : "Result: healthy!",
+          s.cold.coughDrops < 1
+            ? "No cough drops left."
+            : "Your throat is already soothed.",
         );
-        return { ...s, cold: r.cold, coins: r.coins };
-      });
+        return;
+      }
+      setNotice("Cough drop soothes your throat.");
+      setSave((p) => ({ ...p, cold: next }));
+    };
+    coldDesk.onBuyCoughDrops = () => {
+      const s = latest.current;
+      const r = buyCoughDrops(s.cold, s.coins);
+      if (!r) {
+        setNotice("Can't buy cough drops right now.");
+        return;
+      }
+      setNotice("You bought a pack of cough drops.");
+      setSave((p) => ({ ...p, cold: r.cold, coins: r.coins }));
+    };
+    coldDesk.onFeverPatch = () => {
+      const s = latest.current;
+      const next = applyFeverPatch(s.cold, Date.now());
+      if (!next) {
+        setNotice(
+          s.cold.feverPatches < 1
+            ? "No fever patches left."
+            : "You already have a fever patch on.",
+        );
+        return;
+      }
+      setNotice("Cooling fever patch applied — fever easing.");
+      setSave((p) => ({ ...p, cold: next }));
+    };
+    coldDesk.onBuyFeverPatches = () => {
+      const s = latest.current;
+      const r = buyFeverPatches(s.cold, s.coins);
+      if (!r) {
+        setNotice("Can't buy fever patches right now.");
+        return;
+      }
+      setNotice("You bought a pack of fever patches.");
+      setSave((p) => ({ ...p, cold: r.cold, coins: r.coins }));
+    };
+    coldDesk.onFluTest = () => {
+      const s = latest.current;
+      const r = runFluTest(s.cold, Date.now(), s.coins);
+      if (!r) {
+        setNotice("Not enough coins for a flu test.");
+        return;
+      }
+      setNotice(
+        r.result === "flu"
+          ? "Flu test positive: it's the flu! Rest up."
+          : r.result === "severe"
+            ? "Result: bad cold (not the flu)."
+            : r.result === "mild"
+              ? "Result: mild cold."
+              : r.result === "incubating"
+                ? "Result: early exposure (incubating)."
+                : "Result: healthy!",
+      );
+      setSave((p) => ({ ...p, cold: r.cold, coins: r.coins }));
+    };
     coldDesk.onDrink = () =>
       setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
     coldDesk.onSneeze = () => {
@@ -1001,24 +1003,23 @@ export function App() {
           passedOut: energy <= 0 ? s.cold.passedOut : false,
         },
       }));
-    coldDesk.onDebugToggleMask = () =>
-      setSave((s) => {
-        const next = toggleMask(s.cold);
-        setNotice(next.masked ? "Mask on." : "Mask off.");
-        return { ...s, cold: next };
-      });
+    coldDesk.onDebugToggleMask = () => {
+      const next = toggleMask(latest.current.cold);
+      setNotice(next.masked ? "Mask on." : "Mask off.");
+      setSave((p) => ({ ...p, cold: next }));
+    };
     coldDesk.onDebugToggleRest = () =>
       setSave((s) => ({
         ...s,
         cold: { ...s.cold, resting: !s.cold.resting, passedOut: false },
       }));
-    coldDesk.onDebugMedicine = () =>
-      setSave((s) => {
-        const result = takeMedicine(s.cold, Date.now(), Math.max(s.coins, 100));
-        if (!result) return s;
-        setNotice("Medicine eased your symptoms temporarily.");
-        return { ...s, cold: result.cold };
-      });
+    coldDesk.onDebugMedicine = () => {
+      const s = latest.current;
+      const result = takeMedicine(s.cold, Date.now(), Math.max(s.coins, 100));
+      if (!result) return;
+      setNotice("Medicine eased your symptoms temporarily.");
+      setSave((p) => ({ ...p, cold: result.cold }));
+    };
     return () => {
       coldDesk.onExpose = null;
       coldDesk.onFoodExposed = null;
@@ -1994,11 +1995,9 @@ export function App() {
             onTissue={() => coldDesk.onTissue?.()}
             onBuyTissues={() => coldDesk.onBuyTissues?.()}
             onToggleMask={() => {
-              setSave((s) => {
-                const next = toggleMask(s.cold);
-                setNotice(next.masked ? "Mask on." : "Mask off.");
-                return { ...s, cold: next };
-              });
+              const next = toggleMask(latest.current.cold);
+              setNotice(next.masked ? "Mask on." : "Mask off.");
+              setSave((s) => ({ ...s, cold: next }));
             }}
           />
         </LazyPanel>
