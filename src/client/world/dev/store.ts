@@ -471,7 +471,7 @@ interface PendingTeleport {
   room: string;
   x: number;
   z: number;
-  yaw?: number;
+  yaw?: number | undefined;
   expires: number;
 }
 const PENDING_TELEPORT_MS = 5000;
