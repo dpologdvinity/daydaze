@@ -16,6 +16,10 @@
 [![gitleaks](https://github.com/dpologdvinity/daydaze/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/gitleaks.yml)
 [![link check](https://github.com/dpologdvinity/daydaze/actions/workflows/link-check.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/link-check.yml)
 [![node minimum](https://github.com/dpologdvinity/daydaze/actions/workflows/node-min.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/node-min.yml)
+[![browser tests](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml)
+[![online tests](https://github.com/dpologdvinity/daydaze/actions/workflows/online-test.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/online-test.yml)
+[![service worker tests](https://github.com/dpologdvinity/daydaze/actions/workflows/sw-test.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/sw-test.yml)
+[![actionlint](https://github.com/dpologdvinity/daydaze/actions/workflows/actionlint.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/actionlint.yml)
 [![outdated dependencies](https://img.shields.io/github/issues-pr/dpologdvinity/daydaze/dependencies?label=outdated%20dependencies)](https://github.com/dpologdvinity/daydaze/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies)
 
 A multiplayer open-city game for adults: GTA-style city life meets IMVU-style
