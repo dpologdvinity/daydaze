@@ -40,6 +40,8 @@ for src in "$DIR"/*.glb; do
     cobra-light) target=250 ;;
     mast-signal) target=300 ;;
     # Preserve the canopy poles, scalloped awning and individual produce.
+    # The casters turn to spikes at 350 triangles, so keep more of them.
+    dumpster) target=900; texture_size=256; simplify_error=0.01 ;;
     fruit-stand) target=1766; texture_size=512; simplify_error=0.01 ;;
   esac
   ratio="$(node -e 'console.log(Math.max(0.05, Math.min(0.5, process.argv[1] / process.argv[2])).toFixed(3))' "$target" "$tris")"
