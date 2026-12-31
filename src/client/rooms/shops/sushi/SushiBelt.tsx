@@ -8,6 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import { useFitted } from "../../shared/Prop.tsx";
+import { useEndOnUnmount } from "../../shared/useNow.ts";
 import * as THREE from "three";
 import {
   BELT,
@@ -90,8 +91,10 @@ function Belt(): JSX.Element {
     [dome, cover],
   );
   // `tick` only runs here, so a round must not outlive the belt: reset the
-  // store on unmount instead of leaving it on with the panel clock running
-  useEffect(() => leave, []);
+  // store on a real unmount. The shared hook defers the reset a microtask so
+  // StrictMode's simulated unmount (which lands after a click that started a
+  // round before the belt's models loaded) does not end the round at once.
+  useEndOnUnmount(leave, sushi);
   useFrame(() => {
     const p = plates.current;
     const q = pieces.current;
