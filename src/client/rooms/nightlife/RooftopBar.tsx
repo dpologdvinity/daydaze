@@ -182,9 +182,8 @@ function FirePit() {
     const g = flames.current;
     // flames lick by scaling each cone's height; frozen under reduced motion
     if (g && !calm)
-      g.children.forEach((c, i) => {
-        c.scale.y = 1 + Math.sin(t * (7 + i * 2.3) + i) * 0.25;
-      });
+      for (let i = 0; i < g.children.length; i++)
+        g.children[i].scale.y = 1 + Math.sin(t * (7 + i * 2.3) + i) * 0.25;
     if (light.current)
       setGraded(
         light.current,

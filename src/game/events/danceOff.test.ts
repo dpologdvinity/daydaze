@@ -6,6 +6,7 @@ import {
   DANCE_OFF_SECONDS,
   danceOffAt,
   danceOffIndex,
+  danceOffOn,
 } from "./danceOff.ts";
 
 test("a dance-off runs for its half minute, then counts down to the next", () => {
@@ -20,4 +21,10 @@ test("a dance-off runs for its half minute, then counts down to the next", () =>
   });
   assert.equal(danceOffIndex(t0 + 5), danceOffIndex(t0 + DANCE_OFF_EVERY - 1));
   assert.equal(danceOffIndex(t0 + DANCE_OFF_EVERY), danceOffIndex(t0) + 1);
+});
+
+test("danceOffOn agrees with danceOffAt without allocating a state", () => {
+  for (const t of [-1, 0, 12, DANCE_OFF_SECONDS, 150, DANCE_OFF_EVERY + 5]) {
+    assert.equal(danceOffOn(t), danceOffAt(t).on, `t=${t}`);
+  }
 });
