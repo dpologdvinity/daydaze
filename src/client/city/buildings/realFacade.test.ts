@@ -3,12 +3,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BUILDINGS } from "../../../game/city/layout.ts";
+import { facingOf } from "../../../game/city/street/dressing.ts";
 import {
   buildingGeometry,
   chunkGeometry,
   chunkKey,
   corniceSpots,
+  doorLeaf,
   doorSpots,
+  facesOf,
   GROUPS,
   recipeOf,
   roofSpots,
@@ -125,5 +128,38 @@ test("neighboring shop bays never share a photo cell", () => {
       seen.add(cell);
     }
     assert.equal(seen.size, 10, "ten bays cover all ten photos");
+  }
+});
+
+test("facesOf marks the face facingOf turns toward as the front (#1861)", () => {
+  let turned = 0;
+  for (const b of BUILDINGS) {
+    const { yaw, front } = facingOf(b);
+    const faces = facesOf(b);
+    const fronts = faces.filter((f) => f.front);
+    assert.equal(fronts.length, 1, `${b.id ?? "building"} has one front`);
+    const n = fronts[0].n;
+    // yaw 0: north or south by out1; +90 deg: east; -90 deg: west
+    const want = yaw === 0 ? [0, front.out1] : [yaw > 0 ? 1 : -1, 0];
+    assert.deepEqual([n.x, n.z], want, `${b.id ?? "building"} front normal`);
+    if (yaw !== 0) turned++;
+  }
+  assert.ok(turned > 0, "the plan has east/west fronts to check");
+});
+test("doorLeaf keeps the door pair inside its bay (#1862)", () => {
+  // a wide bay keeps the 2 m pair with wall glass each side
+  const wide = doorLeaf(0, 4);
+  assert.equal(wide.half, 1);
+  assert.equal(wide.sides, true);
+  // a 1.5 m tower bay: the leaf fills it, with no inverted side quads
+  const tower = doorLeaf(0, 1.38);
+  assert.ok(tower.half <= 0.69 + 1e-9);
+  assert.equal(tower.sides, false);
+  assert.ok(tower.inner >= 0 && tower.inner < tower.half);
+  // the side glass width is never negative for any bay width
+  for (let w = 0.2; w < 5; w += 0.1) {
+    const { half, sides } = doorLeaf(0, w);
+    assert.ok(half * 2 <= w + 1e-9, `leaf fits a ${w} m bay`);
+    if (sides) assert.ok(w / 2 - half > 0);
   }
 });

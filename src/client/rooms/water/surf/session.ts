@@ -5,6 +5,7 @@
 // store, so there is one ride at a time.
 import {
   newRide,
+  RIDE,
   step,
   surfScore,
   trick,
@@ -58,11 +59,33 @@ export function tryTrick(now: number) {
 
 /** Advances the ride `dt` seconds (call once per frame); pays out its score
  * once, on the frame it stops riding (a wipeout still pays what was earned).
- * Writes the store every frame, so subscribers re-render at frame rate. */
+ * The panel only shows the score, the whole seconds left, the state, the
+ * tricks and two flags, so the store notifies (and the panel re-renders) only
+ * when one of those changes; otherwise the live ride is swapped in quietly for
+ * the frame loop's `get()`. */
 export function tick(dt: number) {
   const s = surfing.get();
   if (!s.on || s.surf.state !== "riding") return;
   const surf = step(s.surf, s.lean, dt);
+  if (samePanel(s.surf, surf)) {
+    // shortcut: mutates the store's state object in place (no notify), since
+    // `set` would wake every subscriber; the next `set` spreads it as usual.
+    s.surf = surf;
+    return;
+  }
   surfing.set({ surf });
   if (surf.state !== "riding") award("surf", surfScore(surf));
+}
+
+/** True when two ride states render the same in the panel: same score, whole
+ * seconds left, state, trick count, out-of-pocket flag and charged flag. */
+export function samePanel(a: Surf, b: Surf): boolean {
+  return (
+    surfScore(a) === surfScore(b) &&
+    Math.ceil(RIDE - a.t) === Math.ceil(RIDE - b.t) &&
+    a.state === b.state &&
+    a.tricks === b.tricks &&
+    a.out > 0 === b.out > 0 &&
+    a.charge >= 1 === b.charge >= 1
+  );
 }

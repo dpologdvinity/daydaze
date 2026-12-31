@@ -38,7 +38,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { BarStools } from "../shared/BarStools.tsx";
 import { BEACH_PROPS, SUNBED, useBeachProps } from "../shared/beachProps.ts";
 import { Batch } from "../shared/batch.ts";
-import { Bottles } from "../shared/Bottles.tsx";
+import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { plant, stringLights } from "../shared/details.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { NeonText, MARQUEE } from "../shared/Neon.tsx";
@@ -51,6 +51,13 @@ import { RoofSky } from "../real/RoofSky.tsx";
 import { GameShowHost } from "../shared/GameShowHost.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { causticTex } from "../water/waterpark/materials.ts";
+
+/** The bottles along the bar top. A module constant: `Bottles` rebuilds (and
+ * disposes) its batched meshes whenever `rows` changes identity, so an inline
+ * array would do that on every render (#1777). */
+const BAR_BOTTLES: readonly ShelfRow[] = [
+  { x0: BAR.z0 + 0.3, x1: BAR.z1 - 0.3, y: 1.12, z: 0, count: 9 },
+];
 
 /** Deck bounds in meters, and its width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -470,12 +477,7 @@ export function HotelRooftop({
       <BarStools at={stools} color="#ff7aa8" />
       {/* bottles along the bar top, the row turned to run down the bar */}
       <group position={[BAR.x0 + 0.2, 0, 0]} rotation-y={-Math.PI / 2}>
-        <Bottles
-          rows={[
-            { x0: BAR.z0 + 0.3, x1: BAR.z1 - 0.3, y: 1.12, z: 0, count: 9 },
-          ]}
-          seed={47}
-        />
+        <Bottles rows={BAR_BOTTLES} seed={47} />
       </group>
       <Suspense fallback={null}>
         <PropSet

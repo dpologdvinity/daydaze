@@ -280,6 +280,7 @@ export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
   const showroom = useShowroom();
   const fitout = useMemo(buildDealership, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
+  useEffect(() => () => disposeGroup(showroom), [showroom]);
   const chairs = useMemo(
     () => CHAIRS.map(({ at, yaw }) => [at[0], 0, at[1], yaw] as const),
     [],

@@ -1,5 +1,5 @@
 name: Node minimum
-# package.json says Node >=22.22.2, but ci.yml only runs the version in .nvmrc
+# package.json says Node >=24.15.0, but ci.yml only runs the version in .nvmrc
 # (26). This runs the unit tests on the minimum, so the "engines" claim stays
 # true. Nothing here is a required check.
 #
@@ -7,6 +7,10 @@ name: Node minimum
 # Concurrency: one run per ref; a newer push cancels the older run.
 # Permissions: contents read; no secrets.
 # Keep `node-version` below equal to the lower bound of `engines.node`.
+# Why 24, not 22: on Node 22.22 the ESM loader's CommonJS translator fails with
+# "Cannot read properties of undefined (reading 'exports')" when a test loads
+# three, @react-three/fiber or eslint (cyclic require), so 35 test files cannot
+# run there even though jsdom 31 accepts ^22.22.2.
 on:
   push:
     branches: [main]
@@ -21,14 +25,14 @@ permissions:
   contents: read
 jobs:
   unit:
-    name: unit tests on Node 22.22.2
+    name: unit tests on Node 24.15.0
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.22.2
+          node-version: 24.15.0
           cache: npm
       - run: npm ci
       - run: npm test

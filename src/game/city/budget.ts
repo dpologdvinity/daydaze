@@ -192,7 +192,7 @@ export const MODEL_COST: Readonly<
   "meshy/street/bus-shelter-lo": { tris: 351, parts: 1 },
   "meshy/street/bus-stop-sign": { tris: 411, parts: 1 },
   "meshy/street/cobra-light-lo": { tris: 250, parts: 1 },
-  "meshy/street/dumpster-lo": { tris: 348, parts: 1 },
+  "meshy/street/dumpster-lo": { tris: 899, parts: 1 },
   "meshy/street/fire-escape-lo": { tris: 350, parts: 1 },
   "meshy/street/food-truck-lo": { tris: 360, parts: 1 },
   "meshy/street/fruit-stand-lo": { tris: 1766, parts: 1 },

@@ -108,7 +108,7 @@ const scratch = {
 /** A green: its felt cut to the hole's outline, curbs along every wall,
  * bumpers as rocks (the lighthouse on hole 3), and the cup with its flag, all
  * in the hole's own space shifted into the room by `holeToRoom`. The felt
- * geometry is not disposed on unmount. */
+ * geometry is disposed on unmount. */
 function Green({ index }: { index: number }) {
   const hole = HOLES[index];
   const felt = useMemo(() => {

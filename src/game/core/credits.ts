@@ -1478,7 +1478,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
         usedFor:
-          "Vintage instant camera on the apartment photo shelf, with three detail levels.",
+          "Vintage instant camera on the apartment photo shelf, with three detail levels. The Amusement Park photo booth's instant camera (normalized and texture-compressed).",
       },
       {
         title: "Telescope",
@@ -3731,7 +3731,8 @@ export const CREDITS: readonly {
         author: "Zsky",
         license: "CC-BY 3.0",
         url: "https://poly.pizza/m/OWczicNWhO",
-        usedFor: "Line 1 bus stops, rescaled with simplified distance models.",
+        usedFor:
+          "Line 1 bus stops, rescaled with simplified distance models. Avenue bus shelters, decimated.",
       },
       {
         title: "Sci-Fi Essentials Kit",
@@ -4676,7 +4677,8 @@ export const CREDITS: readonly {
         author: "Mateusz Sadek",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/ocean_buoy",
-        usedFor: "Buoys hung under the roof at Swell Surf Co., simplified.",
+        usedFor:
+          "Buoys hung under the roof at Swell Surf Co., simplified. Channel buoys off the Marina and the Seaside Swim, simplified.",
       },
       {
         title: "Lifebuoy",
@@ -4690,15 +4692,8 @@ export const CREDITS: readonly {
         author: "Kuutti Siitonen",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/lambis_shell",
-        usedFor: "Shells on the counter at Swell Surf Co., simplified.",
-      },
-      {
-        title: "Ocean Buoy",
-        author: "Mateusz Sadek",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/ocean_buoy",
         usedFor:
-          "Channel buoys off the Marina and the Seaside Swim, simplified.",
+          "Shells on the counter at Swell Surf Co., simplified. Shells on the Mermaid Cove's sand and the reef floor, simplified.",
       },
       {
         title: "Lateral Sea Marker",
@@ -4719,7 +4714,8 @@ export const CREDITS: readonly {
         author: "James Ray Cock",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/wooden_crate_01",
-        usedFor: "Dock boxes at the Marina, simplified.",
+        usedFor:
+          "Dock boxes at the Marina, simplified. Crates of rental skates on the counter at the Starlite Roller Disco, simplified.",
       },
       {
         title: "Coast Rocks 05",
@@ -4735,14 +4731,6 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/rock_moss_set_01",
         usedFor: "The Mermaid Cove's mossy sea-cave mouth, simplified.",
-      },
-      {
-        title: "Lambis Shell",
-        author: "Kuutti Siitonen",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/lambis_shell",
-        usedFor:
-          "Shells on the Mermaid Cove's sand and the reef floor, simplified.",
       },
       {
         title: "Treasure Chest",
@@ -4803,14 +4791,6 @@ export const CREDITS: readonly {
         url: "https://polyhaven.com/a/plastic_crate_02",
         usedFor:
           "Equipment crates against the east wall at Flip City Gymnastics, simplified.",
-      },
-      {
-        title: "Wooden Crate 01",
-        author: "James Ray Cock",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/wooden_crate_01",
-        usedFor:
-          "Crates of rental skates on the counter at the Starlite Roller Disco, simplified.",
       },
       {
         title: "Garden Gnome",
@@ -5304,7 +5284,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://poly.pizza/m/jLxjFxFRpw",
         usedFor:
-          "Park-green benches on sidewalks and in the park, bleached gray on Beachside's deck.",
+          "Park-green benches on sidewalks and in the park, bleached gray on Beachside's deck. The community garden bench.",
       },
       {
         title: "Mailbox",
@@ -5326,13 +5306,6 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://poly.pizza/m/DzsJ2LPVKZ",
         usedFor: "Sidewalk bike racks, decimated.",
-      },
-      {
-        title: "Bus Stop",
-        author: "Zsky",
-        license: "CC-BY 3.0",
-        url: "https://poly.pizza/m/OWczicNWhO",
-        usedFor: "Avenue bus shelters, decimated.",
       },
       {
         title: "Palm Tree",
@@ -5775,13 +5748,6 @@ export const CREDITS: readonly {
         usedFor: "The continuous picket fence around the community garden.",
       },
       {
-        title: "Bench",
-        author: "Quaternius",
-        license: "CC0 1.0",
-        url: "https://poly.pizza/m/jLxjFxFRpw",
-        usedFor: "The community garden bench.",
-      },
-      {
         title: "Shovel",
         author: "Quaternius",
         license: "CC0 1.0",
@@ -5875,14 +5841,6 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://poly.pizza/m/f_LuAcP2_Yh",
         usedFor: "A vendor cart on the boardwalk deck.",
-      },
-      {
-        title: "Free Vintage Instant Film Camera 3d Model",
-        author: "mah.in",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
-        usedFor:
-          "The Amusement Park photo booth's instant camera (normalized and texture-compressed).",
       },
       {
         title: "Carnival Booth",
@@ -9898,9 +9856,10 @@ export const CREDITS: readonly {
       },
       {
         title: "MotionSmith sneeze motion",
-        author: "MotionSmith (local library)",
-        license: "Local asset license",
-        url: "https://www.daydaze.local/",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/sneeze",
         usedFor:
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
       },

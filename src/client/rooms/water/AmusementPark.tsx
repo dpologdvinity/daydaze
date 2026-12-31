@@ -98,6 +98,8 @@ const BEAMS: readonly Beam[] = [
 
 // How close (meters, XZ plane) the doll must walk to its ring before it is seated.
 const ARRIVE_METRES = 0.3;
+/** The per-frame tick event, reused (`rideStep` only reads it) so the frame loop allocates none. */
+const tickEvent = { type: "tick" as const, now: 0 };
 
 /**
  * A glowing boarding ring on the floor plus a floating name button over it.
@@ -264,7 +266,9 @@ export function AmusementPark({
         dispatch({ type: "cancel" });
       }
     }
-    dispatch({ type: "tick", now });
+    // one reused event, so the per-frame tick allocates nothing
+    tickEvent.now = now;
+    dispatch(tickEvent);
     const phase = ride.current;
     // Throttle mechanical ride audio updates to ~10 Hz. The `> now` test
     // catches the clock restarting, which would otherwise freeze the audio

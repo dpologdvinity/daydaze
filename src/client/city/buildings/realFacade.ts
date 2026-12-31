@@ -619,7 +619,7 @@ class Group3 {
 
 /** A wall face in its own frame: `o` is the bottom-left corner on the street
  * side, `u` runs along the face, `n` points out of the building. */
-type Face = {
+export type Face = {
   o: THREE.Vector3;
   u: THREE.Vector3;
   n: THREE.Vector3;
@@ -678,22 +678,18 @@ const blockedFaces = (() => {
  * outward normal for placing facade parts. Exactly one is the `front` (the
  * one with the door/signs, from `facingOf`) and `blocked` ones are party walls.
  */
-function facesOf(b: Building): Face[] {
+export function facesOf(b: Building): Face[] {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
   const x0 = Math.min(...xs),
     x1 = Math.max(...xs);
   const z0 = Math.min(...zs),
     z1 = Math.max(...zs);
-  const { front } = facingOf(b);
-  const frontFace =
-    front.w === x1 - x0 && front.faceZ === z0
-      ? 0
-      : front.w === x1 - x0
-        ? 2
-        : front.faceZ === (x0 + x1) / 2 + (x1 - x0) / 2
-          ? 1
-          : 3;
+  const { front, yaw } = facingOf(b);
+  // facingOf's frame is turned for an east/west front (yaw +90 deg for east,
+  // -90 for west), so yaw, not the front's size or position, picks the face;
+  // unturned, out1 says north (-1) or south (+1).
+  const frontFace = yaw === 0 ? (front.out1 < 0 ? 0 : 2) : yaw > 0 ? 1 : 3;
   const blocked = blockedFaces.get(b.id) ?? new Set<number>();
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const faces: Face[] = [
@@ -743,6 +739,24 @@ function facesOf(b: Building): Face[] {
     }
   });
   return faces;
+}
+
+/**
+ * Half-width of a glazed door pair in the bay [s0, s1]: 1 m (a 2 m pair) in a
+ * wide bay, the whole bay in a narrow one (a 1.5 m tower bay), so the leaf
+ * never spills past the piers. `inner` is the glass inside the leaf, `sides`
+ * whether any wall glass is left each side of it.
+ */
+export function doorLeaf(
+  s0: number,
+  s1: number,
+): { half: number; inner: number; sides: boolean } {
+  const half = Math.min(1, (s1 - s0) / 2);
+  return {
+    half,
+    inner: Math.max(0, half - 0.1),
+    sides: half < (s1 - s0) / 2 - 0.01,
+  };
 }
 
 /** Paint colors for ironwork (fire escapes, rails, vents). */
@@ -1339,41 +1353,45 @@ export function buildingGeometry(
           trimTex,
         );
         if (isDoor) {
-          // a glazed door pair, darker, in the middle of the bay (a 2 m wide leaf
-          // pair, so the bay must be wider than 2 m); glass each side
+          // a glazed door pair, darker, in the middle of the bay: 2 m wide, or
+          // the whole bay when it is narrower (a 1.5 m tower bay); glass each
+          // side only where the leaf leaves room for it
           const dc = (s0 + s1) / 2;
-          glass.quad(
-            [
-              at(f, s0, bulk, -inset),
-              at(f, dc - 1, bulk, -inset),
-              at(f, dc - 1, top, -inset),
-              at(f, s0, top, -inset),
-            ],
-            f.n.clone(),
-            paneTint(1.0, 0.9, photo),
-            [0, 0],
-            [0, 0],
-            true,
-          );
-          glass.quad(
-            [
-              at(f, dc + 1, bulk, -inset),
-              at(f, s1, bulk, -inset),
-              at(f, s1, top, -inset),
-              at(f, dc + 1, top, -inset),
-            ],
-            f.n.clone(),
-            paneTint(1.0, 0.9, photo),
-            [0, 0],
-            [0, 0],
-            true,
-          );
+          const { half, inner, sides } = doorLeaf(s0, s1);
+          if (sides)
+            glass.quad(
+              [
+                at(f, s0, bulk, -inset),
+                at(f, dc - half, bulk, -inset),
+                at(f, dc - half, top, -inset),
+                at(f, s0, top, -inset),
+              ],
+              f.n.clone(),
+              paneTint(1.0, 0.9, photo),
+              [0, 0],
+              [0, 0],
+              true,
+            );
+          if (sides)
+            glass.quad(
+              [
+                at(f, dc + half, bulk, -inset),
+                at(f, s1, bulk, -inset),
+                at(f, s1, top, -inset),
+                at(f, dc + half, top, -inset),
+              ],
+              f.n.clone(),
+              paneTint(1.0, 0.9, photo),
+              [0, 0],
+              [0, 0],
+              true,
+            );
           metal.quad(
             [
-              at(f, dc - 1, 0, -inset - 0.1),
-              at(f, dc + 1, 0, -inset - 0.1),
-              at(f, dc + 1, top, -inset - 0.1),
-              at(f, dc - 1, top, -inset - 0.1),
+              at(f, dc - half, 0, -inset - 0.1),
+              at(f, dc + half, 0, -inset - 0.1),
+              at(f, dc + half, top, -inset - 0.1),
+              at(f, dc - half, top, -inset - 0.1),
             ],
             f.n.clone(),
             "#15181c",
@@ -1381,10 +1399,10 @@ export function buildingGeometry(
           );
           glass.quad(
             [
-              at(f, dc - 0.9, 0.3, -inset - 0.08),
-              at(f, dc + 0.9, 0.3, -inset - 0.08),
-              at(f, dc + 0.9, top - 0.3, -inset - 0.08),
-              at(f, dc - 0.9, top - 0.3, -inset - 0.08),
+              at(f, dc - inner, 0.3, -inset - 0.08),
+              at(f, dc + inner, 0.3, -inset - 0.08),
+              at(f, dc + inner, top - 0.3, -inset - 0.08),
+              at(f, dc - inner, top - 0.3, -inset - 0.08),
             ],
             f.n.clone(),
             paneTint(1, 0.5, photo),
