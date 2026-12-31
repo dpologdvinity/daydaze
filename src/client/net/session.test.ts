@@ -27,3 +27,15 @@ test("a friend-copy request expires and is used once", () => {
   armJoinCopy("apartment", 3, 1000);
   assert.equal(takeJoinCopy("city", 1000), undefined);
 });
+
+test("an invite-link request (never armed) does not expire", () => {
+  joinCopy.room = "apartment";
+  joinCopy.copy = 2;
+  assert.equal(takeJoinCopy("apartment", Date.now() + 3_600_000), 2);
+  assert.equal(joinCopy.room, null);
+});
+
+test("a friend-copy request is still valid exactly at the limit", () => {
+  armJoinCopy("apartment", 4, 0);
+  assert.equal(takeJoinCopy("apartment", 30_000), 4);
+});

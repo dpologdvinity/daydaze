@@ -9,7 +9,7 @@ import { enterApartment, homeVisit } from "./home.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import { onlineSession, startSession, takeJoinCopy } from "./session.ts";
 
-export { ONLINE, onlineSession, joinCopy } from "./session.ts";
+export { ONLINE, onlineSession } from "./session.ts";
 
 /** Serializes async room transitions so fast room changes cannot finish out
  * of order, and runs `onUnmount` only when no newer transition replaced it. */
