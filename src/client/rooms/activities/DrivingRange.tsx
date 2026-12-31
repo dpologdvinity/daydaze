@@ -19,7 +19,7 @@ import {
 import { RINGS, TARGETS } from "../../../game/venues/outdoors/golfRange.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { buildRange, fairwayTexture } from "./range/build.ts";
 import { RangeNpcs } from "./range/Npcs.tsx";
 import { leave, range, tick } from "./range/session.ts";
@@ -160,8 +160,7 @@ function Shot() {
     const now = performance.now();
     tick(now);
     const s = range.get();
-    // note: this also clears `by` every frame while the phase is off
-    cameraHold.by = s.phase !== "off" ? "driving-range" : null;
+    setCameraHold("driving-range", s.phase !== "off");
     const b = ball.current;
     if (!b) return;
     if (s.phase === "flying" && s.shot) {
@@ -175,7 +174,8 @@ function Shot() {
         Math.floor(((now - s.since) / 1000) * 30),
       );
       const [x, y, z] = s.shot.frames[i];
-      const [rx, rz] = rangeToRoom([x, z]);
+      const rx = TEE[0] + x;
+      const rz = TEE[1] - z;
       b.position.set(rx, 0.05 + y, rz);
       // ride behind the ball (22 m south of it), high, to watch it land
       eye.set(rx * 0.6, 6 + y * 0.4, rz + 22);

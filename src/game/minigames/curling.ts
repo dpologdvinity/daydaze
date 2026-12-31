@@ -52,8 +52,14 @@ export type Slide = { x: number; z: number; speed: number; stopped: boolean };
  * after release) she pressed Sweep; each keeps the broom going for
  * SWEEP_SECONDS. A stone past the back line or the side is out (`stopped` with
  * its position at that moment; pointsAt then scores 0). Simulated in fixed
- * steps, capped at 40 s. */
-export function slide(th: Throw, sweeps: readonly number[], t: number): Slide {
+ * steps, capped at 40 s. The scene can pass a reusable `out` for its frame
+ * loop. */
+export function slide(
+  th: Throw,
+  sweeps: readonly number[],
+  t: number,
+  out: Slide = { x: 0, z: 0, speed: 0, stopped: false },
+): Slide {
   let x = HACK_X;
   let z = 0;
   let v = launchSpeed(th.weight);
@@ -61,15 +67,27 @@ export function slide(th: Throw, sweeps: readonly number[], t: number): Slide {
   const steps = Math.min(Math.ceil(t / STEP), 60 * 40);
   for (let i = 0; i < steps && v > 0; i++) {
     const now = i * STEP;
-    const swept = sweeps.some((s) => now >= s && now < s + SWEEP_SECONDS);
+    let swept = false;
+    for (const s of sweeps) {
+      if (now >= s && now < s + SWEEP_SECONDS) {
+        swept = true;
+        break;
+      }
+    }
     v = Math.max(0, v - (swept ? SWEPT : FRICTION) * STEP);
     vz += CURL * STEP;
     x += v * STEP;
     z += vz * STEP * (v > 0 ? 1 : 0);
-    if (x > BACK_X || Math.abs(z) > SIDE)
-      return { x, z, speed: 0, stopped: true };
+    if (x > BACK_X || Math.abs(z) > SIDE) {
+      v = 0;
+      break;
+    }
   }
-  return { x, z, speed: v, stopped: v <= 0 };
+  out.x = x;
+  out.z = z;
+  out.speed = v;
+  out.stopped = v <= 0;
+  return out;
 }
 
 /** Points for a stone at rest at (x, z). */

@@ -109,10 +109,16 @@ function Farm({ player }: { player: Player }) {
   );
 }
 
+// Shared starting position for walkers and stable instance inputs for Scatter.
+const TRACK_ORIGIN: Vec2 = [0, 0];
+const DRESSING_TREES = [...WOODS_DRESSING.trees, ...BIGCATS_DRESSING.trees];
+const DRESSING_BUSHES = [...WOODS_DRESSING.bushes, ...BIGCATS_DRESSING.bushes];
+const DRESSING_GRASS = [...WOODS_DRESSING.grass, ...BIGCATS_DRESSING.grass];
+
 /** Registers an animal with the photo hunt and returns its entry; the
  * animal (via `track`) keeps `entry.at` current each frame. Unregisters on
  * unmount. */
-function useTracked(kind: Species, at: Vec2 = [0, 0]) {
+function useTracked(kind: Species, at: Vec2 = TRACK_ORIGIN) {
   const entry = useMemo(() => ({ kind, at }), [kind, at]);
   useEffect(() => {
     zooAnimals.add(entry);
@@ -286,12 +292,15 @@ function useGrounds(signs: THREE.Texture) {
  * distance from the player. */
 function AnimalCalls({ player }: { player: Player }) {
   const wait = useRef(nextDelay(0.3));
+  const at = useMemo<[number, number]>(() => [0, 0], []);
   useFrame((_, dt) => {
     wait.current -= Math.min(dt, 0.1);
     if (wait.current > 0) return;
     wait.current = nextDelay(Math.random());
+    at[0] = player.pos.x;
+    at[1] = player.pos.z;
     const call = pickCall(
-      [player.pos.x, player.pos.z],
+      at,
       [...zooAnimals, ...farmVoicesAt(zooView.t)],
       Math.random(),
     );
@@ -463,14 +472,8 @@ export function Zoo({
         color="#8c867e"
       />
       <Scatter url="/models/nature/commontree-2.glb" spots={TREE_SPOTS} />
-      <Scatter
-        url="/models/nature/commontree-4.glb"
-        spots={[...WOODS_DRESSING.trees, ...BIGCATS_DRESSING.trees]}
-      />
-      <Scatter
-        url="/models/nature/bush-common.glb"
-        spots={[...WOODS_DRESSING.bushes, ...BIGCATS_DRESSING.bushes]}
-      />
+      <Scatter url="/models/nature/commontree-4.glb" spots={DRESSING_TREES} />
+      <Scatter url="/models/nature/bush-common.glb" spots={DRESSING_BUSHES} />
       <Scatter url="/models/nature/fern-1.glb" spots={WOODS_DRESSING.ferns} />
       <Scatter
         url="/models/nature/rock-medium-1.glb"
@@ -479,7 +482,7 @@ export function Zoo({
       />
       <Scatter
         url="/models/nature/grass-common-tall.glb"
-        spots={[...WOODS_DRESSING.grass, ...BIGCATS_DRESSING.grass]}
+        spots={DRESSING_GRASS}
       />
       <AssetBoundary>
         <Suspense fallback={null}>

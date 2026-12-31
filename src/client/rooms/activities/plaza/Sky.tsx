@@ -1,7 +1,7 @@
 // The Plaza's night sky: a violet gradient dome with a pink city glow on the
 // horizon, and stars that hold still under reduced motion.
 import { Stars } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useReducedMotion } from "../../../motion.ts";
@@ -101,6 +101,14 @@ export function Sky() {
     t.magFilter = THREE.NearestFilter;
     return t;
   }, []);
+  useEffect(
+    () => () => {
+      skyline.dispose();
+      far.dispose();
+      windows.dispose();
+    },
+    [skyline, far, windows],
+  );
   return (
     <>
       <mesh material={SKY} scale={90} renderOrder={-1}>

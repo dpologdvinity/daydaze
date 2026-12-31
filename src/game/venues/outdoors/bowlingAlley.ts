@@ -16,11 +16,6 @@ export const FOUL_Z = 2;
 export const PINS_Z = FOUL_Z - HEADPIN_Z;
 export const PIT_END_Z = FOUL_Z - PIT_Z;
 
-/** A point in lane space ([x across, z down the lane]) in the room. */
-export function laneToRoom(lane: number, [x, z]: Vec2): Vec2 {
-  return [LANE_XS[lane] + x, FOUL_Z - z];
-}
-
 /** The concourse you walk on: from the approaches back to the shoe counter. */
 export const FLOOR_BOUNDS = { x0: -5.8, x1: 5.8, z0: 2.4, z1: 10 } as const;
 

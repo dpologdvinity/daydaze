@@ -29,7 +29,7 @@ import {
 import { prizeDesk } from "../../ui/state/prizeDesk.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { BANKS, buildDome, ROOF, roofTextures } from "./dome/build.ts";
 import { DomeNpcs } from "./dome/Npcs.tsx";
 import { aimAt, hoops, leave, tick, timeLeft } from "./dome/session.ts";
@@ -290,10 +290,10 @@ function Play() {
     tick(now);
     const s = hoops.get();
     const playing = s.phase !== "off";
-    // note: this also clears `by` every frame while no game is on
-    cameraHold.by = playing ? "dome" : null;
+    setCameraHold("dome", playing);
     const spot = spotFor(s.game).at;
-    const [sx, sz] = courtToRoom(spot);
+    const sx = HOOP[0] + spot[0];
+    const sz = HOOP[1] + spot[1];
     const b = ball.current;
     if (b) {
       b.visible = playing;
@@ -308,8 +308,7 @@ function Play() {
           Math.floor(((now - s.since) / 1000) * 30),
         );
         const [x, y, z] = s.shot.frames[k];
-        const [rx, rz] = courtToRoom([x, z]);
-        b.position.set(rx, y, rz);
+        b.position.set(HOOP[0] + x, y, HOOP[1] + z);
         b.rotation.x -= dt * 8;
       } else {
         // in the shooter's hands at the spot

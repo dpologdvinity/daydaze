@@ -408,10 +408,11 @@ export function HotelRooftop({
     water.caustic.offset.x += dt * 0.02;
     water.caustic.offset.y += dt * 0.013;
     const t = clock.elapsedTime;
-    GUESTS.forEach((g, i) => {
+    for (let i = 0; i < GUESTS.length; i++) {
+      const g = GUESTS[i];
       const s = swimmers.current[i];
       if (s && g.bob) s.position.y = g.at[1] + Math.sin(t * 1.6 + i) * 0.04;
-    });
+    }
   });
   const stools = useMemo(
     () => STOOL_ZS.map((z) => [STOOL_X, 0, z, 0] as const),

@@ -29,7 +29,7 @@ import {
   TROPHY_SPOT,
 } from "../../../game/venues/outdoors/skatepark.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { playSoundFile, setLoop } from "../../../audio/soundFiles.ts";
 import {
@@ -425,8 +425,7 @@ function Ride({ player }: { player: Player }) {
       lastTrick.current = s.run.last;
       if (s.run.last?.grade === "bail") react("hard-landing");
     }
-    // note: this also clears `by` every frame while no run is on
-    cameraHold.by = s.phase !== "off" ? "skatepark" : null;
+    setCameraHold("skatepark", s.phase !== "off");
     const b = board.current;
     // not riding (idle, dropping in, or run over): silence the roll, hide
     // the board and, between runs, hold the camera in front of the pipe

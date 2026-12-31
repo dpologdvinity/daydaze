@@ -21,7 +21,7 @@ import {
   stationNear,
 } from "../../../game/venues/outdoors/studio.ts";
 import { surface } from "../../city/worldTexture.ts";
-import { Kit } from "../shops/food/real/kit.ts";
+import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
 import { buildStudio } from "./studiobuild/build.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
@@ -341,11 +341,21 @@ export function Studio({
     buildStudio(kit);
     return kit.build();
   }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(room);
+      disposeGroup(shell);
+    },
+    [room, shell],
+  );
   const lamp = useRef<THREE.PointLight>(null);
+  const at = useMemo<[number, number]>(() => [0, 0], []);
   useFrame(({ clock }) => {
     // walk up to an instrument and it's the one you play (a no-op while you
-    // stay at the same station); the ceiling lamp breathes
-    const near = stationNear([player.pos.x, player.pos.z]);
+    // stay at the same station); the ceiling lamp breathes below
+    at[0] = player.pos.x;
+    at[1] = player.pos.z;
+    const near = stationNear(at);
     if (near) pick(near);
     if (lamp.current && !calm)
       lamp.current.intensity = 6 + Math.sin(clock.elapsedTime * 0.7) * 0.8;

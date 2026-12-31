@@ -66,11 +66,11 @@ function Case({ c }: { c: (typeof PARLOR.cases)[number] }) {
   useFrame(({ clock }) => {
     const g = glints.current;
     if (!g || calm) return;
-    g.children.forEach((m, i) => {
-      m.scale.setScalar(
+    for (let i = 0; i < g.children.length; i++) {
+      g.children[i].scale.setScalar(
         0.6 + Math.abs(Math.sin(clock.elapsedTime * 2 + i)) * 0.6,
       );
-    });
+    }
   });
   const cx = (c.x0 + c.x1) / 2;
   const cz = (c.z0 + c.z1) / 2;

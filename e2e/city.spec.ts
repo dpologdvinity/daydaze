@@ -15,7 +15,7 @@
 // `waitCityFrames` helpers below. Tests tagged `@city` in their title are
 // the smoke set scripts/select-tests.ts prefers for broad city changes.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { BUS_STOPS } from "../src/game/city/traffic/transit.ts";
+import { BUS_CYCLE, BUS_STOPS } from "../src/game/city/traffic/transit.ts";
 import { STALLS } from "../src/game/city/events/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../src/game/city/layout.ts";
@@ -894,7 +894,12 @@ test("city bus: board at a stop, ride to the next stop and get off @city", async
   test.setTimeout(420_000);
   const errors = collectErrors(page);
   // Keep rendering latency from consuming the boarding/exit windows.
-  const epoch = new Date("2026-01-01T12:00:00Z");
+  // The bus runs on the shared wall clock (#1840), so pause half a second
+  // after a cycle boundary, when it has just opened its doors at stop 0.
+  const cycleMs = BUS_CYCLE * 1000;
+  const epoch = new Date(
+    Math.ceil(Date.parse("2026-01-01T12:00:00Z") / cycleMs) * cycleMs + 500,
+  );
   await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
   await page.clock.pauseAt(epoch);
   await page.goto(`${LOW}&room=city&view=full&time=12:00&at=-24,11`);

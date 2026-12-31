@@ -272,6 +272,8 @@ export async function beforeTravel(room: RoomId): Promise<number | undefined> {
   }
   const copy = await onlineSession()?.pickCopy(room);
   if (!copy) return undefined;
-  for (const m of s.members) send(m.id, { k: "party-go", room, copy });
+  // Re-read the party list after awaiting pickCopy so joins/leaves are respected.
+  for (const m of party.get().members)
+    send(m.id, { k: "party-go", room, copy });
   return copy;
 }

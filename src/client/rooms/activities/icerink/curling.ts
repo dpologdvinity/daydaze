@@ -14,6 +14,7 @@ import {
   newEnd,
   rest,
   slide,
+  type Slide,
   weightAt,
 } from "../../../../game/minigames/curling.ts";
 import { award } from "../../../ui/state/prizeDesk.ts";
@@ -71,13 +72,6 @@ export function leave() {
   curling.set(OFF);
 }
 
-/** Where the stone in play is now, or null between throws. */
-export function stoneNow(now: number) {
-  const s = curling.get();
-  if (s.phase !== "sliding") return null;
-  return slide({ aim: s.aim, weight: s.weight }, s.sweeps, secs(now));
-}
-
 /**
  * The one input: lock the aim, throw at the weight shown, or (while sliding)
  * record a sweep. `seen` is the phase the button showed; a press whose label
@@ -101,17 +95,20 @@ export function press(now: number, seen?: Phase) {
 }
 
 /**
- * Rests the stone once it stops and returns to the aim phase, or ends the end
- * after the sixth with its score handed to the prize desk ("curling"). Called
- * every frame by the sheet; does nothing while no stone is sliding.
+ * Returns the moving stone for the renderer. Rests the stone once it stops
+ * and returns to the aim phase, or ends the end after the sixth with its score
+ * handed to the prize desk ("curling"). Called every frame by the sheet;
+ * returns null while no stone is sliding.
  */
-export function tick(now: number) {
+export function tick(now: number, out: Slide): Slide | null {
   const s = curling.get();
-  const at = stoneNow(now);
-  if (!at?.stopped) return;
+  if (s.phase !== "sliding") return null;
+  const at = slide(s, s.sweeps, (now - s.since) / 1000, out);
+  if (!at.stopped) return at;
   const end = rest(s.end, at);
   if (endOver(end)) {
     curling.set({ phase: "over", end, since: now });
     award("curling", endScore(end));
   } else curling.set({ phase: "aim", end, since: now });
+  return null;
 }

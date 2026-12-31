@@ -125,7 +125,10 @@ export function answer(yes: boolean) {
     duel.set({ invite: null });
     return;
   }
-  send(invite.id, { k: "accept", seed: invite.seed });
+  if (!send(invite.id, { k: "accept", seed: invite.seed })) {
+    duel.set({ note: "Could not accept the game right now." });
+    return;
+  }
   duel.set({
     invite: null,
     note: "",
@@ -147,7 +150,10 @@ export function move(m: { k: "play"; i: number; s?: number } | { k: "draw" }) {
   const numbered: DuelMessage = { ...m, n: game.moves };
   const table = applyMove(game.table, game.seat, numbered);
   if (table === game.table) return;
-  send(game.id, numbered);
+  if (!send(game.id, numbered)) {
+    duel.set({ note: "Could not send your move." });
+    return;
+  }
   duel.set({ game: { ...game, table, moves: game.moves + 1 } });
 }
 
