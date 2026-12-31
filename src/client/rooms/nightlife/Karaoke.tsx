@@ -6,6 +6,7 @@
 // mocktail below the 18+ tier. The singing session itself lives in
 // ./karaoke/Stage.tsx and ./karaoke/session.ts.
 
+import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -253,8 +254,10 @@ function Lights() {
   const spot = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (spot.current)
-      spot.current.intensity =
-        4 + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.8);
+      setGraded(
+        spot.current,
+        4 + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.8),
+      );
   });
   return (
     <>

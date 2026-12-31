@@ -116,6 +116,8 @@ export function NightGrade({ look }: { look: NightLook }) {
         const k = o instanceof THREE.DirectionalLight ? look.key : look.lights;
         const entry = { light: o, base: o.intensity, set: o.intensity * k };
         o.intensity = entry.set;
+        // rooms that animate this light every frame multiply by it (lightGrade.ts)
+        o.userData.nightScale = k;
         state.dimmed.push(entry);
         return;
       }
@@ -153,8 +155,10 @@ export function NightGrade({ look }: { look: NightLook }) {
       state.shadedSeen.clear();
       uvGlow.value = 0;
       // put back what the room set, for the lights still in the scene
-      for (const d of dimmed)
+      for (const d of dimmed) {
+        delete d.light.userData.nightScale;
         if (d.light.intensity === d.set) d.light.intensity = d.base;
+      }
       dimmed.length = 0;
       seen.clear();
       const s = state.saved;
