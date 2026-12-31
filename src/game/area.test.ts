@@ -92,12 +92,12 @@ test("walking into a blocker stops at its face and never enters it", () => {
 });
 
 test("stepInArea with an out pair writes into it and returns it", () => {
-  const out: Vec2 = [0, 0];
+  const out: [number, number] = [0, 0];
   const got = stepInArea(open, [1, 5], [9, 5], 0.1, out);
   assert.equal(got, out);
   assert.deepEqual(out, stepInArea(open, [1, 5], [9, 5], 0.1));
   // `out` may be the start pair itself
-  const pos: Vec2 = [1, 5];
+  const pos: [number, number] = [1, 5];
   assert.equal(stepInArea(open, pos, [9, 5], 0.1, pos), pos);
   assert.deepEqual(pos, stepInArea(open, [1, 5], [9, 5], 0.1));
 });
