@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FiredPot } from "../../../../game/minigames/pottery.ts";
-import { ownedCeramicPot } from "./CraftDisplay.tsx";
+import { ownedCeramicPot } from "./ownedCeramicPot.ts";
 
 /** A record shaped like a journal entry; only `owned` and `pot` matter here. */
 const rec = (owned: number, pot: FiredPot) => ({
