@@ -161,6 +161,15 @@ const mixRgb = (a: readonly number[], b: readonly number[], t: number) =>
 // The face's source images (the baked mask and skin detail, per body) are
 // decoded once and shared across every avatar; a failed load stays cached.
 const images = new Map<string, Promise<HTMLImageElement>>();
+/** A deterministic 0..1 stream (Lehmer LCG) so a face paints the same each time. */
+export function seededRand(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
 /** Loads an image once by URL. */
 function loadFaceImage(url: string) {
   let image = images.get(url);
@@ -551,11 +560,7 @@ function paintPigment(
   const { lEye, rEye, lCheek, rCheek, noseTip, mouthL } = marks;
   // 0 on fair skin, 1 on the deepest tones
   const deep = Math.max(0, Math.min(1, (200 - skin[0]) / 110));
-  let seed = 4242;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const rand = seededRand(4242);
   const layer = (
     mode: GlobalCompositeOperation,
     alpha: number,
@@ -574,6 +579,9 @@ function paintPigment(
     const red = mixRgb([225, 95, 95], [120, 40, 60], deep * 0.6);
     const kind = makeup.redness;
     const paintRed = (c: CanvasRenderingContext2D) => {
+      // fresh stream per pass: the multiply and overlay passes must paint the
+      // same blotches and capillaries
+      const rand = seededRand(4242);
       if (kind === "butterfly") {
         // across the nose bridge and onto the upper cheeks
         blob(c, 0.5, lEye[1] + 0.02, 0.04, 0.06, red, 0.5);
