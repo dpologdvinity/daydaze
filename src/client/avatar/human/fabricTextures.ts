@@ -258,7 +258,8 @@ export function metersPerUv(geometry: THREE.BufferGeometry): number {
 /** The tee's meters per UV unit: the fabric repeats were tuned on it. */
 const REFERENCE_SCALE = 1.7;
 
-// garment-fitted clones by "<fabric id>:<geometry uuid>"; never evicted
+// garment-fitted clones by "<fabric id>:<geometry uuid>"; evicted (and the
+// clones disposed) when their geometry is disposed
 const fitted = new Map<string, FabricMaps>();
 
 /**
@@ -289,6 +290,13 @@ export function fabricMapsFor(
     feel: base.feel,
   };
   fitted.set(key, made);
+  const evict = () => {
+    geometry.removeEventListener("dispose", evict);
+    fitted.delete(key);
+    made.map.dispose();
+    made.normalMap?.dispose();
+  };
+  geometry.addEventListener("dispose", evict);
   return made;
 }
 
