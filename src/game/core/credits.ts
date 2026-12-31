@@ -9856,9 +9856,10 @@ export const CREDITS: readonly {
       },
       {
         title: "MotionSmith sneeze motion",
-        author: "MotionSmith (local library)",
-        license: "Local asset license",
-        url: "https://www.daydaze.local/",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/sneeze",
         usedFor:
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
       },
