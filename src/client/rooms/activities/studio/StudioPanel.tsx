@@ -21,7 +21,7 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
 /** Pick an instrument and play its eight notes, or press 1 to 8. */
 export function StudioPanel(): JSX.Element {
-  const { station } = studio.use();
+  const { station, last } = studio.use();
   useEffect(() => {
     // a held key repeats and replays the note
     const key = (e: KeyboardEvent) => {
@@ -34,7 +34,12 @@ export function StudioPanel(): JSX.Element {
   }, []);
   const labels = station === "drums" ? DRUM_LABELS : NOTE_NAMES;
   return (
-    <Panel title="Instruments" className="game-panel" aria-label="Instruments">
+    <Panel
+      title="Instruments"
+      className="game-panel"
+      aria-label="Instruments"
+      data-last-note={last ? `${last.station}:${last.note}` : undefined}
+    >
       <div className="venue-games" role="group" aria-label="Instrument">
         {Object.keys(STATIONS)
           .filter(isStation)
