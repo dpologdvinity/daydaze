@@ -172,7 +172,7 @@ export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
       ))}
       <TalkingNpc
         name="Dani"
-        role="coat-check"
+        role="stylist"
         look={STYLIST}
         mood="idle"
         at={[SALON.stylist[0], 0, SALON.stylist[1]]}
