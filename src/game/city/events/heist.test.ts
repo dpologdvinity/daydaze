@@ -14,7 +14,9 @@ import {
   heistOutcome,
   heistStart,
   heistSlotWith,
+  nearBank,
   nextHeistIn,
+  ROBBER_RANGE,
 } from "./heist.ts";
 
 const slotWith = heistSlotWith;
@@ -148,4 +150,11 @@ test("every player sees the same heist", () => {
 test("heistInto is free of float jitter on large clock values", () => {
   const start = heistStart(1000);
   assert.equal(heistInto(start + 74.9), 74.9);
+});
+
+test("robbers draw only while the camera is within range of the bank door", () => {
+  assert.equal(nearBank(BANK_DOOR[0], BANK_DOOR[1]), true);
+  assert.equal(nearBank(BANK_DOOR[0] + ROBBER_RANGE - 1, BANK_DOOR[1]), true);
+  assert.equal(nearBank(BANK_DOOR[0] + ROBBER_RANGE, BANK_DOOR[1]), false);
+  assert.equal(nearBank(BANK_DOOR[0], BANK_DOOR[1] - 500), false);
 });
