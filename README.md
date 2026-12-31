@@ -1,12 +1,15 @@
 # Daydaze
 
 [![ci](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml)
+[![nightly online tests](https://github.com/dpologdvinity/daydaze/actions/workflows/nightly-online.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/nightly-online.yml)
 [![codecov](https://codecov.io/gh/dpologdvinity/daydaze/graph/badge.svg?token=0LJ7TMBRFO)](https://codecov.io/gh/dpologdvinity/daydaze)
 [![DeepScan grade](https://deepscan.io/api/teams/31313/projects/32960/branches/1121474/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=31313&pid=32960&bid=1121474)
 [![CodeFactor](https://www.codefactor.io/repository/github/dpologdvinity/daydaze/badge)](https://www.codefactor.io/repository/github/dpologdvinity/daydaze)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/db1595288b3a406c8d0c54c93c9b9d41)](https://app.codacy.com/gh/dpologdvinity/daydaze/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 ![Node 24.15.0+](https://img.shields.io/badge/node-%3E%3D24.15.0-339933?logo=node.js&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+[![HitCount](https://hits.dwyl.com/dpologdvinity/daydaze.svg)](https://hits.dwyl.com/dpologdvinity/daydaze)
+[![outdated dependencies](https://img.shields.io/github/issues-pr/dpologdvinity/daydaze/dependencies?label=outdated%20dependencies)](https://github.com/dpologdvinity/daydaze/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies)
 
 A multiplayer open-city game for adults: GTA-style city life meets IMVU-style
 dress-up. Drive the city, get into trouble, dress up a doll avatar, hang out
@@ -166,7 +169,7 @@ npm run dev               # in another terminal; Vite proxies /api and /ws
 
 Then open `http://localhost:5173/?online=1`.
 
-## Contributing
+## Contributing [![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/dpologdvinity/daydaze/issues)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 
