@@ -114,6 +114,7 @@ export function SliderRow({
   step,
   value,
   display,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -123,6 +124,8 @@ export function SliderRow({
   value: number;
   /** Readout text; defaults to the value with 2 decimals. */
   display?: string;
+  /** Greys the slider out when the value it edits has no effect right now. */
+  disabled?: boolean;
   onChange: (v: number) => void;
 }) {
   return (
@@ -135,6 +138,7 @@ export function SliderRow({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
       />
       <span className="dp-mono" style={{ textAlign: "right", fontSize: 10.5 }}>
