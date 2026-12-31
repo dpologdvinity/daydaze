@@ -27,14 +27,14 @@ concurrency:
   cancel-in-progress: false
 
 # pull-requests: write posts and deletes the conflict comment; checks: read lets
-# the GraphQL status rollup show check runs. (contents: write and actions: write are
-# broader than the GITHUB_TOKEN calls need, because the update-branch and rerun
-# calls use LANDER_TOKEN; see the issue filed for it.)
+# the GraphQL status rollup show check runs; contents and actions are read-only
+# because the update-branch and rerun calls (the only ones that write) use
+# LANDER_TOKEN (#2178).
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
   checks: read
-  actions: write
+  actions: read
 
 jobs:
   triage:
