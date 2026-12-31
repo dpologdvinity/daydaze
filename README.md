@@ -5,7 +5,7 @@
 [![DeepScan grade](https://deepscan.io/api/teams/31313/projects/32960/branches/1121474/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=31313&pid=32960&bid=1121474)
 [![CodeFactor](https://www.codefactor.io/repository/github/dpologdvinity/daydaze/badge)](https://www.codefactor.io/repository/github/dpologdvinity/daydaze)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/db1595288b3a406c8d0c54c93c9b9d41)](https://app.codacy.com/gh/dpologdvinity/daydaze/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-![Node 22.22.2+](https://img.shields.io/badge/node-%3E%3D22.22.2-339933?logo=node.js&logoColor=white)
+![Node 24.15.0+](https://img.shields.io/badge/node-%3E%3D24.15.0-339933?logo=node.js&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 
 A multiplayer open-city game for adults: GTA-style city life meets IMVU-style
@@ -130,7 +130,7 @@ GitHub Actions, in `.github/workflows/`:
 
 ## Develop
 
-Requires Node.js 22.22.2 or newer (`.nvmrc` pins 26).
+Requires Node.js 24.15.0 or newer (`.nvmrc` pins 26).
 
 ```bash
 npm install
