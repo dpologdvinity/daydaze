@@ -446,11 +446,16 @@ def clip_arms(ctx, faces, limit):
     return clip(pos, wts, polys, arm[used], limit)
 
 
+SUNK = 0.03  # meters: cloth this far under the skin still has its skin hidden (cover_skin)
+
+
 def cover_skin(body, garment, name, pose=None, ctx=None):
     """Encode the skin safely behind this garment, leaving hems and openings bare.
 
     Sample the cloth along the skin normal and around the vertex in its tangent
     plane. All five rays must hit before the vertex enters the cover set.
+    A second set of rays from the skin inward (SUNK deep) also covers skin
+    over cloth that sank under the surface; only shoes skip it.
     The fixed displacement is only a serialization channel for the client mask.
     In a closed shoe (with `ctx`, for the rig's leg and foot bones) the foot
     and the leg in its shaft also cast rays out from their own axes (see the
@@ -474,6 +479,7 @@ def cover_skin(body, garment, name, pose=None, ctx=None):
     # Only the torso clothes may incorrectly hit the inner arm across the
     # armpit. The normal test must not remove the cover of folds elsewhere.
     torso = garment.name.startswith(("Top", "Dress", "Outer"))
+    shoes = garment.name.startswith("Shoes")
     arms = arm_weight(body) > 0.5 if torso else np.zeros(len(coords), bool)
     for i in np.flatnonzero(within):
         vertex = body.data.vertices[int(i)]
@@ -489,7 +495,15 @@ def cover_skin(body, garment, name, pose=None, ctx=None):
         # the garment's outer surface, so that exposed skin stays visible.
         hits = [tree.ray_cast(origin + offset, normal, 0.10) for offset in offsets]
         mask[i] = all(hit[0] is not None for hit in hits) and (not arms[i] or hits[0][1].dot(normal) > 0.1)
-    if ctx is not None and garment.name.startswith("Shoes") and footwear.closed(name):
+        if not mask[i] and not shoes:
+            # Cloth sunk up to SUNK under the surface starts behind the rays
+            # above, yet the skin over it shows in front of it (a fitted top
+            # pressed into a pose). Rays from the skin inward, with the same
+            # five samples, so a hem or opening still ends the cover.
+            surface = origin + normal * 0.012
+            inward = [tree.ray_cast(surface + offset, -normal, SUNK) for offset in offsets]
+            mask[i] = all(hit[0] is not None for hit in inward) and (not arms[i] or inward[0][1].dot(normal) > 0.1)
+    if ctx is not None and shoes and footwear.closed(name):
         # A foot can poke out of its shoe: a heeled boot's toe box sits well
         # under the flat foot's toes (#769). There the normal rays above
         # start outside the shoe and miss it. Rays from the foot's own axis

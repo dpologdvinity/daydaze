@@ -498,7 +498,18 @@ keys = cover_body.data.shape_keys.key_blocks
 assert "tuck_plain" not in keys, "tuck() still writes a sink key"
 assert np.allclose(key_delta(cover_body, "cover_plain"), expected_delta, atol=1e-6), "an unflagged garment's mask differs"
 
-for obj in (cover_body, cover_top, flipped_top, flipped_bottom):
+# 6b: cloth sunk inside the skin surface (#1747). A panel 2 cm under the
+# skin is past the outward rays' 1.2 cm start, but the skin over it is still
+# in front of cloth: hidden, with the same bare hem margin as the cloth
+# outside the skin. A panel 5 cm under it is no garment of this skin's.
+sunk_top = quad_grid("Top_sunk", (-0.10, 0.10), (1.00, 1.20), y=0.02, keys=False)
+outfits.cover_skin(cover_body, sunk_top, "sunk")
+assert np.allclose(key_delta(cover_body, "cover_sunk"), expected_delta, atol=1e-6), "skin over sunk cloth stayed shown, or its hem was hidden"
+deep_top = quad_grid("Top_deep", (-0.10, 0.10), (1.00, 1.20), y=0.05, keys=False)
+outfits.cover_skin(cover_body, deep_top, "deep")
+assert np.allclose(key_delta(cover_body, "cover_deep"), 0.0, atol=1e-6), "cloth 5 cm inside the body hid skin"
+
+for obj in (cover_body, cover_top, flipped_top, flipped_bottom, sunk_top, deep_top):
     bpy.data.objects.remove(obj, do_unlink=True)
 
 # 7: a closed boot whose upper sits 1.5 cm under the flat foot's toes, with
@@ -520,16 +531,17 @@ def patch(name, xs, ys, z):
     return ob
 
 
-def toe_box(name):
+def toe_box(name, closed=True):
     """A closed box around the whole foot, its top 1.5 cm under the toes' skin,
     with a column of vertices around the toe joint well under it (tuck_foot
-    lowers its axis into the box)."""
+    lowers its axis into the box). `closed=False` keeps only its 1 cm sole
+    slab, the geometry of a flip-flop or sandal: nothing encloses the foot."""
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True)
-    bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.075), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=(0.1, -0.07, -0.0175), verts=bm.verts)
+    bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.075 if closed else 0.01), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0.1, -0.07, -0.0175 if closed else -0.05), verts=bm.verts)
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new(name, me)
@@ -546,7 +558,7 @@ bpy.ops.object.join()
 foot_skin = toe_skin
 foot_co = np.array([v.co[:] for v in foot_skin.data.vertices])
 for shoe_name in ("Shoes_test-boots", "Shoes_flip-flops"):
-    box = toe_box(shoe_name)
+    box = toe_box(shoe_name, closed=shoe_name != "Shoes_flip-flops")
     outfits.cover_skin(foot_skin, box, shoe_name.split("_", 1)[1], ctx=foot_ctx)
     marked = key_delta(foot_skin, f"cover_{shoe_name.split('_', 1)[1]}")[:, 0] > 0.005
     toes_in = foot_co[:, 2] < 0.05
@@ -577,8 +589,13 @@ for shoe_name in ("Shoes_tall-boots", "Shoes_gladiator-sandals"):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True)
-    bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.255), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=(0.1, -0.07, 0.0725), verts=bm.verts)  # z -0.055 to 0.20
+    if shoe_name == "Shoes_tall-boots":
+        bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.255), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=(0.1, -0.07, 0.0725), verts=bm.verts)  # z -0.055 to 0.20
+    else:
+        # a sandal is a sole under the foot, with no shaft round the ankle
+        bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.01), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=(0.1, -0.07, -0.05), verts=bm.verts)
     bm.to_mesh(me)
     bm.free()
     shaft = bpy.data.objects.new(shoe_name, me)
