@@ -110,6 +110,15 @@ const SKIES: readonly (readonly [string, string])[] = [
   ["#b9e769", "#1d3a4a"],
 ];
 
+/**
+ * Vertical extent of skyline bar `k` on poster `i` within a cell `h` tall:
+ * the bar ends at the cell's bottom edge so it never bleeds into the poster below.
+ */
+export function skylineBar(i: number, k: number, h: number) {
+  const top = 110 - ((k * 37 + i) % 40);
+  return { top, height: Math.min(90, h - top) };
+}
+
 /** Sixteen invented film posters, 4 by 4 cells of 128 by 192. */
 function posterAtlas() {
   return atlas("video-posters", 4, 4, 128, 192, (ctx, i, x, y, w, h) => {
@@ -128,10 +137,8 @@ function posterAtlas() {
     ctx.fillStyle = "#141018";
     if (i % 2 === 0) {
       for (let k = 0; k < 8; k++) {
-        const top = 110 - ((k * 37 + i) % 40);
-        // end at the cell's bottom edge (h) so a tall building never bleeds
-        // into the poster below
-        ctx.fillRect(x + k * 16, y + top, 14, Math.min(90, h - top));
+        const bar = skylineBar(i, k, h);
+        ctx.fillRect(x + k * 16, y + bar.top, 14, bar.height);
       }
     } else {
       ctx.beginPath();
