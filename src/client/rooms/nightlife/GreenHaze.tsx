@@ -503,7 +503,11 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
     () => () => {
       disposeGroup(shell);
       shell.traverse((o) => {
-        if (isMesh(o) && !Array.isArray(o.material) && o.material.map === mural)
+        if (
+          isMesh(o) &&
+          o.material instanceof THREE.MeshBasicMaterial &&
+          o.material.map === mural
+        )
           o.material.dispose();
       });
     },
