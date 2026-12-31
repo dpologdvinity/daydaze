@@ -16,7 +16,7 @@ import type { HeistFrame } from "../../../game/city/events/heist.ts";
 import type { ChaseFrame } from "../../../game/city/traffic/chase.ts";
 import { wallSeconds } from "../../../game/core/clock.ts";
 import { mountedWalkers } from "../../world/cold.ts";
-import { TIME_SCALE } from "../../timeScale.ts";
+import { getTimeScale } from "../../timeScale.ts";
 
 /** The shared street state (see the header); reset between rooms by its owners. */
 export const streetHits: {
@@ -77,14 +77,14 @@ let streetClock = 0;
  * by `TIME_SCALE` (?timescale, so walker reactions and get-ups slow down with the
  * dolls on a slow renderer). Unscaled wall clock time is used when TIME_SCALE is 1.
  */
-export function tickStreetClock(dt: number, scale = TIME_SCALE): void {
+export function tickStreetClock(dt: number, scale = getTimeScale()): void {
   if (scale === 1) return;
   if (streetClock === 0) streetClock = wallSeconds();
   if (dt > 0) streetClock += Math.min(dt, 0.25) * scale;
 }
 
 /** The clock street events run on (wall seconds, scaled when ?timescale is on). */
-export function streetSeconds(scale = TIME_SCALE): number {
+export function streetSeconds(scale = getTimeScale()): number {
   if (scale === 1) return wallSeconds();
   if (streetClock === 0) streetClock = wallSeconds();
   return streetClock;
