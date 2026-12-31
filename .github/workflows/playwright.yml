@@ -13,6 +13,11 @@ name: Tests
 # - on every push to main, in one concurrency group that never cancels: at most
 #   one run executes and one waits, and GitHub drops older waiting runs, so a
 #   burst of merges costs two full runs and the last one tests main's head.
+# - nightly (schedule, 08:37 UTC) and by hand: the full suite on main in its own
+#   `nightly` concurrency group, so a push run's replacement can never cancel or
+#   drop it and the repo gets one finished result a day. The `nightly` job opens
+#   (or comments on) ONE tracking issue when it fails. A schedule run does not
+#   record the test map (only push and manual runs do).
 # online-test.yml and sw-test.yml follow the same rule: on a PR this workflow's
 # `online` and `sw` jobs call them (workflow_call) when the PR opts in and
 # touches what they exercise; their own triggers are push to main and manual.
@@ -23,13 +28,16 @@ on:
     branches: [main]
     # labeled: adding `run-browser` starts the suites on the PR
     types: [opened, synchronize, reopened, labeled]
+  schedule:
+    # off the hour on purpose: GitHub delays cron runs queued at :00
+    - cron: "37 8 * * *"
   workflow_dispatch:
 # pull requests: a newer push cancels the old run. main: never cancel, so one run
 # executes and one waits (GitHub drops older waiting runs).
 concurrency:
   # a label other than run-browser gets its own group, so it cannot cancel a
   # running suite (its run skips every job)
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-browser' && '-other-label' || '' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-browser' && '-other-label' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
@@ -396,3 +404,39 @@ jobs:
     uses: ./.github/workflows/sw-test.yml
     permissions:
       contents: read
+  # The nightly run's verdict: one tracking issue, never a pile of duplicates. A
+  # manual rerun just goes red (only the schedule files issues). Needs
+  # `issues: write`, which no other job in this file gets.
+  nightly:
+    needs: [plan, browser-tests, minigames]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the tracking issue on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "results: $RESULTS"
+          # skipped is fine (minigames/browser skip when plan says so); anything else is not
+          bad=false
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) bad=true ;; esac
+          done
+          [ "$bad" = false ] && exit 0
+          title="ci: nightly browser tests are failing"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          body="The nightly full browser suite on main failed (plan, browser shards or minigames): $RUN_URL"
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$title" --assignee "$OWNER" --label "bug" --label "flaky test" --label "area: ci" --label "model: sonnet-5.5" --label "effort: low" --label "priority: ★★" --label "size: S" --label "status: to do" --body "$body"
+          fi
+          exit 1

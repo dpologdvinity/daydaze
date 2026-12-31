@@ -1,0 +1,58 @@
+# Nightly dependency audit: `npm audit --omit=dev --audit-level=high` on main. Clean
+# runs pass silently; findings open (or comment on) ONE tracking issue, so a new
+# advisory is seen within a day without waiting for Dependabot or a PR.
+#
+# Required check: no.
+# Concurrency: one audit at a time, never cancelled.
+# Permissions: contents read; `issues: write` only on the audit job (it files the issue).
+#   Scheduled runs use the default branch, so no `--ref` is needed.
+# Related: .github/dependabot.yml, dependency-review.yml (PR-time check),
+#   nightly-online.yml (the model for the failure issue), docs/agents/README.md.
+name: nightly-audit
+on:
+  schedule:
+    # off the hour on purpose: GitHub delays cron runs queued at :00
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+concurrency:
+  group: nightly-audit
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Audit production dependencies
+        id: audit
+        # the report goes to the log and the issue; this step itself never fails
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat audit.txt
+      - name: Open or update the tracking issue on findings
+        # a manual run reports in its log only; the schedule files the issue
+        if: ${{ steps.audit.outputs.status != '0' && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          title="security(deps): nightly npm audit found high or critical advisories"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          body="$(printf 'The nightly npm audit (production dependencies, level high) reported findings: %s\n\n%s\n%s\n%s' "$RUN_URL" '```' "$(head -c 6000 audit.txt)" '```')"
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$title" --assignee "$OWNER" --label "bug" --label "security" --label "dependencies" --label "area: ci" --label "model: sonnet-5.5" --label "effort: low" --label "priority: ★★" --label "size: S" --label "status: to do" --body "$body"
+          fi
+      - name: Fail the run when the audit found something
+        if: ${{ steps.audit.outputs.status != '0' }}
+        run: exit 1

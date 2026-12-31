@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml)
 [![nightly online tests](https://github.com/dpologdvinity/daydaze/actions/workflows/nightly-online.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/nightly-online.yml)
+[![nightly browser tests](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml/badge.svg?branch=main&event=schedule)](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml?query=event%3Aschedule)
 [![codecov](https://codecov.io/gh/dpologdvinity/daydaze/graph/badge.svg?token=0LJ7TMBRFO)](https://codecov.io/gh/dpologdvinity/daydaze)
 [![CodeFactor](https://www.codefactor.io/repository/github/dpologdvinity/daydaze/badge)](https://www.codefactor.io/repository/github/dpologdvinity/daydaze)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/db1595288b3a406c8d0c54c93c9b9d41)](https://app.codacy.com/gh/dpologdvinity/daydaze/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
