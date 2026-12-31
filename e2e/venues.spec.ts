@@ -2253,7 +2253,10 @@ test("Orbit 9: open Star Siege and walk out to Gallery Row", async ({
   // The door is behind the room's spawn, toward positive Z.
   await page.keyboard.down("KeyS");
   try {
-    await expect(roomTitle(page)).toHaveText("Downtown and Nightlife Row", {
+    // The heading names the district under the player, so it reads Downtown
+    // or Arts District as the walker crosses the street; any city name proves
+    // the door led out of Orbit 9.
+    await expect(roomTitle(page)).toHaveText(/^(Downtown|Arts District)/, {
       timeout: 120_000,
     });
   } finally {
