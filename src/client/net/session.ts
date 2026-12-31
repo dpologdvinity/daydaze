@@ -55,3 +55,33 @@ export const joinCopy: { room: RoomId | null; copy: number } = {
   room: invite?.room ?? null,
   copy: invite?.copy ?? 1,
 };
+
+/** How long a friend-copy request stays valid; a trip that never happened
+ * must not leak its copy into a later, unrelated visit. */
+const JOIN_COPY_TTL_MS = 30_000;
+let joinCopyArmedAt: number | null = null;
+
+/** Asks the next join of `room` to use `copy` (expires after 30 s). */
+export function armJoinCopy(
+  room: RoomId,
+  copy: number,
+  now: number = Date.now(),
+): void {
+  joinCopy.room = room;
+  joinCopy.copy = copy;
+  joinCopyArmedAt = now;
+}
+
+/** Consumes the request: the copy if it is for `room` and still fresh (an
+ * invite link's, set directly on `joinCopy`, never expires). */
+export function takeJoinCopy(
+  room: RoomId,
+  now: number = Date.now(),
+): number | undefined {
+  const fresh =
+    joinCopyArmedAt === null || now - joinCopyArmedAt <= JOIN_COPY_TTL_MS;
+  const copy = joinCopy.room === room && fresh ? joinCopy.copy : undefined;
+  joinCopy.room = null;
+  joinCopyArmedAt = null;
+  return copy;
+}

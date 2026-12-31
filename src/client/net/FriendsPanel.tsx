@@ -15,7 +15,7 @@ import type { Spawn } from "../../game/core/roomTypes.ts";
 import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
 import { friendTrip } from "../../net/friends.ts";
-import { joinCopy, onlineSession } from "./online.ts";
+import { armJoinCopy, onlineSession } from "./session.ts";
 import { visitFriend } from "./home.ts";
 
 /** Milliseconds between friend-list refreshes while the panel is open. */
@@ -125,10 +125,7 @@ export function FriendsPanel({
                       at,
                       shownVenue(at),
                     );
-                    if (!trip.switchCopy) {
-                      joinCopy.room = at.roomId;
-                      joinCopy.copy = at.copy;
-                    }
+                    if (!trip.switchCopy) armJoinCopy(at.roomId, at.copy);
                     const { travel } = trip;
                     // a friend inside a walk-in lands inside its doorway
                     const go = () => travel && onGo(travel.room, travel.spawn);
