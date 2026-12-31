@@ -18,7 +18,10 @@ export const lifeguardBank: RoleBank = {
     "Hola! Tell me if the water's too cold. Everyone says it's cold, that's the vibe.",
     "Hey hey, welcome to the lazy river. Float, don't flop.",
     "Oh, you came to the water park for real? Iconic. Hydrate first, babe.",
-    "Morning! Slides are open, lines are short, go be brave.",
+    {
+      text: "Morning! Slides are open, lines are short, go be brave.",
+      when: { time: ["morning"] },
+    },
     "Hi! I'm the one in the red cap. Ask me anything about the slides.",
     { text: "{name}! Lap swim or lazy river?", when: { venue: "water-park" } },
   ],

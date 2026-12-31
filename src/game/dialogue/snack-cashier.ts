@@ -63,7 +63,10 @@ export const snackCashierBank: RoleBank = {
     "Smells like fried dough in here, and I'm not complaining one bit.",
     "Tip jar is lowkey full. Thank you all, you're the best.",
     "Quiet minute. I'm just thinking about cheese dip, honestly.",
-    "Our churros are on a roll today. We rolled them all morning, literally.",
+    {
+      text: "Our churros are on a roll today. We rolled them all morning, literally.",
+      when: { time: ["morning", "afternoon"] },
+    },
     "Hot fries, cold drinks, and I'm the one in the visor. Living the dream.",
     "Someone just asked if our shaved ice is real ice. Yes. It's real.",
     "The hardest part of this job is not eating the sprinkles.",

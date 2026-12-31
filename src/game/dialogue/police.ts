@@ -11,16 +11,28 @@ import type { RoleBank } from "./types.ts";
 // `state-released-from-jail` lines are playful and never harsh.
 export const policeBank: RoleBank = {
   "greeting-first": [
-    "Afternoon! Officer on duty. Nothing to worry about, unless you're doing something fun.",
+    {
+      text: "Afternoon! Officer on duty. Nothing to worry about, unless you're doing something fun.",
+      when: { time: ["afternoon"] },
+    },
     "Hi there, friend. Mind if I ask a couple of questions? Just routine, very cozy.",
-    "Good evening! The street's quiet, which is how I like it. Keep it that way.",
+    {
+      text: "Good evening! The street's quiet, which is how I like it. Keep it that way.",
+      when: { time: ["evening"] },
+    },
     "Hey! Friendly neighborhood officer here. Please don't make me use my whistle.",
     "Hello, {name}. We got a report about a suspicious bag. Is it yours, or a snack?",
-    "Morning! Stay on the sidewalk and we'll be best friends, I promise.",
+    {
+      text: "Morning! Stay on the sidewalk and we'll be best friends, I promise.",
+      when: { time: ["morning"] },
+    },
     "Ooh, a stop! Okay, you look harmless. Mostly harmless. Hi!",
     "Officer here. The bike lane is for bikes, not for dancing. Just so we're clear.",
     "Hey hey! Do you know where the bus stop is? I'm asking for a friend who is lost.",
-    "Evening! Sorry to bother you. The street lamp is broken and that's our business.",
+    {
+      text: "Evening! Sorry to bother you. The street lamp is broken and that's our business.",
+      when: { time: ["evening"] },
+    },
     "Hi there! Officer, at your service. The coffee shop is closed, unfortunately.",
     "Hello! I'm doing a sidewalk check. You're passing it. Well done.",
     {
@@ -29,7 +41,7 @@ export const policeBank: RoleBank = {
     },
     {
       text: "Morning, rookie! The calls are stacking up, and the coffee is only slightly burnt.",
-      when: { venue: "precinct" },
+      when: { venue: "precinct", time: ["morning"] },
     },
     {
       text: "There you are. Tonight's patrol is quiet, and I mean quiet in a suspicious, pigeon way.",

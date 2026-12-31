@@ -101,7 +101,10 @@ export const bouncerBank: RoleBank = {
       text: "I'm the one at the Pulse door. Smile, say hi, then go turn the room up.",
       when: { venue: "pulse" },
     },
-    "Evening. Name on the list, or are you here to vibe?",
+    {
+      text: "Evening. Name on the list, or are you here to vibe?",
+      when: { time: ["evening", "late-night"] },
+    },
     "Nod's yours, go on in. Coats are free at the check.",
     "Hey, first time? Stay close to the bar and you'll be fine.",
     "Welcome in. Keep the energy up and we'll get along great.",
