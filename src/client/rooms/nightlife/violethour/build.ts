@@ -490,7 +490,7 @@ export function buildViolet(kit: Kit) {
     FACE,
     [1.4, 0.78, 5.66],
     [0.34, 0.26, 1],
-    [0, Math.PI, 0],
+    [0, 0, 0], // faces +z, toward arrivals (PI faced into the lectern)
   );
 
   // sconces on the pilasters, a lit exit over the restroom door
