@@ -619,7 +619,7 @@ class Group3 {
 
 /** A wall face in its own frame: `o` is the bottom-left corner on the street
  * side, `u` runs along the face, `n` points out of the building. */
-type Face = {
+export type Face = {
   o: THREE.Vector3;
   u: THREE.Vector3;
   n: THREE.Vector3;
@@ -678,22 +678,18 @@ const blockedFaces = (() => {
  * outward normal for placing facade parts. Exactly one is the `front` (the
  * one with the door/signs, from `facingOf`) and `blocked` ones are party walls.
  */
-function facesOf(b: Building): Face[] {
+export function facesOf(b: Building): Face[] {
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
   const x0 = Math.min(...xs),
     x1 = Math.max(...xs);
   const z0 = Math.min(...zs),
     z1 = Math.max(...zs);
-  const { front } = facingOf(b);
-  const frontFace =
-    front.w === x1 - x0 && front.faceZ === z0
-      ? 0
-      : front.w === x1 - x0
-        ? 2
-        : front.faceZ === (x0 + x1) / 2 + (x1 - x0) / 2
-          ? 1
-          : 3;
+  const { front, yaw } = facingOf(b);
+  // facingOf's frame is turned for an east/west front (yaw +90 deg for east,
+  // -90 for west), so yaw, not the front's size or position, picks the face;
+  // unturned, out1 says north (-1) or south (+1).
+  const frontFace = yaw === 0 ? (front.out1 < 0 ? 0 : 2) : yaw > 0 ? 1 : 3;
   const blocked = blockedFaces.get(b.id) ?? new Set<number>();
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const faces: Face[] = [
