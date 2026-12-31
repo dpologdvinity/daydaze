@@ -297,3 +297,18 @@ test("friend routes post the target, and the friends list is validated", async (
   const bad = createApi({ fetch: fakeFetch(() => json({ friends: 7 })).fetch });
   assert.equal((await bad.friends()).ok, false);
 });
+
+test("putSave sets keepalive only when asked and the body fits", async () => {
+  const { fetch, calls } = fakeFetch(
+    () => new Response(serializeSave(createDefaultSave("Kai"))),
+  );
+  const api = createApi({ fetch, baseUrl: "http://game" });
+  await api.putSave(createDefaultSave("Kai"));
+  await api.putSave(createDefaultSave("Kai"), false, true);
+  const big = { ...createDefaultSave("Kai"), name: "K".repeat(70_000) };
+  await api.putSave(big, false, true);
+  assert.deepEqual(
+    calls.map(({ init }) => init.keepalive),
+    [undefined, true, undefined],
+  );
+});
