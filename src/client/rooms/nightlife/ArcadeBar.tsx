@@ -234,7 +234,8 @@ function Cabinets() {
           width={0.98}
           depth={0.9}
           height={2.1}
-          at={CABINET_XS.map((x) => [x, 0, z, -Math.PI / 2] as const)}
+          // yaw 0: the model front (control panel side) is +z, toward the floor
+          at={CABINET_XS.map((x) => [x, 0, z, 0] as const)}
         />
       </Suspense>
       {CABINET_XS.map((x, i) => {
