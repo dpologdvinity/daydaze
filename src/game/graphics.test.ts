@@ -230,6 +230,11 @@ test("Realistic occlusion is finer than Balanced's, both reach city scale", () =
   }
 });
 
+test("ultra keeps the medium model out to 30 m, like every static asset", () => {
+  assert.equal(staticAssetDetail("ultra", 25 ** 2), "medium");
+  assert.equal(staticAssetDetail("high", 25 ** 2), "low");
+});
+
 test("static props gain geometry and texture detail as the camera approaches", () => {
   for (const tier of TIERS) {
     assert.equal(staticAssetDetail(tier, 40 ** 2), "low");
