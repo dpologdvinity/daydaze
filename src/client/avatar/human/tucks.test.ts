@@ -1,10 +1,10 @@
 // The garment cover masks leave the body's morph targets for a per-doll
-// texture: the kept keys keep their names and values, and the worn masks
-// union per vertex in alpha, moving nothing.
+// texture: the kept keys keep their names and values, and each worn mask gets
+// its own channel (the shader discards per garment, #1747), moving nothing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { takeTucks, TuckField } from "./tucks.ts";
+import { takeTucks, TuckField, type Tuck, type Tucks } from "./tucks.ts";
 
 /** A 3-vertex mesh with a face key and two tucks, as GLTFLoader makes them. */
 function body() {
@@ -53,26 +53,45 @@ test("takeTucks runs once per geometry: a second call returns the same tucks", (
   assert.deepEqual(clone.morphTargetDictionary, { smile: 0 });
 });
 
-test("the field marks the worn masks, the far body's after the near body's", () => {
+/** The channel values of one vertex's two texels (A then B), 8 channels. */
+function channels(data: Float32Array, vertex: number): number[] {
+  return [...data.slice(vertex * 8, vertex * 8 + 8)];
+}
+
+test("the field gives each worn mask its own channel, the far body's after the near body's", () => {
   const near = takeTucks(body());
   const far = takeTucks(body());
   const field = new TuckField(near, 3, far, 3);
   field.wear(["tuck_tee", "tuck_jacket", "tuck_hat"]);
   const data = field.texture.image.data;
   assert.ok(data instanceof Float32Array);
-  // xyz stays 0 everywhere: nothing moves
-  assert.deepEqual(
-    [...data.slice(0, 24)],
-    [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
-  );
-  field.wear(["tuck_tee"]);
-  assert.deepEqual(
-    [...data.slice(0, 12)].filter((_, i) => i % 4 === 3),
-    [1, 1, 0],
-  );
+  // tee covers vertices 0 and 1 (channel 0), jacket 1 and 2 (channel 1): a
+  // vertex both cover keeps them apart, so no garment's mask is a union
+  assert.deepEqual(channels(data, 0), [1, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(channels(data, 1), [1, 1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(channels(data, 2), [0, 1, 0, 0, 0, 0, 0, 0]);
+  // the far body starts at texel pair `farBase`
   assert.equal(field.farBase, 3);
+  assert.deepEqual(channels(data, 4), [1, 1, 0, 0, 0, 0, 0, 0]);
+  field.wear(["tuck_tee"]);
+  assert.deepEqual(channels(data, 1), [1, 0, 0, 0, 0, 0, 0, 0]);
   field.wear([]);
   assert.ok(data.every((v) => v === 0));
+});
+
+test("a ninth garment shares the last channel instead of overflowing", () => {
+  const tucks: Tucks = new Map(
+    Array.from({ length: 9 }, (_, i): [string, Tuck] => [
+      `tuck_g${i}`,
+      { index: Uint32Array.of(i % 3) },
+    ]),
+  );
+  const field = new TuckField(tucks, 3, null, 0);
+  field.wear([...tucks.keys()]);
+  const data = field.texture.image.data;
+  assert.ok(data instanceof Float32Array);
+  assert.deepEqual(channels(data, 0), [1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.equal(data.length, 1024 * 4);
 });
 
 test("cover keys hide covered skin without moving vertices or summing mask values", () => {
@@ -83,10 +102,7 @@ test("cover keys hide covered skin without moving vertices or summing mask value
   field.wear(["tuck_tee", "tuck_jacket"]);
   const data = field.texture.image.data;
   assert.ok(data instanceof Float32Array);
-  assert.deepEqual(
-    [...data.slice(0, 12)],
-    [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
-  );
+  assert.deepEqual(channels(data, 1), [1, 1, 0, 0, 0, 0, 0, 0]);
   field.wear([]);
   assert.ok(data.every((v) => v === 0));
 });

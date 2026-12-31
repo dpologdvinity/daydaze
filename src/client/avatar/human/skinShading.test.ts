@@ -47,7 +47,7 @@ function inOrder(shader: string, ...snippets: string[]) {
   }
 }
 
-const TUCK_LINE = "vGarmentCover = texelFetch( uTuck";
+const TUCK_LINE = "vGarmentCoverA = texelFetch( uTuck";
 
 test("a cover mask never moves a vertex", () => {
   assert.doesNotMatch(addTuck(standardVertex), /transformed \+=/);
@@ -90,10 +90,10 @@ test("cover masks discard fully covered skin in color and shadow passes", () => 
     THREE.ShaderLib.depth,
     THREE.ShaderLib.distance,
   ]) {
-    assert.match(addTuck(lib.vertexShader), /vGarmentCover = texelFetch/);
+    assert.match(addTuck(lib.vertexShader), /vGarmentCoverB = texelFetch/);
     assert.match(
       addGarmentCover(lib.fragmentShader),
-      /if \(vGarmentCover > 0\.999\) discard;/,
+      /if \( any\( greaterThan\( vGarmentCoverA, vec4\( 0\.999 \) \) \) \|\| any\( greaterThan\( vGarmentCoverB/,
     );
   }
 });

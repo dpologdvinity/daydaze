@@ -9,8 +9,9 @@
  * Instead they leave the body's morph attributes when it loads (`takeTucks`,
  * once per geometry, kept as sparse vertex lists under the wardrobe's
  * `tuck_<garment>` names), and each doll writes the few it wears into one
- * small float texture (`TuckField`), whose alpha the skin shader reads to
- * discard covered skin (skinShading.ts `addTuck`, `addGarmentCover`).
+ * small float texture (`TuckField`), whose per-garment channels the skin
+ * shader reads to discard covered skin (skinShading.ts `addTuck`,
+ * `addGarmentCover`).
  */
 import * as THREE from "three";
 
@@ -90,17 +91,23 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
 
 /** Texels per row of the tuck texture (any WebGL 2 GPU takes at least 2048 per side; rows are added as needed). */
 const WIDTH = 1024;
+/** Mask channels per vertex: two RGBA texels. A ninth worn garment shares the last channel. */
+const CHANNELS = 8;
 
 /**
- * One doll's worn masks as a float texture, one texel per vertex: the near
- * body's vertices first, then the far LOD body's from `farBase`. Alpha is 1
- * where any worn garment covers the vertex (layers union), else 0. The skin
- * shader reads texel `gl_VertexID + base`, the base set to the body shown.
+ * One doll's worn masks as a float texture, two texels (eight channels) per
+ * vertex: the near body's vertices first, then the far LOD body's from
+ * `farBase`. Each worn garment gets its own channel, 1 where it covers the
+ * vertex, so the shader interpolates every garment's mask separately and
+ * discards a fragment only when one garment covers all three corners. (One
+ * shared channel would discard a triangle two garments each cover in part:
+ * #1747.) The skin shader reads texels `2 * (gl_VertexID + base)` and `+ 1`,
+ * the base set to the body shown.
  */
 export class TuckField {
-  /** RGBA float texture; only alpha is used. Hand it to the skin shader's `uTuck`. */
+  /** RGBA float texture of the channels above. Hand it to the skin shader's `uTuck`. */
   readonly texture: THREE.DataTexture;
-  /** The texel where the far body's vertices start (the near body's vertex count). */
+  /** The vertex where the far body starts (the near body's vertex count). */
   readonly farBase: number;
   private readonly data: Float32Array;
   private readonly near: Tucks;
@@ -116,7 +123,10 @@ export class TuckField {
     this.near = near;
     this.far = far;
     this.farBase = nearCount;
-    const rows = Math.max(1, Math.ceil((nearCount + farCount) / WIDTH));
+    const rows = Math.max(
+      1,
+      Math.ceil(((nearCount + farCount) * (CHANNELS / 4)) / WIDTH),
+    );
     this.data = new Float32Array(WIDTH * rows * 4);
     this.texture = new THREE.DataTexture(
       this.data,
@@ -128,15 +138,18 @@ export class TuckField {
     this.texture.needsUpdate = true;
   }
 
-  /** Marks the vertices the named garments cover (unknown names are skipped). */
+  /** Marks the vertices the named garments cover, one channel each (unknown names are skipped). */
   wear(names: readonly string[]) {
     const { data } = this;
     data.fill(0);
+    const channels = [...new Set(names)];
     const add = (tucks: Tucks | null, base: number) => {
-      for (const name of names)
+      channels.forEach((name, n) => {
+        const channel = Math.min(n, CHANNELS - 1);
         tucks?.get(name)?.index.forEach((vertex) => {
-          data[(base + vertex) * 4 + 3] = 1;
+          data[(base + vertex) * CHANNELS + channel] = 1;
         });
+      });
     };
     add(this.near, 0);
     add(this.far, this.farBase);

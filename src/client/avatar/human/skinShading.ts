@@ -61,18 +61,23 @@ export function addLashCoverage(fragmentShader: string): string {
   return insert(fragmentShader, "#include <alphatest_fragment>", COVERAGE);
 }
 
-/** The worn garments' cover masks (tucks.ts `TuckField`): one texel per
- * vertex, the body shown starting at texel `uTuckBase`. Only the alpha is
- * read, as `vGarmentCover`; no vertex moves (clothes fit the body, #1182). */
+/** The worn garments' cover masks (tucks.ts `TuckField`): two texels (eight
+ * garment channels) per vertex, the body shown starting at vertex
+ * `uTuckBase`. Read as `vGarmentCoverA` and `vGarmentCoverB`, one channel per
+ * garment so each interpolates alone; no vertex moves (clothes fit the body,
+ * #1182). */
 const TUCK_PARS = `uniform highp sampler2D uTuck;
 uniform int uTuckBase;
-varying float vGarmentCover;
+varying vec4 vGarmentCoverA;
+varying vec4 vGarmentCoverB;
 `;
 const TUCK = `
 {
-  int tuckTexel = gl_VertexID + uTuckBase;
+  int tuckTexel = ( gl_VertexID + uTuckBase ) * 2;
   int tuckWidth = textureSize( uTuck, 0 ).x;
-  vGarmentCover = texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).a;
+  vGarmentCoverA = texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 );
+  tuckTexel += 1;
+  vGarmentCoverB = texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 );
 }
 `;
 
@@ -87,13 +92,13 @@ export function addTuck(vertexShader: string): string {
   );
 }
 
-/** Hide a fragment only when all its interpolated skin vertices are covered
- * (the interpolated mask is above 0.999, so it is 1 at all three corners). */
+/** Hide a fragment only when one garment covers all three of its skin vertices
+ * (that garment's interpolated mask is above 0.999, so it is 1 at every corner). */
 export function addGarmentCover(fragmentShader: string): string {
   return insert(
     fragmentShader,
     "void main() {",
-    "varying float vGarmentCover;\n",
-    "\nif (vGarmentCover > 0.999) discard;",
+    "varying vec4 vGarmentCoverA;\nvarying vec4 vGarmentCoverB;\n",
+    "\nif ( any( greaterThan( vGarmentCoverA, vec4( 0.999 ) ) ) || any( greaterThan( vGarmentCoverB, vec4( 0.999 ) ) ) ) discard;",
   );
 }
