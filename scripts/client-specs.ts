@@ -1,5 +1,5 @@
 // Single source of truth for the sharded Playwright client spec files.
-// Imported by shard.ts, select-tests.ts and shots/shot-carry-over.ts.
+// Imported by shard.ts and select-tests.ts.
 // Zero dependencies so lightweight CI jobs (like playwright.yml's plan job)
 // can import it without running npm ci.
 

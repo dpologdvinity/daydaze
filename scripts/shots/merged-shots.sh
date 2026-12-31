@@ -60,8 +60,8 @@ fetch_run() {
   fi
   [[ -n $(find "$dest" -name "$glob" -print -quit) ]]
 }
-# the head's own runs first; after a catch-up merge a carried-over approval
-# leaves the head without shots, so then the branch's runs
+# the head's own runs first; a head whose run took no shots (or whose artifact
+# expired) falls back to the branch's earlier runs
 found=
 for query in "head_sha=$sha" "branch=$ref"; do
   for run in $(gh api "repos/$GH_REPO/actions/workflows/pr-screenshots.yml/runs?event=pull_request&per_page=20&$query" \

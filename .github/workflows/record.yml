@@ -1,5 +1,7 @@
 name: Record
-# A screen recording (MP4) of any scene or minigame, on demand, from any branch:
+# A screen recording (MP4) of any scene or minigame, on demand, from any branch,
+# or from a pull request that asks for one with a `Recording:` line in its
+# description (pr-screenshots.yml calls this workflow; it never blocks the merge):
 #   gh workflow run record.yml --ref main -f scene="room=karaoke" -f seconds=30
 #   gh workflow run record.yml -f game=trivia -f clicks=Play -f seconds=40
 #   gh run download <run-id> -n recording
@@ -9,10 +11,12 @@ name: Record
 # Headless WebGL is the CPU, so the frame rate is low. Set timescale below 1
 # (0.25) to slow the world down and catch the motion; it plays back in slow motion.
 #
-# Required check: no (manual only). Concurrency: one run per ref, scene and game;
+# Required check: no. Concurrency: one run per ref, scene and game;
 #   repeating the same request cancels the older run, different scenes run in parallel.
 # Permissions: contents read. Secret: ARTIFACTS_TOKEN, only for the permanent copy
 #   (scripts/ci/archive-run.sh); the 14-day artifact works without it.
+# Triggers: manual, and `workflow_call` from pr-screenshots.yml (one short clip
+#   per PR; its `archive` output links the permanent copy for the PR comment).
 # Related: scripts/shots/record.ts (all the options and the input validation),
 #   screenshots.yml for stills, docs/guides/dev-tools.md for the scene flags.
 on:
@@ -47,6 +51,43 @@ on:
         description: Phone-sized touch viewport
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      scene:
+        required: false
+        default: room=plaza
+        type: string
+      game:
+        required: false
+        default: ""
+        type: string
+      clicks:
+        required: false
+        default: ""
+        type: string
+      seconds:
+        required: false
+        default: "20"
+        type: string
+      timescale:
+        required: false
+        default: "1"
+        type: string
+      quality:
+        required: false
+        default: low
+        type: string
+      mobile:
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      ARTIFACTS_TOKEN:
+        required: false
+    outputs:
+      archive:
+        description: URL of the run's permanent release on the artifacts repo (empty without ARTIFACTS_TOKEN)
+        value: ${{ jobs.record.outputs.archive }}
 concurrency:
   group: record-${{ github.ref }}-${{ inputs.scene }}-${{ inputs.game }}
   cancel-in-progress: true
@@ -56,6 +97,8 @@ jobs:
   record:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      archive: ${{ steps.archive.outputs.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -90,9 +133,10 @@ jobs:
       # the artifact above expires; this copy, a release on the artifacts
       # repo, does not (scripts/ci/archive-run.sh)
       # (the notes string is expanded into an env value, never into the script text)
-      - env:
+      - id: archive
+        env:
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
-          ARCHIVE_REF: ${{ github.ref_name }}
-          ARCHIVE_SHA: ${{ github.sha }}
+          ARCHIVE_REF: ${{ github.head_ref || github.ref_name }}
+          ARCHIVE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ARCHIVE_NOTES: "Scene: ${{ inputs.scene }} | game: ${{ inputs.game }} | clicks: ${{ inputs.clicks }} | ${{ inputs.seconds }}s, timescale ${{ inputs.timescale }}, ${{ inputs.quality }}, mobile ${{ inputs.mobile }}"
         run: shopt -s nullglob && bash scripts/ci/archive-run.sh recording recordings/*.mp4

@@ -1,28 +1,31 @@
 name: PR screenshots
-# Opt-in: a PR captures shots only when its description asks, with a line
-# like `Shots: city-day room=city&at=10,5` or `Shots: auto` (the file-based
-# pick, scripts/shots/pr-shots.ts). No line, or `Shots: none`, captures nothing and
-# passes the gate; authors may attach their own screenshots instead. Editing
-# the description re-runs this workflow (scripts/shots/pr-shot-request.ts).
-# A description with no "shots:" text at all asks for nothing, and then no job
-# takes a runner: `pick` and `gate` are skipped by an `if:` on the event's
-# description, and a skipped job reports success, so the required
+# Opt-in, and never a gate on the merge. A PR gets screenshots when its
+# description has a line like `Shots: city-day room=city&at=10,5` or
+# `Shots: auto` (the file-based pick, scripts/shots/pr-shots.ts), and a short
+# screen recording (record.yml, one ~15 s clip) when it has `Recording:
+# room=karaoke` or `Recording: game=trivia`. The author decides: add a Shots
+# line for a significant visual change, a Recording line when motion is what
+# changed (animation, walking or driving, minigames, camera, physics), neither
+# for everything else. `Shots: none` and `Recording: none` opt out. Editing the
+# description re-runs this workflow (scripts/shots/pr-shot-request.ts parses both).
+# A description with no "shots:" or "recording:" text at all asks for nothing,
+# and then no job takes a runner: `pick` and `gate` are skipped by an `if:` on
+# the event's description, and a skipped job reports success, so the required
 # screenshot-review check still passes. (The PR template carries no literal
-# "Shots:" line for that reason; the filter is only a superset of
-# scripts/shots/pr-shot-request.ts, which does the real parsing.)
-# Every PR reports the required screenshot-review check. Requested shots
-# also need approval of the capture from this run's test merge commit, unless
-# the head only merges main into an already approved PR and what main brought
-# in cannot change its shots (scripts/shots/shot-carry-over.ts): then that earlier
-# approval carries over. A passing run with shots uploads `shot-approval`.
-# "Re-run failed jobs" recaptures on the same test merge commit and head (a
-# re-run reuses both), so a flaky capture needs no new commit. A re-run whose
-# head is no longer the PR's head cannot publish a gallery (screenshots.yml)
-# or comment over the current head.
+# "Shots:" or "Recording:" line for that reason; the filter is only a superset
+# of scripts/shots/pr-shot-request.ts, which does the real parsing.)
+# The required screenshot-review check (job `gate`) passes as soon as `pick`
+# succeeds. It never waits for the capture, the recording or any approval: the
+# `shots`, `record` and `comment` jobs run in parallel and are for review after
+# the fact, and their failure cannot fail the gate (`comment` still posts, so the
+# PR says what failed). "Re-run failed jobs" recaptures on the same test merge
+# commit and head (a re-run reuses both), so a flaky capture needs no new commit.
+# A re-run whose head is no longer the PR's head cannot publish a gallery
+# (screenshots.yml) or comment over the current head.
 on:
   pull_request:
     branches: [main]
-    # edited: a changed "Shots:" line in the description takes effect
+    # edited: a changed "Shots:" or "Recording:" line in the description takes effect
     types: [opened, synchronize, reopened, edited]
 concurrency:
   group: pr-screenshots-${{ github.ref }}
@@ -32,19 +35,17 @@ permissions:
   contents: read
 jobs:
   pick:
-    # nothing to pick unless the description mentions "shots:" (contains() ignores case)
-    if: contains(github.event.pull_request.body, 'shots:')
+    # nothing to pick unless the description mentions "shots:" or "recording:" (contains() ignores case)
+    if: >-
+      contains(github.event.pull_request.body, 'shots:') ||
+      contains(github.event.pull_request.body, 'recording:')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # actions: read lists and downloads earlier runs' shot-approval artifacts
-    permissions:
-      contents: read
-      actions: read
     outputs:
       shots: ${{ steps.pick.outputs.shots }}
       shards: ${{ steps.pick.outputs.shards }}
-      patch-id: ${{ steps.carry.outputs.patch-id }}
-      carried: ${{ steps.carry.outputs.carried }}
+      scene: ${{ steps.pick.outputs.scene }}
+      game: ${{ steps.pick.outputs.game }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,25 +79,16 @@ jobs:
           if (( shards > 8 )); then shards=8; fi
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
-      # Any failure in this lookup prints less, never `carried`: the PR then
-      # gets a fresh capture and approval as before.
-      - id: carry
-        if: steps.pick.outputs.shots != ''
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR: ${{ github.event.pull_request.number }}
-          SHOTS: ${{ steps.pick.outputs.shots }}
-        run: bash scripts/shots/shot-carry-over.sh "$HEAD_SHA" "$SHOTS" | tee -a "$GITHUB_OUTPUT"
+          # `scene=<flags>` or `game=<id>` lines (nothing without a Recording line)
+          recording=$(node --experimental-strip-types scripts/shots/pr-shot-request.ts recording)
+          if [[ -n "$recording" ]]; then echo "$recording" >> "$GITHUB_OUTPUT"; fi
+          echo "Recording: ${recording:-none}"
   shots:
     needs: pick
     # A re-run of failed jobs recaptures the same head (replacing the
     # failed shard's and the merged artifacts); its gallery job refuses a
     # head the PR has since left.
-    if: needs.pick.outputs.shots != '' && needs.pick.outputs.carried == ''
+    if: needs.pick.outputs.shots != ''
     uses: ./.github/workflows/screenshots.yml
     # its gallery job asks for write; it publishes only on push and by hand
     permissions:
@@ -107,12 +99,28 @@ jobs:
       pr: "${{ github.event.pull_request.number }}"
     secrets:
       ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
+  # One short clip of the scene or minigame a `Recording:` line names. Failure
+  # or a cancelled run changes only the comment, never the gate.
+  record:
+    needs: pick
+    if: needs.pick.outputs.scene != '' || needs.pick.outputs.game != ''
+    uses: ./.github/workflows/record.yml
+    permissions:
+      contents: read
+    with:
+      scene: ${{ needs.pick.outputs.scene }}
+      game: ${{ needs.pick.outputs.game }}
+      # a minigame only moves once its round has started
+      clicks: ${{ needs.pick.outputs.game != '' && 'Play' || '' }}
+      seconds: "15"
+    secrets:
+      ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
   comment:
-    needs: [pick, shots]
-    # still comment when a shot failed, so the PR says so
+    needs: [pick, shots, record]
+    # still comment when a shot or the recording failed, so the PR says so
     if: >-
-      !cancelled() && needs.pick.outputs.shots != '' &&
-      needs.pick.outputs.carried == '' &&
+      !cancelled() &&
+      (needs.pick.outputs.shots != '' || needs.pick.outputs.scene != '' || needs.pick.outputs.game != '') &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -125,6 +133,10 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHOTS: ${{ needs.pick.outputs.shots }}
           RESULT: ${{ needs.shots.result }}
+          SCENE: ${{ needs.pick.outputs.scene }}
+          GAME: ${{ needs.pick.outputs.game }}
+          REC_RESULT: ${{ needs.record.result }}
+          REC_ARCHIVE: ${{ needs.record.outputs.archive }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           ARCHIVE: ${{ needs.shots.outputs.archive }}
           GALLERY: ${{ needs.shots.outputs.gallery-url }}
@@ -144,19 +156,29 @@ jobs:
           marker='<!-- pr-screenshots -->'
           {
             echo "$marker"
-            echo "### Screenshots ($RESULT)"
-            echo
-            echo "Shots: \`$SHOTS\`"
-            echo
-            if [ -n "$GALLERY" ]; then echo "Review in the browser (no download): $GALLERY"; echo; fi
-            # the shots inline, without the grid's own title line
-            if [ -n "$GRID" ]; then printf '%s\n' "$GRID" | tail -n +2; echo; fi
-            echo "Fallback: download the \`screenshots\` artifact from [this run]($RUN_URL#artifacts) (kept 7 days), or \`gh run download ${RUN_URL##*/} -n screenshots\`."
-            if [ -n "$ARCHIVE" ]; then echo "Permanent copy: $ARCHIVE"; fi
-            echo "PR head: $HEAD_SHA."
-            if [ "$RESULT" = success ]; then
-              echo "Inspect every PNG, then approve the screenshot-review environment on this run."
+            if [ -n "$SHOTS" ]; then
+              echo "### Screenshots ($RESULT)"
+              echo
+              echo "Shots: \`$SHOTS\`"
+              echo
+              if [ -n "$GALLERY" ]; then echo "Review in the browser (no download): $GALLERY"; echo; fi
+              # the shots inline, without the grid's own title line
+              if [ -n "$GRID" ]; then printf '%s\n' "$GRID" | tail -n +2; echo; fi
+              echo "Fallback: download the \`screenshots\` artifact from [this run]($RUN_URL#artifacts) (kept 7 days), or \`gh run download ${RUN_URL##*/} -n screenshots\`."
+              if [ -n "$ARCHIVE" ]; then echo "Permanent copy: $ARCHIVE"; fi
+              echo
             fi
+            if [ -n "$SCENE$GAME" ]; then
+              echo "### Recording ($REC_RESULT)"
+              echo
+              echo "Recording: \`${SCENE:-game=$GAME}\`"
+              echo
+              if [ -n "$REC_ARCHIVE" ]; then echo "Permanent copy (MP4): $REC_ARCHIVE"; echo; fi
+              echo "Fallback: download the \`recording\` artifact from [this run]($RUN_URL#artifacts) (kept 14 days), or \`gh run download ${RUN_URL##*/} -n recording\`."
+              echo
+            fi
+            echo "These are for review after the fact: the merge never waits on them."
+            echo "PR head: $HEAD_SHA."
           } > body.md
           # one comment per PR: update ours if it is there, else post it
           id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
@@ -183,35 +205,18 @@ jobs:
             gh pr edit "$PR" --repo "$GH_REPO" --body-file new-pr-body.md
           fi
 
-  review:
-    name: review screenshots
-    needs: [pick, shots]
-    if: needs.pick.outputs.shots != '' && needs.shots.outputs.artifact-url != '' && needs.shots.outputs.all-unchanged != 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment:
-      name: screenshot-review
-      url: ${{ needs.shots.outputs.artifact-url }}
-    permissions:
-      actions: read
-    steps:
-      - name: Verify an explicit approval
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # An unconfigured environment would start this job immediately.
-          # Require an actual approval record for this run even in that case.
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
-            jq -e '[.[] | select(any(.environments[]; .name == "screenshot-review"))] |
-              first | .state == "approved"' > /dev/null
+  # The required check. It needs only `pick`, so it passes the moment the
+  # selection is done and never waits for the capture, the recording or a person.
   gate:
     name: screenshot-review
-    needs: [pick, shots, review]
-    # GitHub accepts skipped jobs as required checks: no "shots:" in the
-    # description means no request, so skip (success) without a runner. With
-    # one, always report a verdict.
-    if: always() && contains(github.event.pull_request.body, 'shots:')
+    needs: pick
+    # GitHub accepts skipped jobs as required checks: no "shots:" or "recording:"
+    # in the description means no request, so skip (success) without a runner.
+    # With one, always report a verdict.
+    if: >-
+      always() &&
+      (contains(github.event.pull_request.body, 'shots:') ||
+      contains(github.event.pull_request.body, 'recording:'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -219,39 +224,15 @@ jobs:
       - env:
           PICK: ${{ needs.pick.result }}
           SHOTS: ${{ needs.pick.outputs.shots }}
-          CARRIED: ${{ needs.pick.outputs.carried }}
-          CAPTURE: ${{ needs.shots.result }}
-          REVIEW: ${{ needs.review.result }}
-          ALL_UNCHANGED: ${{ needs.shots.outputs.all-unchanged }}
+          SCENE: ${{ needs.pick.outputs.scene }}
+          GAME: ${{ needs.pick.outputs.game }}
         run: |
           if [[ "$PICK" != success ]]; then
             echo "::error::Screenshot selection did not complete."
             exit 1
           fi
-          if [[ -z "$SHOTS" ]]; then
-            echo "No screenshots requested (add a Shots: line to the PR description to capture some)."
-          elif [[ -n "$CARRIED" ]]; then
-            echo "Approval carried over from run $CARRIED"
-          elif [[ "$CAPTURE" == success && "$ALL_UNCHANGED" == true ]]; then
-            echo "Every captured screenshot matched main's baseline; auto-passing review."
-          elif [[ "$CAPTURE" != success || "$REVIEW" != success ]]; then
-            echo "::error::The current PR head requires a successful capture and approval. Re-run the failed jobs to recapture."
-            exit 1
+          if [[ -z "$SHOTS$SCENE$GAME" ]]; then
+            echo "Nothing requested (add a Shots: or Recording: line to the PR description to capture some)."
+          else
+            echo "Capture and recording run in parallel for review after the fact; the merge does not wait for them."
           fi
-      # What a later catch-up merge compares against. Only reached when the
-      # verdict above passed: a real capture and approval, or a carried one
-      # (same patch id and shots, so carrying can chain).
-      - name: Record the approved shots
-        if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
-        env:
-          PATCH_ID: ${{ needs.pick.outputs.patch-id }}
-          SHOTS: ${{ needs.pick.outputs.shots }}
-        run: |
-          jq -cn --arg p "$PATCH_ID" --arg s "$SHOTS" '{patchId: $p, shots: ($s | split(" "))}' > shot-approval.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
-        with:
-          name: shot-approval
-          overwrite: true
-          path: shot-approval.json
-          retention-days: 30

@@ -1,9 +1,13 @@
-// Tests for scripts/shots/pr-shot-request.ts: reading the opt-in "Shots:" line from a PR description.
+// Tests for scripts/shots/pr-shot-request.ts: reading the opt-in "Shots:" and "Recording:" lines from a PR description.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { MAX_REQUESTED_SHOTS, parseShotRequest } from "./pr-shot-request.ts";
+import {
+  MAX_REQUESTED_SHOTS,
+  parseRecordingRequest,
+  parseShotRequest,
+} from "./pr-shot-request.ts";
 
 test("no Shots line, an empty one or none means no capture", () => {
   assert.deepEqual(parseShotRequest(""), { mode: "none", rejected: [] });
@@ -156,4 +160,78 @@ test("an unclosed comment or fence hides everything after it", () => {
     shots: ["city-day"],
     rejected: [],
   });
+});
+
+const NO_RECORDING = { scene: "", game: "", rejected: [] };
+
+test("no Recording line, an empty one or none means no clip", () => {
+  assert.deepEqual(parseRecordingRequest(""), NO_RECORDING);
+  assert.deepEqual(parseRecordingRequest("Shots: auto"), NO_RECORDING);
+  assert.deepEqual(parseRecordingRequest("Recording:"), NO_RECORDING);
+  assert.deepEqual(parseRecordingRequest("recording: NONE "), NO_RECORDING);
+});
+
+test("a Recording line names a scene's URL flags or a minigame", () => {
+  assert.deepEqual(parseRecordingRequest("Recording: room=karaoke"), {
+    scene: "room=karaoke",
+    game: "",
+    rejected: [],
+  });
+  assert.deepEqual(
+    parseRecordingRequest("  RECORDING: room=plaza&time=23:00"),
+    { scene: "room=plaza&time=23:00", game: "", rejected: [] },
+  );
+  assert.deepEqual(parseRecordingRequest("Recording: game=trivia"), {
+    scene: "",
+    game: "trivia",
+    rejected: [],
+  });
+});
+
+test("the last Recording line wins and hidden ones are ignored", () => {
+  assert.deepEqual(
+    parseRecordingRequest("Recording: none\nRecording: room=karaoke"),
+    { scene: "room=karaoke", game: "", rejected: [] },
+  );
+  assert.deepEqual(
+    parseRecordingRequest("```\nRecording: room=x\n```\n<!-- Recording: y -->"),
+    NO_RECORDING,
+  );
+});
+
+test("an unsafe, repeated or malformed Recording is rejected whole", () => {
+  for (const value of [
+    "a;b",
+    "../x",
+    "room=a room=b",
+    "game=Trivia",
+    "game=a/b",
+    "game=",
+    "-x",
+  ])
+    assert.deepEqual(parseRecordingRequest(`Recording: ${value}`), {
+      scene: "",
+      game: "",
+      rejected: [value],
+    });
+});
+
+test("the CLI's recording form prints output lines and rejects bad tokens", () => {
+  const run = (body: string) =>
+    spawnSync(
+      process.execPath,
+      [
+        "--experimental-strip-types",
+        resolve("scripts/shots/pr-shot-request.ts"),
+        "recording",
+      ],
+      { env: { ...process.env, PR_BODY: body }, encoding: "utf8" },
+    );
+  assert.equal(run("Recording: room=karaoke").stdout, "scene=room=karaoke\n");
+  assert.equal(run("Recording: game=trivia").stdout, "game=trivia\n");
+  assert.equal(run("Shots: auto").stdout, "");
+  const bad = run("Recording: a;b");
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /Rejected unsafe or extra recording: a;b/);
+  assert.match(bad.stderr, /Fix the Recording: line/);
 });

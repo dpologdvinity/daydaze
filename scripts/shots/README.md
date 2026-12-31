@@ -10,6 +10,5 @@ beside them run under `npm test`.
 - **Capture & plans:** `screenshots.ts`, `shot-plan.ts`, `lineup-shot.ts`,
   `shot-diff.py`, `shots-paths.ts`
 - **PR & merge galleries:** `pr-shots.ts`, `pr-shot-request.ts`,
-  `merged-shots.ts`, `merged-shots.sh`, `shot-carry-over.ts`,
-  `shot-carry-over.sh`
+  `merged-shots.ts`, `merged-shots.sh`
 - **Recording:** `record.ts`, `build-recordings.sh`
