@@ -8,6 +8,17 @@
 ![Node 24.15.0+](https://img.shields.io/badge/node-%3E%3D24.15.0-339933?logo=node.js&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 [![HitCount](https://hits.dwyl.com/dpologdvinity/daydaze.svg)](https://hits.dwyl.com/dpologdvinity/daydaze)
+[![open bugs](https://img.shields.io/github/issues-search/dpologdvinity/daydaze?query=is%3Aissue%20is%3Aopen%20label%3Abug&label=open%20bugs)](https://github.com/dpologdvinity/daydaze/issues?q=is%3Aissue+is%3Aopen+label%3Abug)
+[![last commit](https://img.shields.io/github/last-commit/dpologdvinity/daydaze)](https://github.com/dpologdvinity/daydaze/commits/main)
+[![commit activity](https://img.shields.io/github/commit-activity/m/dpologdvinity/daydaze)](https://github.com/dpologdvinity/daydaze/pulse)
+[![codeql](https://github.com/dpologdvinity/daydaze/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/codeql.yml)
+[![gitleaks](https://github.com/dpologdvinity/daydaze/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/gitleaks.yml)
+[![link check](https://github.com/dpologdvinity/daydaze/actions/workflows/link-check.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/link-check.yml)
+[![node minimum](https://github.com/dpologdvinity/daydaze/actions/workflows/node-min.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/node-min.yml)
+[![browser tests](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/playwright.yml)
+[![online tests](https://github.com/dpologdvinity/daydaze/actions/workflows/online-test.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/online-test.yml)
+[![service worker tests](https://github.com/dpologdvinity/daydaze/actions/workflows/sw-test.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/sw-test.yml)
+[![actionlint](https://github.com/dpologdvinity/daydaze/actions/workflows/actionlint.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/actionlint.yml)
 [![outdated dependencies](https://img.shields.io/github/issues-pr/dpologdvinity/daydaze/dependencies?label=outdated%20dependencies)](https://github.com/dpologdvinity/daydaze/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies)
 
 A multiplayer open-city game for adults: GTA-style city life meets IMVU-style
