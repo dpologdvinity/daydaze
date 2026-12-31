@@ -247,8 +247,9 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
 }
 
 /**
- * The CRT color-bar picture, 7 vertical bars. The texture repeats in v so the
- * room can scroll it, though bars that do not vary in y show no motion.
+ * The CRT color-bar picture, 7 vertical bars crossed by a dark horizontal
+ * band. The texture repeats in v and the room scrolls it, so the band is what
+ * visibly rolls (the bars alone are constant in y).
  * The caller owns and disposes it.
  */
 export function barsTexture(): THREE.CanvasTexture {
@@ -266,6 +267,8 @@ export function barsTexture(): THREE.CanvasTexture {
       ctx.fillStyle = b;
       ctx.fillRect((i * 128) / 7, 0, 128 / 7 + 1, 96);
     });
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(0, 36, 128, 22);
   });
   t.wrapT = THREE.RepeatWrapping;
   return t;
