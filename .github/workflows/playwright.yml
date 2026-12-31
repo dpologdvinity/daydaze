@@ -109,16 +109,16 @@ jobs:
             # or a change to the test infrastructure (scripts/ci/browser-infra.ts).
             if [ "$(jq -r 'index("run-browser") != null' <<< "$LABELS")" = true ]; then
               opt_in=label
+            elif [ "$PR_USER" = "dependabot[bot]" ]; then
+              # dependabot-automerge.yml arms the merge on green required checks, so a
+              # bump must not pass them with no browser run (#2179): it opts in.
+              opt_in=dependabot
             elif [ "$(node --experimental-strip-types scripts/ci/browser-infra.ts infra < /tmp/changed.txt)" = true ]; then
               opt_in=infra
             else
               opt_in=no
             fi
-            if [ "$PR_USER" = "dependabot[bot]" ] || [ "$ACTOR" = "dependabot[bot]" ]; then
-              run=false
-              run_minigames=false
-              skip_note "Browser tests" "Dependabot PR: the browser tests are skipped on the PR branch."
-            elif [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
+            if [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               run_minigames=false
               skip_note "Browser tests" "Docs-only change (scripts/ci/docs-only.ts): no browser test can be affected."
