@@ -79,7 +79,10 @@ export const carnivalBarkerBank: RoleBank = {
     "Fun fact: every stuffed frog on this midway has a name. Ask one.",
     "Juno the plush has a wink and a bow. Every lost game gets a hug from her.",
     "The glitter unicorn is only for the fair winners. No cheating, I'm watching.",
-    "I've been yelling since nine this morning and I still feel fresh. Talk to me.",
+    {
+      text: "I've been yelling since nine this morning and I still feel fresh. Talk to me.",
+      when: { time: ["morning", "afternoon"] },
+    },
     "Buy one ticket, get the second one half price. I'm a businessperson too.",
     "The Ferris wheel is calling you. I'm just the one with the megaphone.",
     "Plush turtle named Shell Yeah. Plush pig named Ham Solo. Who names them? Me.",

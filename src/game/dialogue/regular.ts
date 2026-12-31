@@ -559,7 +559,10 @@ export const regularBank: RoleBank = {
     "Cold night out there. Stay near the heater, I'm saving you a spot.",
     "That wind is wild. My umbrella is basically a parachute now.",
     "Foggy outside? Perfect. Bars feel like secrets in weather like this.",
-    "Hot as a Manila afternoon out there. Cold drink first, questions later.",
+    {
+      text: "Hot as a Manila afternoon out there. Cold drink first, questions later.",
+      when: { time: ["afternoon"] },
+    },
     "You came in with a wet jacket, so you know it's a storm night.",
     "The sky is pink and we're all pretending we planned it.",
     "Lucky you, you walked in right before the rain started. Good timing.",
