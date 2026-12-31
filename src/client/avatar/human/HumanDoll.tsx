@@ -1910,7 +1910,7 @@ export function HumanDoll({
   const { shadows, lod } = useGraphics();
   const lowDetail = detail === "low";
   const lowTierNpc = lowDetail && !own;
-  const fullOwn = own && !lowDetail;
+  const fullOwn = own; // the player never drops to the far body or a twin, on any tier
   const [lodNear, lodFar] = dollLodRange(detail, lod, own);
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
@@ -2275,7 +2275,7 @@ export function HumanDoll({
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
       const wasFar = editParts ? farBody.current : body.far.visible;
-      const isFar = (lowDetail && own) || d > (wasFar ? lodNear : lodFar);
+      const isFar = d > (wasFar ? lodNear : lodFar);
       if (isFar !== wasFar || editParts) {
         farBody.current = isFar;
         body.far.visible = isFar;
