@@ -38,6 +38,8 @@ const SIREN_RANGE = 420;
 const BAR_Y = 1.62;
 /** Each half of the bar sits this far (m) left or right of the car's center line. */
 const BAR_SIDE = 0.32;
+/** The two light-bar halves (red left, blue right), hoisted so the frame loop allocates no array. */
+const BAR_SIDES = [-1, 1] as const;
 /** Seconds each side of a light bar stays lit before the other takes over. */
 const FLASH = 0.18;
 
@@ -192,7 +194,7 @@ export function Heist() {
           turn.setFromAxisAngle(up, cop.yaw + NOSE),
           unit,
         );
-        for (const side of [-1, 1]) {
+        for (const side of BAR_SIDES) {
           local.makeTranslation(side * BAR_SIDE, BAR_Y, 0);
           mesh.setMatrixAt(n, local.premultiply(matrix));
           const red = side < 0;
