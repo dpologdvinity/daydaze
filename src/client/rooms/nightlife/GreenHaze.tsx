@@ -293,8 +293,9 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), GROW_LIGHT, {
         position: [gx, y, gz],
       });
-    b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), WOOD, {
-      position: [gx, 1.225, gz],
+    // the shelf sits on the lower light bar: wider and higher so no faces are coplanar
+    b.add(new THREE.BoxGeometry(0.66, 0.05, gd - 0.2), WOOD, {
+      position: [gx, 1.26, gz],
     });
     // two nooks: an L of couches round a low table on a rug
     NOOKS.forEach(({ table: [tx, tz] }, i) => {
