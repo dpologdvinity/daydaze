@@ -21,7 +21,7 @@ import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { ADULT_OK } from "../adult.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";
-import { joinCopy, onlineSession } from "./session.ts";
+import { armJoinCopy, onlineSession } from "./session.ts";
 import { peerCard } from "./peerCard.ts";
 
 /** A player as the party UI shows them: network id and display name. */
@@ -174,8 +174,7 @@ function onGo(
     void session.switchCopy(copy);
     return;
   }
-  joinCopy.room = room;
-  joinCopy.copy = copy;
+  armJoinCopy(room, copy);
   go(room);
 }
 
