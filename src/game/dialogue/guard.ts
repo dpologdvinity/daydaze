@@ -9,7 +9,10 @@ import type { RoleBank } from "./types.ts";
 export const guardBank: RoleBank = {
   "greeting-first": [
     "Hey, you. Visiting hours are over, so keep your hands where I can see them.",
-    "Morning, sunshine. Welcome to the cell block. The bunks are bad, the snacks are worse.",
+    {
+      text: "Morning, sunshine. Welcome to the cell block. The bunks are bad, the snacks are worse.",
+      when: { time: ["morning"] },
+    },
     "Name, please. Don't worry, we already know it. We just like hearing it from you.",
     "Hold up. Yard time is at three, cards are at four, and you are at my desk.",
     "Oh, a new face! Relax, the locks are loud but the company is pretty quiet.",

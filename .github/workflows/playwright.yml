@@ -81,6 +81,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_USER: ${{ github.event.pull_request.user.login }}
+          ACTOR: ${{ github.actor }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           run=true

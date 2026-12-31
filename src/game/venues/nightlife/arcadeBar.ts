@@ -29,7 +29,9 @@ export const PLAYABLE = {
 export const playSpot = (i: number): Vec2 => [CABINET_XS[i], -3.8];
 
 /** The bar along the right wall; its front at x = BAR.front. */
-export const BAR = { front: 5.2, back: 6, z0: -2, z1: 4 } as const;
+export const BAR = { front: 5.2, back: 5.65, z0: -2, z1: 4 } as const;
+/** Kit stands in the aisle between the counter and the east wall (inner face x 6.1). */
+export const BARTENDER_X = 5.875;
 /** Bar stools: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 4.75;
 export const STOOL_ZS: readonly number[] = [-1, 0.4, 1.8, 3.2];

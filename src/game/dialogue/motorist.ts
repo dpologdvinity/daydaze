@@ -12,10 +12,10 @@ export const motoristBank: RoleBank = {
   "greeting-first": [
     "Hey! You need the road or just saying hi?",
     "Oh, hi. Light's red, so I've got a minute.",
-    "Morning! Mind the bumper, it's newer than the rest of the car.",
+    "Hey! Mind the bumper, it's newer than the rest of the car.",
     "Hello there. Don't worry, I'm parked. Mostly.",
     "Hi! You look like you know where the good parking is.",
-    "Evening! You picked a busy corner to stand on.",
+    "Hey! You picked a busy corner to stand on.",
     "Hey, {name}! Didn't see you there. Kidding, I always check.",
     "Hi. If you're selling something, I already have two air fresheners.",
     "Oh! Hello. You startled me, but in a polite way.",

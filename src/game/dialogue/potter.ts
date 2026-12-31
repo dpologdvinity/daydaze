@@ -22,7 +22,7 @@ export const potterBank: RoleBank = {
   ],
   idle: [
     "I'll top up the water bowls before the next class.",
-    "There's a good afternoon light on that drying shelf.",
+    "There's a good light on that drying shelf.",
     "One more batch cooling, then I can sweep up.",
     "I like seeing everyone's pieces lined up together.",
     "That little bowl has a lovely curve to it.",

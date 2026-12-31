@@ -8,14 +8,14 @@ import type { RoleBank } from "./types.ts";
 // player's farm harvest; `action-ordering` is the player buying from the stall.
 export const produceVendorBank: RoleBank = {
   "greeting-first": [
-    "Good morning, welcome! Take a look around, and smell the tomatoes before you decide anything.",
-    "Hi there! Everything on this table came off the truck at six this morning.",
+    "Welcome! Take a look around, and smell the tomatoes before you decide anything.",
+    "Hi there! Everything on this table came off the truck at six.",
     "Hey, {name}! First time at the market? You picked a good weekend for it.",
     "Come on in, the lane's friendly. Ask me anything, I love talking about vegetables.",
     "Welcome! We pick it, we pile it, you take it home. That's the whole business.",
     "Oh, a new face! Try a slice of something and tell me it isn't the best you've had.",
     "Hello, hello! Careful with the pumpkins, they look sturdy but they gossip.",
-    "Morning, sunshine! Basket's by the post if you need one. Nothing here is shy.",
+    "Hi, sunshine! Basket's by the post if you need one. Nothing here is shy.",
     "Hi, {name}! Everything's the freshest it'll ever be, so smell first and buy second.",
     "Welcome to the market, friend. Pet the lettuce, it likes the attention.",
     "You found us! Grab whatever's calling your name and I'll bag it up nice.",
@@ -49,7 +49,10 @@ export const produceVendorBank: RoleBank = {
     "If you can't decide, ask the vegetable. Okay, ask me. Same thing.",
     "I'll bag it up in paper so nothing gets squished on the way home.",
     "You have a good eye. That one's perfect for roasting, trust me.",
-    "Busy morning, but there's always time for a chat. What are you cooking?",
+    {
+      text: "Busy morning, but there's always time for a chat. What are you cooking?",
+      when: { time: ["morning"] },
+    },
     {
       text: "Park's lovely today, isn't it? Best office in the city, this lane.",
       when: { neighborhood: "uptown" },
@@ -104,7 +107,10 @@ export const produceVendorBank: RoleBank = {
     "I check the sky every five minutes. It keeps my awning honest.",
     "If it rains, we all crowd under my roof. It's cozy, honestly.",
     "Warm weather means sweet fruit. Everything's tasting extra good today.",
-    "Chilly morning, but the soup vegetables are in. Perfect for it.",
+    {
+      text: "Chilly morning, but the soup vegetables are in. Perfect for it.",
+      when: { time: ["morning"] },
+    },
     "The awning is the best part of my job. Shade, and a very fancy stripe.",
     "Good weather for hauling crates and gossiping. I'm doing both.",
     "Nothing beats a clear weekend at the market. Not even a big sale.",
@@ -120,12 +126,18 @@ export const produceVendorBank: RoleBank = {
     "All wrapped up! Go home and make something delicious.",
     "Perfect. Enjoy every bite, and tell me how it turned out next week.",
     "Wonderful! Let me wipe it off for you so it looks as good as it tastes.",
-    "That's the best bunch of the morning. You earned it.",
+    {
+      text: "That's the best bunch of the morning. You earned it.",
+      when: { time: ["morning"] },
+    },
     "Sold! And a smile on the house, which is the best part of my job.",
     "Here you go! Handle it gently, it's a tender one.",
   ],
   "action-tipping": [
-    "Oh, you shouldn't! But thank you, that really made my morning.",
+    {
+      text: "Oh, you shouldn't! But thank you, that really made my morning.",
+      when: { time: ["morning"] },
+    },
     "That's very kind of you, {name}. I'll put it toward the next crate.",
     "Wow, thank you! You just made my whole weekend.",
     "You're too sweet! Here, take an extra apple. I insist.",
@@ -160,7 +172,7 @@ export const produceVendorBank: RoleBank = {
     "Nice picks! Let me check them over for the front table.",
     "I'll get a fair quote on the chalkboard in a moment.",
     "Let's weigh those greens before they warm up.",
-    "Looks like a great morning pick. Ready to ring it up?",
+    "Looks like a great pick. Ready to ring it up?",
     "Pass me the basket and I'll tally your haul.",
   ],
 };

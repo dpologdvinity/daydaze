@@ -9,6 +9,7 @@ import type { DialogueContext } from "../../../../game/dialogue/types.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
 import {
   BAR,
+  BARTENDER_X,
   BENCH_X,
   CONTAINER,
   DANCE,
@@ -169,7 +170,7 @@ export function WarehouseNpcs({
         look={BARTENDER_LOOK}
         mood="dance"
         dance="bartending"
-        at={[BAR.back + 0.35, 0, (BAR.z0 + BAR.z1) / 2]}
+        at={[BARTENDER_X, 0, (BAR.z0 + BAR.z1) / 2]}
         rot={Math.PI / 2}
         seed={92}
         situation="action-ordering"

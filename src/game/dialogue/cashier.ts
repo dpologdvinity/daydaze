@@ -71,7 +71,10 @@ export const cashierBank: RoleBank = {
     "Restocking the earrings is so satisfying. Little shiny pairs everywhere.",
     "I've folded the same sweater six times today and it still looks cute.",
     "Okay, who keeps taking the mirror out of the fitting room? Respect though.",
-    "Quiet afternoon. Perfect time to pick out my own fit for tomorrow.",
+    {
+      text: "Quiet afternoon. Perfect time to pick out my own fit for tomorrow.",
+      when: { time: ["afternoon"] },
+    },
     "If you see a stray hair tie on the floor, please leave it for me to find.",
     "The new drop just came in and the whole store smells like fresh fabric.",
     "I'm rating every outfit on the mannequins. Five stars, all of them.",
