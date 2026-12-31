@@ -46,6 +46,7 @@ import { harbormasterBank } from "./harbormaster.ts";
 import { anglerBank } from "./angler.ts";
 import { galleristBank } from "./gallerist.ts";
 import { farmhandBank } from "./farmhand.ts";
+import { budtenderBank } from "./budtender.ts";
 import {
   carShopperBank,
   inmateBank,
@@ -76,6 +77,7 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   cashier: cashierBank,
   "street-food-vendor": streetFoodVendorBank,
   stylist: stylistBank,
+  budtender: budtenderBank,
   "nail-tech": nailTechBank,
   piercer: piercerBank,
   lifeguard: lifeguardBank,

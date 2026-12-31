@@ -21,7 +21,9 @@ export const CONTAINER = {
 export const DANCE: Vec2 = [0, -0.6];
 
 /** The bar along the west wall, built from pallets: its front at x = front. */
-export const BAR = { front: -6.3, back: -7.4, z0: -1.5, z1: 3.5 } as const;
+export const BAR = { front: -6.3, back: -7, z0: -1.5, z1: 3.5 } as const;
+/** Ren stands in the strip between the pallet bar and the west wall (x -7.4). */
+export const BARTENDER_X = -7.2;
 
 /** Stools at the bar, facing it: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = -5.85;

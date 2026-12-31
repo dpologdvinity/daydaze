@@ -13,7 +13,7 @@ export const galleristBank: RoleBank = {
       text: "Welcome to Gallery 44. We show local ceramics on consignment.",
       when: GALLERY,
     },
-    { text: "Good afternoon. Feel free to browse the plinths.", when: GALLERY },
+    { text: "Hello. Feel free to browse the plinths.", when: GALLERY },
     {
       text: "Bringing a piece from the wheel? I'd love to see it.",
       when: GALLERY,
@@ -42,7 +42,7 @@ export const galleristBank: RoleBank = {
     { text: "Just adjusting a spotlight by half an inch.", when: GALLERY },
     { text: "Need a pedestal tag for a piece?", when: GALLERY },
     { text: "We check consignment sales each day.", when: GALLERY },
-    { text: "That glaze really catches the afternoon sun.", when: GALLERY },
+    { text: "That glaze really catches the light.", when: GALLERY },
     { text: "Happy to answer any question about the room.", when: GALLERY },
     { text: "Keeping the catalog cards lined up straight.", when: GALLERY },
     { text: "Take your time—good work deserves a slow look.", when: GALLERY },

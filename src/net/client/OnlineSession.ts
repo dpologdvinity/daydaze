@@ -276,8 +276,12 @@ export class OnlineSession {
   }
 
   /** Uploads the save; `hobbiesOnly` limits the write to hobby claims (PUT ?hobbies=1). */
-  storeSave(save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> {
-    return this.api.putSave(save, hobbiesOnly);
+  storeSave(
+    save: SaveV1,
+    hobbiesOnly = false,
+    keepalive = false,
+  ): Promise<ApiResult<SaveV1>> {
+    return this.api.putSave(save, hobbiesOnly, keepalive);
   }
 
   /** The account's server-owned progress calls (accounts only; guests get a

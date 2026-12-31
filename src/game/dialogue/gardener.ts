@@ -14,7 +14,10 @@ export const gardenerBank: RoleBank = {
     "First time in the community garden? The soil here is pure gold, promise.",
     "Hello, friend! Nothing beats watching your own herbs and greens sprout.",
     "Welcome! Plant whatever makes your heart happy. We all share compost here.",
-    "Hi there! The morning sun hits these raised beds just right.",
+    {
+      text: "Hi there! The morning sun hits these raised beds just right.",
+      when: { time: ["morning"] },
+    },
     "Hey! If you need spare trowels or pruning shears, check the shed near the fence.",
     "Welcome to our green patch in Suburbia! Good dirt, good neighbors, good times.",
     "Nice to meet you! Sunflowers on the north fence, tomatoes in the middle.",
@@ -175,7 +178,10 @@ export const gardenerBank: RoleBank = {
     "A gentle drizzle is worth ten trips with the garden hose.",
     "Bright blue skies! Make sure the strawberry beds get a proper drink today.",
     "A brisk breeze today. Good thing our taller stems are tied to sturdy stakes.",
-    "A misty morning keeps the leaves hydrated and happy.",
+    {
+      text: "A misty morning keeps the leaves hydrated and happy.",
+      when: { time: ["morning"] },
+    },
     "Cloud cover today means cool roots and zero sunburn on the tender sprouts.",
     "Thunder in the distance! The nitrogen in rainwater gives crops a massive boost.",
     "Warm and humid today. The basil and peppers are going to shoot right up.",

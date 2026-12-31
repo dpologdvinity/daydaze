@@ -22,7 +22,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { buildGreenHazeShop } from "./greenhaze/build.ts";
+import { buildGreenHazeShop, CEILING } from "./greenhaze/build.ts";
 import { disposeGroup } from "../shops/food/real/kit.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { Batch } from "../shared/batch.ts";
@@ -49,7 +49,7 @@ const PURPLE = "#b14dff";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 4.2;
+const H = CEILING; // one shared height: walls end at the ceiling plane
 
 // warm white paint, flat: a licensed shop's walls, not a plaster texture
 const WALL = new THREE.MeshStandardMaterial({
@@ -585,7 +585,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
       />
       <TalkingNpc
         name="Jade"
-        role="coat-check"
+        role="budtender"
         look={BUDTENDER_LOOK}
         mood="idle"
         at={[BUDTENDER[0], 0, BUDTENDER[1]]}

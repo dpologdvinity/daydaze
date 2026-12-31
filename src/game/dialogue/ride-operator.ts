@@ -85,10 +85,16 @@ export const rideOperatorBank: RoleBank = {
   ],
   idle: [
     "Pulling the lever, checking the bolt, nodding at the sky. Routine.",
-    "The Ferris wheel is slow and gorgeous at sunset. Look up.",
+    {
+      text: "The Ferris wheel is slow and gorgeous at sunset. Look up.",
+      when: { time: ["evening"] },
+    },
     "The coaster's clicking up the hill. Everyone screams at the top. Always.",
     "I hum the carousel song all day. It's stuck in my head forever.",
-    "My favorite part of the shift is the first riders of the morning.",
+    {
+      text: "My favorite part of the shift is the first riders of the morning.",
+      when: { time: ["morning"] },
+    },
     "The lights come on at the drop tower and the whole fair goes sparkly.",
     "Counting seats, checking buckles, and sneaking one peek at the cotton candy.",
     "Cool breeze through the gate. Perfect for a long ride.",
@@ -134,9 +140,9 @@ export const rideOperatorBank: RoleBank = {
     "Hot day, cold lemonade near the carousel. Go grab one.",
     "Breezy out here, so the Ferris wheel is extra gentle. Enjoy.",
     "Lightning means everyone out of the cars and to the gate. Calm walk, please.",
-    "Warm evening, great for rides, and the fair music sounds even better.",
+    "Warm out, great for rides, and the fair music sounds even better.",
     "Clouds made the view moody and pretty. Ride it anyway.",
-    "Foggy morning? Nope, sunny now. Go grab a coaster seat.",
+    "Foggy earlier? Nope, sunny now. Go grab a coaster seat.",
     "The weather's perfect for the rides, so I'm not complaining one bit.",
   ],
   "event-ride-ended": [

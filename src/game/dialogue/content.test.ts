@@ -11,6 +11,7 @@ import { pitCrewBank } from "./pit-crew.ts";
 import {
   ROLE_IDS,
   SITUATION_IDS,
+  TIME_OF_DAY_IDS,
   type DialogueSituation,
   type LineEntry,
   type RoleBank,
@@ -379,4 +380,23 @@ test("every venue a line is limited to is a real room", () => {
             unknown.push(`${role}/${situation}: ${v}`);
       }
   assert.deepEqual(unknown, []);
+});
+
+test("time-limited lines never leave a situation under 10 lines at any hour", () => {
+  const short: string[] = [];
+  for (const [role, bank] of Object.entries(LINE_BANKS))
+    for (const [situation, lines] of Object.entries(bank)) {
+      // only banks that already had 10+ lines count; shorter ones are checked elsewhere
+      if (lines.length < 10) continue;
+      for (const time of TIME_OF_DAY_IDS) {
+        const reachable = lines.filter(
+          (line) =>
+            typeof line === "string" ||
+            !line.when?.time ||
+            [line.when.time].flat().includes(time),
+        );
+        if (reachable.length < 10) short.push(`${role}/${situation}@${time}`);
+      }
+    }
+  assert.deepEqual(short, []);
 });

@@ -59,7 +59,7 @@ const REGULARS: readonly {
       shadow: "#7b4dff",
     },
     at: [CORNER_TABLE.x + 0.9, 0, CORNER_TABLE.z - 0.3],
-    rot: Math.PI / 2,
+    rot: -Math.PI / 2, // east of the table, facing it (-x)
     mood: "lean",
   },
   {

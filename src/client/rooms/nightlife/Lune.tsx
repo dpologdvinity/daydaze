@@ -55,6 +55,7 @@ import { GOLD, canvasTex } from "../shared/materials.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { ImagePiece } from "../shared/ImagePiece.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
+import { settingOffsets } from "./lune/placeSetting.ts";
 
 // The venue's menu (the courses Margot hands over); looked up once at module
 // load and checked when the room renders.
@@ -324,21 +325,32 @@ function buildKit(adult: boolean): THREE.Group {
     kit.mat(OAK, BOX, [tx, 0.74, tz], [TABLE_HALF * 2, 0.04, TABLE_HALF * 2]);
     kit.cyl("metal", "#c9a24a", [tx, 0.36, tz], 0.07, 0.72);
     kit.cyl("metal", "#c9a24a", [tx, 0.015, tz], 0.4, 0.03);
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1] as const) {
       const pz = tz + side * 0.24;
+      const off = settingOffsets(side);
       // charger, plate, folded napkin, fork and knife, two glasses
       kit.cyl("matte", "#3e3a36", [tx, 0.762, pz], 0.3, 0.012);
       kit.cyl("gloss", "#efe9dc", [tx, 0.776, pz], 0.23, 0.016);
       kit.box(
         "matte",
         "#f3eee2",
-        [tx - 0.24, 0.765, pz],
+        [tx + off.napkin, 0.765, pz],
         [0.1, 0.012, 0.18],
         [0, 0.06 * side, 0],
       );
-      kit.box("metal", "#cfd2d6", [tx - 0.15, 0.764, pz], [0.012, 0.004, 0.16]);
-      kit.box("metal", "#cfd2d6", [tx + 0.15, 0.764, pz], [0.012, 0.004, 0.17]);
-      for (const gx of [0.17, 0.27]) {
+      kit.box(
+        "metal",
+        "#cfd2d6",
+        [tx + off.fork, 0.764, pz],
+        [0.012, 0.004, 0.16],
+      );
+      kit.box(
+        "metal",
+        "#cfd2d6",
+        [tx + off.knife, 0.764, pz],
+        [0.012, 0.004, 0.17],
+      );
+      for (const gx of off.glasses) {
         kit.cyl(
           "gloss",
           "#dfeaec",

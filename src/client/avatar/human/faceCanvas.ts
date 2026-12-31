@@ -159,7 +159,8 @@ const mixRgb = (a: readonly number[], b: readonly number[], t: number) =>
   a.map((v, i) => v + (b[i] - v) * t);
 
 // The face's source images (the baked mask and skin detail, per body) are
-// decoded once and shared across every avatar; a failed load stays cached.
+// decoded once and shared across every avatar; a failed load is dropped so
+// the next face retries it.
 const images = new Map<string, Promise<HTMLImageElement>>();
 /** A deterministic 0..1 stream (Lehmer LCG) so a face paints the same each time. */
 export function seededRand(seed: number): () => number {
@@ -170,19 +171,47 @@ export function seededRand(seed: number): () => number {
   };
 }
 
+/** Memoizes an async `load` by `key` in `cache`, forgetting a rejected load so
+ * a transient failure is retried by the next caller. */
+export function cachedLoad<T>(
+  cache: Map<string, Promise<T>>,
+  key: string,
+  load: () => Promise<T>,
+): Promise<T> {
+  let value = cache.get(key);
+  if (!value) {
+    const pending = load();
+    value = pending;
+    cache.set(key, pending);
+    // only drop our own entry: a retry may already have replaced it
+    pending.catch(() => {
+      if (cache.get(key) === pending) cache.delete(key);
+    });
+  }
+  return value;
+}
+
+/** Disposes a painted face; a face that failed to paint has nothing to free. */
+export function disposeFace(texture: Promise<{ dispose(): void }>): void {
+  void texture.then(
+    (t) => t.dispose(),
+    () => undefined,
+  );
+}
+
 /** Loads an image once by URL. */
 function loadFaceImage(url: string) {
-  let image = images.get(url);
-  if (!image) {
-    image = new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error(`Could not load ${url}`));
-      img.src = url;
-    });
-    images.set(url, image);
-  }
-  return image;
+  return cachedLoad(
+    images,
+    url,
+    () =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Could not load ${url}`));
+        img.src = url;
+      }),
+  );
 }
 
 /** Per mask image and channel: that channel as white with the value in alpha.
@@ -1387,7 +1416,7 @@ const faces = new RefCache<
   { look: FaceLook; marks: Marks }
 >(
   (_key, { look, marks }) => paintFace(look, marks),
-  (texture) => void texture.then((t) => t.dispose()),
+  disposeFace,
   // idle faces kept for a walker who returns (1024 px, ~5 MB each on the GPU)
   16,
 );
