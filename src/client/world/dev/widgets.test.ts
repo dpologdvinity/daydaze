@@ -81,7 +81,8 @@ describe("CopyButton", () => {
           max: 3,
           step: 0.05,
           value: 1,
-          disabled,
+          // exactOptionalPropertyTypes: omit the key rather than pass undefined
+          ...(disabled === undefined ? {} : { disabled }),
           onChange: () => {},
         }),
       );
