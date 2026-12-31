@@ -207,6 +207,9 @@ const PLAYABLE_GAMES: Partial<Record<number, MinigameId>> = {
   [PLAYABLE.trivia]: "trivia",
 };
 
+/** Triangle wave in [-1, 1] with period 2: the puck ping-pongs without leaving the playfield. */
+const tri = (v: number) => 1 - Math.abs((((v % 2) + 2) % 2) - 1) * 2;
+
 /** The cabinets down the back wall: bodies, lit marquees, control decks
  * and screens tilted up at the player. */
 function Cabinets() {
@@ -326,7 +329,6 @@ function AirHockey() {
     // bouncing between the ends and off the rails: tri() is a triangle wave
     // in [-1, 1] with period 2, so the puck ping-pongs without ever leaving
     // the 1.92 x 0.92 m playfield
-    const tri = (v: number) => 1 - Math.abs((((v % 2) + 2) % 2) - 1) * 2;
     p.position.z = HOCKEY[1] + tri(t * 0.9) * 0.82;
     p.position.x = HOCKEY[0] + tri(t * 0.63 + 0.3) * 0.38;
   });
