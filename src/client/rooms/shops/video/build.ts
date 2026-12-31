@@ -33,6 +33,7 @@ import {
   troffer,
   wearMaterial,
 } from "../food/real/kit.ts";
+import { skylineBar } from "./skyline.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import {
   TUBE,
@@ -128,10 +129,8 @@ function posterAtlas() {
     ctx.fillStyle = "#141018";
     if (i % 2 === 0) {
       for (let k = 0; k < 8; k++) {
-        const top = 110 - ((k * 37 + i) % 40);
-        // end at the cell's bottom edge (h) so a tall building never bleeds
-        // into the poster below
-        ctx.fillRect(x + k * 16, y + top, 14, Math.min(90, h - top));
+        const bar = skylineBar(i, k, h);
+        ctx.fillRect(x + k * 16, y + bar.top, 14, bar.height);
       }
     } else {
       ctx.beginPath();
