@@ -27,6 +27,7 @@ import {
   garmentShopItem,
   ownsGarment,
   shopName,
+  unlockedLook,
 } from "../../../game/economy/shop.ts";
 import {
   COURIER_OUTFIT,
@@ -331,7 +332,8 @@ export function WardrobePicker({
                   aria-label={`Wear ${o.name}`}
                   onClick={() => {
                     if (o.wear === code) return;
-                    setLook({ ...look, wear: o.wear });
+                    // a saved outfit may hold garments no longer owned
+                    setLook(unlockedLook({ ...look, wear: o.wear }, wardrobe));
                     playWardrobeEquip();
                   }}
                 >
