@@ -330,9 +330,9 @@ function deskGear(kit: Kit, x: number, z: number, top: number) {
     "glow",
     FACE,
     "#9ad0a8",
-    [x + 0.025, top + 0.2, z - 0.25],
+    [x - 0.025, top + 0.2, z - 0.25],
     [0.26, 0.42, 1],
-    [0, Math.PI / 2, 0],
+    [0, -Math.PI / 2, 0], // faces west, toward Officer Dee at x 3.4
   );
   kit.box(
     "matte",
