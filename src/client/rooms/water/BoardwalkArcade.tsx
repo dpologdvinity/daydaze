@@ -446,7 +446,10 @@ export function BoardwalkArcade({
       room.traverse((o) => {
         if (!isMesh(o)) return;
         o.geometry.dispose();
-        if (!Array.isArray(o.material) && o.material.map === board)
+        if (
+          o.material instanceof THREE.MeshBasicMaterial &&
+          o.material.map === board
+        )
           o.material.dispose();
       });
     },
