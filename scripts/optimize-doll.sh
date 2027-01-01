@@ -103,7 +103,11 @@ for src in "${files[@]}"; do
     if [[ "$name" == hair-* ]]; then
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb" --hair
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$LO/$name-lo-pruned.glb" "$LO/$name-lo-bare.glb" --bare
-      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size 128
+      far_texture_size=128
+      if [[ "$name" == hair-braided-pigtails || "$name" == hair-braided-pigtails-m ]]; then
+        far_texture_size=256
+      fi
+      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size "$far_texture_size"
     else
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb"
       "$GLTF_TRANSFORM" optimize "$LO/$name-lo-pruned.glb" "$OUT/$name-lo.glb" "${near_opts[@]}"
@@ -124,7 +128,6 @@ for src in "${files[@]}"; do
       # the spiky pony's sculpt is 16k triangles: a fifth would pass the
       # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
       case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;;
-        hair-braided-pigtails | hair-braided-pigtails-m) ratio=0.08 ;;
         hair-slick-pony | hair-slick-pony-m) ratio=0.16 ;;
         hair-crown-braid-curls | hair-crown-braid-curls-m) ratio=0.19 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
