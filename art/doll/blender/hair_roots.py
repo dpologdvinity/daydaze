@@ -49,9 +49,20 @@ ROOT_CLEAR = 0.0008
 # Styles that grow no hair of their own (head coverings), or that already
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
-# Braided pigtails have a painted hairline. Slick side part has a sculpted
-# hairline; a generated cap would extend beyond it onto the forehead.
-SKIP = {"slick-side-part", "braided-pigtails", "hijab", "head-wrap", "turban", "cornrows", *hair_built.STYLE_IDS}
+SKIP = {
+    "hijab",
+    "head-wrap",
+    "turban",
+    "cornrows",
+    # Braided pigtails already have a painted hairline.
+    "braided-pigtails",
+    # The source sculpt supplies its hairline; the cap extended onto the forehead.
+    "slick-side-part",
+    # These source fits already supply their own hairlines at the part and nape.
+    "choppy-half-bun",
+    "swept-curls",
+    *hair_built.STYLE_IDS,
+}
 
 # Style id -> options, for the styles that differ from the default (no
 # part, the whole scalp, baby hairs at the front and nape):

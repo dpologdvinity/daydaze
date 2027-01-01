@@ -4336,7 +4336,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
         usedFor:
-          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, hair sculpted without a texture and combed with the strand image; the braided tail and bangs and top knot are fitted by their source mannequin, while the other cuts are fitted by their crowns (art/doll/blender/refit_hair.py).",
+          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, sculpted without hair texture maps. The choppy half-up bun and side-swept curls keep their authored matte material and geometry, fitted on both dolls (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE Male Fashion Hair collection 02 lowpoly",
@@ -4344,7 +4344,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: untextured source sculpts. Slick side part preserves its original material; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Male Fashion Hair collection 08 lowpoly haircard",

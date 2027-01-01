@@ -216,7 +216,7 @@ STYLES: dict[str, dict] = {
     # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
     # basemesh heads are left out
     "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
-    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
+    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
     "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
@@ -225,7 +225,7 @@ STYLES: dict[str, dict] = {
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
     "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
-    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
+    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
@@ -284,6 +284,9 @@ STYLES: dict[str, dict] = {
     "textured-fade": {"src": VPM, "file": FBX01, "boxes": vpm(4, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    # Tousled flow preserves its untextured source material. Render its closet tile
+    # with HAIR_TILE_TINT_ORIGINAL=1 to show the default chooser color.
+    "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True, "fringe": 0.045},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     # Preserve this untextured source material; the scalp cap is fit reference only.
     "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},
