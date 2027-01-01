@@ -185,6 +185,8 @@ STYLES: dict[str, dict] = {
     # over an opaque scalp, with their own base color, alpha and normal map;
     # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
+    # Keep the painted hair and fit by the bundled mannequin, then drop the mannequin.
+    "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.006},
     "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed

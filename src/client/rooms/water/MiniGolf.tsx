@@ -279,13 +279,14 @@ function Torches() {
     if (!m) return;
     const o = scratch.o;
     const t = clock.elapsedTime;
-    spots.forEach(([x, z], i) => {
+    for (let i = 0; i < spots.length; i++) {
+      const spot = spots[i];
       const lick = calm ? 1 : 0.85 + Math.sin(t * 9 + i * 1.9) * 0.2;
-      o.position.set(x, 1.85 + lick * 0.12, z);
+      o.position.set(spot[0], 1.85 + lick * 0.12, spot[1]);
       o.scale.set(1, lick, 1);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
-    });
+    }
     m.instanceMatrix.needsUpdate = true;
   });
   return (
@@ -370,7 +371,9 @@ function Play() {
     if (playing) cameraHold.by = "mini-golf";
     else if (cameraHold.by === "mini-golf") cameraHold.by = null;
     const i = holeIndex(c.round);
-    let [bx, bz] = c.round.ball;
+    // indexed reads (no destructuring, no holeToRoom tuple): nothing allocates per frame
+    let bx = c.round.ball[0];
+    let bz = c.round.ball[1];
     if (c.putt) {
       const elapsed = (performance.now() - c.since) / 1000;
       const k = Math.min(
@@ -378,14 +381,18 @@ function Play() {
         Math.floor(elapsed * SAMPLE_RATE),
       );
       audio.current?.update(c.putt, k);
-      [bx, bz] = c.putt.frames[k];
+      const frame = c.putt.frames[k];
+      bx = frame[0];
+      bz = frame[1];
       if (k === c.putt.frames.length - 1 && elapsed * SAMPLE_RATE > k + 15) {
         settle();
       }
     } else {
       audio.current?.update(null, 0);
     }
-    const [rx, rz] = holeToRoom(i, [bx, bz]);
+    // holeToRoom(i, [bx, bz]) without the tuples
+    const rx = HOLE_XS[i] + bx;
+    const rz = TEE_Z + bz;
     // the sim snaps the ball to the cup's exact coordinates when it drops in,
     // so equality is deliberate; the ball then sits 6 cm lower, in the cup
     const holed = bx === HOLES[i].cup[0] && bz === HOLES[i].cup[1];

@@ -15,11 +15,11 @@ about 0.5 m. The kit's brick wall slabs, interior walls and dirt are dropped
 just proud of the wall instead of recessed into it.
 
 The kit's textures are not used. Faces are two parts, so the client
-(src/client/city/FacadeDetail.tsx) can paint them:
+(placements: src/game/city/buildings/facade.ts) can paint them:
   frame  vertex color is a grey level; the client multiplies the instance's
          tint (the district's trim color), so dark metal stays dark.
   glass  the client gives it sky tone by day and warm light at night.
-Run `scripts/import-facade.sh` to optimize the output into
+Run `scripts/imports/import-facade.sh` to optimize the output into
 public/models/city-dream/facade.glb. docs/assets.md records the kit.
 """
 

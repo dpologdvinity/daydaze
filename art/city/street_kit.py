@@ -5,10 +5,10 @@
       --factory-startup --python art/city/street_kit.py -- /tmp/street-kit.glb
 
 KIT is the unzipped pack (it holds `Exports/` and `Textures/`). Run
-`bash scripts/import-street.sh` to build and optimize it into
+`bash scripts/imports/import-street.sh` to build and optimize it into
 public/models/street/kit.glb. The pieces, each its own named node, all
 centered on x = 0, z = 0 (glTF axes, y up), the client merges every instance
-of them into two meshes (src/client/city/StreetPieces.tsx):
+of them into two meshes (src/client/city/street/StreetPieces.tsx):
 
 Decals (flat quads textured from the kit's weathered paint atlas,
 T_Street_Decals, all on y = 0): `crosswalk`, `stop`, `slow`,

@@ -29,6 +29,35 @@ export function closestOnSegment(a: Vec2, b: Vec2, p: Vec2): Vec2 {
   return [a[0] + clamped * dx, a[1] + clamped * dz];
 }
 
+/** Squared distance from `p` to the nearest edge of `polygon`. Same value as
+ * measuring to `nearestPointOnPolygon`, without allocating a point per edge, so
+ * per-frame collision tests stay allocation-free. Infinity for no edges. */
+export function distanceSqToPolygon(polygon: readonly Vec2[], p: Vec2): number {
+  let best = Infinity;
+  const px = p[0];
+  const pz = p[1];
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const ax = polygon[j][0];
+    const az = polygon[j][1];
+    const dx = polygon[i][0] - ax;
+    const dz = polygon[i][1] - az;
+    const lengthSq = dx * dx + dz * dz;
+    let cx = ax;
+    let cz = az;
+    if (lengthSq !== 0) {
+      const t = Math.min(
+        1,
+        Math.max(0, ((px - ax) * dx + (pz - az) * dz) / lengthSq),
+      );
+      cx = ax + t * dx;
+      cz = az + t * dz;
+    }
+    const sq = (cx - px) ** 2 + (cz - pz) ** 2;
+    if (sq < best) best = sq;
+  }
+  return best;
+}
+
 /** Squared distance, so comparisons skip the square root. */
 function distanceSq(a: Vec2, b: Vec2): number {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
@@ -53,7 +82,7 @@ export function nearestPointOnPolygon(polygon: readonly Vec2[], p: Vec2): Vec2 {
 /** Ray casting; points on an edge or vertex count as inside. */
 export function pointInPolygon(polygon: readonly Vec2[], p: Vec2): boolean {
   if (!isFiniteVec(p)) return false;
-  if (distanceSq(nearestPointOnPolygon(polygon, p), p) <= EDGE_EPSILON ** 2) {
+  if (distanceSqToPolygon(polygon, p) <= EDGE_EPSILON ** 2) {
     return true;
   }
   const [x, z] = p;
@@ -76,16 +105,42 @@ export function clampToWalkable(polygon: readonly Vec2[], p: Vec2): Vec2 {
   return pointInPolygon(polygon, p) ? p : nearestPointOnPolygon(polygon, p);
 }
 
-/** Moves at most `maxStep` towards `to`; bad input leaves you at `from`. */
-export function stepTowards(from: Vec2, to: Vec2, maxStep: number): Vec2 {
-  if (!isFiniteVec(from) || !isFiniteVec(to) || !Number.isFinite(maxStep)) {
-    return from;
+/** Moves at most `maxStep` towards `to`; bad input leaves you at `from`.
+ * With `out`, the result is written into it and `out` is returned (no new pair;
+ * `out` may be `from` or `to`); without it the result is `from`, `to` or a
+ * fresh pair. */
+export function stepTowards(
+  from: Vec2,
+  to: Vec2,
+  maxStep: number,
+  out?: [number, number],
+): Vec2 {
+  let target = from;
+  if (
+    isFiniteVec(from) &&
+    isFiniteVec(to) &&
+    Number.isFinite(maxStep) &&
+    maxStep > 0
+  ) {
+    const distance = Math.sqrt(distanceSq(from, to));
+    if (distance <= maxStep) target = to;
+    else {
+      const k = maxStep / distance;
+      const x = from[0] + (to[0] - from[0]) * k;
+      const z = from[1] + (to[1] - from[1]) * k;
+      if (!out) return [x, z];
+      out[0] = x;
+      out[1] = z;
+      return out;
+    }
   }
-  if (maxStep <= 0) return from;
-  const distance = Math.sqrt(distanceSq(from, to));
-  if (distance <= maxStep) return to;
-  const k = maxStep / distance;
-  return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+  if (!out) return target;
+  // read both before writing: `out` may alias `target`
+  const x = target[0];
+  const z = target[1];
+  out[0] = x;
+  out[1] = z;
+  return out;
 }
 
 /** Yaw in (-pi, pi], 0 facing +z and pi/2 facing +x. */

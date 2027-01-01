@@ -6,7 +6,7 @@ Each model is imported, its meshes joined, the pivot moved to bottom-center,
 scaled to a real-world height in meters and exported as GLB. Then:
   npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt \
     --texture-compress webp --flatten false --palette false --prune-attributes false
-Credits: docs/assets.md and src/game/credits.ts.
+Credits: docs/assets.md and src/game/core/credits.ts.
 """
 
 import sys

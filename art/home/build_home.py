@@ -7,7 +7,7 @@ $HOME_SRC/uh, f19 and f17)
 and Kenney's two televisions (GLB, in $HOME_SRC/kenney, via Poly Pizza).
 
 Run: blender --background --factory-startup --python art/home/build_home.py
-Writes art/home/.cache/out/<id>.glb; scripts/import-home.sh compresses them
+Writes art/home/.cache/out/<id>.glb; scripts/imports/import-home.sh compresses them
 into public/models/home/.
 """
 
@@ -34,7 +34,7 @@ def find(stem):
             return f
     raise FileNotFoundError(stem)
 
-# Raw GLBs land here (git-ignored); scripts/import-home.sh compresses them.
+# Raw GLBs land here (git-ignored); scripts/imports/import-home.sh compresses them.
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 
 # catalog id -> file ("uh:" Quaternius FBX, "k:" Kenney GLB)

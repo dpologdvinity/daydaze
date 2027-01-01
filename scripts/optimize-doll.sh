@@ -103,7 +103,11 @@ for src in "${files[@]}"; do
     if [[ "$name" == hair-* ]]; then
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb" --hair
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$LO/$name-lo-pruned.glb" "$LO/$name-lo-bare.glb" --bare
-      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size 128
+      far_texture_size=128
+      if [[ "$name" == hair-braided-pigtails || "$name" == hair-braided-pigtails-m ]]; then
+        far_texture_size=256
+      fi
+      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size "$far_texture_size"
     else
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb"
       "$GLTF_TRANSFORM" optimize "$LO/$name-lo-pruned.glb" "$OUT/$name-lo.glb" "${near_opts[@]}"

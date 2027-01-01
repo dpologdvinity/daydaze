@@ -92,6 +92,7 @@ export const coldDesk: {
   onSneeze: (() => void) | null;
   onDebugStart: ((severity: ColdSeverity) => void) | null;
   onDebugClear: (() => void) | null;
+  onDebugClearImmunity: (() => void) | null;
   onDebugSetEnergy: ((energy: number) => void) | null;
   onDebugToggleMask: (() => void) | null;
   onDebugToggleRest: (() => void) | null;
@@ -129,6 +130,7 @@ export const coldDesk: {
   onSneeze: null,
   onDebugStart: null,
   onDebugClear: null,
+  onDebugClearImmunity: null,
   onDebugSetEnergy: null,
   onDebugToggleMask: null,
   onDebugToggleRest: null,

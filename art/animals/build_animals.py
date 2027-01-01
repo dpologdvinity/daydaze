@@ -2,7 +2,7 @@
 
 Run: blender --background --factory-startup --python art/animals/build_animals.py
 Reads the unpacked packs under $ANIMAL_PACKS (default /tmp/daydaze-city/q) and
-writes .cache/out/<name>.glb; scripts/import-animals.sh then compresses them
+writes .cache/out/<name>.glb; scripts/imports/import-animals.sh then compresses them
 into public/models/animals/.
 
 Every model comes out as ONE skinned mesh with ONE vertex-colored material
@@ -17,7 +17,7 @@ import bpy
 
 # Root of the unpacked Quaternius downloads (untrusted data, only read).
 PACKS = os.environ.get("ANIMAL_PACKS", "/tmp/daydaze-city/q")
-# Raw GLBs land here (git-ignored); scripts/import-animals.sh compresses them.
+# Raw GLBs land here (git-ignored); scripts/imports/import-animals.sh compresses them.
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 
 # Folder names inside the downloaded pack archives, kept verbatim (spaces and all).

@@ -2,7 +2,7 @@
 
 The city's shrubs, the street hedge section, the sidewalk planters and the
 window boxes are downloaded models (Sketchfab, CC0 or CC-BY; credits in
-`docs/assets.md` and `src/game/credits.ts`). Downloads live in the git-ignored
+`docs/assets.md` and `src/game/core/credits.ts`). Downloads live in the git-ignored
 `art/nature/.cache/shrubs/<name>/in.glb` and are only ever read as data.
 
 | File                              | What                       | Source (Sketchfab)                          | Near tris | Far tris |

@@ -2,7 +2,7 @@
 
 Rules from AGENTS.md "Download, don't build": CC0 preferred, CC-BY allowed with
 credit, anything with an unclear license is rejected; the low tier budget is
-under 250 draw calls and 300k triangles for a whole scene, so one prop above
+under 250 draw calls and 600k triangles for a whole scene, so one prop above
 PROP_TRI_LIMIT is flagged as "download, then decimate".
 
     python3 -I art/lib/blender/decide.py "five-door hatchback car" --exclude three-door --exclude coupe
@@ -31,7 +31,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acquire
 
-PROP_TRI_LIMIT = 20_000  # one prop; the whole low-tier scene gets 300k
+PROP_TRI_LIMIT = 20_000  # one prop; the whole low-tier scene gets 600k
 # License prefixes accepted for a download (CC0, or CC-BY with credit).
 OK_LICENSES = ("CC0", "CC-BY")
 

@@ -84,6 +84,7 @@ import {
   buyTissues,
   coughBlockedByDrop,
   DEFAULT_COLD,
+  clearImmunity,
   coldRoll,
   coldStage,
   coughInfectionChance,
@@ -994,6 +995,8 @@ export function App() {
         ...s,
         cold: { ...DEFAULT_COLD, masked: s.cold.masked },
       }));
+    coldDesk.onDebugClearImmunity = () =>
+      setSave((s) => ({ ...s, cold: clearImmunity(s.cold) }));
     coldDesk.onDebugSetEnergy = (energy) =>
       setSave((s) => ({
         ...s,
@@ -1037,6 +1040,7 @@ export function App() {
       coldDesk.onSneeze = null;
       coldDesk.onDebugStart = null;
       coldDesk.onDebugClear = null;
+      coldDesk.onDebugClearImmunity = null;
       coldDesk.onDebugSetEnergy = null;
       coldDesk.onDebugToggleMask = null;
       coldDesk.onDebugToggleRest = null;
