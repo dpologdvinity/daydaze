@@ -56,6 +56,8 @@ SKIP = {
     "cornrows",
     # Braided pigtails already have a painted hairline.
     "braided-pigtails",
+    # The unlit crop already has a cutout hairline in its source atlas.
+    "coily-crop",
     # These source fits already supply their own hairlines at the part and nape.
     "choppy-half-bun",
     "swept-curls",
