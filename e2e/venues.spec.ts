@@ -1503,7 +1503,8 @@ test("knocking a walker down with your car raises police heat", async ({
     typeof beside[1] !== "number"
   )
     throw new Error("no walker is out to knock down");
-  await placeInCity(page, [beside[0], beside[1]]);
+  // she may be nudged off the walker's own spot, so match it loosely
+  await placeInCity(page, [beside[0], beside[1]], -1);
   // the walker nearest her, hit as by her car at city speed
   await expect
     .poll(
