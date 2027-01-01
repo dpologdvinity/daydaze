@@ -218,7 +218,7 @@ export const HAIR_STYLES = [
   { id: "tousled-fringe", sourceColor: true, label: "Tousled fringe" },
   { id: "curly-top", sourceColor: true, label: "Curly top" },
   { id: "textured-crop", label: "Textured crop" },
-  { id: "slick-side-part", label: "Slick side part" },
+  { id: "slick-side-part", sourceColor: true, label: "Slick side part" },
   { id: "swoop-fringe", label: "Side-swept fringe" },
   { id: "messy-crop", label: "Messy crop" },
   { id: "long-slick", label: "Long slicked back" },
