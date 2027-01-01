@@ -1487,8 +1487,22 @@ test("knocking a walker down with your car raises police heat", async ({
     timeout: 240_000,
   });
   await expect(canvas).toHaveAttribute("data-heat", "0");
-  // the walker nearest her, hit as by her car at city speed (retried until
-  // someone walks within reach)
+  // Stand beside the nearest walker first: on the CPU renderer the street clock
+  // lags (Pedestrians.tsx holds walkers through slow frames), so waiting for
+  // one to walk within reach only worked when one happened to start near the
+  // spawn (#2297).
+  const beside = await page.evaluate(() => {
+    const spot: unknown = Reflect.get(window, "daydazeWalkerSpot");
+    return typeof spot === "function" ? Reflect.apply(spot, window, []) : null;
+  });
+  if (
+    !Array.isArray(beside) ||
+    typeof beside[0] !== "number" ||
+    typeof beside[1] !== "number"
+  )
+    throw new Error("no walker is out to knock down");
+  await placeInCity(page, [beside[0], beside[1]]);
+  // the walker nearest her, hit as by her car at city speed
   await expect
     .poll(
       () =>

@@ -128,7 +128,10 @@ With `?debug=1` (any build), test handles sit on `window`:
 the city, `daydazeStepOut(5)` puts you in the lane 5 m ahead of the fastest
 traffic car near you, too close for it to stop (`Traffic.tsx`; false when
 none is moving; `daydazeStepOut(5, true)` only asks), and `daydazeKnockWalker(9)` has the walker nearest you hit
-as by your car at 9 m/s (`CarHits.tsx`; her index, or -1). The canvas then
+as by your car at 9 m/s (`CarHits.tsx`; her index, or -1), and `daydazeWalkerSpot()` gives
+the `[x, z]` of the walker nearest you, however far (null with nobody out), so a
+test can stand beside her: the street clock lags on a slow renderer and nobody
+walks into reach on their own. The canvas then
 shows `data-car-hit` (the outcome), `data-walker-hit` (her index) and
 `data-heat` (police heat, `world/heat.ts`).
 
