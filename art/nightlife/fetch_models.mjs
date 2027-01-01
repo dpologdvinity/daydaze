@@ -2,7 +2,7 @@
 // rooms use (Velvet Room, Violet Hour, Pulse, La Noche) and optimizes each to
 // a single meshopt + WebP glb in public/models/nightlife/<id>.glb.
 //   node art/nightlife/fetch_models.mjs [id...]
-// Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
+// Sources are recorded in docs/assets.md and src/game/core/credits.ts. Raw
 // downloads go to art/nightlife/.cache (git-ignored). Needs network and npx.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

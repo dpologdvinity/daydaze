@@ -2,7 +2,7 @@
 
     python3 art/ocean/fetch_ocean.py
     blender --background --factory-startup --python art/ocean/build_ocean.py
-    scripts/import-ocean.sh
+    scripts/imports/import-ocean.sh
 
 Writes art/ocean/.cache/out/reef.glb (one mesh node per kind, each centered on
 x/z with its base on the floor: coral-1..6 are MiniPoly's six reef sets, each

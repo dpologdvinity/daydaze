@@ -2,7 +2,7 @@
 // (Marina, Open Water, Reef Dive, Mermaid Cove) and optimizes each to a single
 // meshopt + WebP glb in public/models/water/<id>.glb.
 //   node art/marina/fetch_models.mjs [id...]
-// Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
+// Sources are recorded in docs/assets.md and src/game/core/credits.ts. Raw
 // downloads go to art/marina/.cache (git-ignored). Needs network and npx.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

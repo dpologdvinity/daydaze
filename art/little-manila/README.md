@@ -32,7 +32,7 @@ Sizes in meters, as the files stand (the rooms fit them with the Prop helpers):
 
 `qa_glb.mjs` fails the proscenium and the centerpiece on its 8,000-triangle
 prop limit (the other three pass). Each is drawn once in a room that stays
-well inside the 300,000-triangle low-tier budget, so the limit is a prop
+well inside the 600,000-triangle low-tier budget, so the limit is a prop
 heuristic, not a budget breach. Both plaza pieces pass `qa_glb.mjs` at its
 16,000-triangle limit (capiz luminaire also passes 8,000; bandstand is 10,500
 tris, 1 draw) and cull outside 60 m on the low tier (140 m on high).
