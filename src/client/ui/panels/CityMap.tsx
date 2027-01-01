@@ -21,7 +21,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type WheelEvent,
@@ -244,7 +244,7 @@ function markerProps(name: string, disabled: boolean, go: () => void) {
     "aria-label": name,
     "aria-disabled": disabled,
     onClick: go,
-    onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+    onKeyDown: (e: ReactKeyboardEvent<SVGGElement>) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       go();
