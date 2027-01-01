@@ -210,6 +210,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "textured-fade": ["1", "short", "none", "wispy", "crop"],
   "tousled-fringe": ["2a", "short", "none", "wispy", "crop"],
   "curly-top": ["3b", "short", "none", "none", "crop"],
+  "tousled-flow": ["1", "chin", "middle", "wispy", "loose"],
   "textured-crop": ["1", "short", "none", "none", "crop"],
   "slick-side-part": ["1", "short", "right", "none", "crop"],
   "swoop-fringe": ["1", "short", "none", "side-swept", "crop"],
