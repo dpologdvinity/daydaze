@@ -49,7 +49,17 @@ ROOT_CLEAR = 0.0008
 # Styles that grow no hair of their own (head coverings), or that already
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
-SKIP = {"hijab", "head-wrap", "turban", "cornrows", *hair_built.STYLE_IDS}
+SKIP = {
+    "hijab",
+    "head-wrap",
+    "turban",
+    "cornrows",
+    # These source fits already cover the crown and supply their own hairlines.
+    # A second scalp mesh crosses the center part and can show at the nape.
+    "choppy-half-bun",
+    "swept-curls",
+    *hair_built.STYLE_IDS,
+}
 
 # Style id -> options, for the styles that differ from the default (no
 # part, the whole scalp, baby hairs at the front and nape):
