@@ -44,6 +44,7 @@ import {
   flashMobInto,
   flashMobSpot,
 } from "../../../game/city/events/flashMob.ts";
+import { ARM_SPREAD, armOutward } from "../../../game/city/events/crowdArm.ts";
 import { CITY_AREA } from "../../../game/city/layout.ts";
 import {
   createNpcBody,
@@ -94,6 +95,9 @@ const eventNext: [number, number] = [0, 0];
 /** Arm angle (radians from straight down) hanging at the side, and raised up and out. */
 const ARM_DOWN = 0.15;
 const ARM_UP = 2.5;
+
+/** The two arm indices (0 left, 1 right), as a constant so the per-figure loop allocates nothing. */
+const ARM_SIDES = [0, 1] as const;
 
 /** Smooth 0..1 ramp. */
 const ramp = (k: number): number => {
@@ -173,8 +177,8 @@ function useCrowd(count: number, kind: "flashmob" | "celebrity") {
 
 /**
  * Puts figure `i` at (x, y, z), turned `yaw`, leaning `roll`, `size` big (0
- * hides it and frees its body), its two arms (the one at local -x, then the
- * one at +x) raised `left` and `right` of the way (0 to 1). (x, z) is the goal:
+ * hides it and frees its body), its left arm (at local +x; a figure faces +z)
+ * and its right arm (at -x) raised `left` and `right` of the way (0 to 1). (x, z) is the goal:
  * the figure walks there under collision at up to 3.5 m/s, capped at 0.25 m
  * a frame (`dt` seconds), so the drawn spot can lag it. A figure that cannot
  * spawn clear is skipped (size 0) and retried next frame.
@@ -240,10 +244,10 @@ function place(
   pivot.position.set(x, y, z);
   pivot.rotation.set(0, yaw, roll);
   pivot.scale.setScalar(size);
-  for (let side = 0; side < 2; side++) {
+  for (const side of ARM_SIDES) {
     const lift = side === 0 ? left : right;
-    const sign = side === 0 ? -1 : 1;
-    arm.position.set(sign * 0.3, 1.15, 0);
+    const sign = armOutward(side);
+    arm.position.set(sign * ARM_SPREAD, 1.15, 0);
     arm.rotation.set(0, 0, sign * (ARM_DOWN + (ARM_UP - ARM_DOWN) * lift));
     pivot.updateMatrixWorld(true);
     crowd.arms.setMatrixAt(i * 2 + side, arm.matrixWorld);
