@@ -534,23 +534,30 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
   test.setTimeout(1_200_000);
   const { a, b } = await friends(browser);
   // A leaves the Plaza for the city spawn, then the sidewalk outside the
-  // Velvet Room in two hops the server's 100 m step limit allows (98 m, then
-  // 8 m); `data-spot` is the last pose she sent
+  // Velvet Room in two hops the server's speed budget allows (98 m, then 8 m).
+  // The budget refills 100 m per second of real time since her last accepted
+  // pose, so each hop waits 2 s after the previous pose was sent (`data-spot`).
   await a.goto("/?online=1&quality=low&room=city&debug=1");
-  await expect(a.locator("canvas")).toHaveAttribute("data-frames", "10", {
+  const canvasA = a.locator("canvas");
+  await expect(canvasA).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
-  await expect(a.locator("canvas")).toHaveAttribute("data-spot", "8.0,12.0", {
+  const hop = async (x: number, z: number, from: string) => {
+    await expect(canvasA).toHaveAttribute("data-spot", from, {
+      timeout: 240_000,
+    });
+    const since = await a.evaluate(() => performance.now());
+    await a.waitForFunction((t) => performance.now() - t > 2_000, since);
+    await placeInCity(a, [x, z]);
+  };
+  await hop(104, -8, "8.0,12.0");
+  await hop(112, -8, "104.0,-8.0");
+  await expect(canvasA).toHaveAttribute("data-spot", "112.0,-8.0", {
     timeout: 240_000,
   });
-  await placeInCity(a, [104, -8]);
-  await expect(a.locator("canvas")).toHaveAttribute("data-spot", "104.0,-8.0", {
-    timeout: 240_000,
-  });
-  await placeInCity(a, [112, -8]);
-  await expect(a.locator("canvas")).toHaveAttribute("data-spot", "112.0,-8.0", {
-    timeout: 240_000,
-  });
+  // and long enough before the walk in below
+  const settled = await a.evaluate(() => performance.now());
+  await a.waitForFunction((t) => performance.now() - t > 2_000, settled);
   await (await fromMenu(b, "Friends")).click();
   const list = b.getByRole("list", { name: "Your friends" });
   await expect(list).toContainText("Downtown and Nightlife Row #1", {
