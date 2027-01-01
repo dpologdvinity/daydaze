@@ -4331,6 +4331,14 @@ export const CREDITS: readonly {
           "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Low poly hair",
+        author: "ComfDespL",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/88abf81caf904c0abcfb3f75a3d4d7ca",
+        usedFor:
+          "Coily crop on both bodies, with full source geometry and the original cutout map at full dimensions. Recolored through the source unlit material.",
+      },
+      {
         title: "FREE 21 Realtime man Hairstyles collection",
         author: "Vincent Page",
         license: "CC-BY 4.0",
