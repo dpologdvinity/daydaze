@@ -836,6 +836,25 @@ def builders():
     return make
 
 
+def _pigtail_distance_twin(ctx, ob, scalp):
+    """Keep root coverage under the distant copy's simplified strand cards."""
+    twin = ob.copy()
+    twin.data = ob.data.copy()
+    bpy.context.collection.objects.link(twin)
+    twin.shape_key_clear()
+    bpy.context.view_layer.objects.active = twin
+    modifier = twin.modifiers.new("Distant strand cards", "DECIMATE")
+    # Leave room in the 2,844 triangle crowd budget for the 680-triangle cap.
+    modifier.ratio = 0.1
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+    sid = "braided-pigtails"
+    roots = hair_roots.cap(ctx, scalp, sid, {"tone": hair_roots.tone(twin), "part": "center"})
+    joined = hair_built._join(twin, roots)
+    joined.name = joined.data.name = f"Hair_{sid}@lo"
+    return joined
+
+
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
     shading every style gets but one that keeps its source's textures
@@ -848,6 +867,8 @@ def _finish(ctx, parts, scalp):
             ob, shift = hair_roots.apply(ctx, ob, sid, scalp)
             print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
         out.append(ob)
+        if sid == "braided-pigtails":
+            out.append(_pigtail_distance_twin(ctx, ob, scalp))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
