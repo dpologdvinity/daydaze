@@ -288,7 +288,8 @@ STYLES: dict[str, dict] = {
     # with HAIR_TILE_TINT_ORIGINAL=1 to show the default chooser color.
     "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True, "fringe": 0.045},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
-    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
+    # Preserve this untextured source material; the scalp cap is fit reference only.
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
     "messy-crop": vpm2("hair08_", 0.0, -0.5),
     "long-slick": vpm2("hair11_", -0.4, -1.0),
