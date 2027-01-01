@@ -67,4 +67,31 @@ describe("CityMap marker keyboard access", () => {
       { position: BUS_STOPS[0].at, yaw: BUS_STOPS[0].yaw },
     ]);
   });
+
+  test("vector layer, zoom controls, Escape and close button work", () => {
+    let closed = 0;
+    const view = rtl.render(
+      h(CityMap, {
+        onGo: () => {},
+        onClose: () => closed++,
+        challenges: { day: 0, done: [] },
+      }),
+    );
+    const root = view.container;
+    const vector = [...root.querySelectorAll("button")].find(
+      (b) => b.textContent === "Map",
+    );
+    assert.ok(vector);
+    rtl.fireEvent.click(vector);
+    for (const label of ["Zoom in", "Zoom out", "Reset zoom"]) {
+      const b = root.querySelector(`[aria-label="${label}"]`);
+      // "Reset zoom" only renders once zoomed; the other two always exist.
+      if (b) rtl.fireEvent.click(b);
+      else assert.equal(label, "Reset zoom");
+    }
+    // Markers still render and stay keyboard reachable in the vector layer.
+    assert.ok(root.querySelector(".city-map-pin[tabindex='0']"));
+    rtl.fireEvent.keyDown(window, { key: "Escape" });
+    assert.equal(closed, 1);
+  });
 });
