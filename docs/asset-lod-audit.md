@@ -5,7 +5,7 @@ Snapshot of the `original-assets` archive convention, the shipped
 tracked by `#1388`.
 
 - Game branch snapshot: `origin/main` at `475d0f101` (`2026-12-27`)
-- Archive branch snapshot: `origin/original-assets` at `3145a0e01`
+- Archive branch snapshot: `origin/original-assets` at `f80362a47` (`2026-12-31`)
 
 ## `original-assets` branch workflow
 
@@ -13,20 +13,21 @@ Every downloaded model, texture, animation, or recording that is permitted to be
 redistributed is archived unmodified on the remote `original-assets` branch
 before conversion, fitting, or optimization.
 
-### Top-level layout (`3145a0e01`)
+### Top-level layout (`f80362a47`)
 
-`origin/original-assets` currently holds 2,556 files (2 root metadata files plus
-12 asset directories):
+`origin/original-assets` currently holds 5,213 files (2 root metadata files plus
+13 asset directories):
 
 | Entry         | Files | Purpose                                                                                                                         |
 | ------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------- |
 | `README.md`   |     1 | Root index of sources, creators, licenses, and links to subdirectory indexes                                                    |
 | `SHA256SUMS`  |     1 | Root SHA-256 manifest (28 entries covering root-indexed files; subdirectories also keep local manifests where needed)           |
-| `makehuman/`  | 1,409 | Byte-for-byte MakeHuman community wardrobe/pack sources, `README.md`, and `SOURCES.tsv`                                         |
+| `makehuman/`  | 3,194 | Byte-for-byte MakeHuman community wardrobe/pack sources, `README.md`, and `SOURCES.tsv`                                         |
 | `hair/`       |   586 | Hair source packages, license records, and per-file checksums (`hair/README.md`)                                                |
-| `sketchfab/`  |   296 | Unchanged Sketchfab glTF ZIPs (geometry, textures, bundled license) grouped by batch, e.g. `sketchfab/city-hobbies-2026-12-24/` |
-| `freesound/`  |   129 | Downloaded Freesound recordings and attribution/source metadata                                                                 |
-| `audio/`      |    87 | Fight, transit, vendor, and impact audio sources (`audio/fight/README.md`, `audio/transit/README.md`)                           |
+| `sketchfab/`  |   341 | Unchanged Sketchfab glTF ZIPs (geometry, textures, bundled license) grouped by batch, e.g. `sketchfab/city-hobbies-2026-12-24/` |
+| `freesound/`  |   167 | Downloaded Freesound recordings and attribution/source metadata                                                                 |
+| `meshy/`      |   695 | Meshy generation outputs and their prompts (`meshy/README.md`)                                                                  |
+| `audio/`      |   181 | Fight, transit, vendor, and impact audio sources (`audio/fight/README.md`, `audio/transit/README.md`)                           |
 | `green-haze/` |    20 | Unmodified Green Haze source assets                                                                                             |
 | `home-grow/`  |    14 | Unmodified apartment grow-station source assets                                                                                 |
 | `boxing/`     |     3 | `boxing-ring.glb`, `boxing-gloves.zip`, `punching-bag.zip`                                                                      |
@@ -47,8 +48,41 @@ before conversion, fitting, or optimization.
   `public/`.
 - Append SHA-256 digests to `SHA256SUMS` (or the subdirectory manifest used by
   that family) using repo-relative paths.
-- Record the shipped asset in both `docs/assets.md` and `src/game/credits.ts` on
+- Record the shipped asset in both `docs/assets.md` and `src/game/core/credits.ts` on
   the game branch.
+
+### Standing requirements for every import (owner, 2026-12-23, #1388)
+
+These apply to every future import; a PR that brings in a model, texture,
+animation or sound checks each one:
+
+1. **Preserve the original.** Archive the unmodified download on
+   `original-assets` before converting it, with source, creator, license,
+   SHA-256 and how it relates to the shipped files (see above). Restricted
+   licenses stay local, with a README note.
+2. **Close range is full detail.** The near model keeps the source geometry and
+   its original textures; never decimate or thin it to fit a triangle ceiling.
+   Reduced variants (`-lo`, `-far`, `-1k`) exist only for distance and the low
+   detail, and are added next to the near file, not instead of it.
+3. **Switching is wired and tested.** Select variants through `useDetail()`
+   (High-quality models setting, any preset), keep far variants for crowds and
+   distance, and test that low, high and ultra pick the right file.
+4. **Audit, then split.** When a family turns out to be reduced or unarchived,
+   file one child issue per large re-import or archive batch (linked to #1388)
+   rather than re-importing inline.
+
+### Archive coverage gaps (2026-12-31)
+
+Found by comparing every URL in `src/game/core/credits.ts` with the ids and
+source names on the branch. Covered: MakeHuman wardrobe, hair, Meshy outputs,
+Freesound and the audio packs, the apartment, hospital, boxing and transit
+props, and 115 of 190 Sketchfab models. Not yet archived:
+
+| Source                                          | Credits | Tracked in |
+| ----------------------------------------------- | ------: | ---------- |
+| Sketchfab models missing from `sketchfab/`      |      75 | #2312      |
+| Poly Pizza, Kenney, Quaternius, OpenGameArt     |     126 | #2313      |
+| Poly Haven and ambientCG models, textures, HDRI |     238 | #2314      |
 
 ### Restricted assets (local-only handling)
 
@@ -162,8 +196,9 @@ use Performance model distances. All three presets retain their far variants.
 
 Compare single-resolution and unpaired crowd assets against
 `origin/original-assets` and `local-assets/` before scheduling re-imports.
-Import and archive missing high-detail sources by family. Vehicles are tracked
-in #1386 and hair fidelity in #1369, #1379, and #1384.
+Import and archive missing high-detail sources by family. The single-resolution
+family comparison is tracked in #2315, vehicles in #1386 and hair fidelity
+in #1369, #1379, and #1384.
 
 ## City hobby source comparison
 
