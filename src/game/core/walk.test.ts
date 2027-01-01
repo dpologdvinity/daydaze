@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   WALK_SPEED,
+  distanceSqToPolygon,
   clampToWalkable,
   nearestPointOnPolygon,
   pointInPolygon,
@@ -138,4 +139,60 @@ test("yawTowards is 0 for zero-length or non-finite directions", () => {
     assert.equal(yawTowards([0, 0], [n, 1]), 0);
     assert.equal(yawTowards([n, 0], [1, 1]), 0);
   }
+});
+
+test("distanceSqToPolygon matches the distance to nearestPointOnPolygon", () => {
+  const ell: Vec2[] = [
+    [0, 0],
+    [4, 0],
+    [4, 2],
+    [2, 2],
+    [2, 4],
+    [0, 4],
+  ];
+  for (const p of [
+    [1, 1],
+    [3, 1],
+    [5, 5],
+    [-2, 3],
+    [4, 2],
+    [2, 2],
+    [3, 3],
+  ] as const) {
+    const n = nearestPointOnPolygon(ell, p);
+    assert.equal(
+      distanceSqToPolygon(ell, p),
+      (n[0] - p[0]) ** 2 + (n[1] - p[1]) ** 2,
+    );
+  }
+  // a degenerate (zero-length) edge is a point; no edges is infinitely far
+  assert.equal(
+    distanceSqToPolygon(
+      [
+        [1, 1],
+        [1, 1],
+      ],
+      [4, 5],
+    ),
+    25,
+  );
+  assert.equal(distanceSqToPolygon([], [0, 0]), Infinity);
+});
+
+test("stepTowards with an out pair writes into it, even when out is an input", () => {
+  const out: [number, number] = [9, 9];
+  assert.equal(stepTowards([0, 0], [3, 4], 1, out), out);
+  assertNear(out, [0.6, 0.8]);
+  assert.equal(stepTowards([0, 0], [3, 4], 9, out), out);
+  assert.deepEqual(out, [3, 4]);
+  for (const n of nonFinite) {
+    assert.deepEqual(stepTowards([1, 1], [n, 1], 1, out), [1, 1]);
+    assert.deepEqual(stepTowards([1, 1], [3, 1], n, out), [1, 1]);
+  }
+  const from: [number, number] = [0, 0];
+  assert.equal(stepTowards(from, [3, 4], 5, from), from);
+  assert.deepEqual(from, [3, 4]);
+  const to: [number, number] = [3, 4];
+  assert.equal(stepTowards([0, 0], to, 5, to), to);
+  assert.deepEqual(to, [3, 4]);
 });
