@@ -1493,7 +1493,9 @@ test("knocking a walker down with your car raises police heat", async ({
   // spawn (#2297).
   const beside = await page.evaluate(() => {
     const spot: unknown = Reflect.get(window, "daydazeWalkerSpot");
-    return typeof spot === "function" ? Reflect.apply(spot, window, []) : null;
+    const at: unknown =
+      typeof spot === "function" ? Reflect.apply(spot, window, []) : null;
+    return at;
   });
   if (
     !Array.isArray(beside) ||
