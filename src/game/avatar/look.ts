@@ -177,7 +177,7 @@ export const HAIR_STYLES = [
   // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (women's
   // cuts; refit_hair.py)
   { id: "tousled-pony", sourceColor: true, label: "Tousled low ponytail" },
-  { id: "choppy-half-bun", label: "Choppy half-up bun" },
+  { id: "choppy-half-bun", sourceColor: true, label: "Choppy half-up bun" },
   { id: "pony-bangs", sourceColor: true, label: "Long ponytail with bangs" },
   { id: "bangs-bob", sourceColor: true, label: "Bob with blunt bangs" },
   { id: "braid-tail", label: "Curled high pony" },
@@ -186,7 +186,7 @@ export const HAIR_STYLES = [
   { id: "wavy-bob", sourceColor: true, label: "Half-up knot bob" },
   { id: "bangs-top-knot", label: "Bangs and top knot" },
   { id: "choppy-crop", sourceColor: true, label: "Choppy crop" },
-  { id: "swept-curls", label: "Long side-swept layers" },
+  { id: "swept-curls", sourceColor: true, label: "Long side-swept layers" },
   { id: "side-tail", sourceColor: true, label: "Low side tail" },
   { id: "center-waves", sourceColor: true, label: "Center-part waves" },
   { id: "curled-ends", sourceColor: true, label: "Long with curled ends" },
