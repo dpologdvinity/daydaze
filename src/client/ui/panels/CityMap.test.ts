@@ -16,11 +16,19 @@ describe("CityMap marker keyboard access", () => {
 
   before(async () => {
     restoreDom = installDom();
+    // The map's drag and double-click handlers use `instanceof Element`.
+    Object.defineProperty(globalThis, "Element", {
+      value: window.Element,
+      configurable: true,
+    });
     h = (await import("react")).createElement;
     rtl = await import("@testing-library/react");
     ({ CityMap } = await import("./CityMap.tsx"));
   });
-  after(() => restoreDom());
+  after(() => {
+    Reflect.deleteProperty(globalThis, "Element");
+    restoreDom();
+  });
   afterEach(() => rtl.cleanup());
 
   function mount(onGo: (s: unknown) => void): HTMLElement {
@@ -93,5 +101,28 @@ describe("CityMap marker keyboard access", () => {
     assert.ok(root.querySelector(".city-map-pin[tabindex='0']"));
     rtl.fireEvent.keyDown(window, { key: "Escape" });
     assert.equal(closed, 1);
+  });
+
+  test("wheel zoom reveals detail and a drag pans without errors", () => {
+    const root = mount(() => {});
+    const canvas = root.querySelector(".city-map-canvas");
+    assert.ok(canvas);
+    Object.assign(canvas, { setPointerCapture: () => {} });
+    const map = [...root.querySelectorAll("button")].find(
+      (b) => b.textContent === "Map",
+    );
+    assert.ok(map);
+    // Both layers, at every detail threshold.
+    for (const layer of [undefined, map]) {
+      if (layer) rtl.fireEvent.click(layer);
+      for (let i = 0; i < 8; i++) rtl.fireEvent.wheel(canvas, { deltaY: -1 });
+      rtl.fireEvent.doubleClick(canvas, { clientX: 5, clientY: 5 });
+      rtl.fireEvent.pointerDown(canvas, { clientX: 0, clientY: 0 });
+      rtl.fireEvent.pointerMove(canvas, { clientX: 20, clientY: 20 });
+      rtl.fireEvent.pointerUp(canvas);
+      assert.equal(canvas.getAttribute("data-zoomed"), "true");
+      for (let i = 0; i < 12; i++) rtl.fireEvent.wheel(canvas, { deltaY: 1 });
+      assert.equal(canvas.getAttribute("data-zoomed"), "false");
+    }
   });
 });
