@@ -151,3 +151,20 @@ test("no asset is credited twice (a second use goes in the first entry's usedFor
   const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
   assert.deepEqual(dupes, []);
 });
+
+test("CC licenses use one spelling; only MakeHuman assets may omit the CC-BY version (#1982)", () => {
+  for (const entry of CREDITS.flatMap((group) => group.entries)) {
+    assert.doesNotMatch(
+      entry.license,
+      /^CC[ _]BY|^CC0$|^CC0 (?!1\.0$)/,
+      `${entry.title}: use "CC-BY x.0" or "CC0 1.0", got "${entry.license}"`,
+    );
+    if (entry.license === "CC-BY")
+      // shortcut: MakeHuman headers often state no version, listed in the #1982 PR; add it when a source states one.
+      assert.match(
+        new URL(entry.url).host,
+        /makehumancommunity\.org$/,
+        `${entry.title}: CC-BY needs a version`,
+      );
+  }
+});
