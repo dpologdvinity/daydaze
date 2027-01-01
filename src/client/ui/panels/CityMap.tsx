@@ -21,6 +21,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type WheelEvent,
@@ -231,6 +232,25 @@ const SAT_TILES = Array.from({ length: SAT_ROWS * SAT_COLS }, (_, idx) => {
     href: `/map/tiles/${col}-${row}.webp`,
   };
 });
+
+/**
+ * Keyboard and screen-reader props for a clickable SVG marker: a focusable
+ * button that activates on Enter or Space (SVG groups get neither for free).
+ */
+function markerProps(name: string, disabled: boolean, go: () => void) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": name,
+    "aria-disabled": disabled,
+    onClick: go,
+    onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      go();
+    },
+  };
+}
 
 /** Which base layer is drawn: the captured image or the vector street map. */
 type MapMode = "satellite" | "vector";
@@ -929,10 +949,13 @@ export function CityMap({
                   <g
                     key={stop.name}
                     className="city-map-bus"
-                    aria-disabled={Boolean(run)}
-                    onClick={() => {
-                      if (!run) onGo({ position: stop.at, yaw: stop.yaw });
-                    }}
+                    {...markerProps(
+                      `Bus stop: ${stop.name}`,
+                      Boolean(run),
+                      () => {
+                        if (!run) onGo({ position: stop.at, yaw: stop.yaw });
+                      },
+                    )}
                   >
                     <title>Bus stop: {stop.name}</title>
                     <rect
@@ -982,12 +1005,13 @@ export function CityMap({
                   <g
                     key={v.label}
                     className="city-map-pin"
-                    aria-disabled={Boolean(run)}
+                    {...markerProps(v.label + fareLabel, Boolean(run), () => {
+                      if (!run) onGo(v.spawn);
+                    })}
                     onMouseEnter={() => setHovered(v.label)}
                     onMouseLeave={() => setHovered(null)}
-                    onClick={() => {
-                      if (!run) onGo(v.spawn);
-                    }}
+                    onFocus={() => setHovered(v.label)}
+                    onBlur={() => setHovered(null)}
                   >
                     <title>
                       {v.label}

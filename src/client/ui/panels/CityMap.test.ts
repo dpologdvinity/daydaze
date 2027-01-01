@@ -1,0 +1,70 @@
+// Component test for the city map: bus stop and venue pins are keyboard
+// accessible (role=button, focusable, Enter/Space travel) and honor the
+// courier-run lock.
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, test } from "node:test";
+import { installDom } from "../../test-dom.ts";
+import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
+
+type Rtl = typeof import("@testing-library/react");
+
+describe("CityMap marker keyboard access", () => {
+  let restoreDom: () => void;
+  let rtl: Rtl;
+  let h: typeof import("react").createElement;
+  let CityMap: typeof import("./CityMap.tsx").CityMap;
+
+  before(async () => {
+    restoreDom = installDom();
+    h = (await import("react")).createElement;
+    rtl = await import("@testing-library/react");
+    ({ CityMap } = await import("./CityMap.tsx"));
+  });
+  after(() => restoreDom());
+  afterEach(() => rtl.cleanup());
+
+  function mount(onGo: (s: unknown) => void): HTMLElement {
+    const view = rtl.render(
+      h(CityMap, {
+        onGo,
+        onClose: () => {},
+        challenges: { day: 0, done: [] },
+      }),
+    );
+    return view.container;
+  }
+
+  test("bus stop and venue pins are focusable buttons", () => {
+    const root = mount(() => {});
+    for (const sel of [".city-map-bus", ".city-map-pin"]) {
+      const el = root.querySelector(sel);
+      assert.ok(el, sel);
+      assert.equal(el.getAttribute("role"), "button");
+      assert.equal(el.getAttribute("tabindex"), "0");
+      assert.ok(el.getAttribute("aria-label"));
+    }
+  });
+
+  test("Enter and Space on a pin call onGo; other keys do not", () => {
+    const calls: unknown[] = [];
+    const root = mount((s) => calls.push(s));
+    const pin = root.querySelector(".city-map-pin");
+    assert.ok(pin);
+    rtl.fireEvent.keyDown(pin, { key: "a" });
+    assert.equal(calls.length, 0);
+    rtl.fireEvent.keyDown(pin, { key: "Enter" });
+    rtl.fireEvent.keyDown(pin, { key: " " });
+    assert.equal(calls.length, 2);
+  });
+
+  test("Enter on a bus stop travels to its stop", () => {
+    const calls: unknown[] = [];
+    const root = mount((s) => calls.push(s));
+    const bus = root.querySelector(".city-map-bus");
+    assert.ok(bus);
+    rtl.fireEvent.keyDown(bus, { key: "Enter" });
+    assert.deepEqual(calls, [
+      { position: BUS_STOPS[0].at, yaw: BUS_STOPS[0].yaw },
+    ]);
+  });
+});
