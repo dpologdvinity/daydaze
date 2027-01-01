@@ -285,7 +285,8 @@ STYLES: dict[str, dict] = {
     "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
-    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
+    # Preserve this untextured source material; the scalp cap is fit reference only.
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
     "messy-crop": vpm2("hair08_", 0.0, -0.5),
     "long-slick": vpm2("hair11_", -0.4, -1.0),
