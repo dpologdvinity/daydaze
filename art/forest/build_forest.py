@@ -2,7 +2,7 @@
 
 Run: blender --background --factory-startup --python art/forest/build_forest.py
 Reads the unpacked packs under $FOREST_PACKS (default /tmp/forest) and writes
-.cache/out/<name>.glb; scripts/import-forest.sh compresses them into
+.cache/out/<name>.glb; scripts/imports/import-forest.sh compresses them into
 public/models/forest/.
 
 Each model is ONE mesh with its origin at the bottom center. The Ultimate

@@ -54,8 +54,9 @@ SKIP = {
     "head-wrap",
     "turban",
     "cornrows",
-    # These source fits already cover the crown and supply their own hairlines.
-    # A second scalp mesh crosses the center part and can show at the nape.
+    # Braided pigtails already have a painted hairline.
+    "braided-pigtails",
+    # These source fits already supply their own hairlines at the part and nape.
     "choppy-half-bun",
     "swept-curls",
     *hair_built.STYLE_IDS,

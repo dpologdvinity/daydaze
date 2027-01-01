@@ -16,7 +16,7 @@ each by its yaw, +z being its front).
     SRC=<dir with the .glb downloads> OUT=<dir> [PREVIEW=1] \\
     blender --background --factory-startup --python art/yards/build_yards.py
 
-then `bash scripts/import-yards.sh` optimizes them into public/models/yards/.
+then `bash scripts/imports/import-yards.sh` optimizes them into public/models/yards/.
 """
 
 import math

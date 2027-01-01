@@ -1,6 +1,6 @@
 """Convert a downloaded vehicle (Quaternius FBX, or a Sketchfab glTF) into a game-ready GLB.
 
-Run through scripts/import-cars.sh, which supplies the sources and optimizes the
+Run through scripts/imports/import-cars.sh, which supplies the sources and optimizes the
 result (CC0 packs: Realistic Car Pack Nov 2018, Public Transport Pack Feb 2017).
 
     blender --background --factory-startup --python art/cars/import.py -- \

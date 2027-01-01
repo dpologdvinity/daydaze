@@ -8,6 +8,7 @@ import { BODY_RADIUS, type WalkArea } from "./core/areaTypes.ts";
 import type { RoomDefinition } from "./core/roomTypes.ts";
 import { ROOM_WAYPOINTS } from "./roomWaypoints.ts";
 import {
+  distanceSqToPolygon,
   nearestPointOnPolygon,
   pointInPolygon,
   stepTowards,
@@ -101,14 +102,16 @@ export function isBlocked(area: WalkArea, p: Vec2): boolean {
     bucketKey(Math.floor(p[0] / BUCKET), Math.floor(p[1] / BUCKET)),
   );
   if (!near) return false;
-  return near.some((i) => {
-    const blocker = area.blockers[i];
-    return (
+  // a plain loop and a scalar distance: this runs per figure per frame
+  for (let k = 0; k < near.length; k++) {
+    const blocker = area.blockers[near[k]];
+    if (
       pointInPolygon(blocker, p) ||
-      distanceSq(nearestPointOnPolygon(blocker, p), p) <
-        BODY_RADIUS * BODY_RADIUS
-    );
-  });
+      distanceSqToPolygon(blocker, p) < BODY_RADIUS * BODY_RADIUS
+    )
+      return true;
+  }
+  return false;
 }
 
 /**
@@ -117,7 +120,9 @@ export function isBlocked(area: WalkArea, p: Vec2): boolean {
  * blocker is in the way. Bad input or no open axis leaves you at `from`.
  * With `out`, the result is written into it and `out` is returned, so a
  * per-frame caller can reuse one pair (`out` may be `from` itself); without
- * it the result is a fresh or shared pair as before.
+ * it the result is a fresh or shared pair as before. The steps work in
+ * module scratch pairs, so a call with `out` allocates nothing on the common
+ * paths (an unblocked step, a slide, a long step subdivided).
  */
 export function stepInArea(
   area: WalkArea,
@@ -127,36 +132,62 @@ export function stepInArea(
   out?: [number, number],
 ): Vec2 {
   const result = stepInAreaPlain(area, from, goal, maxStep);
-  if (!out) return result;
-  out[0] = result[0];
-  out[1] = result[1];
+  if (!out) {
+    // never leak a scratch pair: the next call would overwrite it
+    const shared =
+      result === endScratch ||
+      result === posScratch ||
+      result === subScratch ||
+      result === slideScratch;
+    return shared ? [result[0], result[1]] : result;
+  }
+  // read before writing: `result` may be `from`, which may be `out`
+  const x = result[0];
+  const z = result[1];
+  out[0] = x;
+  out[1] = z;
   return out;
 }
 
+/** Scratch pairs for one `stepInArea` call (the function is synchronous and
+ * never re-entered): `endScratch` the clipped step target, `posScratch` the
+ * walker while a long step is subdivided, `subScratch` one sub-step target and
+ * `slideScratch` the slide candidate being tried. */
+const endScratch: [number, number] = [0, 0];
+const posScratch: [number, number] = [0, 0];
+const subScratch: [number, number] = [0, 0];
+const slideScratch: [number, number] = [0, 0];
+
+/** Steps like `stepInArea` and returns `from`, `goal`-derived scratch pairs or a
+ * fresh pair; stepInArea copies any scratch before handing it out. */
 function stepInAreaPlain(
   area: WalkArea,
   from: Vec2,
   goal: Vec2,
   maxStep: number,
 ): Vec2 {
-  const end = stepTowards(from, goal, maxStep);
+  const end = stepTowards(from, goal, maxStep, endScratch);
   const distance = Math.hypot(end[0] - from[0], end[1] - from[1]);
   if (distance > BODY_RADIUS) {
     // Subdivide unusually large steps (a long frame, a click far away, a
     // position correction) so no step can jump a thin wall or a window.
     // Bounded, so a suspended tab or an untrusted position stays cheap.
-    let pos = from;
+    posScratch[0] = from[0];
+    posScratch[1] = from[1];
     const steps = Math.min(64, Math.ceil(distance / BODY_RADIUS));
     for (let i = 0; i < steps; i++) {
-      const next = shortStep(
-        area,
-        pos,
-        stepTowards(pos, end, Math.min(distance / steps, BODY_RADIUS)),
+      const target = stepTowards(
+        posScratch,
+        end,
+        Math.min(distance / steps, BODY_RADIUS),
+        subScratch,
       );
-      if (next[0] === pos[0] && next[1] === pos[1]) break;
-      pos = next;
+      const next = shortStep(area, posScratch, target);
+      if (next[0] === posScratch[0] && next[1] === posScratch[1]) break;
+      posScratch[0] = next[0];
+      posScratch[1] = next[1];
     }
-    return pos;
+    return posScratch;
   }
   return shortStep(area, from, end);
 }
@@ -178,17 +209,35 @@ function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
   const dx = aim[0] - from[0];
   const dz = aim[1] - from[1];
   const h = Math.SQRT1_2;
-  const slides: Vec2[] = [
-    [aim[0], from[1]],
-    [from[0], aim[1]],
-    [from[0] + (dx - dz) * h, from[1] + (dx + dz) * h],
-    [from[0] + (dx + dz) * h, from[1] + (dz - dx) * h],
-    [from[0] - dz, from[1] + dx],
-    [from[0] + dz, from[1] - dx],
-  ];
-  for (const slide of slides) {
-    const p = clampToArea(area, slide);
+  for (let k = 0; k < 6; k++) {
+    switch (k) {
+      case 0:
+        slideScratch[0] = aim[0];
+        slideScratch[1] = from[1];
+        break;
+      case 1:
+        slideScratch[0] = from[0];
+        slideScratch[1] = aim[1];
+        break;
+      case 2:
+        slideScratch[0] = from[0] + (dx - dz) * h;
+        slideScratch[1] = from[1] + (dx + dz) * h;
+        break;
+      case 3:
+        slideScratch[0] = from[0] + (dx + dz) * h;
+        slideScratch[1] = from[1] + (dz - dx) * h;
+        break;
+      case 4:
+        slideScratch[0] = from[0] - dz;
+        slideScratch[1] = from[1] + dx;
+        break;
+      default:
+        slideScratch[0] = from[0] + dz;
+        slideScratch[1] = from[1] - dx;
+    }
+    const p = clampToArea(area, slideScratch);
     if (distanceSq(p, from) <= (BODY_RADIUS + 1e-8) ** 2 && !isBlocked(area, p))
+      // the scratch pair itself is returned only through the copy in stepInArea
       return p;
   }
   return from;

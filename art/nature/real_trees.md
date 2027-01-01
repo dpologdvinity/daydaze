@@ -2,7 +2,7 @@
 
 The city's street trees (`public/models/nature/real-tree-1..8.glb`, drawn by
 `src/client/city/CityTrees.tsx`) are realistic Sketchfab trees, all CC-BY 4.0.
-Credits are in `docs/assets.md` and `src/game/credits.ts`. Downloads live in the
+Credits are in `docs/assets.md` and `src/game/core/credits.ts`. Downloads live in the
 git-ignored `art/nature/.cache/<name>/` and are only ever read as data.
 
 | File          | Tree                       | Author        | Height | Tris hi | Tris lo |

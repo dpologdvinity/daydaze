@@ -13,7 +13,7 @@ meters, with its materials kept apart so the client can instance each part.
 
 SET picks the group built (default: the street set): park, deck, clutter, bench or beach. The park, beach and deck
 sets read Poly Pizza files from SRC_PK; clutter also reads SRC_KIT (Downtown City MegaKit glTF folder) and SRC_FE
-(the fire escape glb). Compress and make -lo twins afterwards (art/street/build_lo.py, scripts/import-*.sh).
+(the fire escape glb). Compress and make -lo twins afterwards (art/street/build_lo.py, scripts/imports/import-*.sh).
 """
 
 import math
@@ -149,7 +149,7 @@ PH = lambda n: f"{SRC_PH}/{n}/{n}.gltf"
 def traffic_light(path):
     """Poly Google's traffic light: the pole and one head, the head copied to all
     four sides, its lenses dropped (the client draws them lit, cycling red,
-    yellow and green: SIGNAL in src/game/city/furniture.ts matches this scale)."""
+    yellow and green: SIGNAL in src/game/city/street/furniture.ts matches this scale)."""
     reset()
     bpy.ops.import_scene.gltf(filepath=path)
     bpy.ops.object.select_all(action="SELECT")
@@ -304,7 +304,7 @@ def fire_escape(path):
 
 
 def clutter_set():
-    """Sidewalk and facade clutter (src/game/city/clutter.ts): the utility pole, the
+    """Sidewalk and facade clutter (src/game/city/buildings/clutter.ts): the utility pole, the
     trash bag pile, window air conditioners and the fire escape. SRC_PP holds the
     Poly Pizza glbs (pole, trashbags, acunit), SRC_KIT the Downtown City MegaKit's
     glTF folder, SRC_FE the fire escape's glb."""

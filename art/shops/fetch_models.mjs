@@ -3,7 +3,7 @@
 // Skyline Supply, Swell Surf Co., Blowout Bar, Clay Day, Gallery 44, Ink & Needle, Museo ng Little Manila, the sport rooms) and optimizes each
 // to a single meshopt + WebP glb in public/models/shops/<id>.glb.
 //   node art/shops/fetch_models.mjs [id...]
-// Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
+// Sources are recorded in docs/assets.md and src/game/core/credits.ts. Raw
 // downloads go to a temp folder. Needs network and npx.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

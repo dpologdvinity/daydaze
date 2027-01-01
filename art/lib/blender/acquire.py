@@ -661,7 +661,7 @@ def get_asset(spec: str) -> Asset:
 
 
 def license_row(asset: Asset, used_for: str) -> dict[str, str]:
-    """Return the docs/assets.md row and the src/game/credits.ts entry text.
+    """Return the docs/assets.md row and the src/game/core/credits.ts entry text.
 
     credits.test.ts needs all five fields identical in both, no pipes, plain
     text, absolute URLs. CC0 still gets a row (the ledger is the audit trail).

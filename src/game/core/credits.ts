@@ -1113,7 +1113,7 @@ export const CREDITS: readonly {
       {
         title: "Penguin Calls & Noises",
         author: "iamaviolin",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/iamaviolin/sounds/463033/",
         usedFor: "Zoo: penguin call (trimmed).",
       },
@@ -1181,7 +1181,7 @@ export const CREDITS: readonly {
       {
         title: "Pay Phone",
         author: "iainmccurdy",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/iainmccurdy/sounds/524282/",
         usedFor: "Courier payphone contact (trimmed).",
       },
@@ -1217,7 +1217,7 @@ export const CREDITS: readonly {
       {
         title: "Moolah! Counting Out Bills.wav",
         author: "Coral_Island_Studios",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/Coral_Island_Studios/sounds/459546/",
         usedFor: "Courier cash payout (trimmed).",
       },
@@ -1238,14 +1238,14 @@ export const CREDITS: readonly {
       {
         title: "radio click 3.wav",
         author: "ERH",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/erh/sounds/30329/",
         usedFor: "Courier police seizure (trimmed).",
       },
       {
         title: "Sneeze, Single (A & B)",
         author: "InspectorJ",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/InspectorJ/sounds/352177/",
         usedFor: "Cold sneeze one-shots (`sneeze-a.ogg`, `sneeze-b.ogg`).",
       },
@@ -1294,7 +1294,7 @@ export const CREDITS: readonly {
       {
         title: "Short/Strong/Triple Double Cough",
         author: "qubodup",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/qubodup/sounds/743360/",
         usedFor:
           "Cold coughs (`cough-mild-b.ogg`, `cough-severe.ogg`, `cough-severe-b.ogg`).",
@@ -1302,7 +1302,7 @@ export const CREDITS: readonly {
       {
         title: "DB COUGH 001",
         author: "sandyrb",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/sandyrb/sounds/41385/",
         usedFor: "Cold wet/severe cough (`cough-wet.ogg`).",
       },
@@ -1323,7 +1323,7 @@ export const CREDITS: readonly {
       {
         title: "girl_coughing",
         author: "JollySea",
-        license: "CC BY 4.0",
+        license: "CC-BY 4.0",
         url: "https://freesound.org/people/JollySea/sounds/30830/",
         usedFor: "Cold female severe cough (`cough-severe-f.ogg`).",
       },
@@ -1460,7 +1460,7 @@ export const CREDITS: readonly {
       {
         title: "Baluster vase, from a five-piece garniture",
         author: "The Smithsonian Institution",
-        license: "CC0",
+        license: "CC0 1.0",
         url: "https://sketchfab.com/3d-models/baluster-vase-from-a-five-piece-garniture-76a3f7bf75d049458dfaa48aa342e0b8",
         usedFor: "Ceramic vase for garden bouquets, with three detail levels.",
       },
@@ -3985,7 +3985,7 @@ export const CREDITS: readonly {
       {
         title: "Yacht",
         author: "Alex Safayan",
-        license: "CC BY 3.0",
+        license: "CC-BY 3.0",
         url: "https://poly.pizza/m/9znU2c-dTSR",
         usedFor: "Marina yachts, optimized.",
       },
@@ -4361,6 +4361,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/a2464050ef6f447dbff9ecde1fdb36ca",
         usedFor:
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Hairstyle-Two-Girlish-Pigtails",
+        author: "Joanne Chew",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hairstyle-two-girlish-pigtails-8e62c7345c6d479485863166a8816493",
+        usedFor:
+          "The Braided pigtails hairstyle, refitted to our heads from the original hair with its source color and alpha (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Braided Tied-back Short Hair",
@@ -6445,7 +6453,7 @@ export const CREDITS: readonly {
       {
         title: "Pleated mini skirt (mtknife)",
         author: "MTKnife",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
         usedFor:
           "Pleated mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6453,7 +6461,7 @@ export const CREDITS: readonly {
       {
         title: "Black mini skirt (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
         usedFor:
           "Black mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6461,7 +6469,7 @@ export const CREDITS: readonly {
       {
         title: "Jeans skirt (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
         usedFor:
           "Jeans skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6469,7 +6477,7 @@ export const CREDITS: readonly {
       {
         title: "Retro polka dot skirt (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
         usedFor:
           "Retro polka dot skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6477,7 +6485,7 @@ export const CREDITS: readonly {
       {
         title: "Skirt native american fashion (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
         usedFor:
           "Skirt native american fashion, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6589,7 +6597,7 @@ export const CREDITS: readonly {
       {
         title: "Female trousers 1 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
         usedFor:
           "Female trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6597,7 +6605,7 @@ export const CREDITS: readonly {
       {
         title: "Male trousers 1 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
         usedFor:
           "Male trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6605,7 +6613,7 @@ export const CREDITS: readonly {
       {
         title: "Male trousers 2 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
         usedFor:
           "Male trousers 2, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6613,7 +6621,7 @@ export const CREDITS: readonly {
       {
         title: "Female tight jeans (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
         usedFor:
           "Female tight jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6621,7 +6629,7 @@ export const CREDITS: readonly {
       {
         title: "Male classic jeans (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
         usedFor:
           "Male classic jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6661,7 +6669,7 @@ export const CREDITS: readonly {
       {
         title: "Male swimming trunks 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
         usedFor:
           "Male swimming trunks 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6669,7 +6677,7 @@ export const CREDITS: readonly {
       {
         title: "Male swimming trunks 02 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
         usedFor:
           "Male swimming trunks 02, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6677,7 +6685,7 @@ export const CREDITS: readonly {
       {
         title: "Male swimming trunks 03 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
         usedFor:
           "Male swimming trunks 03, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6685,7 +6693,7 @@ export const CREDITS: readonly {
       {
         title: "Female short jeans (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
         usedFor:
           "Female short jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6821,7 +6829,7 @@ export const CREDITS: readonly {
       {
         title: "Cardigan long open front (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Cardigan long open front, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6829,7 +6837,7 @@ export const CREDITS: readonly {
       {
         title: "Knitted sweater 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Knitted sweater 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6837,7 +6845,7 @@ export const CREDITS: readonly {
       {
         title: "Knitted sweater 02 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Knitted sweater 02, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6845,7 +6853,7 @@ export const CREDITS: readonly {
       {
         title: "Lusekofta (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Lusekofta, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6853,7 +6861,7 @@ export const CREDITS: readonly {
       {
         title: "Lace up blouse (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Lace up blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6861,7 +6869,7 @@ export const CREDITS: readonly {
       {
         title: "Off shoulder long sleeve top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
         usedFor:
           "Off shoulder long sleeve top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6941,7 +6949,7 @@ export const CREDITS: readonly {
       {
         title: "Tank top 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "Tank top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6949,7 +6957,7 @@ export const CREDITS: readonly {
       {
         title: "High neck crop top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "High neck crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6957,7 +6965,7 @@ export const CREDITS: readonly {
       {
         title: "Retro top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "Retro top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6965,7 +6973,7 @@ export const CREDITS: readonly {
       {
         title: "Sleeveless crop top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "Sleeveless crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6973,7 +6981,7 @@ export const CREDITS: readonly {
       {
         title: "Sleeveless shirt (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "Sleeveless shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6981,7 +6989,7 @@ export const CREDITS: readonly {
       {
         title: "Spaghetti strap tank top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "Spaghetti strap tank top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -6997,7 +7005,7 @@ export const CREDITS: readonly {
       {
         title: "V neck top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
         usedFor:
           "V neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7301,7 +7309,7 @@ export const CREDITS: readonly {
       {
         title: "Ballet dress the swan (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Ballet dress the swan, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7309,7 +7317,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7317,7 +7325,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 02 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 02, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7325,7 +7333,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 03 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 03, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7333,7 +7341,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 04 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 04, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7341,7 +7349,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 05 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 05, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7349,7 +7357,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 06 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 06, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7357,7 +7365,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 07 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 07, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7365,7 +7373,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 08 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 08, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7373,7 +7381,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 09 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 09, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7381,7 +7389,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 10 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 10, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7389,7 +7397,7 @@ export const CREDITS: readonly {
       {
         title: "F dress 11 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "F dress 11, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7397,7 +7405,7 @@ export const CREDITS: readonly {
       {
         title: "Black cocktail dress (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Black cocktail dress, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7405,7 +7413,7 @@ export const CREDITS: readonly {
       {
         title: "Evening gown (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Evening gown, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7413,7 +7421,7 @@ export const CREDITS: readonly {
       {
         title: "Figure skating dress (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Figure skating dress, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7421,7 +7429,7 @@ export const CREDITS: readonly {
       {
         title: "Medieval dress (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Medieval dress, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7429,7 +7437,7 @@ export const CREDITS: readonly {
       {
         title: "Middle length qipao (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Middle length qipao, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7437,7 +7445,7 @@ export const CREDITS: readonly {
       {
         title: "Tube dress (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Tube dress, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7445,7 +7453,7 @@ export const CREDITS: readonly {
       {
         title: "Winter coat (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
         usedFor:
           "Winter coat, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7652,7 +7660,7 @@ export const CREDITS: readonly {
       {
         title: "Bikini 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bikini 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7660,7 +7668,7 @@ export const CREDITS: readonly {
       {
         title: "Babydoll (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Babydoll, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7669,7 +7677,7 @@ export const CREDITS: readonly {
       {
         title: "Bandeau bikini bra (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bandeau bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7678,7 +7686,7 @@ export const CREDITS: readonly {
       {
         title: "Bandeau bikini slip (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bandeau bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7696,7 +7704,7 @@ export const CREDITS: readonly {
       {
         title: "Bikini02 bra (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bikini02 bra, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7705,7 +7713,7 @@ export const CREDITS: readonly {
       {
         title: "Bikini02 slip (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bikini02 slip, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7714,7 +7722,7 @@ export const CREDITS: readonly {
       {
         title: "Brazilian bikini bra (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Brazilian bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7723,7 +7731,7 @@ export const CREDITS: readonly {
       {
         title: "Brazilian bikini slip (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Brazilian bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7732,7 +7740,7 @@ export const CREDITS: readonly {
       {
         title: "French lingerie bra (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie bra, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7741,7 +7749,7 @@ export const CREDITS: readonly {
       {
         title: "French lingerie mini briefs (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie mini briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7750,7 +7758,7 @@ export const CREDITS: readonly {
       {
         title: "French lingerie stockings (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7759,7 +7767,7 @@ export const CREDITS: readonly {
       {
         title: "French lingerie suspender belt (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie suspender belt, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7768,7 +7776,7 @@ export const CREDITS: readonly {
       {
         title: "French lingerie thong (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie thong, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7777,7 +7785,7 @@ export const CREDITS: readonly {
       {
         title: "Frill bikini bottom (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Frill bikini bottom, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7786,7 +7794,7 @@ export const CREDITS: readonly {
       {
         title: "Frill bikini top (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Frill bikini top, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7795,7 +7803,7 @@ export const CREDITS: readonly {
       {
         title: "Sport bra (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Sport bra, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7803,7 +7811,7 @@ export const CREDITS: readonly {
       {
         title: "Sport briefs (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Sport briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7812,7 +7820,7 @@ export const CREDITS: readonly {
       {
         title: "String 2 (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "String 2, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7830,7 +7838,7 @@ export const CREDITS: readonly {
       {
         title: "String 5 (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "String 5, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7892,7 +7900,7 @@ export const CREDITS: readonly {
       {
         title: "F one piece swimsuit 01 (mindfront)",
         author: "Mindfront (Sweden)",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "F one piece swimsuit 01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7900,7 +7908,7 @@ export const CREDITS: readonly {
       {
         title: "Female strapless bodysuit (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Female strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7909,7 +7917,7 @@ export const CREDITS: readonly {
       {
         title: "Halterneck romper (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Halterneck romper, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7917,7 +7925,7 @@ export const CREDITS: readonly {
       {
         title: "One piece bikini01 (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 4.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "One piece bikini01, fitted to both doll rigs with a grayscale detail map for tinting.",
@@ -7925,7 +7933,7 @@ export const CREDITS: readonly {
       {
         title: "Shapewear (punkduck)",
         author: "punkduck",
-        license: "CC-BY",
+        license: "CC-BY 3.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Shapewear, fitted to both doll rigs with a grayscale detail map for tinting.",

@@ -7,6 +7,7 @@ Scheduled and interactive city events as pure data and rules: what is happening,
 - `cityEvents.ts`: the joinable events (heist, chase, flash mob, celebrity, storm, blackout), the live one, its location, and who is in range to join.
 - `cityEventKinds.ts`: the event kinds, their XP and the ladder each pays into, kept light so saves can import it.
 - `heist.ts`: the City Trust heist script (alarm, robbers, getaway car, squad cars, escape or bust) and its schedule.
+- `crowdArm.ts`: which side of a crowd figure each of its two arm instances hangs on (arm 0 is the left, at +x for a figure facing +z).
 - `flashMob.ts`, `celebrity.ts`, `blackout.ts`: slot schedules and locations for the plaza flash mob, the celebrity sighting and the citywide blackout.
 - `parade.ts`, `fireworks.ts`: the Beachside boardwalk parade and the hourly fireworks show.
 - `bandShell.ts`, `bandTunes.ts`: the park band's daily schedule, who stands where, loudness by distance, and the tunes arranged for brass band.

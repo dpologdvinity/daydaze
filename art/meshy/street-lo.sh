@@ -4,7 +4,7 @@
 # <name>-lo.glb simplified (meshoptimizer, via gltf-transform) to about
 # TARGET triangles with its textures cut to 256 px. MeshyStreet.tsx draws the
 # twin on the low tier and beyond NEAR_FULL meters on high; the budget
-# (src/game/city/meshyStreet.ts) prices it. A model under LO_FROM has no twin
+# (src/game/city/street/meshyStreet.ts) prices it. A model under LO_FROM has no twin
 # and is drawn as is. Re-run after replacing a prop's GLB; ONLY='<regex>'
 # limits it to matching names.
 set -euo pipefail

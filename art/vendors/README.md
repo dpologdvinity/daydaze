@@ -6,4 +6,4 @@ Run a script headless: `blender --background --factory-startup --python-exit-cod
 
 ## Files
 
-- `build.py`: restyle and merge; takes source, output and kind arguments (see `scripts/import-vendors.sh`)
+- `build.py`: restyle and merge; takes source, output and kind arguments (see `scripts/imports/import-vendors.sh`)

@@ -9,6 +9,7 @@
 export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "blunt-bob",
   "bob",
+  "braided-pigtails",
   "crew",
   "crop",
   "fishtail",

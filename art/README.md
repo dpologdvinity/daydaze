@@ -1,10 +1,10 @@
 # art/
 
-Blender and Python scripts that build or convert every 3D asset the game ships, so each model in `public/` can be rebuilt from its downloaded source. Sources are free downloads (Quaternius, Kenney, Poly Pizza, Sketchfab, Poly Haven); the scripts normalize them (size, origin, facing, vertex colors) and the optimize step compresses them into `public/models/`. Every source is credited in `docs/assets.md` and `src/game/credits.ts`.
+Blender and Python scripts that build or convert every 3D asset the game ships, so each model in `public/` can be rebuilt from its downloaded source. Sources are free downloads (Quaternius, Kenney, Poly Pizza, Sketchfab, Poly Haven); the scripts normalize them (size, origin, facing, vertex colors) and the optimize step compresses them into `public/models/`. Every source is credited in `docs/assets.md` and `src/game/core/credits.ts`.
 
 ## Run a script
 
-Blender runs headless. Inputs come from environment variables or arguments named in each script's header docstring, and many of them also have a wrapper in `scripts/import-*.sh`.
+Blender runs headless. Inputs come from environment variables or arguments named in each script's header docstring, and many of them also have a wrapper in `scripts/imports/import-*.sh`.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/<folder>/<script>.py
@@ -55,7 +55,7 @@ Add `--flatten false --palette false --prune-attributes false` when node names, 
 | `vendors/` | Food van, cone and cart | `build.py` | `public/models/vendors/` |
 | `yards/` | Dumpster, fences, trash bag, basketball court | `build_yards.py` | `public/models/yards/` |
 
-Helper scripts named `inspect.py` or `preview.py` print sizes or render quick previews of a source or a build; they write nothing to `public/`. The matching `scripts/import-*.sh` wrapper for a folder runs its Blender step and the optimize step together.
+Helper scripts named `inspect.py` or `preview.py` print sizes or render quick previews of a source or a build; they write nothing to `public/`. The matching `scripts/imports/import-*.sh` wrapper for a folder runs its Blender step and the optimize step together.
 
 ## Subfolders
 
@@ -70,4 +70,5 @@ Only these folders have their own README:
 
 - Set Blender shape keys to `value = 0` before exporting.
 - Downloaded files are untrusted data: never run scripts shipped inside a pack.
-- Record every new asset in `docs/assets.md` and `src/game/credits.ts`; a test checks they match.
+- Archive each download unmodified on `original-assets`, keep close-range models at source detail, and select variants with `useDetail()`: see [docs/asset-lod-audit.md](../docs/asset-lod-audit.md).
+- Record every new asset in `docs/assets.md` and `src/game/core/credits.ts`; a test checks they match.

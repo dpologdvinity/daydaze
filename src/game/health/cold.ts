@@ -1423,3 +1423,8 @@ export function validateCold(value: unknown): ColdSave {
     lastSneezeAt: finiteOrNull(value.lastSneezeAt),
   };
 }
+
+/** Drops only the post-recovery immunity window; symptoms and supplies stay untouched. */
+export function clearImmunity(cold: ColdSave): ColdSave {
+  return { ...cold, immuneUntil: null };
+}
