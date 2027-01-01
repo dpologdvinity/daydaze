@@ -60,6 +60,7 @@ import {
   patch,
   useDev,
 } from "./store.ts";
+import { parseSecondsInput } from "./format.ts";
 import { CopyButton, Section, SliderRow, formatHour } from "./widgets.tsx";
 
 /** One-tap El train speed multipliers (1 = the normal schedule). */
@@ -439,8 +440,7 @@ export function GoExtras({
             value={bandInput}
             onChange={(e) => {
               setBandInput(e.target.value);
-              const n = Number(e.target.value);
-              if (Number.isFinite(n)) setDevBandSeconds(n);
+              setDevBandSeconds(parseSecondsInput(e.target.value));
             }}
           />
         </div>
