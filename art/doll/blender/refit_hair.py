@@ -282,6 +282,13 @@ STYLES: dict[str, dict] = {
     "textured-fade": {"src": VPM, "file": FBX01, "boxes": vpm(4, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    # Remaining collection 02 cuts preserve the source's matte material.
+    "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True},
+    "shag-mullet": vpm2("hair02_", -0.8, 0.0) | {"strands": False, "textures": True, "original_maps": True},
+    "messy-quiff": vpm2("hair05_", -1.2, -0.5) | {"strands": False, "textures": True, "original_maps": True},
+    # Their mannequin caps extend onto the neck; use only for fitting.
+    "slick-undercut": {"src": VPM2, "keep": ["hair09_"], "head": "hair9cap", "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "french-crop-fade": {"src": VPM2, "keep": ["hair10_"], "head": "hair10cap", "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
