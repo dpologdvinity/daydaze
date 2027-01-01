@@ -426,6 +426,10 @@ first. Formatting and lint are CI's job; don't comment on them.
   files, before conversion or optimization. Record its source, creator, license,
   and SHA-256 checksum in the archive. For assets with redistribution restrictions,
   retain the original locally and archive the permitted version instead.
+- Every import: archive the original (above), ship close-range models at source
+  geometry and textures with distance variants beside them, and audit/split
+  large re-import batches into linked issues; the checklist is in
+  [docs/asset-lod-audit.md](docs/asset-lod-audit.md#standing-requirements-for-every-import-owner-2026-12-23-1388).
 - Use `useDetail()` (not `useQuality()`) for model/LOD selection so the
   **High-quality models** toggle works across presets, while keeping distant
   variants for crowds and far distances. See
