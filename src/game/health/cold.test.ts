@@ -54,6 +54,7 @@ import {
   pruneGermClouds,
   feverPatchActive,
   grabTissue,
+  clearImmunity,
   isImmune,
   npcCoversSneeze,
   runFluTest,
@@ -1077,4 +1078,16 @@ test("npcColdId separates same-named NPCs in different venues", () => {
     npcColdId(npcKey("club", "Bartender")),
     npcColdId(npcKey("cafe", "Bartender")),
   );
+});
+
+test("clearImmunity drops only the immunity window", () => {
+  const sick = {
+    ...DEFAULT_COLD,
+    immuneUntil: 5000,
+    tissues: 3,
+    masked: true,
+  };
+  const out = clearImmunity(sick);
+  assert.equal(out.immuneUntil, null);
+  assert.deepEqual({ ...out, immuneUntil: 5000 }, sick);
 });

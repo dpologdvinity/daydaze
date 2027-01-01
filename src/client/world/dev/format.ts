@@ -76,3 +76,10 @@ export function sampleStats(samples: readonly number[]): {
   if (count === 0) return { min: 0, avg: 0, max: 0 };
   return { min, avg: sum / count, max };
 }
+
+/** Parses a dev-panel seconds field: blank or non-numeric text is null (no override), never 0. */
+export function parseSecondsInput(text: string): number | null {
+  if (text.trim() === "") return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}

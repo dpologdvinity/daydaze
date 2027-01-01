@@ -7,6 +7,7 @@ import {
   formatHour,
   fpsTone,
   isEditableTarget,
+  parseSecondsInput,
   pushSample,
   sampleStats,
 } from "./format.ts";
@@ -76,4 +77,12 @@ test("sampleStats computes min, avg, max and handles empty or non-finite inputs"
     avg: 20,
     max: 30,
   });
+});
+
+test("parseSecondsInput treats blank and junk as no override, not 0", () => {
+  assert.equal(parseSecondsInput(""), null);
+  assert.equal(parseSecondsInput("  "), null);
+  assert.equal(parseSecondsInput("abc"), null);
+  assert.equal(parseSecondsInput("0"), 0);
+  assert.equal(parseSecondsInput("12.5"), 12.5);
 });
