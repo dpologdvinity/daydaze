@@ -54,9 +54,9 @@ EARLIER = {
     "watch": "/tmp/benchmark/watch/ship1k/watch.opt.glb",
     "cat": "/tmp/benchmark/cat/ship/cat_static.opt.glb",
 }
-# scene limits proposed for the low tier: AGENTS.md gives 250 draw calls / 300k tris / 4 lights; VRAM per asset is 48 MB,
+# scene limits proposed for the low tier: AGENTS.md gives 250 draw calls / 600k tris / 4 lights; VRAM per asset is 48 MB,
 # the scene gets 96 MB (a mid phone's texture budget for one room, everything else streamed out)
-SCENE_QA = ["--scene", "--long-axis", "any", "--no-ground"]  # --scene: 250 draws, 300k tris, 40 materials, 96 MB, 1k maps
+SCENE_QA = ["--scene", "--long-axis", "any", "--no-ground"]  # --scene: 250 draws, 600k tris, 40 materials, 96 MB, 1k maps
 
 
 def run(cmd: list[str], log: str, timeout: int = 1800) -> int:

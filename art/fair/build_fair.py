@@ -2,7 +2,7 @@
 
 Run: blender --background --factory-startup --python art/fair/build_fair.py [-- name ...]
 Reads $FAIR_SRC (default /tmp/fair-sk) and writes .cache/out/<name>.glb;
-scripts/import-fair.sh then compresses them into public/models/fair/.
+scripts/imports/import-fair.sh then compresses them into public/models/fair/.
 
 Each model is joined into one mesh with its world transform applied, scaled so
 its `fit` axis is `size` meters, and recentred so the origin sits at `anchor`

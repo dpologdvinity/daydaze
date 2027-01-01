@@ -2,7 +2,7 @@
 // rooms use (Kamayan Hall, Espresso Lab, Skate-Up Diner, Lune) and optimizes each to
 // a single meshopt + WebP glb in public/models/food/<id>.glb.
 //   node art/food/fetch_wave3_models.mjs [id...]
-// Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
+// Sources are recorded in docs/assets.md and src/game/core/credits.ts. Raw
 // downloads go to art/food/.cache (git-ignored). Needs network and npx.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

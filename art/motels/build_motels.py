@@ -8,7 +8,7 @@ Sources, under $MOTELS_SRC (default /tmp/daydaze-city/q):
 Run: blender --background --factory-startup --python art/motels/build_motels.py
 Writes art/motels/.cache/out/<name>.glb (joined to one mesh, origin at the
 ground center, +z the front, the longer side one unit like Kenney's houses) and prints each size in meters.
-scripts/import-motels.sh compresses the chosen ones into public/models/.
+scripts/imports/import-motels.sh compresses the chosen ones into public/models/.
 """
 
 import os

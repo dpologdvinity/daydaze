@@ -22,7 +22,7 @@ What the script does to each model:
     [ONLY="street-tree-8 palm"] SRC_TST=<dir> SRC_USN=<dir> OUT=<dir> \\
     blender --background --factory-startup --python art/nature/build_trees.py
 
-then `bash scripts/import-trees.sh` optimizes the GLBs into public/models/nature/.
+then `bash scripts/imports/import-trees.sh` optimizes the GLBs into public/models/nature/.
 """
 
 import os

@@ -19,7 +19,7 @@ Scene-level work, not single assets. Each item: what happened, the exact text, a
    mesh/primitive group, not distinct (primitive, material) pairs, and does not say how many draws instancing saved; the flat-normal
    failure `flat normal map (R/G stdev 1.4/1.6 of 255)` does not name which texture (it was the ambientCG plaster; found by decoding
    every webp by hand). `--json` prints the JSON and then the human summary, so `json.load` fails (`Extra data`). Fix: `--scene`
-   preset (250 draws, 300k tris, 40 materials, 96 MB), report distinct pairs, instanced-node count and draws saved, name the
+   preset (250 draws, 600k tris, 40 materials, 96 MB), report distinct pairs, instanced-node count and draws saved, name the
    offending texture, and print JSON only with `--json`. Also it cannot open external-file glTF (Poly Haven `*.gltf` + `.bin`).
 5. **Instancing and the scene export are tribal knowledge.** Blender emits EXT_mesh_gpu_instancing only for linked duplicates (shared
    mesh data) that are children of ONE Empty, and `export_gpu_instances=True`; `export_pipeline.export_glb` hard-codes

@@ -1,4 +1,4 @@
-"""Distance twins for the nature models (scripts/import-nature.sh).
+"""Distance twins for the nature models (scripts/imports/import-nature.sh).
 
 A tree's crown is hundreds of separate leaf cards, which a mesh simplifier
 can't merge, so the far twin keeps one card in KEEP (picked evenly by island

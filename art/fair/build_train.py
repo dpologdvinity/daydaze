@@ -10,7 +10,7 @@ midway's candy palette (every material's color baked into vertex colors, so a
 car is one plain material). Cars lie along +z, the engine's nose to +z, wheels
 on y = 0, centered on x = z = 0, at the pack's own size (8 m long): the client
 scales them down. `PREVIEW_DIR=<dir>` also renders a 3/4 view of each car.
-Run `scripts/import-train.sh` to optimize them into public/models/fair/.
+Run `scripts/imports/import-train.sh` to optimize them into public/models/fair/.
 """
 
 import math
