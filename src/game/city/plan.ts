@@ -18,6 +18,7 @@ import { CLUTTER, wiresWithin } from "./buildings/clutter.ts";
 import { STREET_FURNITURE } from "./street/vegetation.ts";
 import { dreamBuilding, type DreamSpot } from "./buildings/dream.ts";
 import { dreamTriangles, dreamDrawCalls } from "./buildings/dreamCosts.ts";
+import { surfaceHeightAt } from "./buildings/ground.ts";
 import { LAMP_RANGE, type FurnitureSpot } from "./street/furniture.ts";
 import {
   STREET_DRAW_CALLS,
@@ -440,7 +441,8 @@ function propInstances(
     if (Math.hypot(x - from[0], z - from[1]) > LAMP_RANGE) return;
     out.lamp.push({
       x,
-      y: 5.05,
+      // the post stands on the surface (furnitureBaseY), so its bulb rides up with it
+      y: 5.05 + surfaceHeightAt(x, z),
       z,
       sx: 0.28,
       sy: 0.34,
