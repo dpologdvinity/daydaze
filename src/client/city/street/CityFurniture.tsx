@@ -42,6 +42,7 @@ import {
   inWalkInSightline,
   type WalkIn,
 } from "../../../game/city/buildings/walkIns.ts";
+import { furnitureBaseY } from "../../../game/city/street/furnitureBase.ts";
 import { PAD_LIFT, contactPads } from "../contactPads.ts";
 import { useCityPower, useDaylight } from "../weather/daylight.ts";
 import { useIndoorWalkIn } from "../here.ts";
@@ -138,10 +139,6 @@ export function partsOf(
 // scratch objects for `place` (plan reload, not per frame)
 const padMatrix = new THREE.Matrix4();
 const padAt = new THREE.Vector3();
-/** The sidewalk's surface height (plan.ts), where furniture without its own ground stands. */
-const SIDEWALK_TOP = 0.14;
-// (the pad uses it when a spot has no ground height, but the instance itself is
-// placed at y = f.y ?? 0 in `place`)
 const q = new THREE.Quaternion();
 const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
@@ -262,11 +259,13 @@ function place(
     }
     const pad = PAD_RADIUS[f.kind];
     if (pad !== undefined && pads.count < CAPACITY) {
+      // the same base as the model below, so the pad hugs its foot
+      const baseY = furnitureBaseY(f);
       q.setFromAxisAngle(up, f.yaw);
       pads.setMatrixAt(
         pads.count++,
         padMatrix.compose(
-          padAt.set(f.x, (f.y ?? SIDEWALK_TOP) + PAD_LIFT, f.z),
+          padAt.set(f.x, baseY + PAD_LIFT, f.z),
           q,
           s.setScalar(2 * pad * f.scale),
         ),
@@ -284,7 +283,7 @@ function place(
         mesh.addInstances(n, (obj, i) => {
           const f = list[i];
           if (!f) return;
-          obj.position.set(f.x, f.y ?? 0, f.z);
+          obj.position.set(f.x, furnitureBaseY(f), f.z);
           obj.quaternion.setFromAxisAngle(up, f.yaw);
           obj.scale.setScalar(f.scale);
           if (f.kind === "vending") obj.color = paintOf(f);
