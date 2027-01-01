@@ -4363,6 +4363,14 @@ export const CREDITS: readonly {
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Hairstyle-Two-Girlish-Pigtails",
+        author: "Joanne Chew",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hairstyle-two-girlish-pigtails-8e62c7345c6d479485863166a8816493",
+        usedFor:
+          "The Braided pigtails hairstyle, refitted to our heads from the original hair with its source color and alpha (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Braided Tied-back Short Hair",
         author: "createaccess",
         license: "CC-BY 4.0",
