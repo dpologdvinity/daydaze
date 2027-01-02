@@ -36,12 +36,12 @@ export function MocktailPanel({ journal, onSignature, onContest }: Props) {
   const [rotation, setRotation] = useState(0);
   useEffect(() => {
     if (!run || run.scores.length === ORDER_COUNT) return;
-    const timer = window.setInterval(() => {
+    const timer = setInterval(() => {
       const current = Date.now();
       setNow(current);
-      if (current >= run.started + CONTEST_MS) window.clearInterval(timer);
+      if (current >= run.started + CONTEST_MS) clearInterval(timer);
     }, 250);
-    return () => window.clearInterval(timer);
+    return () => clearInterval(timer);
   }, [run]);
   const remaining = run
     ? Math.max(0, Math.ceil((run.started + CONTEST_MS - now) / 1000))

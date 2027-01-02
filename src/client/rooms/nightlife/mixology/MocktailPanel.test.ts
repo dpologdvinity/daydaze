@@ -103,7 +103,7 @@ describe("MocktailPanel", () => {
     assert.ok(view.getByRole("status").textContent?.includes("Order 1/3"));
   });
   test("an expired ticket cannot be served and the station can restart", async (t) => {
-    t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1000 });
     const view = rtl.render(
       h(Panel, {
         journal: undefined,
@@ -116,11 +116,12 @@ describe("MocktailPanel", () => {
     click("Mocktail station");
     click("Start timed contest");
     click("Mix mocktail");
-    t.mock.timers.tick(75_001);
+    t.mock.timers.setTime(76_001);
     click("Serve order");
-    await rtl.waitFor(() =>
-      assert.ok(view.getByRole("status").textContent?.includes("Time's up")),
-    );
+    await rtl.act(async () => {
+      t.mock.timers.tick(250);
+    });
+    assert.ok(view.getByRole("status").textContent?.includes("Time's up"));
     assert.equal(view.queryByRole("button", { name: "Serve order" }), null);
     click("Start timed contest");
     assert.ok(view.getByRole("status").textContent?.includes("Order 1/3"));
