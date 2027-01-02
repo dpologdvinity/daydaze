@@ -138,7 +138,12 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "BrowPicker.tsx": ["closet-mirror"],
   "SavedLooks.tsx": ["closet-mirror"],
-  "Onboarding.tsx": ["onboarding", "onboarding-looks"],
+  "Onboarding.tsx": ["onboarding", "onboarding-looks", "onboarding-night"],
+  "FirstNight.tsx": [
+    "onboarding-night",
+    "first-night-plan-phone",
+    "first-night-arrival",
+  ],
   "LookChip.tsx": ["onboarding-looks"],
   "JewelryCounter.tsx": ["jewelry-counter"],
   "PiercingPanel.tsx": ["piercing", "jewelry-counter"],

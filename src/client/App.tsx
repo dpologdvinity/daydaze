@@ -36,6 +36,7 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/hud/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
+import { useOnlineConnection } from "./net/useOnlineConnection.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
 import { booth } from "./net/photoBoothStore.ts";
@@ -139,6 +140,9 @@ import { arrive } from "../game/portals.ts";
 import { DIVE_NOTICE, mayDive, wearsGear } from "../game/minigames/dive.ts";
 import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
+import { pickNightPath, withNightDone } from "../game/firstNight.ts";
+import { VENUE_PLACES } from "../game/city/places.ts";
+import { friends } from "./net/friends.ts";
 import {
   generateGuestName,
   ensureProfileId,
@@ -482,6 +486,9 @@ const CourierHud = lazy(() =>
 );
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
+const FirstNight = lazy(() =>
+  import("./ui/panels/FirstNight.tsx").then((m) => ({ default: m.FirstNight })),
+);
 const Onboarding = lazy(() =>
   import("./ui/menus/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
 );
@@ -741,6 +748,9 @@ export function App() {
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
+  // The first-night social option requires a live connection, not just the
+  // online URL flag (which remains set if the server is unreachable).
+  const nightOnline = useOnlineConnection(onlineSession());
   const photoDistrict = useNeighborhood();
   const captureLocation = useRef({ venue, district: photoDistrict });
   captureLocation.current = { venue, district: photoDistrict };
@@ -1813,7 +1823,10 @@ export function App() {
       clearPending();
       return;
     }
-    setSave((s) => applyPrize(s, pending.game, result));
+    // the chosen first-night path finishes with its ordinary prize: no extra pay
+    setSave((s) =>
+      withNightDone(applyPrize(s, pending.game, result), pending.game),
+    );
     const at = postPrize(result.prize, result.daily, result.xp);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
@@ -1937,7 +1950,6 @@ export function App() {
             <Onboarding
               name={save.name}
               look={save.look}
-              inCity={here.room === "city"}
               onName={(name) =>
                 setSave((s) => ({
                   ...s,
@@ -1946,7 +1958,34 @@ export function App() {
               }
               onLook={setLook}
               onCustomize={() => setPanelOpen(true)}
+              onNight={(ladder) =>
+                setSave((s) => ({
+                  ...s,
+                  firstNight: pickNightPath(s.firstNight, ladder),
+                }))
+              }
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
+            />
+          </LazyPanel>
+        )}
+        {save.onboarded && (
+          <LazyPanel>
+            <FirstNight
+              night={save.firstNight}
+              room={venue}
+              online={nightOnline}
+              onPick={(ladder) =>
+                setSave((s) => ({
+                  ...s,
+                  firstNight: pickNightPath(s.firstNight, ladder),
+                }))
+              }
+              // the map's own travel: land on the sidewalk outside the door
+              onGo={(path) => {
+                const place = VENUE_PLACES.find((v) => v.room === path.room);
+                if (place) travel("city", place.spawn);
+              }}
+              onFriends={() => friends.set({ open: true })}
             />
           </LazyPanel>
         )}
