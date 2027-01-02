@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CITY_FINDS } from "../city/events/finds.ts";
+import { PHOTO_ASSIGNMENTS } from "../photo/photoAssignments.ts";
+import { MAX_COINS } from "./wallet.ts";
 import { CRAFT_IDS } from "../hobbies/crafting.ts";
 import { RECIPE_IDS } from "../hobbies/cooking.ts";
 import {
@@ -13,12 +15,20 @@ import {
 } from "../save.ts";
 import { RECORD_IDS } from "./records.ts";
 import { catalogEntries, catalogGoals } from "./collectionCatalog.ts";
-import { claimHobbySet, cleanSets, CLOSET_SETS } from "./collections.ts";
+import {
+  ALBUM_PLACES,
+  claimHobbySet,
+  cleanSets,
+  cleanVisited,
+  CLOSET_SETS,
+  HOBBY_SETS,
+  mergeHobbySetClaims,
+} from "./collections.ts";
 
 test("catalog projects existing discoveries with stable namespaced ids and clues", () => {
   const find = CITY_FINDS[0];
   const state = {
-    ...createDefaultSave("Catalog"),
+    ...structuredClone(createDefaultSave("Catalog")),
     finds: [find.id, "unknown"],
     donations: [`city:${find.id}`],
     visited: ["karaoke" as const],
@@ -57,7 +67,7 @@ test("catalog projects existing discoveries with stable namespaced ids and clues
 });
 
 test("craft and recipe journals feed the same catalog and goals without new inventory", () => {
-  const state = createDefaultSave("Catalog");
+  const state = structuredClone(createDefaultSave("Catalog"));
   const craft = CRAFT_IDS[0];
   const recipe = RECIPE_IDS[0];
   state.crafts = {
@@ -90,7 +100,7 @@ test("craft and recipe journals feed the same catalog and goals without new inve
 });
 
 test("a hobby goal is claimable once when every journal entry is discovered", () => {
-  const state = createDefaultSave("Catalog");
+  const state = structuredClone(createDefaultSave("Catalog"));
   assert.deepEqual(claimHobbySet(state, "craft-collection"), {
     ok: false,
     reason: "incomplete",
@@ -114,7 +124,7 @@ test("a hobby goal is claimable once when every journal entry is discovered", ()
 });
 
 test("legacy record and restoration saves produce new catalog entries and durable goals", () => {
-  const state = createDefaultSave("Catalog");
+  const state = structuredClone(createDefaultSave("Catalog"));
   state.records = [...RECORD_IDS];
   state.restoration = {
     stage: "finished",
@@ -158,7 +168,7 @@ test("legacy record and restoration saves produce new catalog entries and durabl
 });
 
 test("guest tabs merge distinct goal claims and never pay the same receipt twice", () => {
-  const base = createDefaultSave("Catalog");
+  const base = structuredClone(createDefaultSave("Catalog"));
   base.records = [...RECORD_IDS];
   for (const id of CRAFT_IDS)
     base.crafts.records[id] = { crafted: 1, owned: 1, best: 95 };
@@ -181,4 +191,95 @@ test("guest tabs merge distinct goal claims and never pay the same receipt twice
     true,
   );
   assert.equal(repeated?.coins, records.coins);
+});
+
+test("catalog distinguishes earned but undonated finds and rare certificates, photographs and tier access", () => {
+  const state = structuredClone(createDefaultSave("Catalog"));
+  const find = CITY_FINDS[0];
+  const photo = PHOTO_ASSIGNMENTS[0];
+  state.finds = [find.id];
+  state.fishJournal = { marina: { "Sunset marlin": 15 } };
+  state.farm.mastery.carrot = { harvests: 2, rare: 1 };
+  state.donations = ["harvest:farm:carrot", "fish:marina:Moonfish"];
+  state.photoAssignments = [photo.id];
+  state.visited = ["green-haze"];
+
+  const entries = catalogEntries(state, false);
+  assert.equal(
+    entries.find((entry) => entry.id === `city:${find.id}`)?.provenance,
+    "Found",
+  );
+  const fish = entries.find(
+    (entry) => entry.id === "fish:marina:Sunset marlin",
+  );
+  assert.equal(fish?.rarity, "rare");
+  assert.equal(fish?.provenance, "Discovered · Ready to donate");
+  assert.equal(
+    entries.find((entry) => entry.id === "harvest:farm:carrot")?.provenance,
+    "Donated to the museum",
+  );
+  // A donation id alone cannot create a specimen without its discovery journal.
+  assert.equal(
+    entries.find((entry) => entry.id === "fish:marina:Moonfish")?.provenance,
+    null,
+  );
+  assert.equal(
+    entries.find((entry) => entry.id === `photo:${photo.id}`)?.provenance,
+    "Assignment completed",
+  );
+  assert.ok(
+    entries.some(
+      (entry) => entry.category === "Photographs" && entry.provenance === null,
+    ),
+  );
+  assert.ok(!entries.some((entry) => entry.id === "place:green-haze"));
+  const adult = catalogEntries(state, true);
+  assert.equal(
+    adult.find((entry) => entry.id === "place:green-haze")?.provenance,
+    "Visited",
+  );
+});
+
+test("all known set receipts and album places survive validation exactly once", () => {
+  const ids = [...CLOSET_SETS, ...HOBBY_SETS].map((set) => set.id);
+  assert.deepEqual(cleanSets([null, ...ids, ...ids, "unknown"]), ids);
+  assert.deepEqual(
+    cleanVisited(["jail", ...ALBUM_PLACES, ...ALBUM_PLACES, "unknown"]),
+    ALBUM_PLACES,
+  );
+});
+
+test("hobby goals reject incomplete evidence and respect the wallet cap", () => {
+  const state = structuredClone(createDefaultSave("Catalog"));
+  state.cooking.records[RECIPE_IDS[0]] = { completed: 1, best: 90 };
+  state.restoration = { stage: "finished", finish: "natural" };
+  state.cabinetRestoration = { stage: "sanded" };
+  assert.deepEqual(claimHobbySet(state, "recipe-collection"), {
+    ok: false,
+    reason: "incomplete",
+  });
+  assert.deepEqual(claimHobbySet(state, "antique-collection"), {
+    ok: false,
+    reason: "incomplete",
+  });
+  const incoming = {
+    ...state,
+    sets: ["recipe-collection", "antique-collection"],
+  };
+  assert.equal(mergeHobbySetClaims(state, incoming), state);
+
+  for (const id of RECIPE_IDS)
+    state.cooking.records[id] = { completed: 1, best: 90 };
+  state.cabinetRestoration = { stage: "finished", finish: "walnut" };
+  state.coins = MAX_COINS - 1;
+  const recipe = claimHobbySet(state, "recipe-collection");
+  assert.ok(recipe.ok);
+  assert.equal(recipe.coins, MAX_COINS);
+  const antique = claimHobbySet(
+    { ...state, coins: recipe.coins },
+    "antique-collection",
+  );
+  assert.ok(antique.ok);
+  assert.equal(antique.coins, MAX_COINS);
+  assert.deepEqual(antique.sets, ["antique-collection"]);
 });
