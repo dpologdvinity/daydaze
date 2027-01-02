@@ -4296,7 +4296,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/cb0690a6891d4d528dc1a6b49702dbd3",
         usedFor:
-          "The Bantu knots hairstyle, refitted to our heads, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+          "The Bantu knots hairstyle, refitted to both bodies with all 86,592 authored triangles and the original tintable base-color and alpha map (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Hijab 1",
@@ -4409,6 +4409,22 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
         usedFor:
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
+      },
+      {
+        title: "Cornrow Braids Hairstyle",
+        author: "OCBacon",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c8052613e7894027a272e5af04ca8da4",
+        usedFor:
+          "Beaded cornrows, both dolls, all 11,758 authored triangles and original base-color/normal maps; gold hardware retains the original material (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Poly Bantu Wig",
+        author: "JamalBenjamin",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/69f888d378f0461e8552cdc24620296d",
+        usedFor:
+          "Bantu knot wig, both bodies, all 39,097 hair triangles with original base-color and metallic-roughness maps; the separate mannequin is excluded (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Small Brown Curly Hairs 05",
