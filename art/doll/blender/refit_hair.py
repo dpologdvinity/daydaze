@@ -314,6 +314,14 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
     },
+    # Brown Kink Hairs 08: three authored FiberMesh layers over a scalp shell.
+    "kinky-puff": {
+        "src": "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b",
+        "ref": ["Object_5"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and
