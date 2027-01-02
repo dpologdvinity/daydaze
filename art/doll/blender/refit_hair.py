@@ -60,6 +60,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   lift_head_only: apply the smoothed lift around facial/head skin only,
 #           without projecting the loose lower curls against the neck
 #   rear_clear: shift the loose fall back smoothly, without changing its length
+#   affine_fit: (x, depth, height scales; x, back, up offsets in meters)
+#           applies a uniform per-axis adjustment to the entire source sculpt
 #   rigid_head: keep sculpted locks on the head bone and fade skin morphs
 #           away from the head so the lengths cannot crumple when it turns
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
@@ -360,9 +362,9 @@ STYLES: dict[str, dict] = {
     # Miccall authored the styles around the same head and moved them along X.
     # Use the short, centered crown of Straight bangs as the common fit frame.
     # A high pony's own crown sample includes its high rear locks, biasing width.
-    "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
+    "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "affine_fit": (1.04, 1.18, 1.0, 0.0, -0.003, 0.004), "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
+    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "affine_fit": (1.0, 1.12, 1.0, 0.0, -0.012, -0.005), "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
@@ -1042,6 +1044,20 @@ def build_style(ctx, sid, opts):
         co = bend(ctx, co, *opts["bend"])
     if "rear_clear" in opts:
         co = ease_rear_fall(ctx, co, opts["rear_clear"])
+    if "affine_fit" in opts:
+        # Adapt the source head's proportions to our skull, preserving a single
+        # affine transform across the whole sculpt rather than pushing corners
+        # independently through the brow or the back of the head.
+        axis_scale = np.array(opts["affine_fit"][:3])
+        offset = np.array(opts["affine_fit"][3:])
+        points = head_points(ctx, weight=0.9)
+        lo, hi = points.min(axis=0), points.max(axis=0)
+        center = (lo + hi) / 2
+        center[2] = hi[2] - 0.32 * (hi[2] - lo[2])
+        co = center + (co - center) * axis_scale + offset
+        for i, n in enumerate(normals):
+            transformed = n / axis_scale
+            normals[i] = transformed / np.maximum(np.linalg.norm(transformed, axis=1, keepdims=True), 1e-12)
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
