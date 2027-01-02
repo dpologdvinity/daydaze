@@ -923,6 +923,18 @@ def _finish(ctx, parts, scalp):
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "barbarian-long":
+            # Keep the complete sculpt near the camera. A welded distant copy
+            # allows Blender to simplify the many separate bevel surfaces.
+            twin = _hair_copy_without_morphs(ob)
+            mesh = bmesh.new()
+            mesh.from_mesh(twin.data)
+            bmesh.ops.remove_doubles(mesh, verts=list(mesh.verts), dist=0.000001)
+            mesh.to_mesh(twin.data)
+            mesh.free()
+            _decimate_hair(twin, 0.0015)
+            twin.name = twin.data.name = "Hair_barbarian-long@lo"
+            out.append(twin)
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
