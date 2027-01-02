@@ -14,6 +14,7 @@ import {
   type FiredPot,
   type PotTarget,
 } from "../../../../game/minigames/pottery.ts";
+import { loadDialogue, pickLine } from "../../../../game/dialogue/pick.ts";
 import {
   finishFiring,
   pottery,
@@ -22,6 +23,9 @@ import {
   startPot,
 } from "./session.ts";
 import "./pottery.css";
+
+const FULL_SHELF_FALLBACK =
+  "Your apartment shelf is full. Take a piece to Gallery 44 to make room, or pick a slot to replace.";
 
 /** Human-readable pot summary for shelf-full replacement labels. */
 function potLabel(pot: FiredPot): string {
@@ -34,11 +38,29 @@ function potLabel(pot: FiredPot): string {
 export function PotteryPanel() {
   const state = pottery.use();
   const [target, setTarget] = useState<PotTarget>("bowl");
+  const [fullNudge, setFullNudge] = useState(FULL_SHELF_FALLBACK);
   // The band (0 base to 7 rim) the sliders and guide line act on.
   const [band, setBand] = useState(4);
   // The pointer id currently shaping the clay, so one finger/mouse drives it.
   const pointer = useRef<number | null>(null);
   const result = scorePot(state.clay, state.target);
+  useEffect(() => {
+    if (state.phase !== "full") return;
+    let active = true;
+    void loadDialogue().then(() => {
+      if (!active) return;
+      const picked = pickLine({
+        role: "potter",
+        situation: "action-shelf-full",
+        context: { venue: "pottery" },
+        rng: Math.random,
+      });
+      if (picked) setFullNudge(picked.text);
+    });
+    return () => {
+      active = false;
+    };
+  }, [state.phase]);
   useEffect(() => {
     if (state.phase !== "firing") return;
     // the kiln takes 2.5 s; leaving the panel cancels, and the pot is kept
@@ -113,11 +135,8 @@ export function PotteryPanel() {
         <p className="pottery-shelf-count">
           Shelf: {state.pots.length}/{SHELF_CAP}
         </p>
-        {/* Note: potter.ts action-nothing-to-sell currently holds empty-shelf
-            lines from #939, so show an accurate full-shelf nudge here. */}
         <p className="game-call" role="status">
-          Your apartment shelf is full. Take a piece to Gallery 44 to make room,
-          or pick a slot to replace.
+          {fullNudge}
         </p>
         <p>New piece: {incoming}</p>
         <div
