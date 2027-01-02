@@ -234,6 +234,8 @@ import {
 } from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
+import { houseplantDesk } from "./rooms/home/houseplants/session.ts";
+import { createDefaultHouseplants } from "../game/hobbies/houseplants.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime, heistAlarmHeat } from "./world/heat.ts";
@@ -1508,6 +1510,13 @@ export function App() {
       }),
     [],
   );
+  useEffect(
+    () =>
+      houseplantDesk.set({
+        houseplants: save.houseplants ?? createDefaultHouseplants(),
+      }),
+    [save.houseplants],
+  );
   // Suburbia Community Garden panel reads the saved garden and coins and writes them back
   useEffect(
     () => gardenDesk.set({ garden: save.garden, coins: save.coins }),
@@ -2424,6 +2433,19 @@ export function App() {
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}
+              onHouseplants={(next, coinCost = 0) => {
+                const { signupPending } = account.get();
+                setSave((s) =>
+                  payHobbyMilestones(
+                    {
+                      ...s,
+                      houseplants: next,
+                      coins: Math.max(0, s.coins - coinCost),
+                    },
+                    signupPending,
+                  ),
+                );
+              }}
             >
               {save.home.furniture.some(
                 (item) => item.id === "aquarium-tank",

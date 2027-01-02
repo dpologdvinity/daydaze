@@ -12,6 +12,10 @@ import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
+import {
+  cleanHouseplants,
+  type HouseplantSave,
+} from "./hobbies/houseplants.ts";
 import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
 import {
   cleanPhotoAssignments,
@@ -225,6 +229,7 @@ export type SaveV1 = {
   secretChains?: SecretJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
+  houseplants?: HouseplantSave;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
@@ -493,6 +498,9 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     ...(secretChains ? { secretChains } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
+    ...(save.get("houseplants") !== undefined
+      ? { houseplants: cleanHouseplants(save.get("houseplants")) }
+      : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
