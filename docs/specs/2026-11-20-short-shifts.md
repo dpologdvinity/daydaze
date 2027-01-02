@@ -1,8 +1,10 @@
 # Short shifts: paid jobs at existing venues (#208)
 
+Status: implemented (PR #364; `src/game/economy/shifts.ts`, `wallet.ts` and the save's `shifts` field)
+
 ## Why
 
-The wallet (`wallet.ts`, `save.coins`) and six order-station "shifts" already
+The wallet (`src/game/economy/wallet.ts`, `save.coins`) and six order-station "shifts" already
 exist (barista, boba, ramen, halo-halo, feeding, plus the cook-off contest),
 but a shift is just a minigame with a prize card. #208 wants jobs: work a
 shift, get paid for the work, and have it count toward the Hustle ladder
