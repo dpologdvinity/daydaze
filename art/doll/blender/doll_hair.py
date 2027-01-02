@@ -885,7 +885,7 @@ def _taper_distance_twin(ctx, ob):
 
 
 def _spiral_layer(ob, cap):
-    """Copy just one transparent layer of Spiral Curls for its distant mesh."""
+    """Copy one layer of a textured curl source for its distant mesh."""
     twin = _hair_copy_without_morphs(ob)
     mesh = bmesh.new()
     mesh.from_mesh(twin.data)
@@ -897,24 +897,14 @@ def _spiral_layer(ob, cap):
     return twin
 
 
-def _high_pony_distance_twin(ob):
-    """Keep the complete scalp under the lower-detail ponytail and tie."""
-    cap = _spiral_layer(ob, True)
-    strands = _spiral_layer(ob, False)
-    _decimate_hair(strands, 0.035)
-    twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_high-pony@lo"
-    return twin
-
-
-def _spiral_distance_twin(ob):
-    """Keep the 1,242 scalp triangles and simplify only the detached curls."""
+def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
+    """Keep the authored scalp and simplify only the hair above it."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
-    _decimate_hair(strands, 0.02)
+    _decimate_hair(strands, ratio)
     twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
 
@@ -944,7 +934,11 @@ def _finish(ctx, parts, scalp):
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
         if sid == "high-pony":
-            out.append(_high_pony_distance_twin(ob))
+            out.append(_spiral_distance_twin(ob, sid, 0.035))
+        if sid == "mid-curly":
+            out.append(_spiral_distance_twin(ob, sid, 0.035))
+        if sid == "curly-bob":
+            out.append(_spiral_distance_twin(ob, sid, 0.075))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):

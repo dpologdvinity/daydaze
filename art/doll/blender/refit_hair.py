@@ -204,7 +204,20 @@ STYLES: dict[str, dict] = {
         "swing": (0.0, 0.07, -0.05),
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
-    "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
+    # Continuumreed's two authored card layers include a textured scalp shell.
+    # Keep the shell beneath the curls, and preserve both materials and normals.
+    "mid-curly": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2",
+        "ref": ["HairCap"], "cap": ["HairCap"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+    },
+    "curly-bob": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-2-angel-character-h-a0f33",
+        "ref": ["HAIRcap"], "cap": ["HAIRcap"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+    },
     # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
     # over an opaque scalp, with their own base color, alpha and normal map;
     # Hair 17, long waves with a fringe, and Hair 16, long wispy layers

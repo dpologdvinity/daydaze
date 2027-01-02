@@ -653,6 +653,76 @@ export function redEyes(meters: Readonly<Meters>): number {
  * so moments linger. A fade, never a flash; molly's is 0.3, acid's 0.85. */
 export const WEED_TRACER = 0.2;
 
+/** Strong weed level (0..1) where the optional soft paranoia effect begins to
+ * ease in. Above any single dose peak (joint 0.45, vape 0.4, edible 0.55), so
+ * only strong stacked doses trigger it. */
+export const PARANOIA_FROM = 0.65;
+
+/** Maximum dip in non-music ambient sound gain when soft paranoia peaks. */
+const PARANOIA_AMBIENT_DIP = 0.5;
+
+/** Extra NPC glance radius (meters) added at full soft paranoia. */
+const PARANOIA_GLANCE_RANGE = 4;
+
+/** Opt-in soft paranoia parameters at a strong weed dose: gentler ambient
+ * sound, subtle NPC glancing, no penalty and no strobing. */
+export type SoftParanoia = {
+  /** Normalized strength from 0 (off / below threshold) to 1 (max dose). */
+  intensity: number;
+  /** Multiplier for non-music ambient sound loops (1 normal, 0.5 quietest). */
+  ambientGain: number;
+  /** Likelihood/reach of gentle NPC glances (0 under reduced motion). */
+  glanceChance: number;
+};
+
+const NO_PARANOIA: SoftParanoia = {
+  intensity: 0,
+  ambientGain: 1,
+  glanceChance: 0,
+};
+
+/** Computes the optional soft paranoia effect for strong weed doses.
+ * Returns no effect unless `enabled` is true, weed is felt (`phase !== null`),
+ * and `high.level` exceeds PARANOIA_FROM. Under reduced motion (`calm`), the
+ * quieter ambient sound remains but NPC glancing drops to zero. */
+export function softParanoia(
+  meters: Readonly<Meters>,
+  enabled: boolean,
+  calm: boolean,
+): SoftParanoia {
+  if (!enabled || !meters.high.phase) return NO_PARANOIA;
+  const level = clamp01(meters.high.level);
+  if (level <= PARANOIA_FROM) return NO_PARANOIA;
+  const raw = clamp01((level - PARANOIA_FROM) / (1 - PARANOIA_FROM));
+  return {
+    intensity: raw,
+    ambientGain: 1 - raw * PARANOIA_AMBIENT_DIP,
+    glanceChance: calm ? 0 : raw,
+  };
+}
+
+/** Whether a nearby NPC briefly glances toward the player under soft paranoia.
+ * Uses a slow per-NPC sine wave so they glance and look away rather than stare. */
+export function npcGlancing(
+  elapsed: number,
+  seed: number,
+  baseRange: number,
+  distance: number,
+  glanceChance: number,
+): boolean {
+  if (
+    !Number.isFinite(elapsed) ||
+    !Number.isFinite(seed) ||
+    !Number.isFinite(baseRange) ||
+    !Number.isFinite(distance)
+  )
+    return false;
+  const chance = clamp01(glanceChance);
+  if (chance <= 0) return false;
+  if (distance >= baseRange + PARANOIA_GLANCE_RANGE * chance) return false;
+  return Math.sin(elapsed * 0.6 + seed * 3.1) > 1 - chance * 0.8;
+}
+
 /** Peak breathe swell in screen UVs (about 4 px on a 720p frame), and its
  * rate in Hz (under 0.3, so never a strobe). */
 export const BREATHE_AMOUNT = 0.006;

@@ -18,18 +18,28 @@ import {
   mollyHeatHint,
   mollyWaterHint,
   panicHint,
+  softParanoia as calcSoftParanoia,
   strongest,
   SUBSTANCES,
   type Phase,
   type Substance,
 } from "../../game/effects/substances.ts";
+import { writeRush } from "../../game/effects/rush.ts";
+import {
+  setPhantomSirenLevel,
+  stopPhantomSiren,
+} from "../../audio/phantomSiren.ts";
+import { wantedHud } from "../world/heat.ts";
+import { liveRush, resetLiveRush } from "./rush.ts";
 import {
   ageHigh,
   dosesOnboard,
   getMeters,
   liveHigh,
+  liveParanoia,
   onHighChange,
 } from "./high.ts";
+import { setAmbienceDuck } from "../../audio/soundFiles.ts";
 import { showToast } from "../food/store.ts";
 import { getSharedAudioBus } from "../../audio/audioBus.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -49,18 +59,21 @@ import {
  *
  * Props: `intensity` is the player's effect-strength setting; `room` (when in a
  * room) gates the music-room audio lift and the dance-floor molly hints;
- * `highAudio` turns that audio lift off; `mood` is the doll's mood ("dance"
+ * `highAudio` turns that audio lift off; `softParanoia` enables the opt-in
+ * soft paranoia effect at strong weed doses; `mood` is the doll's mood ("dance"
  * counts as dancing for the molly heat hint).
  */
 export function DrunkState({
   intensity,
   room,
   highAudio = true,
+  softParanoia = false,
   mood,
 }: {
   intensity: Intensity;
   room?: RoomId;
   highAudio?: boolean;
+  softParanoia?: boolean;
   mood?: string;
 }) {
   const gl = useThree((s) => s.gl);
@@ -71,6 +84,9 @@ export function DrunkState({
   // last levels sent to the audio bus, so it is called only on a change
   const acidHeard = useRef(0);
   const highHeard = useRef(0);
+  const ambientDuck = useRef(1);
+  const shownParanoia = useRef(-1);
+  const shownRush = useRef({ timescale: -1, overload: -1 });
   // last frame's weed phase and level: the hint rules fire on a transition
   const weedPhase = useRef<Phase | null>(null);
   const weedLevel = useRef(0);
@@ -86,6 +102,12 @@ export function DrunkState({
   useEffect(() => {
     return () => {
       getSharedAudioBus().setHighLevel(0);
+      setAmbienceDuck(1);
+      liveParanoia.intensity = 0;
+      liveParanoia.ambientGain = 1;
+      liveParanoia.glanceChance = 0;
+      stopPhantomSiren();
+      resetLiveRush();
     };
   }, []);
   // what the canvas attributes last showed: each meter at two decimals
@@ -101,7 +123,7 @@ export function DrunkState({
     doses: -1,
   });
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     ageBuzz(dt);
     const buzz = getBuzz();
     const look = visualParams(buzz, intensity, calm, getHangover());
@@ -126,6 +148,20 @@ export function DrunkState({
     if (effectiveHigh !== highHeard.current) {
       highHeard.current = effectiveHigh;
       getSharedAudioBus().setHighLevel(highHeard.current);
+    }
+    const para = calcSoftParanoia(meters, ADULT_OK && softParanoia, calm);
+    liveParanoia.intensity = para.intensity;
+    liveParanoia.ambientGain = para.ambientGain;
+    liveParanoia.glanceChance = para.glanceChance;
+    const roundedDuck = Math.round(para.ambientGain * 100) / 100;
+    if (roundedDuck !== ambientDuck.current) {
+      ambientDuck.current = roundedDuck;
+      setAmbienceDuck(roundedDuck);
+    }
+    const roundedPara = Math.round(para.intensity * 100) / 100;
+    if (roundedPara !== shownParanoia.current) {
+      shownParanoia.current = roundedPara;
+      gl.domElement.dataset.paranoia = roundedPara.toFixed(2);
     }
     const hint = dryMouthHint(weedPhase.current, meters);
     weedPhase.current = meters.high.phase;
@@ -159,6 +195,26 @@ export function DrunkState({
     liveHigh.geometry = lifted.geometry;
     liveHigh.tracer = lifted.tracer;
     liveHigh.wiggle = lifted.wiggle;
+    // chemical rush physics/perception state (18+ only; neutral when sober or 13+)
+    writeRush(
+      meters,
+      wantedHud.get().stars,
+      ADULT_OK ? intensityFactor(intensity) : 0,
+      calm,
+      liveRush,
+    );
+    setPhantomSirenLevel(liveRush.sirenLevel, state.clock.elapsedTime);
+    const ts = Math.round(liveRush.timescale * 100) / 100;
+    const ov = Math.round(liveRush.overload * 100) / 100;
+    if (
+      ts !== shownRush.current.timescale ||
+      ov !== shownRush.current.overload
+    ) {
+      shownRush.current.timescale = ts;
+      shownRush.current.overload = ov;
+      gl.domElement.dataset.rush = ts.toFixed(2);
+      gl.domElement.dataset.overload = ov.toFixed(2);
+    }
     // read by tests: two decimals, so the canvas attributes change a few
     // times a second; `under` is the substance her body shows ("" sober)
     const was = shownHigh.current;

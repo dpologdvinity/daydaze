@@ -485,6 +485,8 @@ export function Overlay({
   setEffects,
   highAudio = true,
   setHighAudio,
+  softParanoia = false,
+  setSoftParanoia,
   view,
   setView,
   panelOpen,
@@ -539,6 +541,8 @@ export function Overlay({
   setEffects: (effects: Intensity) => void;
   highAudio?: boolean;
   setHighAudio?: ((highAudio: boolean) => void) | undefined;
+  softParanoia?: boolean;
+  setSoftParanoia?: ((softParanoia: boolean) => void) | undefined;
   view: View;
   setView: (view: View) => void;
   panelOpen: boolean;
@@ -697,6 +701,8 @@ export function Overlay({
                 setEffects={setEffects}
                 highAudio={highAudio}
                 setHighAudio={setHighAudio}
+                softParanoia={softParanoia}
+                setSoftParanoia={setSoftParanoia}
               />
             </LazyPanel>
           )}
