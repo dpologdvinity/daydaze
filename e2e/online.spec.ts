@@ -785,26 +785,31 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
     timeout: 120_000,
   });
 
+  // Vote before opening the third browser: on CPU SwiftShader a cold player
+  // load can outlast the 30 s walk TTL and close the strip before B clicks.
   await a.getByRole("button", { name: "Walk the runway" }).click();
   const stripB = b.getByRole("group", { name: "Rate the fit" });
   await expect(stripB).toBeVisible({ timeout: 60_000 });
   await expect(stripB.getByText(/is walking/)).toBeVisible();
-
-  // Late joiner enters after A started walking: must not receive a strip.
-  const c = await player(browser, "", "room=catwalk&theme=y2k");
-  c.on("pageerror", (e) => console.log("C page error:", e.message));
-  await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
-    timeout: 120_000,
-  });
-  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
-
-  await stripB.getByRole("button", { name: "Slay" }).click();
+  await stripB.getByRole("button", { name: "Slay" }).click({ timeout: 15_000 });
   await expect(stripB.getByText("Voted")).toBeVisible({ timeout: 30_000 });
 
   const resultA = a.locator("[data-fit-score]");
   await expect(resultA).toBeVisible({ timeout: 60_000 });
   await expect(resultA).toContainText("1 Slay");
   await expect(resultA).toContainText("Fit ");
+
+  // Late joiner enters after A started a second walk: must not receive a strip.
+  await a.getByRole("button", { name: "Go again" }).click();
+  await expect(stripB.getByRole("button", { name: "Slay" })).toBeVisible({
+    timeout: 60_000,
+  });
+  const c = await player(browser, "", "room=catwalk&theme=y2k");
+  c.on("pageerror", (e) => console.log("C page error:", e.message));
+  await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
+    timeout: 120_000,
+  });
+  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
 });
 
 test("interest clubs persist account membership and enforce private roles", async ({

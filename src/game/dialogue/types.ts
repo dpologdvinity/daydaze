@@ -142,6 +142,7 @@ export const SITUATION_IDS = [
   "action-selling",
   "action-sold",
   "action-nothing-to-sell",
+  "action-shelf-full",
   "contest-won",
   "contest-placed",
   "contest-lost",
