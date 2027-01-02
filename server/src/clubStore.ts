@@ -91,10 +91,9 @@ export async function clubDirectory(
       )
       .bind(actor, pendingCutoff),
   ]);
-  const clubs = (summary?.results ?? []).map((row) => {
-    const people = (roster?.results ?? []).filter(
-      (person) => person.clubId === row.id,
-    );
+  if (!summary || !roster) throw new Error("incomplete club directory");
+  const clubs = summary.results.map((row) => {
+    const people = roster.results.filter((person) => person.clubId === row.id);
     return {
       ...row,
       listed: row.listed === 1,

@@ -196,7 +196,8 @@ function report(value: unknown): ClubReport | null {
     safeId(reporterId) &&
     typeof at === "number" &&
     Number.isSafeInteger(at) &&
-    at >= 0
+    at >= 0 &&
+    at <= 8.64e15
     ? { id, clubId, name, ownerId, reporterId, at }
     : null;
 }

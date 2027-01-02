@@ -443,6 +443,10 @@ test("expired requests, membership limits, blocked applicants and tiers stay iso
     await act("u_owner", { ...create, name: "shit" }, NOW, "bad"),
     false,
   );
+  assert.equal(
+    await act("u_owner", { ...create, name: "n1gg3r" }, NOW, "bad"),
+    false,
+  );
   for (let i = 0; i < 5; i++)
     assert.ok(
       await act(
@@ -537,5 +541,33 @@ test("invalid stored rows fail closed", async () => {
     )
     .run();
   await assert.rejects(clubReports(db), /invalid club report/);
+  sqlite.close();
+});
+
+test("an incomplete database batch cannot masquerade as a successful directory or action", async () => {
+  const { sqlite, db } = database();
+  const missing: Db = { ...db, batch: async () => [] };
+  await assert.rejects(
+    clubDirectory(missing, "u_owner", NOW),
+    /incomplete club directory/,
+  );
+  const partial: Db = {
+    ...db,
+    batch: async (statements) => (await db.batch(statements)).slice(0, 1),
+  };
+  await assert.rejects(
+    clubDirectory(partial, "u_owner", NOW),
+    /incomplete club directory/,
+  );
+  assert.equal(
+    await applyClubAction(
+      missing,
+      "u_guest",
+      { type: "request", clubId: "unused" },
+      NOW,
+      "unused",
+    ),
+    false,
+  );
   sqlite.close();
 });

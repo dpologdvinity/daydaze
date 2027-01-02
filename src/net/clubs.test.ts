@@ -114,13 +114,24 @@ test("club reports are validated before appearing in the admin queue", () => {
     null,
   );
   assert.equal(parseClubReports({ reports: [{ ...report, at: -1 }] }), null);
+  assert.equal(
+    parseClubReports({ reports: [{ ...report, at: Number.MAX_SAFE_INTEGER }] }),
+    null,
+  );
   assert.equal(parseClubReports({ reports: null }), null);
+  assert.equal(parseClubReports(null), null);
 });
 
 test("hidden and inactive listings cannot appear to public viewers", () => {
   const publicClub = { ...club, membership: "none", members: [], requests: [] };
   assert.equal(parseClubs({ clubs: [{ ...publicClub, listed: false }] }), null);
   assert.equal(parseClubs({ clubs: [{ ...publicClub, active: false }] }), null);
+  assert.equal(
+    parseClubs({
+      clubs: [{ ...publicClub, membership: "member", requests: club.requests }],
+    }),
+    null,
+  );
   assert.equal(parseClubs({ clubs: [{ ...publicClub, count: 1.5 }] }), null);
   assert.equal(parseClubReports({ reports: [null] }), null);
 });
