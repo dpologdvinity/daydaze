@@ -9,6 +9,7 @@
 // PED_DOLL_TRIS or PED_DOLL_CALLS is drawn again, so the low tier's budget
 // holds for any walker.
 import { mix } from "../../dance/idlePlan.ts";
+import { FAR_EYE_CALLS, FAR_EYE_TRIANGLES } from "../../avatar/farEyes.ts";
 import {
   BEARDS,
   DEFAULT_LOOK,
@@ -741,8 +742,11 @@ export const LO_COST: Readonly<
   "shoes:flip-flops": { tris: 702, parts: 1 },
 };
 
-/** The far body (3,168 triangles, one part): every walker wears it. */
-export const BODY_LO = { tris: 3168, parts: 1 } as const;
+/** The far body and its paired eye proxy: every walker wears them. */
+export const BODY_LO = {
+  tris: 3168 + FAR_EYE_TRIANGLES,
+  parts: 1 + FAR_EYE_CALLS,
+} as const;
 /** The most triangles and draw calls a pedestrian's doll may cost at far
  * range: the body, hair, every garment and the shoes. */
 export const PED_DOLL_TRIS = 9_700;
