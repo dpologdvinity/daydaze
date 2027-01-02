@@ -109,6 +109,7 @@ export const HAIR_STYLES = [
   { id: "goddess", label: "Goddess braids" },
   { id: "braid-pony", label: "Braided high pony" },
   { id: "braided-pigtails", sourceColor: true, label: "Braided pigtails" },
+  { id: "bow-braids", sourceColor: true, label: "Braids with bows" },
   // createaccess's sculpt (art/doll/blender/refit_hair.py)
   { id: "braided-tieback", label: "Braided tie-back" },
   // head coverings: the hair color tints the cloth
@@ -1702,6 +1703,8 @@ export type Look = {
   hairStyle: HairStyle;
   /** `#rrggbb`, or "original" for a model that keeps its own color. */
   hairColor: string;
+  /** Optional RGB bow color; absent keeps the source material color. */
+  tieColor?: string;
   /** A LIPS id, or a custom RGB color. */
   lips: string;
   brows: IdOf<typeof BROWS>;
@@ -1825,6 +1828,7 @@ const LOOK_CATALOGS: {
       | "limbs"
       | "wear"
       | "hair"
+      | "tieColor"
     >
   ]: readonly {
     readonly id: Look[K];
@@ -1871,6 +1875,7 @@ export function validateLook(value: unknown): value is Look {
   const hasLimbs = fields.has("limbs");
   const hasWear = fields.has("wear");
   const hasHair = fields.has("hair");
+  const hasTieColor = fields.has("tieColor");
   return (
     fields.size ===
       catalogs.length +
@@ -1888,9 +1893,11 @@ export function validateLook(value: unknown): value is Look {
         (hasBeard ? 1 : 0) +
         (hasLimbs ? 1 : 0) +
         (hasWear ? 1 : 0) +
-        (hasHair ? 1 : 0) &&
+        (hasHair ? 1 : 0) +
+        (hasTieColor ? 1 : 0) &&
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
     (!hasHair || decodeHair(fields.get("hair")) !== null) &&
+    (!hasTieColor || isColor(fields.get("tieColor"))) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
     (!hasBrowTune || decodeBrowTune(fields.get("browTune")) !== null) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&

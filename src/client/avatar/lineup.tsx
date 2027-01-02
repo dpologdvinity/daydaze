@@ -664,11 +664,16 @@ function hairColorParam(hex: string): Look["hairColor"] {
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
- * judging hair. `?cam=0,1.52,-2.4` looks from behind.
+ * judging hair. `tie=4dbcc9` sets the bow color for a dye comparison.
+ * `?cam=0,1.52,-2.4` looks from behind.
  */
 function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const colors = (q.get("colors") ?? "1b1014").split(",");
+  const tie = q.get("tie");
+  if (tie !== null && !isColor(`#${tie}`))
+    throw new Error(`hairs shot: #${tie} is not a bow color`);
+  const tiePreview = tie === null ? {} : { tieColor: `#${tie}` };
   const base = q.get("men") === "1" ? MEN[0] : LINEUP[0];
   if (hairReviewPair) {
     const id = HAIR_STYLES.find((style) => style.id === q.get("styles"))?.id;
@@ -677,6 +682,7 @@ function hairsLooks(): Look[] {
       ...look,
       hairStyle: id,
       hairColor: hairColorParam(colors[0]),
+      ...tiePreview,
       beard: "none",
     }));
   }
@@ -684,6 +690,7 @@ function hairsLooks(): Look[] {
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
     hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
+    ...tiePreview,
     ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
   }));
 }

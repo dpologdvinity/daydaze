@@ -152,6 +152,7 @@ test("a look with every optional field is valid and fits the wire limit (client 
     body: "masculine",
     beard: "full",
     limbs: encodeLimbs({ ...NATURAL_LIMBS, legL: "prosthetic" }),
+    tieColor: "#12ab34",
   };
   assert.ok(Object.keys(full).length > 16, "more keys than the old limit");
   assert.equal(validateLook(full), true);

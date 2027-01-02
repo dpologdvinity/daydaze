@@ -1635,3 +1635,16 @@ test("a guest photo set completed across tabs pays Fame exactly once", () => {
     0,
   );
 });
+
+test("bow color survives save and old looks remain valid", () => {
+  const save = createDefaultSave("Bow");
+  save.look = { ...save.look, hairStyle: "bow-braids", tieColor: "#12ab34" };
+  assert.deepEqual(loadSave(serializeSave(save), "Fallback").look, save.look);
+  const old = createDefaultSave("Old");
+  assert.deepEqual(loadSave(serializeSave(old), "Fallback").look, old.look);
+  const invalid = { ...save, look: { ...save.look, tieColor: "invalid" } };
+  assert.deepEqual(
+    loadSave(JSON.stringify(invalid), "Fallback").look,
+    DEFAULT_LOOK,
+  );
+});
