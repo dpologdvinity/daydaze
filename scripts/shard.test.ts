@@ -25,6 +25,14 @@ test("extractTestTitles reads the real spec's titles, non-empty and unique", () 
   assert.equal(new Set(titles).size, titles.length);
 });
 
+test("the seasonal decor rollover browser scenario belongs to the sharded suite", () => {
+  assert.ok(
+    extractAllClientTestTitles().includes(
+      "festival decor follows dev preview and rolls over on low tier",
+    ),
+  );
+});
+
 /** Runs extractTestTitles over `source` written to a throwaway spec file. */
 function titlesOf(source: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), "shard-"));

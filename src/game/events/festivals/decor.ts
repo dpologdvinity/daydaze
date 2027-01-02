@@ -114,6 +114,10 @@ export type FestivalSite = {
   compact?: boolean;
   palette: readonly [string, string, string];
   sign?: string;
+  /** A themed ornamental roof or sign crest, independent of the fixture kit. */
+  ornament?: "rosette";
+  /** Optional slow localized shimmer; reduced motion keeps it steadily lit. */
+  effect?: "shimmer";
   /** Optional existing audio cue, consumed only by the room audio owner. */
   sound?: "market" | "fair";
 };
@@ -142,6 +146,8 @@ export const FESTIVAL_SITES: readonly FestivalSite[] = [
     width: 3.0,
     palette: lanternPalette,
     sign: "LANTERN FESTIVAL",
+    ornament: "rosette",
+    effect: "shimmer",
     sound: "market",
   },
   {
@@ -158,6 +164,7 @@ export const FESTIVAL_SITES: readonly FestivalSite[] = [
     yaw: 0,
     width: marketString.to[0] - marketString.from[0],
     palette: lanternPalette,
+    effect: "shimmer",
   },
   {
     id: "lunar-ramen",
@@ -170,6 +177,7 @@ export const FESTIVAL_SITES: readonly FestivalSite[] = [
     width: 8.2,
     compact: true,
     palette: lanternPalette,
+    sound: "market",
   },
   {
     id: "fair-midway",
@@ -182,6 +190,7 @@ export const FESTIVAL_SITES: readonly FestivalSite[] = [
     width: 24,
     palette: fairPalette,
     sign: "SUMMER FAIR",
+    effect: "shimmer",
     sound: "fair",
   },
 ];

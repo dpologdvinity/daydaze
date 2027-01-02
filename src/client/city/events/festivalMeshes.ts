@@ -46,7 +46,7 @@ export function buildFestivalMeshes(
   const color = new THREE.Color();
   const groups = new Map<string, FixturePiece[]>();
   for (const piece of pieces) {
-    const key = `${piece.kind}:${Boolean(piece.glow)}`;
+    const key = `${piece.kind}:${piece.glow}`;
     const existing = groups.get(key);
     if (existing) existing.push(piece);
     else groups.set(key, [piece]);
@@ -70,7 +70,7 @@ export function buildFestivalMeshes(
     group.forEach((piece, i) => {
       dummy.position.set(...piece.at);
       dummy.scale.set(...piece.size);
-      dummy.rotation.set(0, 0, piece.tilt ?? 0);
+      dummy.rotation.set(0, 0, piece.tilt);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       mesh.setColorAt(i, color.set(piece.color));

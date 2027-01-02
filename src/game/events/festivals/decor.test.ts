@@ -129,13 +129,14 @@ test("fixture kits remain overhead, deterministic, and bounded in low detail", (
       low.length > 0 && low.length <= high.length && high.length < 120,
       site.id,
     );
+    if (site.kit !== "stall") assert.ok(high.length > low.length, site.id);
     assert.deepEqual(low, fixturePieces(site, "low"));
     for (const p of high) {
       assert.ok(
         site.at[1] +
           p.at[1] -
-          (Math.abs(Math.sin(p.tilt ?? 0)) * p.size[0] +
-            Math.abs(Math.cos(p.tilt ?? 0)) * p.size[1]) /
+          (Math.abs(Math.sin(p.tilt)) * p.size[0] +
+            Math.abs(Math.cos(p.tilt)) * p.size[1]) /
             2 >=
           2.15,
         `${site.id} ${p.kind}`,
@@ -200,11 +201,30 @@ test("overlapping stage sessions use reservation priority then stable session ID
     )?.festival,
     extra.id,
   );
-  const tie = { ...extra, sessions: [session, { ...session, id: "zzz" }] };
+  // The longer occurrence sorts first, while the gala has the smaller stable
+  // session ID. First-wins arbitration would incorrectly keep the longer one.
+  const tie = {
+    ...extra,
+    rule: {
+      start: { kind: "fixed", month: 10, day: 30 },
+      end: { kind: "fixed", month: 10, day: 31 },
+    },
+    sessions: [session, { ...session, id: "zzz" }],
+  } satisfies FestivalDefinition;
   assert.equal(
     festivalDecor(clock, "teen", room, [tie, gala]).find(
       (d) => d.channel === "stage",
     )?.festival,
     gala.id,
   );
+});
+
+test("the themed crest is optional and independent of the stall roof", () => {
+  const roof = FESTIVAL_SITES.find((s) => s.id === "lunar-market-roof");
+  assert.ok(roof);
+  const { ornament: _, ...plain } = roof;
+  const base = fixturePieces(plain, "low"),
+    decorated = fixturePieces(roof, "low");
+  assert.equal(decorated.length - base.length, 10);
+  assert.deepEqual(decorated.slice(10), base);
 });

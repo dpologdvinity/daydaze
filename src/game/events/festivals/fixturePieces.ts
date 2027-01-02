@@ -6,8 +6,8 @@ export type FixturePiece = {
   at: Point3;
   size: Point3;
   color: string;
-  glow?: boolean;
-  tilt?: number;
+  glow: boolean;
+  tilt: number;
 };
 
 /** Build overhead bunting, wire, lantern caps and ornaments, or a roof topper.
@@ -26,6 +26,21 @@ export function fixturePieces(
     glow = false,
     tilt = 0,
   ) => pieces.push({ kind, at, size, color, glow, tilt });
+  if (site.ornament === "rosette") {
+    // A layered floral medallion over the sign, with an inset enamel center.
+    // All pieces remain above the established stall roof.
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      add(
+        "orb",
+        [Math.cos(angle) * 0.18, 0.65 + Math.sin(angle) * 0.18, 1.02],
+        [0.19, 0.19, 0.07],
+        trim,
+      );
+    }
+    add("orb", [0, 0.65, 1.07], [0.28, 0.28, 0.1], main);
+    add("orb", [0, 0.65, 1.13], [0.12, 0.12, 0.07], light, true);
+  }
   if (site.kit === "stall") {
     add("box", [0, 0, 0], [site.width, 0.14, 1.9], main);
     add("box", [0, 0.09, 0], [site.width + 0.12, 0.06, 2.02], trim);

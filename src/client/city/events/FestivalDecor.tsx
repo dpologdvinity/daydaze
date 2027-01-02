@@ -12,6 +12,7 @@ import {
   festivalSound,
   visibleFestivalSites,
   type FestivalSite,
+  type DecorClock,
   type FixtureDetail,
 } from "../../../game/events/festivals/decor.ts";
 import { buildFestivalMeshes } from "./festivalMeshes.ts";
@@ -25,7 +26,7 @@ import type { Player } from "../../world/PlayerController.tsx";
 import { cityFestivalAudio, roomFestivalAudio } from "./festivalAudio.ts";
 
 /** A readable, two-sided ornamental sign, with its own disposable texture. */
-function FestivalSign({ site }: { site: FestivalSite }) {
+function FestivalSign({ site, text }: { site: FestivalSite; text: string }) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
@@ -41,11 +42,11 @@ function FestivalSign({ site }: { site: FestivalSite }) {
     context.font = "bold 46px Georgia, serif";
     context.textBaseline = "middle";
     context.textAlign = "center";
-    context.fillText(site.sign ?? "", 256, 57, 472);
+    context.fillText(text, 256, 57, 472);
     const result = new THREE.CanvasTexture(canvas);
     result.colorSpace = THREE.SRGBColorSpace;
     return result;
-  }, [site]);
+  }, [site, text]);
   useEffect(() => () => texture?.dispose(), [texture]);
   if (!texture) return null;
   return (
@@ -84,7 +85,10 @@ function Fixture({
   useFrame((_, delta) => {
     // Reduced motion keeps the lanterns steadily lit; all values are reused.
     elapsed.current += delta;
-    const level = reduced ? 1 : 0.92 + 0.08 * Math.sin(elapsed.current * 0.85);
+    const level =
+      reduced || site.effect !== "shimmer"
+        ? 1
+        : 0.92 + 0.08 * Math.sin(elapsed.current * 0.85);
     for (const material of glow) material.color.setScalar(level);
   });
   return (
@@ -96,14 +100,18 @@ function Fixture({
       {meshes.map((mesh) => (
         <primitive key={mesh.name} object={mesh} dispose={null} />
       ))}
-      {site.sign && <FestivalSign site={site} />}
+      {site.sign && <FestivalSign site={site} text={site.sign} />}
     </group>
   );
 }
 
-/** Mounted by CityScene independently of ordinary street event scenery. */
-export function FestivalCityDecor() {
-  const clock = useCityDateSnapshot();
+/** Mounted by CityScene independently of ordinary street event scenery. A
+ * local preview can supply an explicitly marked snapshot for the same mount. */
+export function FestivalCityDecor({
+  snapshot,
+}: { snapshot?: DecorClock } = {}) {
+  const sharedClock = useCityDateSnapshot();
+  const clock = snapshot ?? sharedClock;
   const detail = useDetail();
   const neighborhood = useNeighborhood();
   const { at, overview } = cityFurniture.use();
@@ -144,9 +152,11 @@ export function FestivalFixtures({
 function RoomFixtures({
   room,
   player,
+  snapshot,
 }: {
   room: RoomId;
   player?: Player | undefined;
+  snapshot?: DecorClock | undefined;
 }) {
   // Standalone outdoor venues use their own player position. Only movement
   // between coarse streaming cells causes a render, never every frame.
@@ -168,7 +178,8 @@ function RoomFixtures({
   const at = player
     ? ([sample.current.x, sample.current.z] as const)
     : undefined;
-  const clock = useCityDateSnapshot();
+  const sharedClock = useCityDateSnapshot();
+  const clock = snapshot ?? sharedClock;
   const detail = useDetail();
   const location = { kind: "room", room } as const;
   const tier = activeTier();
@@ -195,13 +206,15 @@ function RoomFixtures({
 export function FestivalRoomDecor({
   room,
   player,
+  snapshot,
 }: {
   room: RoomId;
   player?: Player | undefined;
+  snapshot?: DecorClock | undefined;
 }) {
   return FESTIVAL_SITES.some(
     (site) => site.location.kind === "room" && site.location.room === room,
   ) ? (
-    <RoomFixtures key={room} room={room} player={player} />
+    <RoomFixtures key={room} room={room} player={player} snapshot={snapshot} />
   ) : null;
 }

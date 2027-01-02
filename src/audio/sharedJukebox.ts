@@ -65,9 +65,10 @@ export function peekSharedJukeboxController(): JukeboxController | null {
   return shared;
 }
 
-/** Called by getSharedJukeboxController when it makes the controller. */
+/** Called by getSharedJukeboxController when it makes the controller; tests
+ * can restore the previous controller (including the initial null state). */
 export function setSharedJukeboxController(
-  controller: JukeboxController,
+  controller: JukeboxController | null,
 ): void {
   shared = controller;
 }
