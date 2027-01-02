@@ -4467,6 +4467,14 @@ export const CREDITS: readonly {
           "MotionStudioArts' model is fitted to both bodies as Spiral curls. The close-up fits retain all 77,242 source triangles and the original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "12 Real-time woman Hairstyles collection 02",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cdcc0d801e01485fa918738199f3ebd4",
+        usedFor:
+          "Big waves, Wavy low pony, Short side waves and Half-up braid, split from the source collection and fitted to both bodies with all authored geometry and the original untextured finish (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "12 Real-time woman Hairstyles collection 09",
         author: "Vincent Page",
         license: "CC-BY 4.0",

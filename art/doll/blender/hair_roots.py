@@ -69,6 +69,9 @@ SKIP = {
     "polybit-pony",
     # The source sculpt supplies its hairline; the cap extended onto the forehead.
     "slick-side-part",
+    # The fitted VP02 short side sweep supplies its own sculpted hairline.
+    "short-side-waves",
+    "big-waves",
     # These source fits already supply their own hairlines at the part and nape.
     "choppy-half-bun",
     "swept-curls",
