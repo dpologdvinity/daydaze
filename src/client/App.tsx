@@ -174,7 +174,10 @@ import {
   preloadColdSounds,
 } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
-import { playFanfare } from "../audio/worldSounds.ts";
+import { isPopupKind } from "../game/city/events/popups.ts";
+import { buyPopupItem } from "../game/city/events/popupMerchant.ts";
+import { popupClocks } from "./city/events/eventClocks.ts";
+import { playCheer, playFanfare } from "../audio/worldSounds.ts";
 import {
   applyPrize,
   finishShift,
@@ -2124,9 +2127,74 @@ export function App() {
               />
             )}
             <CityEventPopup
-              inCity
+              inCity={
+                venue === "city" && !driving.session && !driving.passenger
+              }
               claimed={save.progression.city}
-              onJoin={(event) => {
+              wardrobe={save.wardrobe}
+              coins={save.coins}
+              onBuy={(event, id) => {
+                if (
+                  event.kind !== "traveling-merchant" ||
+                  venue !== "city" ||
+                  account.get().me?.id !== me?.id ||
+                  (me?.isGuest === false && !cloudReady) ||
+                  driving.session ||
+                  driving.passenger
+                )
+                  return;
+                const at: [number, number] = [playerSpot.x, playerSpot.z];
+                const time =
+                  me?.isGuest === false
+                    ? wallSeconds()
+                    : popupClocks[event.kind]();
+                setSave((current) => {
+                  if (!sameSaveIdentity(current, save)) return current;
+                  const result = buyPopupItem(
+                    current,
+                    event.slot,
+                    id,
+                    at,
+                    time,
+                  );
+                  return result.ok
+                    ? {
+                        ...current,
+                        coins: result.state.coins,
+                        wardrobe: [...result.state.wardrobe],
+                      }
+                    : current;
+                });
+              }}
+              onJoin={async (event) => {
+                if (isPopupKind(event.kind)) {
+                  if (
+                    venue !== "city" ||
+                    driving.session ||
+                    driving.passenger ||
+                    account.get().me?.id !== me?.id ||
+                    (me?.isGuest === false && !cloudReady)
+                  )
+                    return;
+                  if (me?.isGuest === false) {
+                    if (!(await reportCityEvent(event, adoptProgress))) {
+                      setNotice(
+                        "Couldn't join yet. Try again while the event is on.",
+                      );
+                      return;
+                    }
+                    if (account.get().me?.id !== me.id) return;
+                  } else {
+                    setSave((current) =>
+                      sameSaveIdentity(current, save)
+                        ? rewardCityEvent(current, event)
+                        : current,
+                    );
+                  }
+                  if (event.kind === "street-performer") playCheer(0.5);
+                  if (event.kind === "popup-party") setMood("dance");
+                  return;
+                }
                 setSave((s) => rewardCityEvent(s, event));
                 void reportCityEvent(event, adoptProgress);
                 // the mob is a dance: join in
