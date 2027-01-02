@@ -82,10 +82,43 @@ for (const file of ["body", "body-m"]) {
   });
 }
 
+test("absolute source morphs become the same rigid relative displacement", () => {
+  const source = new BufferGeometry();
+  const positions = [
+    -0.04, 0, 0, -0.02, 0.02, 0.02, 0.02, 0, 0, 0.04, 0.02, 0.02,
+  ];
+  source.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  source.setAttribute(
+    "skinIndex",
+    new Uint16BufferAttribute(
+      [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      4,
+    ),
+  );
+  source.morphAttributes.position = [
+    new Float32BufferAttribute(
+      positions.map((value, i) => (i % 3 === 1 ? value + 0.01 : value)),
+      3,
+    ),
+  ];
+  const proxy = farEyeGeometry(source);
+  assert.ok(proxy);
+  const morph = proxy.morphAttributes.position?.[0];
+  assert.ok(morph);
+  for (let vertex = 0; vertex < morph.count; vertex++) {
+    assert.ok(Math.abs(morph.getY(vertex) - 0.01) < 1e-5);
+    assert.equal(morph.getX(vertex), 0);
+    assert.equal(morph.getZ(vertex), 0);
+  }
+  proxy.dispose();
+  source.dispose();
+});
+
 test("incomplete eye geometry cannot create an invalid proxy", () => {
   const geometry = new BufferGeometry();
   assert.equal(farEyeGeometry(geometry), null);
   geometry.setAttribute("position", new Float32BufferAttribute([0.1, 0, 0], 3));
+  assert.equal(farEyeGeometry(geometry), null);
   geometry.setAttribute(
     "skinIndex",
     new Uint16BufferAttribute([0, 0, 0, 0], 4),
