@@ -118,10 +118,10 @@ for src in "${files[@]}"; do
     if [[ "$name" == hair-* ]]; then
       far_source="$IN/$name-lo.glb"
       # Shoulder curls' global simplification leaves gaps at the rear nape.
-      # Restore a few intact original cards before compressing the crowd mesh.
+      # Extend the original source-textured cap before compressing the crowd mesh.
       if [[ "$name" == hair-mid-curly || "$name" == hair-mid-curly-m ]]; then
         far_source="$LO/$name-lo-nape.glb"
-        python3 "$(dirname "$0")/hair-bake/restore_nape_cards.py" "$src" "$IN/$name-lo.glb" "$far_source"
+        python3 "$(dirname "$0")/hair-bake/restore_nape_underlay.py" "$src" "$IN/$name-lo.glb" "$far_source"
       fi
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$far_source" "$LO/$name-lo-pruned.glb" --hair
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$LO/$name-lo-pruned.glb" "$LO/$name-lo-bare.glb" --bare
