@@ -25,9 +25,11 @@ The archived files match `hair/SHA256SUMS` on `original-assets`. Run the
 manual `hair-bake.yml` workflow with `polybit-waves,polybit-pony`, both package
 names above, and `body=both`. The archived originals retain every PNG byte.
 
-Release bake 53277864795 retained all authored triangles and normals plus 680
-root-cap triangles for each body. The source maps total 30.56 MiB, exceeding
-the 25 MiB per-file hosting limit even before geometry. Near models retain
+Release bake 53281078791 retained all authored triangles and normals for
+each body. The near models use their source hairlines directly. The 680
+root-cap triangles are added only to distant variants. The source maps total
+30.56 MiB, exceeding the 25 MiB per-file hosting limit even before geometry.
+Near models retain
 all three maps at 4096 × 4096. Base color uses quality-97 WebP with exact
 alpha and mean visible RGB difference of 1.966/255. Normal and metallic-
 roughness use lossless WebP. The 1024-pixel texture variants use identical
@@ -35,10 +37,10 @@ geometry to their full-size counterparts.
 
 | Style                | Near triangles | Distant triangles (F/M) | Near size (F/M, MiB) |
 | -------------------- | -------------: | ----------------------: | -------------------: |
-| Waist-length waves   |         82,407 |           2,780 / 2,779 |        19.51 / 19.62 |
-| Elegant low ponytail |        308,916 |           2,780 / 2,780 |        22.76 / 22.91 |
+| Waist-length waves   |         81,727 |           2,780 / 2,780 |        19.70 / 19.66 |
+| Elegant low ponytail |        308,236 |           2,780 / 2,780 |        22.40 / 22.58 |
 
-The distant versions are simplified independently, with all 680 root-cap
-triangles retained. The ponytail's separate black bow keeps its source
+The distant versions are simplified independently, with a 680-triangle root
+cap added for coverage. The ponytail's separate black bow keeps its source
 material and can be dyed independently. The chooser tiles were generated in
-run 53279293934.
+run 53281078791.
