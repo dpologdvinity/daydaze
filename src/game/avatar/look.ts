@@ -226,6 +226,7 @@ export const HAIR_STYLES = [
   { id: "messy-crop", label: "Messy crop" },
   { id: "long-slick", label: "Long slicked back" },
   { id: "brushed-up", label: "Brushed-up crop" },
+  { id: "braided-mohawk", sourceColor: true, label: "Braided mohawk" },
   { id: "long-half-up", label: "Long half up" },
   { id: "viking-undercut", label: "Viking undercut" },
   { id: "slicked-flow", label: "Slicked flow" },
