@@ -55,8 +55,16 @@ play sends or receives anything.
 | Weather                   | Forces clear, rain, storm or snow, or back to Auto.                                                                                                                                                           |
 | Teleport                  | Puts your doll where the middle of the view meets the floor, inside the walkable area; copies the matching `?at=&yaw=` flags.                                                                                 |
 | Recent jumps, Bookmarks   | Your latest jumps, and named bookmarks kept in `localStorage`, with a share-URL builder.                                                                                                                      |
-| Time scale, Season / date | Slow the player and dolls, and preview a seasonal date.                                                                                                                                                       |
+| Time scale, Season / date | Slow the player and dolls, preview a seasonal date and optionally pin a local festival time. Reset clears both dev pins.                                                                                      |
 | City schedules            | Override the farmers market, the band shell and the El train timetable.                                                                                                                                       |
+
+The Season / date preview marks annual festival calendar rows as previews.
+In development it also lists planned festivals, including reserved session
+hours. The optional Festival time field is New York local time on the preview
+calendar date and does not change the visual hour, weekly nights or ordinary
+city event clocks. Reset restores the URL date if pinned, or the live shared
+clock. Public builds show enabled festivals only. A preview cannot authorize
+festival progression or rewards.
 
 Event skips move that event's clock forward, so its later countdowns stay
 shifted until you reload. The hour slider changes the city only; indoor rooms
@@ -183,25 +191,25 @@ These work in any build, without the panel:
 
 Mostly for Playwright tests and screenshots; each holds something still or previews it.
 
-| Flag                                           | What it does                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `?join=karaoke.3`                              | Opens straight into that room copy, online (an invite link; `flags.ts`).            |
-| `?slide=0.4`                                   | Starts on the Water Park's first slide 40% of the way down (`flags.ts`).            |
-| `?cam=ex,ey,ez,lx,ly,lz`                       | Pins the room's overview camera: eye, then look-at point (`CameraRig.tsx`).         |
-| `?date=2026-12-25`                             | Previews the city's seasonal dressings for that date (`season.ts`).                 |
-| `?band=30`                                     | Holds the band shell's clock 30 s into the day's first set (`BandShell.tsx`).       |
-| `?market=1`                                    | Opens the farmers market now; `?market=0` shuts it (`FarmersMarket.tsx`).           |
-| `?bays=0`                                      | Turns the New York bays off, to compare budgets (`CityScene.tsx`).                  |
-| `?interiors=0`                                 | Leaves the walk-in shells empty, to compare budgets (`WalkInInteriors.tsx`).        |
-| `?elat=69`                                     | Freezes the El train timetable at that second; dev builds only (`elLayout.ts`).     |
-| `?elspeed=10`                                  | Runs the El timetable ten times faster (`elLayout.ts`).                             |
-| `?trip=5`                                      | Brings the first sidewalk trip forward to 5 m of walking (`SidewalkTrips.tsx`).     |
-| `?ride=coaster`                                | Boards that amusement park ride straight away (`AmusementPark.tsx`).                |
-| `?siren=hold`                                  | Holds Mermaid Cove's first note lit (`cove/session.ts`).                            |
-| `?prizehold=1`                                 | Keeps the prize card up until dismissed (`PrizeCard.tsx`).                          |
-| `?programs=1`                                  | Logs every linked shader program once, for `scripts/perf-profile.ts` (`World.tsx`). |
-| `?lineup=cars`                                 | Shows every roster car in the speedway paddock (`CarLineup.tsx`).                   |
-| `?wrap=stripes&rims=gold&tint=smoke&glow=pink` | Mods on the `?lineup=cars` cars (`CarLineup.tsx`).                                  |
+| Flag                                           | What it does                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `?join=karaoke.3`                              | Opens straight into that room copy, online (an invite link; `flags.ts`).                         |
+| `?slide=0.4`                                   | Starts on the Water Park's first slide 40% of the way down (`flags.ts`).                         |
+| `?cam=ex,ey,ez,lx,ly,lz`                       | Pins the room's overview camera: eye, then look-at point (`CameraRig.tsx`).                      |
+| `?date=2026-12-25`                             | Previews seasonal dressings, calendar-dependent weather and annual festival dates (`season.ts`). |
+| `?band=30`                                     | Holds the band shell's clock 30 s into the day's first set (`BandShell.tsx`).                    |
+| `?market=1`                                    | Opens the farmers market now; `?market=0` shuts it (`FarmersMarket.tsx`).                        |
+| `?bays=0`                                      | Turns the New York bays off, to compare budgets (`CityScene.tsx`).                               |
+| `?interiors=0`                                 | Leaves the walk-in shells empty, to compare budgets (`WalkInInteriors.tsx`).                     |
+| `?elat=69`                                     | Freezes the El train timetable at that second; dev builds only (`elLayout.ts`).                  |
+| `?elspeed=10`                                  | Runs the El timetable ten times faster (`elLayout.ts`).                                          |
+| `?trip=5`                                      | Brings the first sidewalk trip forward to 5 m of walking (`SidewalkTrips.tsx`).                  |
+| `?ride=coaster`                                | Boards that amusement park ride straight away (`AmusementPark.tsx`).                             |
+| `?siren=hold`                                  | Holds Mermaid Cove's first note lit (`cove/session.ts`).                                         |
+| `?prizehold=1`                                 | Keeps the prize card up until dismissed (`PrizeCard.tsx`).                                       |
+| `?programs=1`                                  | Logs every linked shader program once, for `scripts/perf-profile.ts` (`World.tsx`).              |
+| `?lineup=cars`                                 | Shows every roster car in the speedway paddock (`CarLineup.tsx`).                                |
+| `?wrap=stripes&rims=gold&tint=smoke&glow=pink` | Mods on the `?lineup=cars` cars (`CarLineup.tsx`).                                               |
 
 The doll lab is its own page, `/src/client/avatar/lineup.html` on the dev
 server (`lineup.tsx`), with its own flags:

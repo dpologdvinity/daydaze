@@ -15,6 +15,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
   "hair-sketchfab-whitewashstudio-ponytail-hair-for-character-8ddc5 8ddc5c1c6cda49bc80c9f3a675b0a6c4"
+  "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b 0a77bd1b218249f6a423e877a4d7fc90"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe c24fec4d976341c9a709b9be98a69e77"
