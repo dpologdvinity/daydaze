@@ -10,6 +10,7 @@ import {
   encodePair,
   parsePairMessage,
   availableTogether,
+  together,
   type PairMessage,
   type TogetherId,
 } from "../../game/dance/together.ts";
@@ -18,6 +19,7 @@ import { triggerSmoke } from "../effects/smokeEffect.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./session.ts";
 import { peerCard } from "./peerCard.ts";
+import { localVenue, peerVenue } from "./peerVenue.ts";
 
 /** A pending or running pairing: the other player and the emote. */
 type Ask = { id: string; name: string; e: TogetherId };
@@ -46,13 +48,17 @@ const send = (to: string, m: PairMessage) =>
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
-/** Whether emote `e` is on offer here: at this tier and in this room (the 18+
- * joint pass only in Green Haze). */
-const offered = (e: TogetherId) =>
-  availableTogether(
-    activeTier(),
-    onlineSession()?.room()?.roomId ?? "city",
-  ).some((x) => x.id === e);
+/** Whether emote `e` is on offer here: at this tier and in this physical
+ * venue (the 18+ joint pass requires both players in Green Haze). */
+const offered = (e: TogetherId, peerId: string) => {
+  const session = onlineSession();
+  const here = localVenue(session) ?? "city";
+  if (!availableTogether(activeTier(), here).some((x) => x.id === e))
+    return false;
+  if ("adult" in together(e) && peerVenue(session, peerId) !== "green-haze")
+    return false;
+  return true;
+};
 
 /** Passing the joint: each of the two takes a puff when it starts (`take` does
  * nothing at 13+, and the smoke is theirs alone). */
@@ -77,7 +83,7 @@ export function listenForPairs(): () => void {
           peerCard.get().mutes.includes(from) ||
           s.pair ||
           s.asked ||
-          !offered(m.e)
+          !offered(m.e, from)
         ) {
           send(from, { k: "pair-stop" });
           return;
@@ -85,7 +91,7 @@ export function listenForPairs(): () => void {
         pairUp.set({ invite: { id: from, name: nameOf(from), e: m.e } });
       } else if (m.k === "pair-accept" && s.asked?.id === from) {
         // the ask may outlive the room it was made in; a late accept is refused
-        if (!offered(s.asked.e)) {
+        if (!offered(s.asked.e, from)) {
           send(from, { k: "pair-stop" });
           pairUp.set({ asked: null });
           return;
@@ -119,6 +125,7 @@ export function listenForPairs(): () => void {
  * sends do nothing).
  */
 export function askTogether(id: string, name: string, e: TogetherId) {
+  if (!offered(e, id)) return;
   stopTogether();
   if (send(id, { k: "pair-invite", e }))
     pairUp.set({ asked: { id, name, e }, note: "" });
@@ -133,7 +140,7 @@ export function answerTogether(yes: boolean) {
   const { invite } = pairUp.get();
   if (!invite) return;
   // an invite held while you left the room (or the tier) can't be taken
-  if (!yes || !offered(invite.e)) {
+  if (!yes || !offered(invite.e, invite.id)) {
     send(invite.id, { k: "pair-stop" });
     pairUp.set({ invite: null });
     return;

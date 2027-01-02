@@ -45,6 +45,7 @@ import {
   encodeStreet,
   parseStreet,
 } from "../../src/game/city/traffic/streetNote.ts";
+import { requiredGameVenue } from "../../src/game/social/sharedVenue.ts";
 import { RoomActivities } from "./roomActivities.ts";
 import { filterChat } from "./chatFilter.ts";
 import { chatDistort, shownBuzz } from "../../src/game/effects/buzz.ts";
@@ -570,6 +571,8 @@ export class RoomCore {
         const target = this.occupants.get(message.to);
         if (!target || !target.seen.has(id) || !this.games.take(id, now))
           return;
+        const need = requiredGameVenue(message.data);
+        if (need && (occupant.venue !== need || target.venue !== need)) return;
         this.sendTo(target, {
           type: "game",
           roomId: this.roomId,

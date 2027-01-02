@@ -17,6 +17,7 @@ if (IN_ONLINE_CHILD) {
   pretendOnline();
   const { onlineSession } = await import("./session.ts");
   const { peerCard } = await import("./peerCard.ts");
+  const { setWalkInVenue } = await import("../city/here.ts");
   const { pairUp, listenForPairs, askTogether, answerTogether, stopTogether } =
     await import("./together.ts");
 
@@ -25,6 +26,7 @@ if (IN_ONLINE_CHILD) {
   const handlers = new Map<string, (p: never) => void>();
   const sent: { to: string; m: PairMessage }[] = [];
   let sends = true;
+  let roomNow: { roomId: string; copy: number } = { roomId: "city", copy: 0 };
   Object.assign(session, {
     sendGame: (to: string, data: string) => {
       const m = parsePairMessage(data);
@@ -36,7 +38,7 @@ if (IN_ONLINE_CHILD) {
       handlers.set(ev, fn);
       return () => handlers.delete(ev);
     },
-    room: () => ({ roomId: "city", copy: 0 }),
+    room: () => roomNow,
     remotePlayers: new Map([["pal", { name: "Pal" }]]),
   });
   const fire = (ev: string, p: unknown) => {
@@ -46,6 +48,8 @@ if (IN_ONLINE_CHILD) {
   const msg = (from: string, m: PairMessage) =>
     fire("game", { from, data: encodePair(m) });
   const reset = () => {
+    roomNow = { roomId: "city", copy: 0 };
+    setWalkInVenue(null);
     pairUp.set({ invite: null, asked: null, pair: null, note: "" });
     peerCard.set({ mutes: [] });
     sent.length = 0;
@@ -166,5 +170,43 @@ if (IN_ONLINE_CHILD) {
       ["a", "b"],
     );
     assert.equal(pairUp.get().pair, null);
+  });
+
+  test("adult emotes require both players in Green Haze", async () => {
+    reset();
+    const { setActiveTier } = await import("../../game/core/age.ts");
+    setActiveTier("adult");
+    setWalkInVenue("green-haze");
+    const off = listenForPairs();
+    try {
+      // A local venue alone does not establish the peer's eligibility.
+      askTogether("pal", "Pal", "pass-joint");
+      assert.equal(pairUp.get().asked, null);
+      assert.equal(sent.length, 0);
+      msg("pal", { k: "pair-invite", e: "pass-joint" });
+      assert.equal(pairUp.get().invite, null);
+      assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "pair-stop" } });
+      roomNow = { roomId: "green-haze", copy: 1 };
+      askTogether("pal", "Pal", "pass-joint");
+      assert.equal(pairUp.get().asked?.e, "pass-joint");
+    } finally {
+      off();
+      setActiveTier("teen");
+      reset();
+    }
+  });
+
+  test("asking for an 18+ emote outside its tier/venue sends nothing", () => {
+    reset();
+    const off = listenForPairs();
+    askTogether("pal", "Pal", "pass-joint");
+    assert.equal(pairUp.get().asked, null);
+    assert.equal(sent.length, 0);
+    // even if a city walk-in reports green-haze, 13+ tier still blocks it
+    setWalkInVenue("green-haze");
+    askTogether("pal", "Pal", "pass-joint");
+    assert.equal(pairUp.get().asked, null);
+    assert.equal(sent.length, 0);
+    off();
   });
 }

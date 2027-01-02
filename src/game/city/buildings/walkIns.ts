@@ -554,6 +554,19 @@ export function venueFor(room: RoomId, walkIn: RoomId | null): RoomId {
   return room === "city" ? (walkIn ?? room) : room;
 }
 
+/**
+ * The venue a peer occupies inside `room`: in the city, derived from their
+ * server-accepted position (null until known); in any other room, the room
+ * itself so standalone coordinates never match city walk-in footprints.
+ */
+export function peerVenueAt(
+  room: RoomId,
+  pos: { x: number; z: number } | null | undefined,
+): RoomId | null {
+  if (room !== "city") return room;
+  return pos ? (walkInVenueAt(pos.x, pos.z) ?? "city") : null;
+}
+
 /** Draw calls the client's merged shells cost (WalkInShells.tsx): walls,
  * floor, ceiling, glass, frames, the night spill and the merged furnishing
  * proxies, one merged mesh each. */

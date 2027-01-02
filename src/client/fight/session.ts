@@ -35,7 +35,7 @@ import {
   walkerState,
 } from "../city/traffic/streetHits.ts";
 import { cityHour } from "../city/weather/daylight.ts";
-import { walkInVenueAt } from "../../game/city/buildings/walkIns.ts";
+import { peerVenueAt } from "../../game/city/buildings/walkIns.ts";
 import { isOffFootAction } from "../../game/social/peerAction.ts";
 import {
   beginFight,
@@ -172,18 +172,19 @@ function peerPosition(id: string) {
 function allowed(id: string): boolean {
   const peer = peerPosition(id);
   const session = onlineSession();
+  const roomId = session?.room()?.roomId;
   return Boolean(
     clockSynced() &&
     fightPosition.eligible &&
     !outsideFightReaction() &&
     fightPosition.venue === "boxing-gym" &&
     peer &&
+    roomId &&
     session?.status() === "open" &&
     !peerCard.get().mutes.includes(id) &&
     !isOffFootAction(peer.action) &&
     distance(peer.x, peer.z) <= LEAVE_RANGE &&
-    (session.room()?.roomId === "boxing-gym" ||
-      walkInVenueAt(peer.x, peer.z) === "boxing-gym"),
+    peerVenueAt(roomId, peer) === "boxing-gym",
   );
 }
 

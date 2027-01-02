@@ -23,6 +23,7 @@ import {
   cityPoint,
   inWalkInSightline,
   localPoint,
+  peerVenueAt,
   pointOutFrom as outFrom,
   walkInArrival,
   walkInAt,
@@ -263,6 +264,20 @@ test("venueFor keys the city by the walk-in she stands in and every other room b
   assert.equal(venueFor("karaoke", null), "karaoke");
   // a stale walk-in venue from a city visit never leaks into another room
   assert.equal(venueFor("karaoke", "ramen-shop"), "karaoke");
+});
+
+test("peerVenueAt derives city peer venues from accepted positions only", () => {
+  const karaoke = WALK_INS.find((w) => w.venue === "karaoke");
+  assert.ok(karaoke);
+  const inside = outFrom(karaoke, -2);
+  const outside = outFrom(karaoke, 2);
+  assert.equal(peerVenueAt("city", null), null);
+  assert.equal(peerVenueAt("city", undefined), null);
+  assert.equal(peerVenueAt("city", { x: inside[0], z: inside[1] }), "karaoke");
+  assert.equal(peerVenueAt("city", { x: outside[0], z: outside[1] }), "city");
+  // standalone rooms ignore city walk-in coordinates
+  assert.equal(peerVenueAt("plaza", { x: inside[0], z: inside[1] }), "plaza");
+  assert.equal(peerVenueAt("karaoke", null), "karaoke");
 });
 
 test("a friend join lands inside each walk-in's doorway, facing in, and nowhere for other rooms", () => {

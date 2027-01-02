@@ -1000,6 +1000,138 @@ const firstWalkIn = (() => {
   };
 })();
 
+test("the friend-presence browser route reaches the Velvet Room without rejected hops", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  const route = [
+    [8, 12],
+    [8, -8],
+    [56, -8],
+    [104, -8],
+    [112, -8],
+    [112, -18],
+    [112, -8],
+  ] as const;
+  for (const [x, z] of route) {
+    clock.t += 2000;
+    room.handle("a", update(entity("a", { x, z, timestamp: clock.t })));
+    assert.deepEqual([room.entity("a")?.x, room.entity("a")?.z], [x, z]);
+    assert.equal(room.venues().a, z === -18 ? "velvet-room" : "city");
+  }
+});
+
+test("the browser route to Karaoke Loft follows clear streets and enters through its doorway", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  const route = [
+    [8, 12],
+    [80, 48],
+    [80, 44],
+    [128, 44],
+    [128, 66],
+    [124.1, 66],
+  ] as const;
+  for (const [x, z] of route) {
+    clock.t += 2_000;
+    room.handle("a", update(entity("a", { x, z, timestamp: clock.t })));
+  }
+  assert.deepEqual(room.venues(), { a: "karaoke" });
+});
+
+test("city room enforces physical walk-in venue on venue-gated game relay invites", () => {
+  const karaoke = WALK_INS.find((w) => w.venue === "karaoke");
+  assert.ok(karaoke);
+  const kOutside = pointOutFrom(karaoke, 1.5);
+  const kWallOutside = pointOutFrom(karaoke, 1.5, karaoke.aperture.width);
+  const kWallInside = pointOutFrom(karaoke, -1.5, karaoke.aperture.width);
+  const kDoor = karaoke.aperture.center;
+  const kEntry = cityPoint(karaoke.floor, [
+    karaoke.floor.entrance[0],
+    karaoke.floor.entrance[1] - 1.6,
+  ]);
+  const { room, clock, join } = setup(undefined, "city");
+  const a = join("a");
+  const b = join("b");
+  const game = (to: string, data: string) =>
+    encodeClientMessage({ type: "game", to, data });
+  const move = (id: string, x: number, z: number, timestamp: number) =>
+    room.handle(id, update(entity(id, { x, z, timestamp })));
+
+  // both start outside Karaoke Loft on the sidewalk
+  clock.t = 100;
+  move("a", kWallOutside[0], kWallOutside[1], 1);
+  move("b", kOutside[0], kOutside[1], 1);
+  assert.deepEqual(room.venues(), { a: "city", b: "city" });
+
+  // sidewalk duet-ask is dropped
+  room.handle(
+    "a",
+    game("b", JSON.stringify({ k: "duet-ask", song: "saints" })),
+  );
+  assert.equal(b.received.filter((m) => m.type === "game").length, 0);
+
+  // non-venue paired emote (hug) still relays on the city street
+  room.handle("a", game("b", JSON.stringify({ k: "pair-invite", e: "hug" })));
+  assert.equal(b.received.filter((m) => m.type === "game").length, 1);
+
+  // b walks into Karaoke Loft; a tries to clip through the wall and is rejected
+  clock.t = 500;
+  move("b", kDoor[0], kDoor[1], 2);
+  clock.t = 1000;
+  move("b", kEntry[0], kEntry[1], 3);
+  move("a", kWallInside[0], kWallInside[1], 2); // blocked by facade wall
+  assert.deepEqual(room.venues(), { a: "city", b: "karaoke" });
+
+  // a still cannot send duet-ask from outside; b's duet-ask to a is also dropped
+  b.received.length = 0;
+  a.received.length = 0;
+  room.handle(
+    "a",
+    game("b", JSON.stringify({ k: "duet-ask", song: "saints" })),
+  );
+  room.handle(
+    "b",
+    game("a", JSON.stringify({ k: "duet-ask", song: "saints" })),
+  );
+  assert.equal(b.received.filter((m) => m.type === "game").length, 0);
+  assert.equal(a.received.filter((m) => m.type === "game").length, 0);
+
+  // a walks around to the doorway and enters: duet-ask and duet-yes now relay both ways
+  clock.t = 1200;
+  move("a", kOutside[0], kOutside[1], 3);
+  clock.t = 1500;
+  move("a", kDoor[0], kDoor[1], 4);
+  clock.t = 2000;
+  move("a", kEntry[0], kEntry[1], 5);
+  assert.deepEqual(room.venues(), { a: "karaoke", b: "karaoke" });
+
+  room.handle(
+    "a",
+    game("b", JSON.stringify({ k: "duet-ask", song: "saints" })),
+  );
+  room.handle("b", game("a", JSON.stringify({ k: "duet-yes" })));
+  assert.equal(b.received.filter((m) => m.type === "game").length, 1);
+  assert.equal(a.received.filter((m) => m.type === "game").length, 1);
+
+  // a steps back out: duet-no and duet-done still relay cleanly
+  clock.t = 2500;
+  move("a", kDoor[0], kDoor[1], 6);
+  clock.t = 3000;
+  move("a", kOutside[0], kOutside[1], 7);
+  b.received.length = 0;
+  room.handle("a", game("b", JSON.stringify({ k: "duet-no" })));
+  room.handle("a", game("b", JSON.stringify({ k: "duet-done", score: 12 })));
+  assert.equal(b.received.filter((m) => m.type === "game").length, 2);
+
+  // 18+ pass-joint stays blocked outside green-haze
+  b.received.length = 0;
+  room.handle(
+    "a",
+    game("b", JSON.stringify({ k: "pair-invite", e: "pass-joint" })),
+  );
+  assert.equal(b.received.filter((m) => m.type === "game").length, 0);
+});
+
 test("a city occupant's venue comes from walking through the doorway, not the client", () => {
   const { room, clock, join } = setup(undefined, "city");
   join("a");

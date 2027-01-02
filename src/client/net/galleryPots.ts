@@ -16,6 +16,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import { loadSave, SAVE_KEY } from "../../game/save.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { peerCard } from "./peerCard.ts";
+import { bothInVenue, localVenue } from "./peerVenue.ts";
 import { onlineSession } from "./session.ts";
 
 /** Floor spots along Gallery 44's west wall clear of the fold sculpture,
@@ -89,17 +90,18 @@ function sendPiecesTo(
   }
 }
 
-/** Sends to everyone in the room, at most `MAX_PEER_POT_SENDERS` players, and
- * only while you are in the gallery. */
+/** Sends to everyone physically inside Gallery 44, at most
+ * `MAX_PEER_POT_SENDERS` players, and only while you are inside Gallery 44. */
 function sendToGalleryPeers(
   session: GalleryPotSession,
   pieces: readonly Consignment[],
   includeClears: boolean,
 ): void {
-  if (session.room()?.roomId !== "gallery") return;
+  if (localVenue(session) !== "gallery") return;
   let sent = 0;
   for (const peerId of session.remotePlayers.keys()) {
     if (sent >= MAX_PEER_POT_SENDERS) break;
+    if (!bothInVenue(session, peerId, "gallery")) continue;
     sendPiecesTo(session, peerId, pieces, includeClears);
     sent += 1;
   }
@@ -142,18 +144,19 @@ export function listenForGalleryPots(deps: GalleryPotDeps = {}): () => void {
     subscribeMutes(dropMutedPeers),
     session.on("game", ({ from, data }) => {
       if (getMutes().includes(from)) return;
+      if (!bothInVenue(session, from, "gallery")) return;
       const msg = parseGalleryPot(data);
       if (!msg) return;
       const next = applyGalleryPotMessage(galleryPots.get().peers, from, msg);
       galleryPots.set({ peers: next });
     }),
     session.on("profile", ({ id }) => {
-      if (session.room()?.roomId !== "gallery") return;
+      if (!bothInVenue(session, id, "gallery")) return;
       sendPiecesTo(session, id, getPieces(), false);
     }),
-    session.on("snapshot", ({ roomId }) => {
+    session.on("snapshot", () => {
       galleryPots.set({ peers: new Map() });
-      if (roomId === "gallery") {
+      if (localVenue(session) === "gallery") {
         sendToGalleryPeers(session, getPieces(), false);
       }
     }),
