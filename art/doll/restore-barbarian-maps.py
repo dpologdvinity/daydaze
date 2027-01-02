@@ -64,6 +64,15 @@ def restore(path, textures):
             del extensions["EXT_texture_webp"]
             if not extensions:
                 texture.pop("extensions")
+    # The source base map's opaque texels are white; its authored gold
+    # pitch comes from baseColorFactor. Root-cap color must include that
+    # factor while dye normalization continues to use the raw map luminance.
+    def srgb(value):
+        encoded = 12.92 * value if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+        return max(0, min(255, round(255 * encoded)))
+    material = next(m for m in doc["materials"] if m["name"] == "hair_original_barbarian-long_0")
+    factor = material["pbrMetallicRoughness"]["baseColorFactor"][:3]
+    material["extras"]["hair_source_color"] = "#" + "".join(f"{srgb(c):02x}" for c in factor)
     doc["buffers"][0]["byteLength"] = len(out)
     encoded = json.dumps(doc, separators=(",", ":")).encode()
     encoded += b" " * (-len(encoded) % 4)
