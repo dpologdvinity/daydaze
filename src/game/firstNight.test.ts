@@ -18,6 +18,8 @@ import { VENUE_PLACES } from "./city/places.ts";
 import { ADULT_ROOMS } from "./core/age.ts";
 import { BUILDINGS, CITY_AREA, CITY_SPAWN } from "./city/layout.ts";
 import { isBlocked } from "./area.ts";
+import { walkInArrival } from "./city/buildings/walkIns.ts";
+import { isServiceId } from "./city/crowd/schedules.ts";
 import { WALK_INS } from "./city/buildings/walkIns.ts";
 
 test("one path per ladder, each a 13+ room with a prize game on that ladder", () => {
@@ -31,6 +33,7 @@ test("one path per ladder, each a 13+ room with a prize game on that ladder", ()
     assert.equal(GAME_LADDERS[p.game], p.ladder);
     assert.ok(ROOMS[p.room], p.room);
     assert.ok(!ADULT_ROOMS.has(p.room), `${p.room} is 13+`);
+    assert.ok(!isServiceId(p.room), `${p.room} is always open`);
     assert.ok(p.action.length > 0 && p.controls.length > 0);
   }
 });

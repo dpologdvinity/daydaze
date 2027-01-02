@@ -719,6 +719,17 @@ export function App() {
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
+  // The first-night social option requires a live connection, not just the
+  // online URL flag (which remains set if the server is unreachable).
+  const [nightOnline, setNightOnline] = useState(false);
+  useEffect(() => {
+    const session = onlineSession();
+    if (!session) return;
+    const refresh = () => setNightOnline(session.status() === "open");
+    const off = session.on("status", refresh);
+    refresh();
+    return off;
+  }, []);
   const photoDistrict = useNeighborhood();
   const captureLocation = useRef({ venue, district: photoDistrict });
   captureLocation.current = { venue, district: photoDistrict };
@@ -1848,8 +1859,8 @@ export function App() {
           <LazyPanel>
             <FirstNight
               night={save.firstNight}
-              room={here.room}
-              online={ONLINE}
+              room={venue}
+              online={nightOnline}
               onPick={(ladder) =>
                 setSave((s) => ({
                   ...s,
