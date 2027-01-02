@@ -117,6 +117,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           materials at full resolution and encoding (no graying, no 1024 px
 #           shrink); its base color is recorded as hair_source_color/_luminance
 #           for the client's runtime dye
+#   source_blend_layers: keep each original transparent object separately
+#           drawable so the renderer can sort overlapping locks as authored
+#   body_clearance: lower hair clearance from the body (meters, default 0.004)
 #   smooth_body: skip clear_of_body (hair that may rest in the shoulders)
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
@@ -350,6 +353,15 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
     },
+    # Replace the generated Coils style with MotionStudioArts' short
+    # fuzzy coily hair, including its authored scalp and original textures.
+    "coils": {
+        "src": "hair-sketchfab-motionstudioarts-black-short-hairs-fuzzy-v2-b9519",
+        "ref": ["Object_6"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
     # Brown Kink Hairs 08: three authored FiberMesh layers over a scalp shell.
     "kinky-puff": {
         "src": "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b",
@@ -395,7 +407,9 @@ STYLES: dict[str, dict] = {
     # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
-    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
+    # The source styles share a head frame, with row translations along X.
+    # Zero crown ease and the affine skull fit preserve the source triangles.
+    "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "affine_fit": (1.04, 1.18, 1.0, 0.0, -0.003, 0.004), "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     # The source styles share a head frame, with row translations along X.
     # Zero crown ease and the affine skull fit preserve the source triangles.
@@ -412,6 +426,10 @@ STYLES: dict[str, dict] = {
     "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
     # ComfDespL's short coily shell uses an unlit alpha-cut source map.
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
+    # _polybit_ (formerly Digital 3D Vision): fit to its mannequin, then discard it.
+    # Keep every source hair triangle, authored normals, and original material maps.
+    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "source_blend_layers": True, "lift": 0.003, "crown_ease": 0.12, "body_clearance": 0.016},
+    "polybit-pony": {"src": "hair-sketchfab-polybit-elegant-ponytail-b2d82", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "source_blend_layers": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "swing": (0.0, 0.07, -0.05)},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
@@ -1048,11 +1066,16 @@ def build_style(ctx, sid, opts):
         fitted = co_all[offset : offset + count]
         offset += count
         key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
+        if opts.get("source_blend_layers"):
+            key += (n,)
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if opts.get("source_blend_layers"):
+                    # Preserve distinct transparent draw groups through GLB deduplication.
+                    m["hair_source_layer"] = n
                 if cap and opts.get("underlay_cap"):
                     m["hair_source_underlay"] = True
                 if px is not None:
@@ -1067,8 +1090,10 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
-                # Keep the bow identifiable for independent accessory tinting.
-                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                # Keep a source bow identifiable for independent accessory tinting.
+                # Polybit's black bow uses the untextured Material.004 slot.
+                if ((sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor")
+                        or (sid == "polybit-pony" and original_material.name.startswith("Material.004"))):
                     m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):
@@ -1141,7 +1166,7 @@ def build_style(ctx, sid, opts):
     if "crown_ease" not in opts:
         co = clear_of_skin(ctx, co)
     if not opts.get("smooth_body"):
-        co = clear_of_body(ctx, co)
+        co = clear_of_body(ctx, co, opts.get("body_clearance", 0.004))
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)

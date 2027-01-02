@@ -822,6 +822,18 @@
   color: var(--amber);
 }
 
+/* The annual calendar adds local dates and scheduled session details. */
+.festival-calendar-note {
+  color: var(--lilac);
+  font-size: 12px;
+  margin: 0 0 6px;
+}
+
+.festival-calendar-date {
+  flex-basis: 100%;
+  color: var(--lilac);
+}
+
 /* today's challenges, under the city map */
 .challenges h3 {
   margin: 14px 0 6px;

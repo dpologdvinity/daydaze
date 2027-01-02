@@ -78,15 +78,18 @@ import {
   SHOES,
   type Mood,
   type SwimLook,
+  swimAssets,
 } from "../../../game/avatar/look.ts";
 import {
   garmentAsset,
   gripOf,
+  liningOf,
   SLOTS,
   wearOf,
 } from "../../../game/avatar/wardrobe.ts";
 import { BoxingGloves } from "./BoxingGloves.tsx";
 import { HandGrip } from "./grip.ts";
+import { farEyeGeometry } from "./farEyes.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
 import {
@@ -387,18 +390,17 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // in swimwear rooms the swimsuit alone
   const garments =
     swim && !bare
-      ? [
-          {
-            key: "swim",
-            url: `${MODELS}/swim-${swim.style}${m}.glb`,
-            color: swim.color,
-            fabric: undefined,
-            tuck: `tuck_${swim.style}`,
-            finish: "cloth" as const,
-          },
-        ]
+      ? swimAssets(swim.style, bodyOf(look)).map(({ key, model, tuck }) => ({
+          key,
+          url: `${MODELS}/${model}${m}.glb`,
+          color: swim.color,
+          fabric: undefined,
+          tuck,
+          finish: "cloth" as const,
+        }))
       : SLOTS.flatMap((slot) => {
-          const worn = wear[slot];
+          const worn =
+            wear[slot] ?? (slot === "bottom" ? liningOf(wear) : undefined);
           if (!worn || bare) return [];
           const { model, tuck } = garmentAsset(slot, worn.id);
           const finish: "cloth" | "sheer" | "fishnet" =
@@ -750,8 +752,8 @@ function useBody(
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    // the eyeballs (eye + cornea, about 4k triangles a doll): hidden with the
-    // far body, where each is a pixel or two and the proxy has no sockets
+    // Full eyeballs and corneas are used near; a single low-poly eye draw
+    // fills both sockets when the distance body is shown.
     const eyeballs: THREE.Mesh[] = [];
     scene.traverse((o) => {
       if (!isMesh(o)) return;
@@ -771,6 +773,22 @@ function useBody(
         o.customDistanceMaterial = skinDistance;
       }
     });
+    const sourceEye = eyeballs.find((mesh) => mesh.material === eye);
+    let farEyes: THREE.SkinnedMesh | null = null;
+    if (sourceEye && isSkinnedMesh(sourceEye)) {
+      const geometry = farEyeGeometry(sourceEye.geometry);
+      if (geometry) {
+        // Clone the source eye's skin binding and transform: the proxy
+        // operates in exactly that quantized local frame and uses its iris.
+        farEyes = sourceEye.clone();
+        farEyes.name = "FarEyes";
+        farEyes.geometry = geometry;
+        // The cloned mesh keeps the glTF morph dictionary and influences;
+        // the generated target order matches the source.
+        farEyes.visible = false;
+        sourceEye.parent?.add(farEyes);
+      }
+    }
     // the far LOD body: MakeHuman's 1.6k-vertex proxy on the same bones,
     // shown instead of the full skin (and lashes) when the camera is far
     const near: THREE.Mesh[] = [];
@@ -804,6 +822,7 @@ function useBody(
       scene,
       near,
       eyeballs,
+      farEyes,
       shinHide,
       tuck,
       tuckBase,
@@ -843,6 +862,7 @@ function useBody(
       releaseLashes("natural");
       for (const m of body.materials) m.dispose();
       body.skinShadows.forEach((m) => m.dispose());
+      body.farEyes?.geometry.dispose();
       body.tuck.dispose();
     },
     [body],
@@ -2362,6 +2382,7 @@ export function HumanDoll({
         body.tuckBase.value = isFar ? body.tuck.farBase : 0;
         for (const m of body.near) m.visible = !isFar;
         for (const m of body.eyeballs) m.visible = !isFar;
+        if (body.farEyes) body.farEyes.visible = isFar;
       }
       farParts.current = isFar;
     }

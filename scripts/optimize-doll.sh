@@ -97,6 +97,15 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" webp "$f" "$LO/$name-webp.glb" --quality 90 --effort 60
       "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
       ;;
+    hair-polybit-waves | hair-polybit-waves-m | hair-polybit-pony | hair-polybit-pony-m)
+      # The three authored 4K PNGs alone exceed the 25 MiB Worker asset
+      # ceiling, even with lossless WebP. Keep normals and metallic-roughness
+      # lossless and encode only the base-color RGB at quality 97; WebP keeps
+      # its full-size alpha lossless. Geometry stays at its source triangle count.
+      "$GLTF_TRANSFORM" webp "$f" "$LO/$name-base.glb" --slots baseColorTexture --quality 97 --effort 60
+      "$GLTF_TRANSFORM" webp "$LO/$name-base.glb" "$LO/$name-webp.glb" --slots '{normalTexture,metallicRoughnessTexture}' --lossless true --effort 60
+      "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
+      ;;
     *) "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
   esac
   # High-detail variants reuse the ordinary model's distant twin.
@@ -142,6 +151,8 @@ for src in "${files[@]}"; do
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
         # Keep the long original face-framing loops readable on distant dolls.
         hair-face-frame | hair-face-frame-m) ratio=0.40 ;;
+        # Keep Wavy Fringe curls readable on distant dolls.
+        hair-wavy-fringe | hair-wavy-fringe-m) ratio=0.29 ;;
         # Keep the authored high pony silhouette readable on distant dolls.
         hair-high-bun-pony | hair-high-bun-pony-m) ratio=0.57 ;;
         # The slightly fuller crowd twin keeps the braid loops and nape.
