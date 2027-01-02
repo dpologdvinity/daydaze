@@ -810,6 +810,47 @@ test("the city map lists the week's events, and a club glows on its night", asyn
   await expect(page.locator(".night-glow")).toHaveCount(1);
 });
 
+test("annual festival preview follows the city date without replacing weekly events", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${STILL}&room=city&date=2027-10-31`);
+  const view = canvasOf(page);
+  await expect(view).toHaveAttribute("data-dressings", "autumn,halloween", {
+    timeout: 150_000,
+  });
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const annual = map.getByRole("region", { name: "Annual festivals" });
+  await expect(annual).toContainText("Preview");
+  const halloween = annual
+    .getByRole("listitem")
+    .filter({ hasText: "Halloween night" });
+  await expect(halloween).toHaveAttribute("data-on", "true");
+  await expect(halloween).toContainText("Planned");
+  await expect(halloween).toContainText("7:00 PM");
+  await expect(
+    map.getByRole("region", { name: "Events", exact: true }),
+  ).toContainText("Latin night");
+
+  // The existing dev setter updates both mounted dressings and the calendar.
+  await page.evaluate(
+    "import('/src/client/city/weather/season.ts').then(m => { m.setDevDate('2027-06-26'); m.setDevFestivalTime('18:00'); })",
+  );
+  await expect(view).toHaveAttribute("data-dressings", "summer,pride");
+  const pride = annual
+    .getByRole("listitem")
+    .filter({ hasText: "Pride festival" });
+  await expect(pride).toHaveAttribute("data-on", "true");
+  await expect(pride).toContainText("Jun 26, 2027");
+  await page.evaluate(
+    "import('/src/client/city/weather/season.ts').then(m => m.setDevDate(null))",
+  );
+  // Reset falls back to the pinned URL without carrying over the time override.
+  await expect(halloween).toHaveAttribute("data-on", "true");
+  await expect(view).toHaveAttribute("data-dressings", "autumn,halloween");
+});
+
 test("city audio files load only after a gesture", async ({ page }) => {
   test.setTimeout(330_000);
   const requests: string[] = [];

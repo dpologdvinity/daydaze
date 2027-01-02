@@ -33,6 +33,7 @@ import {
   type Daylight,
 } from "../../../game/city/weather/daylight.ts";
 import { locationSearch } from "../../flags.ts";
+import { readCityDateSnapshot, subscribeDevDate } from "./season.ts";
 
 /** A live pin from the dev panel (development only), and when it was set. */
 let devHour: number | null = null;
@@ -92,17 +93,17 @@ export function devWeatherReading(
  * event layered on top. Read on a timer, never per frame.
  */
 export function readWeather() {
-  const date = cityDate();
-  const hour = cityHour(date);
+  const date = readCityDateSnapshot().date;
+  const hour = cityHour();
   if (devWeather !== null) {
     return devWeatherReading(
       devWeather,
       hour,
-      weatherKindFor(locationSearch(), cityTime(date)),
+      weatherKindFor(locationSearch(), date),
     );
   }
   const flag = parseWeatherFlag(locationSearch());
-  const base = flag ?? rainAt(cityTime(date), hour);
+  const base = flag ?? rainAt(date, hour);
   // a storm event (storm.ts) forces storm weather while it is live, building
   // and clearing with its strength, over the date's own weather; an explicit
   // `?weather=` preview wins, so a screenshot can still pin the weather
@@ -111,9 +112,7 @@ export function readWeather() {
   return {
     rain: base + (1 - base) * storm,
     kind:
-      storm > 0
-        ? ("storm" as const)
-        : weatherKindFor(locationSearch(), cityTime(date)),
+      storm > 0 ? ("storm" as const) : weatherKindFor(locationSearch(), date),
     quiet: quietAt(hour),
     storm,
   };
@@ -132,7 +131,7 @@ const sameWeather = (a: Weather, b: Weather) =>
  * checked every 5 s so a storm event shows up promptly, and only a real
  * change re-renders. */
 export const useCityWeather = () =>
-  useCityClockReading(readWeather, 5000, sameWeather);
+  useCityClockReading(readWeather, 5000, sameWeather, subscribeDevDate);
 
 /** The share of the city's power now, 0..1 (blackout.ts), in 0.05 steps so a
  * sag or recovery re-renders the city a few times, not every second. */
@@ -160,6 +159,7 @@ function useCityClockReading<T>(
   read: () => T,
   everyMs: number | null = 30_000,
   same: (a: T, b: T) => boolean = Object.is,
+  subscribeDate?: (refresh: () => void) => () => void,
 ): T {
   const [value, setValue] = useState(read);
   useEffect(() => {
@@ -171,11 +171,13 @@ function useCityClockReading<T>(
     if (everyMs === null) return;
     const id = window.setInterval(refresh, everyMs);
     devListeners.add(refresh);
+    const unsubscribe = subscribeDate?.(refresh);
     return () => {
+      unsubscribe?.();
       window.clearInterval(id);
       devListeners.delete(refresh);
     };
-  }, [read, everyMs, same]);
+  }, [read, everyMs, same, subscribeDate]);
   return value;
 }
 

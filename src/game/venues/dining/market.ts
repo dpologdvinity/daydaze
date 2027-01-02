@@ -49,9 +49,11 @@ export const CHECKOUTS: readonly { x: number; z0: number; z1: number }[] = [
   { x: 3.4, z0: 2.4, z1: 4.6 },
   { x: 6.2, z0: 2.4, z1: 4.6 },
 ];
-/** Where the cashier and the security guard stand (room-local meters). */
+/** Where the cashier, the security guard and the produce grocer stand (room-local meters). */
 export const CASHIER: Vec2 = [3.95, 3.5];
 export const GUARD: Vec2 = [-2.2, 5.6];
+/** Grocer standing just east of the produce counter, facing the center aisle. */
+export const GROCER: Vec2 = [-4.3, 3.1];
 
 /** Coins for a snack and for a bottle of water. */
 export const PRICES = { snack: 3, water: 2 } as const;

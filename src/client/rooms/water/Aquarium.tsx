@@ -2,6 +2,7 @@
 // by its tanks. Composes the shark tunnel, jellyfish bay, reef wall, touch
 // pool and two NPCs here, and takes its light (`Glow.tsx`) and the seal show
 // (`SealShow.tsx`) from `./aquarium/`. The Reef Spotter game is `ReefPanel`.
+import { SecretClue } from "../activities/museum/SecretClue.tsx";
 import { SealShow } from "./aquarium/SealShow.tsx";
 import { Caustics, HallLight, LightShafts } from "./aquarium/Glow.tsx";
 import { REEF_Z, rand, reef } from "./aquarium/reef.ts";
@@ -253,6 +254,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
   const len = TUNNEL.z1 - TUNNEL.z0;
   return (
     <>
+      <SecretClue venue="aquarium" onPick={onPick} />
       <color attach="background" args={["#030c20"]} />
       <fog attach="fog" args={["#04223f", 12, 42]} />
       <hemisphereLight args={["#6cc6ff", "#0a1d38", 1.5]} />

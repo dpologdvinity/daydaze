@@ -2,7 +2,7 @@
 
 Pure rules and schedules for weekly club nights, hosted trivia and game-show
 nights, runway/fashion shows, contests, dance-offs, ice/seal shows, Pride night,
-stargazing, and the haunted house run. No React or three.js imports; unit tests
+stargazing, the haunted house run, and annual festivals. No React or three.js imports; unit tests
 sit beside each module as `*.test.ts`. The client scenes that draw these live
 in `src/client/rooms/` and `src/client/city/events/`.
 
@@ -22,3 +22,21 @@ in `src/client/rooms/` and `src/client/city/events/`.
 | `triviaTeams.ts`                     | Trivia night's four teams, scoreboard and the relay messages that carry scores.                                                        |
 | `stargazing.ts`                      | The rooftop sky targets, when each is visible, and the observing journal.                                                              |
 | `hauntedRun.ts`, `hauntedSets.ts`    | The haunted escape's door-picking rules, its room sets and scares, and the entry hall's decor placement.                               |
+
+## Annual festivals
+
+The `festivals/` modules define the approved annual program and selectors.
+Civil date arithmetic (`civilDate.ts`) resolves New York midnight, DST and
+calendar offsets. `dateRules.ts` expands fixed, weekday, Easter and lunar
+rules. Its verified 2025–2035 Chinese New Year anchors are shared with the
+seasonal dressings (Hong Kong Observatory conversion tables).
+
+`registry.ts` holds the typed festival, location, decor, activity, vendor and
+session metadata. Entries start planned until each complete festival ships.
+`schedule.ts` expands stable `festivalId:YYYY-MM-DD` occurrences, returns
+active/upcoming rows at an explicit tier, filters nested references, and
+keeps unverified dates out of live eligibility. Only a development preview
+can display planned entries. Preview metadata never authorizes a claim.
+`stage.ts` resolves eligible resource reservations against the independently
+running UTC weekly nights. Real stage audio and decor are wired by content
+slices as their sessions ship.

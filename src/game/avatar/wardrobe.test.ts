@@ -15,6 +15,7 @@ import {
   encodeWear,
   garmentsIn,
   gripOf,
+  liningOf,
   isWearValid,
   putOn,
   recolor,
@@ -69,6 +70,32 @@ test("every old outfit maps to garments, so nothing is lost", () => {
     Object.keys(OUTFIT_WEAR).sort(),
     OUTFITS.map((o) => o.id).sort(),
   );
+});
+
+test("the Filipiniana terno wears its matching blouse and full skirt", () => {
+  const look = {
+    ...DEFAULT_LOOK,
+    outfit: "filipiniana-terno" as const,
+    outfitColor: "#ad6188",
+  };
+  assert.ok(validateLook(look));
+  assert.deepEqual(wearOf(look), {
+    top: { id: "filipiniana", color: "#ad6188" },
+    bottom: { id: "full-maxi-skirt", color: "#ad6188" },
+  });
+});
+
+test("lounge pieces can be mixed separately or worn as a single robe", () => {
+  const pajama = putOn(tee, "pajama-top", "#caa8d2");
+  assert.deepEqual(pajama, {
+    top: { id: "pajama-top", color: "#caa8d2" },
+    bottom: { id: "skinny-jeans", color: "#141018" },
+  });
+  assert.deepEqual(putOn(pajama, "bathrobe", "#e3c2a7"), {
+    dress: { id: "bathrobe", color: "#e3c2a7" },
+  });
+  assert.ok(garmentsIn("top").some(({ id }) => id === "pajama-top"));
+  assert.ok(garmentsIn("dress").some(({ id }) => id === "bathrobe"));
 });
 
 test("a look without a wear code wears its outfit's top and bottom", () => {
@@ -324,4 +351,27 @@ test("handheld bags keep their grip while worn gloves leave the hand open", () =
     model: "hair-hijab",
     tuck: null,
   });
+});
+
+// The short sundress needs a fitted underlayer when a pose lifts the hem.
+test("dress lining follows the dress color without changing saved wear", () => {
+  const wear: Wear = { dress: { id: "sundress", color: "#b766d6" } };
+  assert.deepEqual(liningOf(wear), {
+    id: "bikini-bottom-one",
+    color: "#b766d6",
+  });
+  assert.deepEqual(wear, { dress: { id: "sundress", color: "#b766d6" } });
+  assert.equal(
+    liningOf({ dress: { id: "bathrobe", color: "#b766d6" } }),
+    undefined,
+  );
+  assert.equal(liningOf(tee), undefined);
+  assert.equal(
+    liningOf({ dress: { id: "sequin-gown", color: "#b766d6" } }),
+    undefined,
+  );
+  assert.equal(
+    liningOf({ ...tee, dress: { id: "sundress", color: "#b766d6" } }),
+    undefined,
+  );
 });

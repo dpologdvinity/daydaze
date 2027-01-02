@@ -410,3 +410,27 @@ test("only an explicit flush marks the upload as unloading", () => {
   sync.flush(true);
   assert.deepEqual(flags, [false, true]);
 });
+
+test("secret journals keep the furthest step for the same profile and stay private on switch", () => {
+  const base = { ...createDefaultSave("Mango"), profileId: "same-profile" };
+  const current = {
+    ...base,
+    secretChains: { steps: { lantern: 3 }, keepsakes: [] },
+  };
+  const cloud = {
+    ...base,
+    secretChains: { steps: { lantern: 1 }, keepsakes: [] },
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(merged.save.secretChains, current.secretChains);
+  assert.equal(merged.dirty, true);
+  assert.deepEqual(
+    mergePlayerCloudSave(current, cloud, current).save.secretChains,
+    current.secretChains,
+  );
+  const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
+  assert.equal(
+    mergePlayerCloudSave(base, current, other).save.secretChains,
+    undefined,
+  );
+});
