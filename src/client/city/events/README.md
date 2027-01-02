@@ -40,3 +40,15 @@ The city's timed and one-off events as seen from the client: the park band, the 
 - Everything here is mounted only near its place or during its event, and uses instancing or merged meshes to stay inside the low-tier budget; frame callbacks reuse scratch objects (a few call collision or schedule helpers that return small arrays).
 - Events that can set off sound use the shared audio helpers in `src/audio/`.
 - New events register a clock in `eventClocks.ts`, a pure schedule in `src/game/city/events/` and, if dev-triggerable, an entry in `DEV_EVENTS`.
+
+`CityChallengePanel.tsx` and `cityChallengeSession.ts` expose the three local
+public event pilots alongside the normal city attendance popup. The challenge
+map button highlights a live destination on the map without moving the
+player. Dance cues drive the existing avatar moves, relay connections give
+positive or missed timing feedback through existing arcade cues, and the
+celebrity challenge completes only after a successful real photo capture while
+still in range. The development event flags show practice rounds. For the
+celebrity preview, `?celebrity=65` holds the star after she has finished her
+stroll, so the photo target is stable. The normal event clock and effects
+are unchanged. Leaving the city or changing player identity abandons the
+local run. Signed-in practice does not pay an account reward until #2629.

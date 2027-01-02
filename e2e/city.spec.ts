@@ -16,6 +16,9 @@
 // the smoke set scripts/select-tests.ts prefers for broad city changes.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BUS_CYCLE, BUS_STOPS } from "../src/game/city/traffic/transit.ts";
+import { flashMobSpot } from "../src/game/city/events/flashMob.ts";
+import { SUBSTATION } from "../src/game/city/events/blackout.ts";
+import { celebrityWhere } from "../src/game/city/events/celebrity.ts";
 import { STALLS } from "../src/game/city/events/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../src/game/city/layout.ts";
@@ -2133,4 +2136,76 @@ test("street fight opponent stays visible during a longer bout and exits when in
   expect(after.npc).toBeNull();
   expect(after.held).toBe(false);
   expect(errors).toEqual([]);
+});
+
+test("city challenge pilots: flash mob dance cues and preview completion", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const epoch = new Date(Date.now());
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch);
+  await page.goto(
+    `${STILL}&room=city&flashmob=0&at=${flashMobSpot(1000).join(",")}`,
+  );
+  await waitCityFrames(page);
+  const panel = page.getByRole("region", { name: "Flash mob challenge" });
+  await pollText(page, panel, "Preview practice", 150_000);
+  await expect(
+    panel.getByRole("button", { name: "Start challenge" }),
+  ).toBeEnabled();
+  await panel.getByRole("button", { name: "Start challenge" }).click();
+  for (let cue = 0; cue < 4; cue++) {
+    const status = panel.getByRole("status");
+    await expect(status).toContainText("Now:");
+    const move = (await status.textContent())?.replace("Now: ", "") ?? "";
+    await panel.getByRole("button", { name: move, exact: true }).click();
+    if (cue < 3) await page.clock.runFor(4100);
+  }
+  await expect(panel).toContainText("Challenge completed!");
+  await expect(panel).toContainText("Preview result");
+});
+
+test("city challenge pilots: blackout relay restoration preview", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const epoch = new Date(Date.now());
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch);
+  await page.goto(`${STILL}&room=city&blackout=15&at=${SUBSTATION.join(",")}`);
+  await waitCityFrames(page);
+  const panel = page.getByRole("region", {
+    name: "Grid restoration challenge",
+  });
+  await pollText(page, panel, "Preview practice", 150_000);
+  await panel.getByRole("button", { name: "Start challenge" }).click();
+  for (let step = 0; step < 3; step++) {
+    await page.clock.runFor(1700);
+    const status = panel.getByRole("status");
+    await expect(status).toContainText("Now:");
+    const relay = (await status.textContent())?.replace("Now: ", "") ?? "";
+    await panel.getByRole("button", { name: relay, exact: true }).click();
+  }
+  await expect(panel).toContainText("Challenge completed!");
+  await expect(panel).toContainText("Preview result");
+});
+
+test("city challenge pilots: celebrity discovery and actual snapshot preview", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(
+    `${STILL}&room=city&celebrity=65&at=${celebrityWhere(1000, 65).join(",")}`,
+  );
+  const panel = page.getByRole("region", { name: "Star sighting challenge" });
+  await panel
+    .getByRole("button", { name: "Start challenge" })
+    .click({ timeout: 150_000 });
+  await panel.getByRole("button", { name: "Spot the star" }).click();
+  const download = page.waitForEvent("download", { timeout: 60_000 });
+  await panel.getByRole("button", { name: "Take a photo" }).click();
+  await download;
+  await expect(panel).toContainText("Challenge completed!");
+  await expect(panel).toContainText("Preview result");
 });

@@ -6,6 +6,7 @@ import { after, afterEach, before, describe, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 
+import { challengeMapTarget } from "../../city/events/cityChallengeSession.ts";
 type Rtl = typeof import("@testing-library/react");
 
 describe("CityMap marker keyboard access", () => {
@@ -41,6 +42,25 @@ describe("CityMap marker keyboard access", () => {
     );
     return view.container;
   }
+
+  test("challenge destination is a non-travel marker on the city map", () => {
+    const calls: unknown[] = [];
+    challengeMapTarget.set({
+      event: { kind: "blackout", slot: 1000, where: [44, 14], left: 100 },
+    });
+    try {
+      const root = mount((spawn) => calls.push(spawn));
+      const marker = root.querySelector(
+        '[aria-label="Downtown Plaza substation"]',
+      );
+      assert.ok(marker);
+      assert.equal(marker.getAttribute("role"), "img");
+      rtl.fireEvent.click(marker);
+      assert.deepEqual(calls, []);
+    } finally {
+      rtl.act(() => challengeMapTarget.set({ event: null }));
+    }
+  });
 
   test("bus stop and venue pins are focusable buttons", () => {
     const root = mount(() => {});

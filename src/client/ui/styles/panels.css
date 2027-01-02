@@ -763,3 +763,13 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+/* Active city challenges sit away from the top-center attendance popup. */
+.ui-panel.home-panel.city-challenge-panel {
+  left: auto;
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  width: min(300px, calc(100vw - 2 * var(--gutter)));
+}
+.city-challenge-panel .game-row {
+  flex-wrap: wrap;
+}

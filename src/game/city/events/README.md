@@ -17,3 +17,14 @@ Scheduled and interactive city events as pure data and rules: what is happening,
 - `dealer.ts`, `news.ts`: the 18+ street dealer's spot and leaderboard headlines.
 
 Tests sit beside each file as `*.test.ts`.
+
+The public city challenge pilots use `challenges.ts` and lightweight
+`challengeKinds.ts`: synchronized four-step flash mob cues, three timed
+substation relay connections, and a proximity-checked celebrity discovery
+and photograph. The existing `cityEventAt` occurrence and location remain
+canonical. Challenges use tighter engagement radii, bounded deadlines and
+explicit terminal results. Preview clocks are practice-only. Guest completion
+receipts are kept separately from the ordinary attendance claims in
+`challengeJournal.ts` (eight recent receipts per kind, monotonic slot claim
+and same-profile merge). The room-server group and account settlement slice
+is tracked in #2629.

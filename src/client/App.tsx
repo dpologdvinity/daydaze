@@ -4,6 +4,7 @@
 // ?online=1. Everything else gets state and setters through props. Mounted by
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
+import { recordGuestChallenge } from "../game/city/events/challengeJournal.ts";
 import {
   lazy,
   useCallback,
@@ -462,6 +463,12 @@ const DevPanel = import.meta.env.DEV
 const CityEventPopup = lazy(() =>
   import("./ui/panels/CityEventPopup.tsx").then((m) => ({
     default: m.CityEventPopup,
+  })),
+);
+/** Local city challenge pilots are separate from attendance and other popups. */
+const CityChallengePanel = lazy(() =>
+  import("./city/events/CityChallengePanel.tsx").then((m) => ({
+    default: m.CityChallengePanel,
   })),
 );
 const CourierHud = lazy(() =>
@@ -2131,6 +2138,28 @@ export function App() {
                 void reportCityEvent(event, adoptProgress);
                 // the mob is a dance: join in
                 if (event.kind === "flashmob") setMood("dance");
+              }}
+            />
+          </LazyPanel>
+        )}
+        {venue === "city" && (
+          <LazyPanel>
+            <CityChallengePanel
+              key={`${save.profileId ?? save.name}:${me?.id ?? "offline"}`}
+              journal={save.cityChallenges}
+              guest={me?.isGuest !== false}
+              onDance={(move) => {
+                setDance(move);
+                setMood("dance");
+              }}
+              onComplete={(result) => {
+                setSave((current) =>
+                  account.get().me?.id === me?.id &&
+                  me?.isGuest !== false &&
+                  sameSaveIdentity(current, save)
+                    ? recordGuestChallenge(current, result)
+                    : current,
+                );
               }}
             />
           </LazyPanel>

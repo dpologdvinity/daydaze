@@ -4,6 +4,11 @@
 // display-name rules and random guest names.
 
 import {
+  cleanChallengeJournal,
+  mergeChallengeJournal,
+  type ChallengeJournal,
+} from "./city/events/challengeJournal.ts";
+import {
   cleanCourier,
   NO_COURIER,
   type CourierSave,
@@ -127,7 +132,7 @@ import {
   NO_CLOSET,
   type ClosetSave,
 } from "./avatar/closetSave.ts";
-import { isCoins, STARTING_COINS } from "./economy/wallet.ts";
+import { earn, isCoins, STARTING_COINS } from "./economy/wallet.ts";
 import {
   cleanProgression,
   freshProgression,
@@ -182,6 +187,8 @@ export type SaveV1 = {
   /** Your car where you last parked it; null waits at the home spot. */
   car: ParkedCar | null;
   carMeets?: CarMeetJournal;
+  /** Local guest active event completions, separate from attendance. */
+  cityChallenges?: ChallengeJournal;
   /** The road cars you own; the starter always. */
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
@@ -394,6 +401,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
+  const cityChallenges = cleanChallengeJournal(save.get("cityChallenges"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -463,6 +471,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
     ...(carMeets ? { carMeets } : {}),
+    ...(cityChallenges ? { cityChallenges } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
@@ -545,6 +554,22 @@ export function adoptStoredSave(
   const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   if (carMeets !== merged.carMeets)
     merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
+  const cityChallenges = mergeChallengeJournal(
+    stored.cityChallenges,
+    current.cityChallenges,
+  );
+  if (
+    cityChallenges.journal !== stored.cityChallenges &&
+    cityChallenges.journal
+  ) {
+    merged = {
+      ...merged,
+      cityChallenges: cityChallenges.journal,
+      coins: guestPhotoRewards
+        ? earn(merged.coins, cityChallenges.coins)
+        : merged.coins,
+    };
+  }
   const storedPhotos = stored.photoAssignments ?? [];
   const photoAssignments = mergePhotoAssignments(
     storedPhotos,
