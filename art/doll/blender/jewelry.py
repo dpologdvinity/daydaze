@@ -30,6 +30,7 @@ export), for working on their shapes:
     blender --background --factory-startup --python art/doll/blender/jewelry.py -- /tmp/jewelry [m]
 """
 
+import copy
 import json
 import math
 import os
@@ -67,6 +68,7 @@ class Body:
 
     def __init__(self, ctx):
         self.ctx = ctx
+        self.standoff = 0.0
         skin = np.array(sorted({i for f in ctx.FACES["body"] for i in f}))
         self.idx = skin
         self.pts = ctx.PB[skin]
@@ -78,6 +80,12 @@ class Body:
         faces = [[remap[i] for i in f] for f in ctx.FACES["body"]]
         self.bvh = BVHTree.FromPolygons([tuple(p) for p in self.pts], faces)
         self.bone = {b: i for i, b in enumerate(ctx.BONES)}
+
+    def over(self, standoff):
+        """The same skin and landmarks, with a garment's extra clearance."""
+        body = copy.copy(self)
+        body.standoff = standoff
+        return body
 
     def joint(self, name):
         """A MakeHuman joint helper's center (Blender space)."""
@@ -114,10 +122,11 @@ class Body:
         out = np.interp(steps, steps[good], out[good], period=2 * math.pi)
         # smooth over neighbors, so one stray facet is no bump
         out = np.convolve(np.r_[out[-2:], out, out[:2]], np.ones(5) / 5, "valid")
-        return Frame(center, x, y, axis), out
+        return Frame(center, x, y, axis), out + self.standoff
 
     def outside(self, p, clear):
         """Pushes p out of the skin to `clear` meters above it."""
+        clear += self.standoff
         loc, normal, _i, d = self.bvh.find_nearest(Vector(p))
         if loc is None:
             return np.asarray(p)
@@ -697,7 +706,7 @@ def hang_clear(body, pts, normal, clear=0.0008):
     for p in pts:
         loc, n, _i, _d = body.bvh.find_nearest(Vector(p))
         if loc is not None:
-            worst = max(worst, clear - np.dot(p - np.array(loc), np.array(n)))
+            worst = max(worst, clear + body.standoff - np.dot(p - np.array(loc), np.array(n)))
     return normal * worst
 
 
@@ -1183,6 +1192,58 @@ def build_piece(body, anchors, piece, side):
     return ankles(body, side, piece)
 
 
+# These clearance classes are measured from the base skin. The game selects
+# the appropriate target using each garment's observed neckline and sleeves.
+FIT_STANDOFFS = {
+    "collar": (("over_top", 0.015), ("over_outer", 0.04)),
+    "necklace": (("over_top", 0.015), ("over_outer", 0.04)),
+    "wrist": (("over_sleeve", 0.008),),
+}
+
+
+def fit_offset(body, p, standoff):
+    """Move an existing source point outward by its nearest skin normal."""
+    loc, normal, _i, _d = body.bvh.find_nearest(Vector(p))
+    return np.asarray(normal) * standoff if loc is not None else np.zeros(3)
+
+
+def fit_keys(body, anchors, ob, piece, side, mesh):
+    """Build a matching-topology drape on an inflated skin for each layer.
+
+    A beaded or linked ring can have a different link count after expansion.
+    Preserve its exact existing topology in that case, moving rigid pinned
+    parts with their pins and loose vertices along the surrounding skin.
+    """
+    for name, standoff in FIT_STANDOFFS.get(PIECES[piece], ()):
+        variant = build_piece(body.over(standoff), anchors, piece, side)
+        if variant is not None and variant.verts.shape == mesh.verts.shape and variant.f == mesh.f:
+            coordinates = variant.verts
+        else:
+            print(f"  {piece} {name}: preserving original topology with source-point clearance", flush=True)
+            groups = np.concatenate(mesh.group)
+            pin_shifts = [fit_offset(body, pin, standoff) for pin in mesh.pins]
+            coordinates = np.array([
+                p + (pin_shifts[g] if g >= 0 else fit_offset(body, p, standoff))
+                for p, g in zip(mesh.verts, groups, strict=True)
+            ])
+        assert len(coordinates) == len(ob.data.vertices)
+        key = ob.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", coordinates.ravel())
+        key.value = 0
+
+
+def imported_fit_keys(body, ob, kind):
+    """Imported meshes retain every vertex and material, including their
+    authored skin fit and body morphs. Offset their existing surface without
+    regenerating or changing the source topology."""
+    base = np.array([v.co[:] for v in ob.data.vertices])
+    for name, standoff in FIT_STANDOFFS.get(kind, ()):
+        coordinates = np.array([p + fit_offset(body, p, standoff) for p in base])
+        key = ob.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", coordinates.ravel())
+        key.value = 0
+
+
 def snapshot(ctx):
     """Saves what the pieces are built from, for the quick rebuild."""
     np.savez_compressed(
@@ -1316,6 +1377,7 @@ def downloaded_jewelry(ctx, only):
                 tree.balance()
                 used = [used[tree.find(v.co)[1]] for v in ob.data.vertices]
             proxies.attach(ctx, ob, weights[used], {key: delta[used] for key, delta in keys.items()})
+            imported_fit_keys(body, ob, spec["kind"])
             print(f"community jewelry {name}: {len(ob.data.polygons)} faces", flush=True)
             yield ob
 
@@ -1338,6 +1400,7 @@ def build(ctx, body_ob, body_src):
             name = f"Jewelry_{piece}" + (f"-{side}" if side else "")
             ob = mesh.obj(ctx, name)
             bind(body, ob, mesh)
+            fit_keys(body, anchors, ob, piece, side, mesh)
             made.append(ob)
     made.extend(downloaded_jewelry(ctx, only))
     preview = os.environ.get("JEWELRY_PREVIEW")
