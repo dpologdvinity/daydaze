@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, describe, mock, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
 import { FESTIVALS } from "../../../game/events/festivals/registry.ts";
-import { festivalPreviewSchedule } from "../../../game/events/festivals/schedule.ts";
+import {
+  festivalPreviewSchedule,
+  festivalSchedule,
+} from "../../../game/events/festivals/schedule.ts";
 
 type Rtl = typeof import("@testing-library/react");
 type CalMod = typeof import("./EventCalendar.tsx");
@@ -110,6 +113,103 @@ describe("EventCalendar", () => {
     );
     assert.equal(region.querySelector("[aria-live]"), null);
     assert.ok(region.querySelector('time[datetime="2027-12-01"]'));
+  });
+
+  test("live calendar routes to the physical arrival, obeys travel locks and suppresses preview actions", () => {
+    const defs = FESTIVALS.filter((f) => f.id === "holiday-market").map(
+      (f) => ({ ...f, status: "enabled" as const }),
+    );
+    const rows = festivalSchedule(Date.UTC(2027, 11, 31, 20), "teen", defs);
+    const calls: unknown[] = [];
+    const onGo = (spawn: unknown) => calls.push(spawn);
+    const view = rtl.render(
+      h(cal.AnnualFestivalCalendar, {
+        rows,
+        source: "live",
+        actions: { onGo, fareTo: () => 5 },
+      }),
+    );
+    assert.match(
+      view.getByRole("status").textContent ?? "",
+      /Active festivals: Holiday market/,
+    );
+    const go = view.getByRole("button", {
+      name: /Go to Holiday market at Daydaze Plaza/,
+    });
+    assert.match(go.textContent ?? "", /5 coins/);
+    rtl.fireEvent.click(go);
+    assert.equal(calls.length, 1);
+    view.rerender(
+      h(cal.AnnualFestivalCalendar, {
+        rows,
+        source: "live",
+        actions: { onGo, travelLocked: true },
+      }),
+    );
+    assert.equal(
+      view
+        .getByRole("button", { name: /Go to Holiday market/ })
+        .hasAttribute("disabled"),
+      true,
+    );
+    view.rerender(
+      h(cal.AnnualFestivalCalendar, {
+        rows,
+        source: "url-preview",
+        actions: { onGo },
+      }),
+    );
+    assert.equal(
+      view.queryByRole("button", { name: /Go to Holiday market/ }),
+      null,
+    );
+    view.rerender(
+      h(cal.AnnualFestivalCalendar, {
+        rows,
+        source: "live",
+        actions: { onShowMap: () => calls.push("map") },
+      }),
+    );
+    rtl.fireEvent.click(
+      view.getByRole("button", { name: "Find Holiday market on the city map" }),
+    );
+    assert.equal(calls[1], "map");
+  });
+
+  test("upcoming calendar reminder is opt-in and persisted, with no stale travel action", () => {
+    const defs = FESTIVALS.filter((f) => f.id === "holiday-market").map(
+      (f) => ({ ...f, status: "enabled" as const }),
+    );
+    const rows = festivalSchedule(Date.UTC(2027, 10, 15, 20), "teen", defs);
+    const view = rtl.render(
+      h(cal.AnnualFestivalCalendar, {
+        rows,
+        source: "live",
+        actions: { onGo: () => {} },
+      }),
+    );
+    assert.equal(
+      view.queryByRole("button", { name: /Go to Holiday market/ }),
+      null,
+    );
+    assert.match(
+      view.getByRole("status").textContent ?? "",
+      /No annual festivals active/,
+    );
+    const reminder = view.getByRole("checkbox", {
+      name: /Remind me when Holiday market starts/,
+    });
+    assert.equal(reminder.getAttribute("checked"), null);
+    rtl.fireEvent.click(reminder);
+    assert.match(
+      window.localStorage.getItem("daydaze-festival-reminders-v1") ?? "",
+      /holiday-market:2027-12-01.*pending/,
+    );
+    rtl.fireEvent.click(reminder);
+    assert.equal(
+      window.localStorage.getItem("daydaze-festival-reminders-v1"),
+      "{}",
+    );
   });
 
   test("an empty annual section is absent", () => {

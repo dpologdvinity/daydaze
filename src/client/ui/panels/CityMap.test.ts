@@ -4,6 +4,9 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
+import { festivalMarkers } from "../../../game/events/festivals/discovery.ts";
+import { FESTIVALS } from "../../../game/events/festivals/registry.ts";
+import { festivalSchedule } from "../../../game/events/festivals/schedule.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 
 type Rtl = typeof import("@testing-library/react");
@@ -12,6 +15,7 @@ describe("CityMap marker keyboard access", () => {
   let restoreDom: () => void;
   let rtl: Rtl;
   let h: typeof import("react").createElement;
+  let FestivalMapMarkers: typeof import("./FestivalMapMarkers.tsx").FestivalMapMarkers;
   let CityMap: typeof import("./CityMap.tsx").CityMap;
 
   before(async () => {
@@ -24,6 +28,7 @@ describe("CityMap marker keyboard access", () => {
     h = (await import("react")).createElement;
     rtl = await import("@testing-library/react");
     ({ CityMap } = await import("./CityMap.tsx"));
+    ({ FestivalMapMarkers } = await import("./FestivalMapMarkers.tsx"));
   });
   after(() => {
     Reflect.deleteProperty(globalThis, "Element");
@@ -63,6 +68,51 @@ describe("CityMap marker keyboard access", () => {
     rtl.fireEvent.keyDown(pin, { key: "Enter" });
     rtl.fireEvent.keyDown(pin, { key: " " });
     assert.equal(calls.length, 2);
+  });
+
+  test("festival markers activate on keyboard, respect fares and cargo, clear when expired, and previews cannot travel", () => {
+    const defs = FESTIVALS.filter((f) => f.id === "holiday-market").map(
+      (f) => ({ ...f, status: "enabled" as const }),
+    );
+    const markers = festivalMarkers(
+      festivalSchedule(Date.UTC(2027, 11, 31, 20), "teen", defs),
+      "teen",
+    );
+    const calls: unknown[] = [];
+    const props = {
+      markers,
+      preview: false,
+      locked: false,
+      onGo: (spawn: unknown) => calls.push(spawn),
+      fareTo: () => 5,
+    };
+    const view = rtl.render(h("svg", null, h(FestivalMapMarkers, props)));
+    const pin = view.getByRole("button", {
+      name: /Go to Holiday market.*5 coins/,
+    });
+    assert.equal(pin.getAttribute("tabindex"), "0");
+    rtl.fireEvent.keyDown(pin, { key: "Enter" });
+    rtl.fireEvent.keyDown(pin, { key: " " });
+    assert.deepEqual(calls, [markers[0].route.spawn, markers[0].route.spawn]);
+    view.rerender(
+      h("svg", null, h(FestivalMapMarkers, { ...props, locked: true })),
+    );
+    assert.equal(pin.getAttribute("aria-disabled"), "true");
+    rtl.fireEvent.click(pin);
+    assert.equal(calls.length, 2);
+    view.rerender(
+      h(
+        "svg",
+        null,
+        h(FestivalMapMarkers, { ...props, preview: true, fareTo: undefined }),
+      ),
+    );
+    assert.equal(view.queryByRole("button"), null);
+    assert.match(view.container.textContent ?? "", /Preview/);
+    view.rerender(
+      h("svg", null, h(FestivalMapMarkers, { ...props, markers: [] })),
+    );
+    assert.equal(view.container.querySelector(".festival-map-pin"), null);
   });
 
   test("Enter on a bus stop travels to its stop", () => {

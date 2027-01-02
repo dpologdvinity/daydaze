@@ -524,3 +524,25 @@ header.venue {
     right: calc(16px + env(safe-area-inset-right));
   }
 }
+
+/* A single opt-in notification remains dismissible and clears when the festival ends. */
+.festival-reminder {
+  position: fixed;
+  top: 5.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(80vw, 30rem);
+  padding: 8px 12px;
+  border: 1px solid var(--amber);
+  border-radius: 12px;
+  background: #20132d;
+  color: white;
+  z-index: 6;
+}
+.festival-reminder p {
+  margin: 0;
+}

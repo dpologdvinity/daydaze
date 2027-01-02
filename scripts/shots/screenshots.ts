@@ -4684,6 +4684,40 @@ const SHOTS: {
     },
   },
   {
+    // Annual event markers on the map are preview-only until content ships.
+    name: "festival-map-preview",
+    query: "room=city&date=2027-10-31",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/cityMapRequest.ts').then(m=>m.requestCityMap())",
+      );
+      await expect(
+        page
+          .getByRole("dialog", { name: "City map" })
+          .locator(".festival-map-pin")
+          .first(),
+      ).toBeVisible({ timeout: 120_000 });
+    },
+  },
+  {
+    name: "festival-phone-preview",
+    query: "room=city&date=2027-10-31",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("button", { name: "City events" }).click();
+      const annual = page
+        .getByRole("dialog", { name: "City events" })
+        .getByRole("region", { name: "Annual festivals" });
+      await expect(annual).toContainText("Halloween night");
+      await annual.scrollIntoViewIfNeeded();
+    },
+  },
+  {
     // weekly club events schedule inside the city map dialog
     name: "event-calendar",
     query: "room=city",

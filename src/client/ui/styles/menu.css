@@ -1505,3 +1505,40 @@
 .recipe-records li span {
   font-size: 0.85em;
 }
+
+/* Annual event arrivals use the existing city travel controls and keyboard focus. */
+.festival-route,
+.festival-reminder-option {
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.festival-route small {
+  color: var(--lilac);
+}
+.annual-festival-calendar button {
+  min-height: 32px;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.annual-festival-calendar button:focus-visible,
+.festival-reminder-option input:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.leg-festival {
+  background: #ffe176;
+}
+
+.festival-map-pin[aria-hidden="true"] {
+  pointer-events: none;
+  cursor: default;
+}
+
+.festival-map-nearby {
+  margin: 6px 0;
+  color: var(--amber);
+  font-size: 14px;
+}

@@ -265,6 +265,16 @@ const CityMap = lazy(() =>
 const DeliveryApp = lazy(() =>
   import("../phone/DeliveryApp.tsx").then((m) => ({ default: m.DeliveryApp })),
 );
+const FestivalPhone = lazy(() =>
+  import("../phone/FestivalPhone.tsx").then((m) => ({
+    default: m.FestivalPhone,
+  })),
+);
+const FestivalReminderHud = lazy(() =>
+  import("../../city/events/FestivalReminderHud.tsx").then((m) => ({
+    default: m.FestivalReminderHud,
+  })),
+);
 const Mirror = lazy(() =>
   import("../wardrobe/MirrorPanel.tsx").then((m) => ({ default: m.Mirror })),
 );
@@ -576,6 +586,7 @@ export function Overlay({
   const shopClosed = useServiceStatus(shopVenue);
   // The Plate Rush delivery app and the city map dialog are open.
   const [phone, setPhone] = useState(false);
+  const [festivalPhone, setFestivalPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
   const [clusterHost, setClusterHost] = useState<HTMLElement | null>(null);
@@ -671,6 +682,24 @@ export function Overlay({
         <MenuButton />
       </div>
 
+      {festivalPhone && (
+        <LazyPanel onContinue={() => setFestivalPhone(false)}>
+          <FestivalPhone
+            onClose={() => setFestivalPhone(false)}
+            onOpenMap={
+              room === "city"
+                ? () => {
+                    setFestivalPhone(false);
+                    setMapOpen(true);
+                  }
+                : undefined
+            }
+          />
+        </LazyPanel>
+      )}
+      <LazyPanel>
+        <FestivalReminderHud />
+      </LazyPanel>
       {phone && (
         <LazyPanel onContinue={() => setPhone(false)}>
           <DeliveryApp
@@ -1122,6 +1151,18 @@ export function Overlay({
                   City map
                 </button>
               )}
+              <button
+                type="button"
+                className="drink"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  closeMenu();
+                  setFestivalPhone(true);
+                }}
+              >
+                <MapIcon size={28} />
+                City events
+              </button>
               <button
                 type="button"
                 className="drink"

@@ -21,3 +21,12 @@ Dialogs, sheets and cards opened from the HUD, the game menu or a room: shops, t
 ## Connections
 
 Built from [`../kit/`](../kit/README.md); open and selection state lives in [`../state/`](../state/README.md). Styles: `../styles/panels.css`, `games.css`, `menu.css`, `photoBooth.css`.
+
+Annual festival discovery lives in `EventCalendar.tsx` and
+`FestivalMapMarkers.tsx`. Enabled, active occurrences use the existing city map
+travel callback (including taxi pricing and the courier lock), landing at a
+real neighborhood or venue entrance. Chained standalone trips show directions
+through existing room portals. Upcoming entries retain dates and optional
+reminders, without stale travel pins. Shared arrivals group into one marker,
+while the annual list retains each celebration. The map identifies nearby active celebrations in the current city district. Development preview markers
+are inspection-only and planned definitions remain hidden in live play.

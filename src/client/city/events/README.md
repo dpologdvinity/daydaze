@@ -27,13 +27,14 @@ The city's timed and one-off events as seen from the client: the park band, the 
 
 ## HUD panels and state bridges
 
-| File                                                       | What it does                                                                                        |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `BandPanel.tsx`, `bandDesk.ts`                             | The band card with a bandleader chat, and the store the shell writes it through                     |
-| `CityFindAction.tsx`, `cityFindDesk.ts`, `useCityFinds.ts` | The pickup dock button, the scene/HUD store, and the hook that commits a pickup to the save         |
-| `CourierHud.tsx`, `courierDesk.ts`                         | The courier contract card (clock, cargo, compass) and the store/impact hook linking it to the scene |
-| `RecordsPanel.tsx`                                         | The Vinyl Vault panel (preview and buy records) and the home record player                          |
-| `CityNews.tsx`                                             | A dismissible headline ticker built from the online score boards                                    |
+| File                                                                      | What it does                                                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `BandPanel.tsx`, `bandDesk.ts`                                            | The band card with a bandleader chat, and the store the shell writes it through                        |
+| `CityFindAction.tsx`, `cityFindDesk.ts`, `useCityFinds.ts`                | The pickup dock button, the scene/HUD store, and the hook that commits a pickup to the save            |
+| `CourierHud.tsx`, `courierDesk.ts`                                        | The courier contract card (clock, cargo, compass) and the store/impact hook linking it to the scene    |
+| `RecordsPanel.tsx`                                                        | The Vinyl Vault panel (preview and buy records) and the home record player                             |
+| `CityNews.tsx`                                                            | A dismissible headline ticker built from the online score boards and verified annual festival schedule |
+| `festivalDiscovery.ts`, `festivalReminders.ts`, `FestivalReminderHud.tsx` | Annual dates, upcoming preferences, seen receipts and one-time start reminders                         |
 
 ## Notes
 
