@@ -140,3 +140,18 @@ test("a bow is tinted independently without replacing its authored material", ()
   assert.ok(dyed instanceof MeshStandardMaterial);
   assert.equal(dyed.color.getHexString(), "112233");
 });
+
+test("source hair hardware retains its authored metal and color under hair and tie dye", () => {
+  const authored = new MeshStandardMaterial({
+    name: "hair_original_beaded-cornrows_0_hardware",
+    color: "#e5b26f",
+    metalness: 0.9,
+    roughness: 0.12,
+  });
+  const clone = cloneSourceHairMaterial(authored, "#123456", "#69d4f1");
+  assert.ok(clone instanceof MeshStandardMaterial);
+  assert.notEqual(clone, authored);
+  assert.equal(clone.color.getHexString(), authored.color.getHexString());
+  assert.equal(clone.metalness, authored.metalness);
+  assert.equal(clone.roughness, authored.roughness);
+});

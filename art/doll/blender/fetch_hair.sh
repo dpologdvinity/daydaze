@@ -14,6 +14,8 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-jamalbenjamin-poly-bantu-wig-69f88 69f888d378f0461e8552cdc24620296d"
+  "hair-sketchfab-ocbacon-cornrow-braids-hairstyle-c8052 c8052613e7894027a272e5af04ca8da4"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-teacherap123-braids-5f4e4 5f4e4ae2c6bb40aebfaf509c50b72029"

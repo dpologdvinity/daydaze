@@ -923,6 +923,11 @@ def _finish(ctx, parts, scalp):
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        # Only the distant copies of the dense knot sculpts are simplified.
+        if sid in ("bantu-knots", "bantu-wig"):
+            twin = _decimated_hair_copy(ob, 0.03 if sid == "bantu-knots" else 0.07)
+            twin.name = twin.data.name = f"Hair_{sid}@lo"
+            out.append(twin)
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):

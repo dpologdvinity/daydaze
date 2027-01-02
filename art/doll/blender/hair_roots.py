@@ -56,6 +56,9 @@ SKIP = {
     "head-wrap",
     "turban",
     "cornrows",
+    "bantu-knots",
+    "beaded-cornrows",
+    "bantu-wig",
     # Braided pigtails already have a painted hairline.
     "braided-pigtails",
     # The unlit crop already has a cutout hairline in its source atlas.
