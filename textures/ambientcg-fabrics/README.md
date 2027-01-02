@@ -9,5 +9,6 @@ shared tintable garment color and normal maps in public/textures/fabrics/.
 | Fabric 036 | https://ambientcg.com/view?id=Fabric036 | Satin and silk fine weave |
 | Fabric 084 | https://ambientcg.com/view?id=Fabric084 | Faux fur |
 | Fabric 085 | https://ambientcg.com/view?id=Fabric085 | Wool |
+| Fabric 070 | https://ambientcg.com/view?id=Fabric070 | Sports mesh |
 
 License: https://docs.ambientcg.com/license/
