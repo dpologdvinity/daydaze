@@ -67,6 +67,8 @@ SKIP = {
     "braided-mohawk",
     # The VP08 taper already includes a scalp layer.
     "curly-taper",
+    # Bow Braids already have a source hairline around the frontal curls.
+    "bow-braids",
     *hair_built.STYLE_IDS,
 }
 
