@@ -4371,6 +4371,14 @@ export const CREDITS: readonly {
           "Three hairstyles (long half up, Viking undercut and slicked flow) from the untextured hair-card collection, split from their mannequins and fitted to both dolls. A generated strand image adds tintable detail and soft edges (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
+        title: "Small Brown Curly Hairs 05",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5d92e7bd3b4f4b08ac7f27a057e0bae0",
+        usedFor:
+          "MotionStudioArts' model is fitted to both bodies as Spiral curls. The close-up fits retain all 77,242 source triangles and the original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "12 Real-time woman Hairstyles collection 09",
         author: "Vincent Page",
         license: "CC-BY 4.0",

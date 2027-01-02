@@ -1631,6 +1631,9 @@ function buildPart(
         tint.kind === "hair"
           ? cloneSourceHairMaterial(src.material, tint.color)
           : null;
+      // Draw opted-in translucent scalp layers before the strands that cover them.
+      if (sourceHair?.userData.hair_source_underlay === true)
+        mesh.renderOrder = -1;
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it

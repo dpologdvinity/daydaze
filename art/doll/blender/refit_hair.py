@@ -69,6 +69,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
 #   probe_cap: probe scalp faces for intersections after fitting (default true);
 #              skip for authored shells that only need vertex clearance
+#   underlay_cap: draw the original transparent scalp before covering strands
 #   scale:  multiplies the fitted size; offset: meters (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
@@ -278,6 +279,7 @@ STYLES: dict[str, dict] = {
         # The nape and temples wrap closely around the source skull. Large
         # radial pushes near the ears can pull the authored shell past the curls.
         "probe_cap": False,
+        "underlay_cap": True,
         "tris": FULL,
         "lift": 0.003,
         "textures": True,
@@ -930,6 +932,8 @@ def build_style(ctx, sid, opts):
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if cap and opts.get("underlay_cap"):
+                    m["hair_source_underlay"] = True
                 if px is not None:
                     set_source_luminance(m, px)
                 elif m.node_tree:
