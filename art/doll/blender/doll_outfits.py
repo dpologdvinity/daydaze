@@ -1029,7 +1029,9 @@ HEM_OVER = 0.006
 # A bottom standing more than this far outside the body's own outline between
 # the hips and the waist is a skirt by shape, whatever it is registered as (the
 # kiki skirt flares 14 cm at the waist; every trouser is within 1.5 cm), and no
-# hem is pushed over it: a tee's hem would balloon (fitted).
+# hem is pushed over it: a tee's hem would balloon (fitted). The check spans
+# the whole zone hem_over moves, up to HEM_EASE above the hem's own band:
+# a bottom wide only above the waist still threw hems 11 cm out there.
 HEM_CAP = 0.03
 HEM_KEEP = 0.04  # meters: the most basis slack a hem carries into a body shape (hem_over)
 # meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
@@ -1245,25 +1247,51 @@ def trouser_union(trousers):
     return get
 
 
-def over_cloth(co, ramp, union, gap):
+def over_cloth(co, ramp, union, gap, faces=()):
     """`co` moved level out from the trousers' axis, by `ramp` of the way,
     to stand `gap` (one per vertex) outside the outermost trouser surface
     on that line: a horizontal ray from well outside, back in toward the
-    axis at the vertex's height, meets the roomiest cloth there first. Cloth
-    already further out stays. Returns the new coordinates and each
-    vertex's clearance before the move (inf where the line meets no cloth)."""
+    axis at the vertex's height, meets the roomiest cloth there first; a
+    vertex level with the waistband's top rim, whose ray skims over it,
+    takes the cloth just below. Then the `faces` wholly in the zone: a flat
+    face over a convex bulge (the seat) dips inside between corners that
+    are outside, so a face whose center lacks the gap pushes its corners
+    by the deficit. Cloth already further out stays. Returns the new
+    coordinates and each vertex's clearance before the move (inf where
+    the line meets no cloth)."""
     pts, tree = union
     co = co.copy()
-    r, _reach, dirs, center = slice_reach(co, ramp > 0, pts)
-    clearance = np.full(len(co), np.inf)
-    for i in np.flatnonzero((ramp > 0) & ~np.isnan(r)):
-        d = Vector((dirs[i, 0], dirs[i, 1], 0.0))
-        hit = tree.ray_cast(Vector((center[i, 0], center[i, 1], co[i, 2])) + d, -d, 1.0)
-        if hit[0] is None:
-            continue
-        clearance[i] = r[i] - (hit[0].xy - Vector(center[i])).length
-        if clearance[i] < gap[i]:
-            co[i, :2] += dirs[i] * (gap[i] - clearance[i]) * ramp[i]
+    zone = ramp > 0
+
+    def clearance_of(points, where):
+        r, _reach, dirs, center = slice_reach(points, where, pts)
+        out = np.full(len(points), np.inf)
+        for i in np.flatnonzero(where & ~np.isnan(r)):
+            d = Vector((dirs[i, 0], dirs[i, 1], 0.0))
+            c = Vector((center[i, 0], center[i, 1], points[i, 2]))
+            for dz in (0.0, -0.015):
+                hit = tree.ray_cast(c + d + Vector((0.0, 0.0, dz)), -d, 1.0)
+                if hit[0] is not None:
+                    out[i] = r[i] - (hit[0].xy - c.xy).length
+                    break
+        return out, dirs
+
+    clearance, dirs = clearance_of(co, zone)
+    co[:, :2] += dirs * (np.maximum(gap - clearance, 0) * ramp)[:, None]
+    inzone = [f for f in faces if all(zone[v] for v in f)]
+    for _ in range(2):
+        if not inzone:
+            break
+        centers = np.array([co[list(f)].mean(0) for f in inzone])
+        mid, _d = clearance_of(centers, np.ones(len(centers), bool))
+        need = np.maximum(np.array([gap[list(f)].mean() for f in inzone]) - mid, 0)
+        if need.max() < 1e-4:
+            break
+        push = np.zeros(len(co))
+        for f, n in zip(inzone, need):
+            for v in f:
+                push[v] = max(push[v], n)
+        co[:, :2] += dirs * (push * ramp)[:, None]
     return co, clearance
 
 
@@ -1280,7 +1308,8 @@ def hem_over(ob, union, waist):
     ramp = np.clip((waist + HEM_FREE + HEM_EASE - basis[:, 2]) / HEM_EASE, 0, 1) * (arm_weight(ob) < 0.05)
     if not ramp.any():
         return
-    new_basis, _before = over_cloth(basis, ramp, union("Basis"), np.full(count, HEM_OVER))
+    faces = [tuple(p.vertices) for p in ob.data.polygons]
+    new_basis, _before = over_cloth(basis, ramp, union("Basis"), np.full(count, HEM_OVER), faces)
     # the clearance the hem keeps in the basis, which every body shape keeps
     # too (up to HEM_KEEP): the client adds the keys, and a key pushed only
     # to HEM_OVER would spend the basis's slack, so plus and hips together
@@ -1291,7 +1320,7 @@ def hem_over(ob, union, waist):
         if k.name == "Basis":
             continue
         co = read_key(k, count)
-        new = over_cloth(co, ramp, union(k.name), keep)[0] if k.name in BODY_SHAPES else co - basis + new_basis
+        new = over_cloth(co, ramp, union(k.name), keep, faces)[0] if k.name in BODY_SHAPES else co - basis + new_basis
         k.data.foreach_set("co", new.ravel())
     keys["Basis"].data.foreach_set("co", new_basis.ravel())
     ob.data.vertices.foreach_set("co", new_basis.ravel())
@@ -1352,7 +1381,7 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     trousers = [
         ob for ob in out
         if ob.name.startswith("Bottom") and ob.name not in skirts and ob.name != "Bottom_pencil-skirt"
-        and fitted(ob, body_pts, hip - 0.1, waist + HEM_FREE)
+        and fitted(ob, body_pts, hip - 0.1, waist + HEM_FREE + HEM_EASE)
     ]
     union = trouser_union(trousers)
     for ob in out:
