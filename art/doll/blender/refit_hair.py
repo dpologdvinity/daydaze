@@ -171,7 +171,7 @@ STYLES: dict[str, dict] = {
     "buns": {"src": "hair-sketchfab-greedyengine-hair-double-buns-f77fc", "head": "Mesh_Mannequin", "keep": ["Hair"]},
     # marvibun, CC-BY
     "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
-    # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
+    # witmerad, CC-BY: the photographed cloth and its separate face opening
     "hijab": {
         "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.14,
         "textures": True, "original_maps": True, "authored_normals": True,
@@ -892,6 +892,27 @@ def ease_hijab_opening(ctx, co, drop):
     influence = ahead * across * below * above_chest
     out = co.copy()
     out[:, 2] -= drop * influence * influence * (3 - 2 * influence)
+    # The scanned crown is shallow at the back, and its drape ends close
+    # to the shoulders. Expand the actual cloth as coherent bands, keeping
+    # the photographed inner lining inside instead of projecting it outward.
+    head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+    high = np.clip((out[:, 2] - head_height + 0.08) / 0.08, 0, 1)
+    back = np.clip((out[:, 1] + 0.01) / 0.06, 0, 1)
+    # The masculine body's broader upper torso needs the lower front cloth
+    # to tuck under its collar instead of floating out from the jacket.
+    masculine = ctx.SEX == "male"
+    low = np.clip((head_height + (0.05 if masculine else 0.015) - out[:, 2]) / (0.12 if masculine else 0.095), 0, 1)
+    front = np.clip((-out[:, 1] - 0.035) / 0.09, 0, 1)
+    hem = np.clip((head_height - 0.035 - out[:, 2]) / 0.065, 0, 1)
+    high = high * high * (3 - 2 * high)
+    back = back * back * (3 - 2 * back)
+    low = low * low * (3 - 2 * low)
+    front = front * front * (3 - 2 * front)
+    hem = hem * hem * (3 - 2 * hem)
+    front_clearance = 0.012 * front * hem if masculine else -0.045 * front * low
+    out[:, 1] += 0.045 * back * high + 0.020 * back * low + front_clearance
+    out[:, 0] *= 1 + (0.04 if masculine else 0.16) * low
+    out[:, 2] -= (0.008 if masculine else 0.028) * low
     return out
 
 
@@ -1140,8 +1161,8 @@ def build_style(ctx, sid, opts):
     tree.balance()
     near = skin[[tree.find(p)[1] for p in co]]
     if sid == "hijab":
-        # Smooth the cloth's neck/shoulder weights across adjacent skin
-        # points so neighboring fold vertices cannot follow different bones.
+        # Use nearby skin for smooth local body-shape adaptation, while
+        # a continuous rig gradient lets the cloth follow the shoulders.
         hits = [tree.find_n(p, 3) for p in co]
         ids = skin[np.array([[hit[1] for hit in row] for row in hits])]
         mix = 1 / np.maximum(np.array([[hit[2] for hit in row] for row in hits]), 0.001)
