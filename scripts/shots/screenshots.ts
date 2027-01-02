@@ -6080,6 +6080,19 @@ const SHOTS: {
       ).toBeVisible();
     },
   },
+  {
+    name: "contracts-phone",
+    query: "room=city",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Contracts", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Contracts" }),
+      ).toBeVisible();
+    },
+  },
   // the paired kisses mid-kiss, in profile, at three height pairings
   lineupShot("together-kiss", "emote=kiss", "together"),
   lineupShot("together-cheek-kiss", "emote=cheek-kiss", "together"),

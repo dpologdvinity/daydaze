@@ -63,6 +63,7 @@ if (IN_ONLINE_CHILD) {
     reportEventNights,
     reportLift,
     reportScore,
+    reportContract,
     reportTitle,
     reportCourierFinish,
     reportCityEvent,
@@ -816,6 +817,43 @@ if (IN_ONLINE_CHILD) {
     capped,
   });
 
+  test("account contract actions adopt only successful replies for the same account", async () => {
+    const progress = session.progress;
+    const orig = progress.contractAction;
+    const adopted: number[] = [];
+    const adopt = () => void adopted.push(1);
+    let calls = 0;
+    try {
+      progress.contractAction = async () => {
+        calls++;
+        return { ok: true, value: scoreReply(1) };
+      };
+      setAccount(guest);
+      assert.equal(await reportContract({ action: "open" }, adopt), false);
+      assert.equal(calls, 0);
+      setAccount(runner);
+      assert.equal(await reportContract({ action: "open" }, adopt), true);
+      assert.deepEqual(adopted, [1]);
+      progress.contractAction = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      assert.equal(
+        await reportContract({ action: "decline", id: "bowling#1" }, adopt),
+        false,
+      );
+      progress.contractAction = async () => {
+        setAccount(guest);
+        return { ok: true, value: scoreReply(2) };
+      };
+      assert.equal(await reportContract({ action: "open" }, adopt), false);
+      assert.deepEqual(adopted, [1]);
+    } finally {
+      progress.contractAction = orig;
+    }
+  });
+
   test("a finished game's score reaches the server and the prize card", async () => {
     const progress = session.progress;
     const orig = progress.submitScore;
@@ -852,10 +890,11 @@ if (IN_ONLINE_CHILD) {
         status: 0,
         error: "network",
       });
-      await reportScore("trivia", 6, 8, adopt);
+      await reportScore("trivia", 6, 8, adopt, "trivia#2");
       assert.match(prizeDesk.get().note, /Offline/);
       const sent: number[] = [];
-      progress.submitScore = async (_game, score) => {
+      progress.submitScore = async (_game, score, contractId) => {
+        if (score === 6) assert.equal(contractId, "trivia#2");
         sent.push(score);
         return { ok: true, value: scoreReply(2, true) };
       };

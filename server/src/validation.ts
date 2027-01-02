@@ -5,6 +5,7 @@
 // fresh objects so callers cannot be handed attacker-owned references. The
 // schemas themselves live in src/game and src/net; routes.ts validates paths.
 
+import type { ContractAction } from "../../src/game/economy/contractSession.ts";
 import {
   CITY_ATTENDANCE_KINDS,
   type CityAttendanceKind,
@@ -207,17 +208,35 @@ export function parseTarget(body: unknown): string | null {
   return isNetworkId(targetId) ? targetId : null;
 }
 
+/** A bounded offer identifier, validated against the authoritative board at settlement. */
+function isContractId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z-]+#[0-9]{1,9}$/.test(value);
+}
+
+/** Opening or choosing an offer on the account's board. */
+export function parseContractAction(body: unknown): ContractAction | null {
+  const f = fields(body);
+  const action = f.get("action");
+  const id = f.get("id");
+  if (action === "open") return { action };
+  return (action === "accept" || action === "decline") && isContractId(id)
+    ? { action, id }
+    : null;
+}
+
 /** A finished minigame: which one and the score. The server grades it. */
 export function parseScoreSubmission(
   body: unknown,
-): { game: PrizeGame; score: number } | null {
+): { game: PrizeGame; score: number; contractId?: string } | null {
   const f = fields(body);
   const game = f.get("game");
   const score = f.get("score");
+  const contractId = f.get("contractId");
   return isPrizeGame(game) &&
     typeof score === "number" &&
-    Number.isFinite(score)
-    ? { game, score }
+    Number.isFinite(score) &&
+    (contractId === undefined || isContractId(contractId))
+    ? { game, score, ...(contractId === undefined ? {} : { contractId }) }
     : null;
 }
 

@@ -251,6 +251,14 @@ test("progress routes use the right method, path and body, and validate replies"
   const score = await api.submitScore("bowling", 150);
   assert.equal(score.ok, false, "a score reply without its grade is refused");
   assert.equal(calls.at(-1)?.init.body, '{"game":"bowling","score":150}');
+  assert.equal((await api.contractAction({ action: "open" })).ok, true);
+  assert.equal(calls.at(-1)?.url, "/api/progress/contract");
+  assert.equal(calls.at(-1)?.init.body, '{"action":"open"}');
+  await api.submitScore("bowling", 150, "bowling#1");
+  assert.equal(
+    calls.at(-1)?.init.body,
+    '{"game":"bowling","score":150,"contractId":"bowling#1"}',
+  );
 });
 
 test("journal retries request the journal-only save mode and keep progress revision header", async () => {

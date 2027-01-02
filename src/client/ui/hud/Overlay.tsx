@@ -28,6 +28,7 @@ import { collectionsBook } from "../state/collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "../menus/GameMenu.tsx";
 import { Button } from "../kit/index.ts";
+import type { ContractSession } from "../../../game/economy/contractSession.ts";
 import type { CrimeSave } from "../../../game/crime/record.ts";
 import type { Caught } from "../panels/ShopliftPanel.tsx";
 import { VendingPanel } from "../../vending/VendingPanel.tsx";
@@ -262,6 +263,11 @@ const DanceOffHud = lazy(() =>
 const CityMap = lazy(() =>
   import("../panels/CityMap.tsx").then((m) => ({ default: m.CityMap })),
 );
+const ContractsApp = lazy(() =>
+  import("../phone/ContractsApp.tsx").then((m) => ({
+    default: m.ContractsApp,
+  })),
+);
 const DeliveryApp = lazy(() =>
   import("../phone/DeliveryApp.tsx").then((m) => ({ default: m.DeliveryApp })),
 );
@@ -458,6 +464,10 @@ export function Overlay({
   coins,
   progression,
   shifts,
+  contracts,
+  onOpenContracts,
+  onAcceptContract,
+  onDeclineContract,
   onTitle,
   wardrobe,
   onBuy,
@@ -513,6 +523,10 @@ export function Overlay({
   coins: number;
   progression: Progression;
   shifts: ShiftsSave;
+  contracts: ContractSession | undefined;
+  onOpenContracts: () => Promise<boolean>;
+  onAcceptContract: (id: string) => Promise<boolean>;
+  onDeclineContract: (id: string) => Promise<boolean>;
   onTitle: (title: string | null) => void;
   wardrobe: readonly string[];
   onBuy: (id: string, store?: ShopId, day?: number) => PurchaseResult;
@@ -576,6 +590,28 @@ export function Overlay({
   const shopClosed = useServiceStatus(shopVenue);
   // The Plate Rush delivery app and the city map dialog are open.
   const [phone, setPhone] = useState(false);
+  const [contractsOpen, setContractsOpen] = useState(false);
+  const [contractsReady, setContractsReady] = useState(false);
+  const [contractsBusy, setContractsBusy] = useState(false);
+  const [contractNotice, setContractNotice] = useState("");
+  async function updateContracts(
+    action: () => Promise<boolean>,
+    opening = false,
+  ) {
+    if (contractsBusy) return;
+    if (opening) setContractsReady(false);
+    setContractsBusy(true);
+    setContractNotice("");
+    try {
+      const ok = await action();
+      if (opening) setContractsReady(ok);
+      if (!ok) setContractNotice("Couldn't update contracts. Try again.");
+    } catch {
+      setContractNotice("Couldn't update contracts. Try again.");
+    } finally {
+      setContractsBusy(false);
+    }
+  }
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
   const [clusterHost, setClusterHost] = useState<HTMLElement | null>(null);
@@ -661,6 +697,23 @@ export function Overlay({
         <MenuButton />
       </div>
 
+      {contractsOpen && (
+        <LazyPanel onContinue={() => setContractsOpen(false)}>
+          <ContractsApp
+            state={contractsReady ? contracts : undefined}
+            venue={venue}
+            busy={contractsBusy}
+            notice={contractNotice}
+            onRetry={() => void updateContracts(onOpenContracts, true)}
+            onAccept={(id) => void updateContracts(() => onAcceptContract(id))}
+            onDecline={(id) =>
+              void updateContracts(() => onDeclineContract(id))
+            }
+            onGo={onCityTravel}
+            onClose={() => setContractsOpen(false)}
+          />
+        </LazyPanel>
+      )}
       {phone && (
         <LazyPanel onContinue={() => setPhone(false)}>
           <DeliveryApp
@@ -1123,6 +1176,19 @@ export function Overlay({
               >
                 <PlateIcon />
                 Plate Rush
+              </button>
+              <button
+                type="button"
+                className="drink"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  closeMenu();
+                  void updateContracts(onOpenContracts, true);
+                  setContractsOpen(true);
+                }}
+              >
+                <CollectionsIcon />
+                Contracts
               </button>
               <button
                 type="button"

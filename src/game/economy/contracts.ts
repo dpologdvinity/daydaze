@@ -139,7 +139,7 @@ function goalFor(entry: History[PrizeGame]): ContractGoal {
 }
 
 /** The phone's one-line text for a contract. */
-function textFor(game: PrizeGame, goal: ContractGoal): string {
+export function textFor(game: PrizeGame, goal: ContractGoal): string {
   const label = PRIZE_TABLES[game].label;
   return goal.kind === "play"
     ? `Try ${label}`

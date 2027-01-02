@@ -111,6 +111,10 @@ import {
   mergeHobbyRecords,
   mergeHobbyUpload,
 } from "./progression/hobbyMilestones.ts";
+import {
+  cleanContractSession,
+  type ContractSession,
+} from "./economy/contractSession.ts";
 import { cleanBests, type Bests } from "./economy/prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./social/npcMemory.ts";
 import { validatePet, type PetSave } from "./venues/outdoors/pet.ts";
@@ -177,6 +181,8 @@ export type SaveV1 = {
   courier: CourierSave;
   /** Each game's personal best. */
   bests: Bests;
+  /** Accepted offer and its remaining board, persisted between visits. */
+  contracts?: ContractSession;
   /** Today's challenges already reached. */
   challenges: ChallengeSave;
   progression: Progression;
@@ -393,6 +399,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   // `hobbyCoins` and the other optional fields are spread in only when valid,
   // so absent stays absent and a save round-trips byte for byte.
   const bouquet = save.get("bouquet");
+  const contracts = cleanContractSession(save.get("contracts"));
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
@@ -464,6 +471,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     crime: validateCrime(save.get("crime")),
     courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
+    ...(contracts ? { contracts } : {}),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),

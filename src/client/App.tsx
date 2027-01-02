@@ -62,6 +62,7 @@ import {
   reportEventNights,
   reportLift,
   reportScore,
+  reportContract,
   reportShift,
   reportTitle,
 } from "./net/progress.ts";
@@ -183,7 +184,6 @@ import { buyPopupItem } from "../game/city/events/popupMerchant.ts";
 import { popupClocks } from "./city/events/eventClocks.ts";
 import { playCheer, playFanfare } from "../audio/worldSounds.ts";
 import {
-  applyPrize,
   finishShift,
   scorePrize,
   rewardSteal,
@@ -203,6 +203,15 @@ import { RankMoment } from "./ui/panels/Progression.tsx";
 import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { ownLook } from "./ui/state/ownLook.ts";
+import {
+  contractBonusFor,
+  settleContractPrize,
+} from "../game/economy/contractRewards.ts";
+import {
+  chooseContract,
+  declineContract,
+  newContractSession,
+} from "../game/economy/contractSession.ts";
 import { clearPending, postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
 import { shiftDesk } from "./ui/state/shiftDesk.ts";
 import { npcDesk } from "./ui/state/npcDesk.ts";
@@ -1823,14 +1832,30 @@ export function App() {
       clearPending();
       return;
     }
-    // the chosen first-night path finishes with its ordinary prize: no extra pay
+    const accountBound = account.get().me?.isGuest === false;
+    const contractId = latest.current.contracts?.accepted ?? undefined;
     setSave((s) =>
-      withNightDone(applyPrize(s, pending.game, result), pending.game),
+      withNightDone(
+        settleContractPrize(s, pending.game, result, now, accountBound),
+        pending.game,
+      ),
     );
-    const at = postPrize(result.prize, result.daily, result.xp);
+    const contractBonus = contractBonusFor(
+      latest.current.contracts,
+      pending.game,
+      result.prize.grade,
+      accountBound,
+    );
+    const at = postPrize(result.prize, result.daily, result.xp + contractBonus);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
-    void reportScore(pending.game, pending.score, at, adoptProgress);
+    void reportScore(
+      pending.game,
+      pending.score,
+      at,
+      adoptProgress,
+      accountBound ? contractId : undefined,
+    );
     if (!latest.current.settings.muted)
       playFanfare(
         result.prize.grade === "S" ? 1 : result.prize.grade === "A" ? 0.6 : 0,
@@ -2369,6 +2394,37 @@ export function App() {
           setCloset={setCloset}
           progression={save.progression}
           shifts={save.shifts}
+          contracts={save.contracts}
+          onOpenContracts={async () => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "open" }, adoptProgress);
+            setSave((s) =>
+              s.contracts
+                ? s
+                : { ...s, contracts: newContractSession(Date.now()) },
+            );
+            return true;
+          }}
+          onAcceptContract={async (id) => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "accept", id }, adoptProgress);
+            setSave((s) =>
+              s.contracts
+                ? { ...s, contracts: chooseContract(s.contracts, id) }
+                : s,
+            );
+            return true;
+          }}
+          onDeclineContract={async (id) => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "decline", id }, adoptProgress);
+            setSave((s) =>
+              s.contracts
+                ? { ...s, contracts: declineContract(s.contracts, id) }
+                : s,
+            );
+            return true;
+          }}
           onTitle={(title) => {
             setSave((s) => ({
               ...s,

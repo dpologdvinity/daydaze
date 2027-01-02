@@ -1,5 +1,6 @@
 // Client side of server-owned progress: adopting the server's totals, retrying
 // a busy server, the notes a score shows, and the board reset countdown.
+import { newContractSession } from "../../game/economy/contractSession.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRIZE_TABLES } from "../../game/economy/prizes.ts";
@@ -405,4 +406,14 @@ test("queued shifts preserve immutable payload on duplicate ID, never evict unpa
   const head = queue[0];
   assert.ok(head);
   assert.equal(dequeueShift(queue, head).length, 25);
+});
+
+test("authoritative contracts update even when XP and title are unchanged", () => {
+  const save = createDefaultSave("Mango Fan");
+  const contracts = newContractSession(42);
+  const reply = { xp: save.progression.xp, title: null, contracts };
+  const next = adoptServerProgress(save, reply);
+  assert.deepEqual(next.contracts, contracts);
+  assert.equal(adoptServerProgress(next, reply), next);
+  assert.equal(adoptServerProgress(next, { xp: reply.xp, title: null }), next);
 });

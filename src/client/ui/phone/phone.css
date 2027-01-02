@@ -200,3 +200,45 @@
   line-height: 1.4;
   color: #e5d8f1;
 }
+
+/* Contract offers are a compact phone board with adjacent action controls. */
+.mg-dialog.contracts-app {
+  width: min(94vw, 38rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.contracts-app > p {
+  margin: 0.8rem 1rem;
+}
+.contracts-app .phone-menu {
+  margin: 0 1rem 1rem;
+  gap: 0.5rem;
+}
+.contracts-app .phone-menu li {
+  padding: 0.75rem;
+  border: 1px solid #64477c;
+}
+.contracts-app .phone-menu li[data-active="true"] {
+  border-color: #ffd84f;
+}
+.contract-info p {
+  margin: 0.25rem 0;
+}
+.contract-info small {
+  color: #ffd84f;
+}
+.contract-status {
+  font-size: 0.85rem;
+}
+.contract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+@media (max-width: 480px) {
+  .contracts-app .phone-menu li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

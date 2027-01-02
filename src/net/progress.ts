@@ -8,6 +8,10 @@ import {
   COURIER_DROPS,
   isCourierClaimId,
 } from "../game/city/events/courier.ts";
+import {
+  cleanContractSession,
+  type ContractSession,
+} from "../game/economy/contractSession.ts";
 import type { PayGrade } from "../game/economy/wallet.ts";
 
 /** The server's numbers for the signed-in account. */
@@ -20,6 +24,7 @@ export type ServerProgress = {
   /** Committed progress row revision, monotonically increasing per account;
    * absent on replies from older paths. */
   rev?: number;
+  contracts?: ContractSession;
 };
 
 /** Error code returned (HTTP 409) when a shift arrives inside the account cooldown. */
@@ -108,11 +113,18 @@ export function parseProgress(value: unknown): ServerProgress | null {
     !whole(dailyXpLeft)
   )
     return null;
-  if (!f.has("rev"))
-    return { xp: { street, fame, hustle }, title, dailyXpLeft };
+  const contracts = cleanContractSession(f.get("contracts"));
+  if (f.has("contracts") && !contracts) return null;
+  const base = {
+    xp: { street, fame, hustle },
+    title,
+    dailyXpLeft,
+    ...(contracts ? { contracts } : {}),
+  };
+  if (!f.has("rev")) return base;
   const rev = f.get("rev");
   if (!whole(rev)) return null;
-  return { xp: { street, fame, hustle }, title, dailyXpLeft, rev };
+  return { ...base, rev };
 }
 
 /** `POST /api/progress/score`. */
