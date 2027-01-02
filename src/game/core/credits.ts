@@ -4280,7 +4280,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/199844b5b2d94e0fb75b0a9e11f2a7b4",
         usedFor:
-          "The Twin tails hairstyle: the hair alone, refitted to our heads, the tails swung behind the shoulders and combed with our strand texture (art/doll/blender/refit_hair.py).",
+          "Twin tails and Curled twin tails hairstyles: the original hair shapes fitted to both bodies, with the curled version retaining all 10,489 authored hair triangles (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Hair - Double Buns",
