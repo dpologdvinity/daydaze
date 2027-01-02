@@ -351,7 +351,6 @@ async function takeBoothPrint(page: Page) {
   ).toBeVisible({ timeout: 60_000 });
 }
 
-/** The adult grow station has both its mature and young plant visible. */
 /** Original layered stencil sample for the actual private wall and editor. */
 async function seedMuralShot(page: Page): Promise<void> {
   const marks: MuralMark[] = [
@@ -394,6 +393,7 @@ async function seedMuralShot(page: Page): Promise<void> {
   });
 }
 
+/** The adult grow station has both its mature and young plant visible. */
 function growShot(name: string, quality: "low" | "high", cam: string) {
   return {
     name,
