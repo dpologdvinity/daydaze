@@ -2,6 +2,8 @@
 // part of `activities/stargazing` and mounted by `../../home/Apartment.tsx`.
 // The chart is drawn once to a canvas texture: all eight targets as their
 // star patterns, four to a row, titled in a gold-ruled navy frame.
+import { constellationComplete } from "../../../../game/hobbies/celestial.ts";
+import { telescopeDesk } from "./session.ts";
 import { useEffect, useMemo } from "react";
 import {
   skyComplete,
@@ -92,7 +94,9 @@ function FramedChart() {
  */
 export function StarChart() {
   const { me, cloudReady } = account.use();
-  return (!me || me.isGuest || cloudReady) && skyComplete(readSkyJournal()) ? (
+  const { journal } = telescopeDesk.use();
+  return (!me || me.isGuest || cloudReady) &&
+    (skyComplete(readSkyJournal()) || constellationComplete(journal)) ? (
     <FramedChart />
   ) : null;
 }

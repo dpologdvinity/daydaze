@@ -2,6 +2,7 @@
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
+import { mergeCelestialJournals } from "../../game/hobbies/celestial.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "celestial",
     "coins",
     "courier",
   ]);
@@ -215,6 +217,20 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  const celestial = sameSaveIdentity(current, cloud)
+    ? mergeCelestialJournals(cloud.celestial, current.celestial)
+    : cloud.celestial;
+  // Local equipment changed during a same-profile fetch remains the chosen lens.
+  const localLens =
+    sameSaveIdentity(current, cloud) &&
+    current.celestial?.lens !== base.celestial?.lens
+      ? current.celestial?.lens
+      : undefined;
+  const celestialRecord =
+    celestial && localLens && localLens !== celestial.lens
+      ? { ...celestial, lens: localLens }
+      : celestial;
+  const celestialDirty = celestialRecord !== cloud.celestial;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -226,7 +242,8 @@ export function mergePlayerCloudSave(
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !celestialDirty
   )
     return merged;
   return {
@@ -237,6 +254,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(celestialRecord ? { celestial: celestialRecord } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -245,6 +263,7 @@ export function mergePlayerCloudSave(
       strainsDirty,
       meetsDirty,
       secretsDirty,
+      celestialDirty,
       photosDirty,
     ].some(Boolean),
   };

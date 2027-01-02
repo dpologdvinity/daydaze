@@ -76,6 +76,12 @@ export interface SavedGame {
       string
     >
   >;
+  celestial?: {
+    observed: string[];
+    photos: string[];
+    phases: string[];
+    lens: string;
+  };
   farm?: {
     groceries: Record<string, number>;
     mastery?: Record<string, { harvests: number; rare: number }>;

@@ -42,6 +42,10 @@ export function Telescope({
   // true once this component has sent the player walking to the stand
   const walking = useRef(false);
   const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    telescopeDesk.set({ readReach: () => nearTelescope(player) });
+    return () => telescopeDesk.set({ readReach: null });
+  }, [player]);
   // reacts to a walk request: cancel (re-pick her own spot to stop a walk we
   // started), open at once if she is already near, else walk to the stand
   useEffect(() => {
