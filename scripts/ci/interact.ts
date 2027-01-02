@@ -1,10 +1,8 @@
-// The merge train's decision core: what a pull request touches (its footprint)
-// and whether two pull requests can affect each other (interact). PRs that do
-// not interact may land as one group, because neither can change what the
-// other's browser tests load. Pure functions; the train's later steps feed them
-// the PR's files, the test map and the spec import closure.
+// Change footprint (what files, game code and browser tests a change touches)
+// and whether two changes can affect each other (interacts). Pure functions
+// kept in scripts/ci/ for catch-up test selection (catch-up-tests.ts).
 
-import { isDocsOnly } from "../ci/docs-only.ts";
+import { isDocsOnly } from "./docs-only.ts";
 import { selectTests, type TestMapEntry } from "../select-tests.ts";
 
 /** What a pull request touches. */
