@@ -480,6 +480,27 @@ function buildHair(style: HairStyle, k: number, src: THREE.BufferGeometry) {
       locks.push(lock(pts, 0.04, 0.005, 0.7, k));
     }
     pony = merge(locks.map(strip));
+  } else if (style === "curl-tails") {
+    // Two high ties feed long mirrored curls; the center part remains visible.
+    parts.push(cap(0.175, 0.58, partFlow, src));
+    for (const side of [-1, 1]) {
+      for (let strand = 0; strand < 5; strand++) {
+        const phase = (strand * 2 * Math.PI) / 5;
+        const points = [new THREE.Vector3(side * 0.14, 0.24, -0.07)];
+        for (let step = 0; step <= 8; step++) {
+          const t = step / 8;
+          const angle = 3 * Math.PI * t + phase;
+          points.push(
+            new THREE.Vector3(
+              side * (0.22 + 0.045 * Math.sin(angle)),
+              0.15 - 0.68 * t,
+              -0.17 + 0.055 * Math.cos(angle),
+            ),
+          );
+        }
+        parts.push(lock(points, 0.045, 0.009, 0.75, k));
+      }
+    }
   } else if (style === "sleek-bob") {
     // a glossy shell with curtain bangs and no loose locks
     parts.push(

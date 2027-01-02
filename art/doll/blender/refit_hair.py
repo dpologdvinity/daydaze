@@ -753,7 +753,7 @@ def load(src, opts):
 
     Each piece is (verts, faces, per-loop uvs or None, base-color texels or
     None, is_cap, is_ref, normal-map texels or None, original material or None,
-    authored per-loop normals or None); the import is removed again afterwards."""
+    authored per-loop normals or None, whether it is a tail sculpt); the import is removed again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Hair source missing: {path}; run fetch_hair.sh and build_doll.py")
@@ -830,20 +830,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals, _matches(ob.name, ("hair_tail",))))
     images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal)
-        for co, f, uv, img, cap, whole, nrm, material, normal in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal, tail)
+        for co, f, uv, img, cap, whole, nrm, material, normal, tail in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal)
-        for co, f, uv, px, cap, whole, nrm, material, normal in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal, tail)
+        for co, f, uv, px, cap, whole, nrm, material, normal, tail in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -1097,9 +1097,11 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals, tail) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
+        if "tail_curl" in opts and tail:
+            fitted = curl_twin_tail_lengths(ctx, fitted, *opts["tail_curl"])
         offset += count
         key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
         if opts.get("source_blend_layers"):
@@ -1169,8 +1171,6 @@ def build_style(ctx, sid, opts):
             normals.append(authored_normals)
         base += count
     co = np.concatenate(verts)
-    if "tail_curl" in opts:
-        co = curl_twin_tail_lengths(ctx, co, *opts["tail_curl"])
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
     if "rear_clear" in opts:
