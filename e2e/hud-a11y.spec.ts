@@ -403,6 +403,46 @@ test("the overlay passes an axe scan", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
+test("venue heading remains accessible while its details load and a game starts", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const chunk = "**/src/client/ui/hud/VenueCard.tsx*";
+  let requested = false;
+  await page.route(chunk, async (route) => {
+    requested = true;
+    await delayed;
+    await route.continue();
+  });
+  try {
+    await page.goto(`${STILL}&room=water-park&time=12:00`, {
+      waitUntil: "commit",
+    });
+    await expect.poll(() => requested, { timeout: 150_000 }).toBe(true);
+    await expect(roomTitle(page)).toBeVisible({ timeout: 150_000 });
+    await expect(page.locator("header.venue .coins")).toHaveCount(0);
+    const title = await roomTitle(page).textContent();
+    await page
+      .getByRole("button", { name: "Climb the tower" })
+      .click({ timeout: 150_000 });
+    await expect(roomTitle(page)).toHaveText(title ?? "");
+    const results = await new AxeBuilder({ page }).exclude("canvas").analyze();
+    expect(results.violations).toEqual([]);
+    release();
+    await expect(page.locator("header.venue .coins")).toBeVisible({
+      timeout: 150_000,
+    });
+    await expect(roomTitle(page)).toHaveText(title ?? "");
+  } finally {
+    release();
+    await page.unroute(chunk);
+  }
+});
+
 test("the newer game panels pass an axe scan once started", async ({
   page,
 }) => {
