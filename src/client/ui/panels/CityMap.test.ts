@@ -4,8 +4,10 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
+import { CITY_BOUNDS } from "../../../game/city/layout.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 
+import { challengeMapTarget } from "../../city/events/cityChallengeSession.ts";
 type Rtl = typeof import("@testing-library/react");
 
 describe("CityMap marker keyboard access", () => {
@@ -41,6 +43,30 @@ describe("CityMap marker keyboard access", () => {
     );
     return view.container;
   }
+
+  test("challenge destination is a non-travel marker on the city map", () => {
+    const calls: unknown[] = [];
+    challengeMapTarget.set({
+      event: { kind: "blackout", slot: 1000, where: [44, 14], left: 100 },
+    });
+    try {
+      const root = mount((spawn) => calls.push(spawn));
+      const marker = root.querySelector(
+        '[aria-label="Downtown Plaza substation"]',
+      );
+      assert.ok(marker);
+      assert.equal(marker.getAttribute("role"), "img");
+      const [x0, z0] = CITY_BOUNDS[0];
+      const circle = marker.querySelector("circle");
+      assert.ok(circle);
+      assert.equal(Number(circle.getAttribute("cx")), 44 - x0);
+      assert.equal(Number(circle.getAttribute("cy")), 14 - z0);
+      rtl.fireEvent.click(marker);
+      assert.deepEqual(calls, []);
+    } finally {
+      rtl.act(() => challengeMapTarget.set({ event: null }));
+    }
+  });
 
   test("bus stop and venue pins are focusable buttons", () => {
     const root = mount(() => {});

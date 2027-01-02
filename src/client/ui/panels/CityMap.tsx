@@ -14,6 +14,11 @@ import {
   COURIER_DROPS,
   COURIER_PICKUPS,
 } from "../../../game/city/events/courier.ts";
+import {
+  CHALLENGES,
+  isChallengeKind,
+} from "../../../game/city/events/challengeKinds.ts";
+import { challengeMapTarget } from "../../city/events/cityChallengeSession.ts";
 import { courierDesk } from "../../city/events/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
 import {
@@ -275,6 +280,7 @@ export function CityMap({
 }) {
   // An active courier run locks map travel (you must drive the cargo) and sets the drop contact.
   const { run } = courierDesk.use();
+  const { event: challenge } = challengeMapTarget.use();
   const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
   // Challenges reached today (the save may hold an older day's list, so compare days).
   const day = dayOf(Date.now());
@@ -940,6 +946,40 @@ export function CityMap({
                 {meet.station.name}
               </text>
             </g>
+            {challenge && isChallengeKind(challenge.kind) && (
+              <g
+                role="img"
+                aria-label={CHALLENGES[challenge.kind].destination}
+                pointerEvents="none"
+              >
+                <title>{CHALLENGES[challenge.kind].destination}</title>
+                <circle
+                  cx={challenge.where[0] - X0}
+                  cy={challenge.where[1] - Z0}
+                  r={8}
+                  fill="none"
+                  stroke="#fff3af"
+                  strokeWidth={2}
+                />
+                <circle
+                  cx={challenge.where[0] - X0}
+                  cy={challenge.where[1] - Z0}
+                  r={3}
+                  fill="#fff3af"
+                />
+                <text
+                  x={challenge.where[0] - X0 + 10}
+                  y={challenge.where[1] - Z0}
+                  fontSize={8}
+                  fill="#fff3af"
+                  stroke="#342238"
+                  strokeWidth={0.5}
+                  paintOrder="stroke"
+                >
+                  {CHALLENGES[challenge.kind].destination}
+                </text>
+              </g>
+            )}
             {/* Bus stop markers: click to travel there (disabled while carrying courier cargo) */}
             <g>
               {BUS_STOPS.map((stop) => {
