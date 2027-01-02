@@ -8,6 +8,7 @@
 /** Hair styles that have a 1024 px twin (the test checks them against disk). */
 export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "blunt-bob",
+  "bantu-wig",
   "bob",
   "braided-pigtails",
   "coily-crop",

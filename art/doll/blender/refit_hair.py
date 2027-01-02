@@ -182,7 +182,10 @@ STYLES: dict[str, dict] = {
     # GreedyEngine, CC-BY: two buns with loose face-framing strands
     "buns": {"src": "hair-sketchfab-greedyengine-hair-double-buns-f77fc", "head": "Mesh_Mannequin", "keep": ["Hair"]},
     # marvibun, CC-BY
-    "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
+    # Keep the source's parted styles, braids and metal beads.
+    "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "tris": FULL},
+    "beaded-cornrows": {"src": "hair-sketchfab-ocbacon-cornrow-braids-hairstyle-c8052", "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "tris": FULL},
+    "bantu-wig": {"src": "hair-sketchfab-jamalbenjamin-poly-bantu-wig-69f88", "head": "Object_2", "keep": ["Object_3"], "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "tris": FULL},
     # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
     "hijab": {"src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.34, "flat": True, "tris": 12000, "drape": True},
     # harsh4756, CC-BY
@@ -1101,6 +1104,9 @@ def build_style(ctx, sid, opts):
                 if ((sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor")
                         or (sid == "polybit-pony" and original_material.name.startswith("Material.004"))):
                     m.name += "_tie"
+                # Gold beads are a source material, independent of hair dye.
+                if sid == "beaded-cornrows" and original_material.name == "Material.016":
+                    m.name += "_hardware"
             elif px is not None:
                 if opts.get("original_maps"):
                     height, width = px.shape[:2]

@@ -28,6 +28,8 @@ export function cloneSourceHairMaterial(
   )
     return null;
   const clone = material.clone();
+  // Jewelry retains its authored metal and color across hair and bow dyes.
+  if (material.name.endsWith("_hardware")) return clone;
   // The bow retains its own source finish and ignores the hair dye.
   if (material.name.endsWith("_tie")) {
     if (tieColor) clone.color.set(tieColor);

@@ -667,7 +667,7 @@ export const LO_COST: Readonly<
   "hair:low-pony": { tris: 1731, parts: 2 },
   "hair:top-knot": { tris: 1815, parts: 2 },
   "hair:cornrows": { tris: 1884, parts: 1 },
-  "hair:bantu-knots": { tris: 1736, parts: 2 },
+  "hair:bantu-knots": { tris: 2597, parts: 1 },
   "hair:twist-out": { tris: 2080, parts: 2 },
   "hair:puffs": { tris: 471, parts: 2 },
   "hair:knotless": { tris: 1414, parts: 2 },

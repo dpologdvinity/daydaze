@@ -176,6 +176,10 @@ for src in "${files[@]}"; do
       case "$name" in
         glove-v0rt3x-*-fishnet-* | legwear-v0rt3x-*-fishnet-*) lo_opts+=(--texture-size 256) ;;
       esac
+      # Keep this distant tail outside the masculine suit's rear shoulder.
+      if [[ "$name" == hair-beaded-cornrows-m ]]; then
+        python3 "$(dirname "$0")/assets/clear-cornrows-far.py" "$LO/$name.glb"
+      fi
       "$GLTF_TRANSFORM" optimize "$LO/$name.glb" "$OUT/$name-lo.glb" "${lo_opts[@]}"
       ;;
   esac

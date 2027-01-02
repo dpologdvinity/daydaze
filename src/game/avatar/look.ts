@@ -109,7 +109,9 @@ export const HAIR_STYLES = [
   { id: "locs", label: "Locs" },
   { id: "box-braids", label: "Box braids" },
   { id: "cornrows", label: "Cornrows" },
-  { id: "bantu-knots", label: "Bantu knots" },
+  { id: "bantu-knots", sourceColor: true, label: "Bantu knots" },
+  { id: "beaded-cornrows", sourceColor: true, label: "Beaded cornrows" },
+  { id: "bantu-wig", sourceColor: true, label: "Bantu knot wig" },
   { id: "twist-out", label: "Twist-out" },
   { id: "puffs", sourceColor: true, label: "Puffs" },
   // braids built in Blender (art/doll/blender/hair_built.py, #396)
