@@ -5,7 +5,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { simulateWalk } from "../../../../scripts/walk-sim.ts";
 import { areaOf, isBlocked } from "../../area.ts";
-import { DECOR, DESK, EASEL, EXIT } from "./gallery.ts";
+import {
+  BOUNDS,
+  CONSIGN_PLINTHS,
+  DECOR,
+  DESK,
+  EASEL,
+  EXIT,
+  PLINTHS,
+} from "./gallery.ts";
 import { ROOMS } from "../../rooms.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
@@ -47,4 +55,24 @@ test("the player walks from the door to the easel, the desk and the sculpture, a
 test("the mobile hangs from the ceiling and the sculpture clears the left wall", () => {
   assert.ok(DECOR.mobile.at[1] <= 5);
   assert.ok(fx - 0.3 - -9 >= 1.2, "1.2 m between the foot and the wall");
+});
+
+test("consignment plinths stay inside the floor and clear of blockers, sculpture plinths and easel", () => {
+  const area = areaOf(room);
+  assert.equal(CONSIGN_PLINTHS.length, 3);
+  for (const [x, z] of CONSIGN_PLINTHS) {
+    assert.ok(
+      x > BOUNDS.x0 + 0.5 && x < BOUNDS.x1 - 0.5,
+      `x inside bounds: ${x}`,
+    );
+    assert.ok(
+      z > BOUNDS.z0 + 0.5 && z < BOUNDS.z1 - 0.5,
+      `z inside bounds: ${z}`,
+    );
+    assert.ok(!isBlocked(area, [x, z]), `clear of blockers: ${x},${z}`);
+    for (const [px, pz] of PLINTHS) {
+      assert.ok(Math.hypot(x - px, z - pz) >= 1.2, "clear of sculpture plinth");
+    }
+    assert.ok(Math.hypot(x - EASEL[0], z - EASEL[1]) >= 1.2, "clear of easel");
+  }
 });

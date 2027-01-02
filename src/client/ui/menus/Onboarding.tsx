@@ -1,9 +1,10 @@
-// The first-visit walkthrough: a name, a ready-made doll (or the closet),
-// how to walk, the city map and where the games are, in five short cards. The
+// The first-visit walkthrough: a name, a ready-made doll (or the closet), then
+// a choice of three short nights out (Street, Fame or Hustle; see
+// src/game/firstNight.ts) or just exploring, in three short cards. The
 // doll step is a scrollable grid of starter looks (src/game/avatar/starterLooks.ts)
 // with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
-// stays playable, and Skip ends it at any step. `App.tsx` shows it until the
+// stays playable, and Skip (or Just explore on the last card) ends it. `App.tsx` shows it until the
 // save's `onboarded` flag is set, which finishing or skipping does. The name is
 // saved when the player leaves the name step with Next or Enter; Skip keeps the
 // old name. Styles: `.onboarding*` in `../styles/menu.css`.
@@ -22,30 +23,31 @@ import {
 } from "../../../game/avatar/starterLooks.ts";
 import { isValidDisplayName } from "../../../game/save.ts";
 import { LookChip } from "../wardrobe/LookChip.tsx";
-import { requestCityMap } from "../state/cityMapRequest.ts";
+import { NightChoices } from "../panels/FirstNight.tsx";
+import type { Ladder } from "../../../game/progression/progression.ts";
 
 /** The cards in order; `step` indexes into this. */
-const STEPS = ["name", "look", "walk", "map", "game"] as const;
+const STEPS = ["name", "look", "night"] as const;
 
 /** The walkthrough card; it owns only the step, name draft and filters. */
 export function Onboarding({
   name,
   look,
-  inCity,
   onName,
   onLook,
   onCustomize,
+  onNight,
   onDone,
 }: {
   /** The current display name, as the name field's starting value. */
   name: string;
   look: Look;
-  /** Whether the city map can open from here (it's the city's map). */
-  inCity: boolean;
   onName: (name: string) => void;
   onLook: (look: Look) => void;
   /** Opens the closet for a doll of the player's own. */
   onCustomize: () => void;
+  /** A night out was chosen: the guide card takes it from here. */
+  onNight: (ladder: Ladder) => void;
   /** Finished or skipped: never show it again. */
   onDone: () => void;
 }) {
@@ -55,7 +57,7 @@ export function Onboarding({
   // The name as typed; `onName` gets it only on leaving the name step.
   const [draft, setDraft] = useState(name);
   // The current card; any index past the end reads as the last card.
-  const at = STEPS[step] ?? "game";
+  const at = STEPS[step] ?? "night";
   const nameOk = isValidDisplayName(draft);
   // Next: commit the name on the first card, then advance.
   const next = () => {
@@ -173,59 +175,34 @@ export function Onboarding({
           </Button>
         </>
       )}
-      {at === "walk" && (
+      {at === "night" && (
         <>
-          <h3>Getting around</h3>
+          <h3>Start your night</h3>
           <p>
-            Click or tap the ground to walk there. On a keyboard, WASD or the
-            arrow keys work too. Doors and gates take you inside.
+            Pick a short first outing, or just explore. Tap the ground to walk,
+            or use WASD or the arrow keys.
           </p>
-        </>
-      )}
-      {at === "map" && (
-        <>
-          <h3>City map</h3>
-          <p>
-            Downtown is only the start: Little Manila, Koreatown, Beachside, the
-            Fairground and more. City map, in the Menu, takes you to any of
-            them.
-          </p>
-          {inCity && (
-            <Button
-              type="button"
-              className="onboarding-link"
-              onClick={requestCityMap}
-            >
-              Open the city map
-            </Button>
-          )}
-        </>
-      )}
-      {at === "game" && (
-        <>
-          <h3>Play something</h3>
-          <p>
-            Every venue has games: bowling at Glow Bowl, karaoke at the Karaoke
-            Loft, Last Call at the Velvet Room bar. Each one pays coins and
-            prizes, with fresh challenges every day.
-          </p>
+          <NightChoices
+            hide={null}
+            onPick={(ladder) => {
+              onNight(ladder);
+              onDone();
+            }}
+          />
         </>
       )}
       <div className="onboarding-actions">
         <span className="onboarding-step">
           Step {step + 1} of {STEPS.length}
         </span>
-        <Button type="button" onClick={onDone}>
-          Skip
-        </Button>
-        {at === "game" ? (
-          <Button
-            type="button"
-            variant="primary"
-            className="onboarding-next"
-            onClick={onDone}
-          >
-            Let's go
+        {at !== "night" && (
+          <Button type="button" onClick={onDone}>
+            Skip
+          </Button>
+        )}
+        {at === "night" ? (
+          <Button type="button" variant="primary" onClick={onDone}>
+            Just explore
           </Button>
         ) : (
           <Button
