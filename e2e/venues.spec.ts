@@ -1748,62 +1748,49 @@ test("Marina Derby: low-tier budget with six NPCs, enter, fish and place", async
   const errors = collectErrors(page);
   await seedSave(page, { coins: 100 });
   await page.goto(`${LOW}&room=marina&contest=marina-derby`);
-  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
-
-  // Low-tier render budget check while the harbormaster + 5 anglers are active.
-  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
-  const budget = await page.evaluate(() => {
-    const dd: unknown = Reflect.get(window, "__dd");
-    if (typeof dd !== "object" || dd === null) {
-      throw new Error("missing __dd");
-    }
-    const renderer: unknown = Reflect.get(dd, "renderer");
-    if (typeof renderer !== "object" || renderer === null) {
-      throw new Error("missing __dd.renderer");
-    }
-    const info: unknown = Reflect.get(renderer, "info");
-    if (typeof info !== "object" || info === null) {
-      throw new Error("missing __dd.renderer.info");
-    }
-    const render: unknown = Reflect.get(info, "render");
-    if (typeof render !== "object" || render === null) {
-      throw new Error("missing __dd.renderer.info.render");
-    }
-    const calls: unknown = Reflect.get(render, "calls");
-    const triangles: unknown = Reflect.get(render, "triangles");
-    return {
-      calls: typeof calls === "number" ? calls : -1,
-      triangles: typeof triangles === "number" ? triangles : -1,
-    };
+  const canvas = canvasOf(page);
+  // Like the room-budget suite, wait for the marina itself to draw (a doll
+  // alone draws fewer than 15 calls), then read the documented frame counters.
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-calls")), {
+      timeout: 150_000,
+    })
+    .toBeGreaterThan(15);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
   });
-  expect(budget.calls).toBeGreaterThanOrEqual(0);
-  expect(budget.calls).toBeLessThan(250);
-  expect(budget.triangles).toBeGreaterThanOrEqual(0);
-  expect(budget.triangles).toBeLessThan(600_000);
+  const calls = Number(await canvas.getAttribute("data-calls"));
+  const triangles = Number(await canvas.getAttribute("data-triangles"));
+  expect(calls).toBeGreaterThan(15);
+  expect(calls).toBeLessThan(250);
+  expect(triangles).toBeGreaterThan(0);
+  expect(triangles).toBeLessThan(600_000);
 
-  // Open Derby tab, enter the derby, verify data-derby="entered".
-  await page.getByRole("tab", { name: "Derby" }).click();
+  // The room games picker uses aria-pressed buttons.
+  const games = page.getByRole("group", { name: "Games here" });
+  await games.getByRole("button", { name: "Derby", exact: true }).click();
   const derbyPanel = page.getByRole("region", { name: "Marina Derby" });
   await expect(derbyPanel).toHaveAttribute("data-derby", "open");
   await derbyPanel.getByRole("button", { name: /^Enter / }).click();
   await expect(derbyPanel).toHaveAttribute("data-derby", "entered");
 
   // Switch back to Fishing and complete a 5-cast trip.
-  await page.getByRole("tab", { name: "Fishing" }).click();
+  await games.getByRole("button", { name: "Fishing", exact: true }).click();
   const fishingPanel = page.getByRole("region", { name: "Fishing" });
   await fishingPanel.getByRole("button", { name: "Go fishing" }).click();
   const actionBtn = fishingPanel.getByRole("button", {
     name: /^(Cast|Strike!)$/,
   });
-  const goFishingBtn = fishingPanel.getByRole("button", { name: "Go fishing" });
+  // Finishing the fifth cast lands on the result screen, not the idle panel.
+  const finished = fishingPanel.getByRole("button", { name: "Fish again" });
   await expect(async () => {
-    if (await goFishingBtn.isVisible()) return;
+    if (await finished.isVisible()) return;
     if (await actionBtn.isVisible()) await actionBtn.click({ timeout: 15_000 });
     throw new Error("derby fishing trip still running");
   }).toPass({ timeout: 240_000, intervals: [300] });
 
   // Verify Derby result card reports done + a valid 1-6 placing.
-  await page.getByRole("tab", { name: "Derby" }).click();
+  await games.getByRole("button", { name: "Derby", exact: true }).click();
   await expect(derbyPanel).toHaveAttribute("data-derby", "done");
   await expect(derbyPanel).toHaveAttribute("data-derby-place", /^[1-6]$/);
   expect(errors).toEqual([]);
