@@ -21,12 +21,11 @@ import { readFlags } from "../../../flags.ts";
 import { useFarmState } from "./farmSession.ts";
 
 /** The farm panel: tabs for plots, stand, pastures and mastery, with a status message for the last action. */
-export function FarmPanel({
-  debug = readFlags().debug,
-}: {
+export function FarmPanel(props: {
   /** Override `?debug=1` to show the skip/ripen buttons (used by unit tests). */
   debug?: boolean;
-} = {}): JSX.Element {
+}): JSX.Element {
+  const debug = props.debug ?? readFlags().debug;
   const {
     farm,
     coins,
