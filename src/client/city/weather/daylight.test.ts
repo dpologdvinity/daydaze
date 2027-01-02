@@ -226,3 +226,17 @@ test("useServiceStatus is null without a counter, and reports a closed one", asy
   assert.equal(none.values.at(-1), null);
   assert.equal(salon.values.at(-1), "Closed · opens Tue at 10 AM");
 });
+
+test("weather uses the shared preview date while visual hour remains independent", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 6, 1, 17) });
+  const g: { location?: { search: string } } = globalThis;
+  t.after(() => {
+    delete g.location;
+    t.mock.timers.reset();
+  });
+  g.location = { search: "?date=2027-12-01&time=11:00&weather=clear" };
+  assert.equal(readWeather().kind, "snow");
+  assert.equal(cityHour(), 11);
+  g.location = { search: "?weather=clear" };
+  assert.equal(readWeather().kind, "rain");
+});

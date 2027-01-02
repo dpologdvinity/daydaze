@@ -38,3 +38,14 @@ rest stand on roofs, so there are no blockers.
 
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative
 [sources]: https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review/creative-manifest.json
+
+## City Trust medallion
+
+The archived creative grille, `variants/creative/skyline/starwell-grille.glb`,
+has SHA-256 `b94ced0a0618b2b76bd2abda0c14530764e2185356de3c48d4caae8859357369`.
+`city_trust_medallion.py` removes the original center and constructs the
+round coin and concentric rims with sampled source metal. The frame, bars
+and original texture maps remain. The resulting
+`public/models/meshy/city-trust/city-trust-medallion.glb` has SHA-256
+`136b05f33a16146edffa860216a32a3e91cbce175fb15c0e85018fc91d395a4b`.
+The exported model has 5,658 triangles and three draw calls; GLB QA passes.
