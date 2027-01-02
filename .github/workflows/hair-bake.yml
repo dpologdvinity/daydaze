@@ -121,23 +121,6 @@ jobs:
       - name: Build and inspect models
         timeout-minutes: 120
         run: bash scripts/hair-bake/run.sh 2>&1 | tee "$RUNNER_TEMP/hair-bake/build.log"
-      - name: Render high ponytail trial source and tile
-        timeout-minutes: 15
-        run: |
-          review="$RUNNER_TEMP/hair-bake/review"
-          mkdir -p "$review"
-          blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/high-pony-source-review.py -- "$HAIR_DOWNLOADS/$HAIR_SOURCES/extracted/scene.gltf" "$review/source" render
-          cp public/models/doll/body.glb "$DOLL_OUT/body.glb"
-          # The hosted runner has no GPU. Keep the canonical tile camera and
-          # material setup, using Cycles CPU for this trial capture.
-          python3 - <<'PY_REVIEW'
-          from pathlib import Path
-          file = Path('art/doll/blender/thumbs.py')
-          source = file.read_text().replace('scene.render.engine = "BLENDER_EEVEE_NEXT"', 'scene.render.engine = "CYCLES"\n        scene.cycles.samples = 16')
-          file.write_text(source)
-          PY_REVIEW
-          XDG_RUNTIME_DIR="$RUNNER_TEMP" blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/thumbs.py -- hair high-pony
-          cp public/closet/hair-high-pony.png "$review/tile.png"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 15
         # always(): keep the build log and partial output of a failed bake
