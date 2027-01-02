@@ -296,6 +296,19 @@ export const clubDancerBank: RoleBank = {
     "You're so fun to dance with, so please take a water break.",
     "Okay, one more song, then water and a cab, promise?",
   ],
+  "state-high": [
+    "Ooh, you're moving in slow motion and it's kinda hypnotic. Keep grooving.",
+    "Those lasers look extra soft tonight, right? Sway with me by the speaker.",
+    "Giggling on the drop? Iconic. Sip some water between tracks, babe.",
+    "Wait for this bridge, it melts right into... oh, wow, I lost my count.",
+    "Heavy eyelids, smooth shoulders. Honestly, the mellowest groove on the floor.",
+    "You're staring at the disco ball like it owes you answers. Same, honestly.",
+    "Cotton mouth on the dance floor is rough. Let's grab cold water at the edge.",
+    "My favorite move for this tempo is a little step, then... wait, what beat is it?",
+    "No need to go hard tonight, {name}. Just let the bass carry you easy.",
+    "Everything's glowing extra bright from right here. Breathe and ride the groove.",
+    "One more song, then we sit by the wall and... yeah, snacks sound good.",
+  ],
   "dance-battle": [
     {
       text: "Clear the middle! Two challengers, three rounds, Pulse decides.",
