@@ -211,7 +211,10 @@ test("selling produce at the farm stand adds coins, updates ledger and rejects b
   assert.equal(sellProduce(farm, "carrot", 1.5, "stand", DAY_1), null);
   assert.equal(sellProduce(farm, "carrot", Number.NaN, "stand", DAY_1), null);
   assert.equal(sellProduce(farm, "tomato", 1, "stand", DAY_1), null);
-  assert.equal(sellProduce(farm, "dragon" as CropId, 1, "stand", DAY_1), null);
+  assert.equal(
+    Reflect.apply(sellProduce, undefined, [farm, "dragon", 1, "stand", DAY_1]),
+    null,
+  );
   assert.equal(sellProduce(farm, "carrot", 1, "stand", Number.NaN), null);
 
   const sold = sellProduce(farm, "carrot", 3, "stand", DAY_1);
@@ -273,7 +276,7 @@ test("sellProduce handles market boundary crossing cleanly", () => {
 test("eatProduce consumes one bunch from groceries or returns null when empty", () => {
   const farm = createDefaultFarm();
   assert.equal(eatProduce(farm, "carrot"), null);
-  assert.equal(eatProduce(farm, "dragon" as CropId), null);
+  assert.equal(Reflect.apply(eatProduce, undefined, [farm, "dragon"]), null);
 
   farm.groceries.carrot = 2;
   const afterOne = must(eatProduce(farm, "carrot"));
