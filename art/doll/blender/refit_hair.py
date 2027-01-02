@@ -320,13 +320,6 @@ STYLES: dict[str, dict] = {
         "authored_normals": True, "tris": FULL, "lift": 0.003,
         "crown_ease": 0.12, "drape": True,
     },
-    "thick-curls": {
-        "src": "hair-sketchfab-motionstudioarts-thick-curly-hairs-v7-1-d4b56",
-        "ref": ["Object_7"], "cap": ["Sclup"], "underlay_cap": True,
-        "probe_cap": False, "textures": True, "original_maps": True,
-        "authored_normals": True, "tris": FULL, "lift": 0.003,
-        "crown_ease": 0.12,
-    },
     "spiral-curls": {
         "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
         "crown_ease": 0.12,

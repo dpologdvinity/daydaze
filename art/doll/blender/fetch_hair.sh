@@ -33,7 +33,6 @@ MODELS=(
   "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
   "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007 a60076ccce524d30867ac88fe994870c"
-  "hair-sketchfab-motionstudioarts-thick-curly-hairs-v7-1-d4b56 d4b56247640e4b9291b75dc4575af02a"
   "hair-sketchfab-motionstudioarts-long-wavy-afro-hairs-015-3e920 3e92070f1de841ba939855e2f7b28ea3"
   "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e 5d92e7bd3b4f4b08ac7f27a057e0bae0"
   "hair-sketchfab-miccall-female-hairs-0a391 0a391b6508a241f4b0b399f403ee4602"

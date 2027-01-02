@@ -4419,14 +4419,6 @@ export const CREDITS: readonly {
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
-        title: "Thick Curly Hairs v7.1",
-        author: "MotionStudioArts",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/d4b56247640e4b9291b75dc4575af02a",
-        usedFor:
-          "Thick Curls on both bodies with all 529,242 authored triangles and original source maps (art/doll/blender/refit_hair.py).",
-      },
-      {
         title: "Long Wavy Afro Hairs 015",
         author: "MotionStudioArts",
         license: "CC-BY 4.0",
