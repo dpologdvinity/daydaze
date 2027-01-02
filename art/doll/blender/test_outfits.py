@@ -179,7 +179,7 @@ for v in plus.data:
     v.co = (v.co - Vector((0, 0, 1.2))) * 1.1 + Vector((0, 0, 1.2))
 plus.value = 0
 count = len(close_swim.data.vertices)
-outfits.fit_swim(swim_body, close_swim, 0.012)
+outfits.fit_snug_skin(swim_body, close_swim, 0.012)
 assert len(close_swim.data.vertices) > count, "swim proxy kept its sparse faces"
 assert off_skin(close_swim).min() >= 0.010, "swim basis stayed inside body"
 assert off_skin(close_swim, "plus").min() >= 0.025, "swim plus shape stayed inside fuller body"
@@ -233,6 +233,11 @@ outfits.layer(shaped, [belt], hip=0.0, waist=0.0, belts={"Bottom_belt": "trouser
 assert off_skin(belt).max() < outfits.BELT + 0.002, f"the waistband sits {off_skin(belt).max():.3f} m out, past any top"
 held = np.linalg.norm(np.array([d.co[:] for d in belt_plus.data]) - (0, 0, 1.2), axis=1) - 0.17
 assert held.max() < outfits.BELT + 0.002, f"on the plus body the waistband sits {held.max():.3f} m out"
+# The coarse cargo mesh's waistband cannot safely be pressed inside the skin:
+# intervening faces cross it when the hips flex. Preserve a small positive gap.
+cargo = ball("Bottom_cargo-pants", 0.18)
+outfits.layer(shaped, [cargo], hip=0.0, waist=0.0, belts={"Bottom_cargo-pants": "trousers"})
+assert off_skin(cargo).min() > 0.010, "cargo waistband pressed through skin"
 outfits.layer(shaped, [legs], hip=2.0, waist=2.1, belts={"Bottom_legs": "trousers"})  # all of it below the hips
 assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hips were pressed"
 # a skirt is pressed at its waistband only: below the waist its ruffles keep

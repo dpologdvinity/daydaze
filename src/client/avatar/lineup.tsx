@@ -152,13 +152,18 @@ const studio =
 // bridge read as an irritated patch, #497), so the face shots judge skin in
 // white light.
 const whiteLight = studio || ["face", "eyetile", "lipTile"].includes(shot);
-// Body traits from `?<trait>=<n>` for each of BODY_TRAITS (default body otherwise);
-// `cleanBody` clamps any bad number.
+// Body traits from `?<trait>=<n>` override the appearance case or default
+// body so fitted garments can be reviewed at slider extremes.
 const bodyParams = cleanBody(
   Object.fromEntries(
     BODY_TRAITS.map((trait) => {
       const value = new URLSearchParams(location.search).get(trait);
-      return [trait, value === null ? DEFAULT_BODY[trait] : Number(value)];
+      return [
+        trait,
+        value === null
+          ? (appearance?.body ?? DEFAULT_BODY)[trait]
+          : Number(value),
+      ];
     }),
   ),
 );
@@ -1458,13 +1463,11 @@ function Lab() {
                 }
                 seed={shot === "builds" || hairReviewPair ? 0 : i}
                 body={
-                  appearance
-                    ? appearance.body
-                    : shot === "builds"
-                      ? { ...bodyParams, weight: i * 50 }
-                      : shot === "together"
-                        ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
-                        : bodyParams
+                  shot === "builds"
+                    ? { ...bodyParams, weight: i * 50 }
+                    : shot === "together"
+                      ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
+                      : bodyParams
                 }
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom

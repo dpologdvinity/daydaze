@@ -373,8 +373,8 @@ def clear_skin(ctx, co, least):
     return co + normals * np.maximum(least - offsets, 0)[:, None]
 
 
-def fit_swim(body, ob, gap):
-    """Fitted swim cloth must stay outside the body even where the old
+def fit_snug_skin(body, ob, gap):
+    """Fitted cloth must stay outside the body even where the old
     community proxies have sparse faces spanning a curved bust or crotch.
     Add one edge loop to sparse meshes, keeping their UVs and skin weights,
     then fit the basis and each matching body shape to its skin surface."""
@@ -904,8 +904,8 @@ def build(ctx, body, body_src, male):
             separate_above(ob, h["neck"] - 0.01)
         if entry.get("sleeves") == "butterfly":
             butterfly_sleeves(ob, ctx.JB["lArm"])
-        if entry.get("swim"):
-            fit_swim(body, ob, 0.012)
+        if entry.get("swim") or ob.name == "Bottom_cargo-pants":
+            fit_snug_skin(body, ob, 0.012)
         out.append(ob)
 
     # legwear, under everything: opaque tights from the waist over the feet,
@@ -1129,6 +1129,8 @@ HEM_FREE = 0.02
 # out of the way. Below, trouser legs and skirts keep their own shape
 # (a pressed ruffle crumples)
 BELT = -0.006
+# This coarse cargo proxy needs space at the belt even when worn with a top.
+CARGO_CLEAR = 0.012
 BELT_HIPS = 0.02
 BELT_SKIRT = 0.04
 BELT_EASE = 0.03
@@ -1252,7 +1254,7 @@ def drape(co, ramp, body_pts, under_pts):
     return co
 
 
-def press_belt(ob, body, low):
+def press_belt(ob, body, low, clearance=BELT):
     """Presses a bottom from height `low` up (see BELT) in toward the skin: in the
     basis against the body as built, and in each of BODY_SHAPES against the
     body in that shape, since a fuller body moves the skin and the cloth by
@@ -1267,7 +1269,7 @@ def press_belt(ob, body, low):
         normals, offsets = skin_offsets(skin, co)
         # 1 from `low` up, by the basis's heights
         band = np.clip((basis[:, 2] - (low - BELT_EASE)) / BELT_EASE, 0, 1)
-        return co - normals * (np.maximum(offsets - BELT, 0) * band)[:, None]
+        return co - normals * (np.maximum(offsets - clearance, 0) * band)[:, None]
 
     body_basis = np.array([v.co[:] for v in body.data.vertices])
     basis = read_key(keys["Basis"], count)
@@ -1320,7 +1322,8 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     for ob in out:
         kind = ob.name.split("_", 1)[0]
         if ob.name in (belts or {}):
-            press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
+            clearance = CARGO_CLEAR if ob.name == "Bottom_cargo-pants" else BELT
+            press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS, clearance)
         if kind == "Outer":
             outer.append(ob)
         if kind not in ("Top", "Dress") and ob.name not in skirts:
@@ -1352,6 +1355,10 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
         co = np.array([v.co[:] for v in ob.data.vertices])
         ramp = np.clip((co[:, 2] - (knee - TROUSER_FADE)) / TROUSER_FADE, 0, 1) * (co[:, 2] < hip)
         taken = hull_fit(co, ramp, body_pts, TROUSER_CAP, only_in=True)
+        if ob.name == "Bottom_cargo-pants":
+            # The jacket fit must not undo the cargo shell clearance.
+            normals, offsets = skin_offsets(skin, taken)
+            taken += normals * np.maximum(CARGO_CLEAR - offsets, 0)[:, None] * ramp[:, None]
         if np.abs(taken - co).max() > 1e-4:
             key = ob.shape_key_add(name="under_outer", from_mix=False)
             key.data.foreach_set("co", taken.ravel())

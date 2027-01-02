@@ -293,7 +293,10 @@ preset colors, and minimum, midpoint, and maximum slider values. Walk styles
 show a fixed pose in the gait cycle. Download the `character-appearance`
 artifact from the run summary within seven days and open `index.html`. The
 artifact also contains a machine-readable `manifest.json` with the look and
-framing for each image.
+framing for each image. The lineup page also accepts explicit body traits on
+a single appearance case (for example, `appearance=feminine-swim-lifeguard&weight=100`)
+so the selected garment can be reviewed at slider extremes with `cam` and
+`target` close-ups.
 
 ## Inspecting with the threejs-devtools MCP
 
