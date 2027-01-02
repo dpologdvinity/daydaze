@@ -922,10 +922,12 @@ def _finish(ctx, parts, scalp):
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "ringlet-afro":
-            # Simplify the disconnected ringlets only on the distant crowd copy.
-            twin = _decimated_hair_copy(ob, 0.035)
-            twin.name = twin.data.name = "Hair_ringlet-afro@lo"
-            out.append(twin)
+            # Keep the distant crown covered behind its simplified ringlets.
+            twin = _decimated_hair_copy(ob, 0.027)
+            roots = hair_roots.cap(ctx, scalp, sid, {"tone": hair_roots.tone(twin), "babies": 0})
+            joined = hair_built._join(twin, roots)
+            joined.name = joined.data.name = "Hair_ringlet-afro@lo"
+            out.append(joined)
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
     for ob in out:

@@ -201,7 +201,9 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
         "tris": FULL,
-        "lift": 0.003,
+        # Keep the source's buried roots inside the skull instead of
+        # projecting their broad interior faces onto the visible forehead.
+        "smooth_body": True,
         "crown_ease": 0.08,
     },
     # teacherap123: the bow and normal-mapped hair are separate source meshes.
