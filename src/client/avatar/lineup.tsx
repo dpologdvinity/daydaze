@@ -36,6 +36,7 @@ import { IRIS_PATTERNS } from "../../game/avatar/irisPatterns.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
 import {
   NO_JEWELRY,
+  JEWELRY,
   encodeJewelry,
   wearPiece,
   type JewelryPiece,
@@ -563,6 +564,44 @@ const JEWEL_OVER_LOOKS: Look[] = (
   }),
 );
 
+/** Six distinct fit pieces per page, on the same garment and body, for
+ * visual auditing every source model while the fit changes. */
+function jewelryFitCatalog(wrist: boolean) {
+  const page = Math.max(
+    1,
+    Number(new URLSearchParams(location.search).get("page")) || 1,
+  );
+  const pieces = JEWELRY.filter(({ kind }) =>
+    wrist ? kind === "wrist" : kind === "collar" || kind === "necklace",
+  ).slice((page - 1) * 6, page * 6);
+  const looks = pieces.map(({ id, kind }, i) =>
+    jewelMen({
+      ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+      hairStyle: "bald",
+      wear: encodeWear({
+        top: { id: "velour-hoodie", color: "#253d62" },
+        bottom: { id: "straight-jeans", color: "#323842" },
+        ...(wrist ? { outer: { id: "quilted-puffer", color: "#253d62" } } : {}),
+      }),
+      jewelry: jewels(
+        wrist
+          ? [
+              ["wristL", id, "gold", "diamond"],
+              ["wristR", id, "gold", "diamond"],
+            ]
+          : [[kind === "collar" ? "neck" : "chest", id, "gold", "diamond"]],
+      ),
+    }),
+  );
+  return {
+    looks,
+    x: (i: number) => (i - (looks.length - 1) / 2) * 0.65,
+    cam: [0, wrist ? 0.93 : 1.43, 3.2] as const,
+    target: [0, wrist ? 0.93 : 1.43, 0] as const,
+    fov: 34,
+  };
+}
+
 /**
  * Every hair piece once: eight hairstyles (a ponytail for the scrunchie, a
  * top knot for the sticks), each in one headband, one back piece and one
@@ -994,6 +1033,8 @@ const SHOTS = {
     target: [0, 1.3, 0] as const,
     fov: 34,
   },
+  "jewel-fit-neck": jewelryFitCatalog(false),
+  "jewel-fit-wrist": jewelryFitCatalog(true),
   "jewel-over-neck": {
     looks: JEWEL_OVER_LOOKS,
     x: (i: number) => (i - 2) * 0.55,
