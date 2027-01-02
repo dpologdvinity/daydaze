@@ -38,6 +38,25 @@ const OUT = new URL(
 );
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 
+// Three's FileLoader emits a progress event when it reads an embedded
+// data URI. Node exposes Event but does not expose ProgressEvent.
+if (typeof globalThis.ProgressEvent === "undefined") {
+  Object.defineProperty(globalThis, "ProgressEvent", {
+    value: class extends Event {
+      readonly lengthComputable: boolean;
+      readonly loaded: number;
+      readonly total: number;
+
+      constructor(type: string, init: ProgressEventInit = {}) {
+        super(type, init);
+        this.lengthComputable = init.lengthComputable ?? false;
+        this.loaded = init.loaded ?? 0;
+        this.total = init.total ?? 0;
+      }
+    },
+  });
+}
+
 /** A GLB without its images, textures and materials: the geometry is all
  * this needs, and Node has no image decoder for the WebP maps. */
 function geometryOnly(glb: Uint8Array): ArrayBuffer {
