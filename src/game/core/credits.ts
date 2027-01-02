@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape. Face-framing long uses the shared source head frame and intact fringe lock adjustment (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",
@@ -4400,7 +4400,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Ponytail Hair for Character",

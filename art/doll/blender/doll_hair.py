@@ -958,6 +958,8 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob))
         if sid == "high-pony":
             out.append(_spiral_distance_twin(ob, sid, 0.035))
+        if sid == "messy-quiff":
+            out.append(_spiral_distance_twin(ob, sid, 0.04))
         if sid == "coils":
             out.append(_spiral_distance_twin(ob, sid, 0.0065))
         if sid == "kinky-puff":
