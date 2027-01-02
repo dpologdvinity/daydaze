@@ -904,6 +904,19 @@ test("the home aquascape folder maps to the apartment aquarium shot", () => {
   );
 });
 
+test("connected hobby journey panel and pure rules map to the open journey shot", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/HobbyJourneys.tsx"], known),
+    ["hobby-journeys"],
+  );
+  assert.deepEqual(pickShots(["src/game/hobbies/journeys.ts"], known), [
+    "hobby-journeys",
+  ]);
+});
+
 test("plaza pop-up scene and schedule map to each actual live occurrence", () => {
   const known = knownShots(
     readFileSync("scripts/shots/screenshots.ts", "utf8"),

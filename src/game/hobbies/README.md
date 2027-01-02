@@ -19,3 +19,10 @@ Pure hobby, craft, harvest, journal and collection rules. No React or three.js i
 | `restoration.ts`     | Thrift Temple restoration: buy, clean, sand and finish an antique, with provenance and a one-time furniture reward. |
 
 The asset tests (`cookingDishAssets.test.ts`, `farmCropAssets.test.ts`, `hobbyAssets.test.ts`) check that every dish, crop and hobby item has its model or icon.
+
+The voluntary connected journeys in `journeys.ts` combine existing recipe,
+restoration, photo and fishing/museum records into visible next steps in
+Collections → Journeys. A player may pause or switch routes without losing
+actual hobby progress. Completion is a personal journal marker; the existing
+activity paths continue to award XP, coins and display objects. Framed photos
+are verified against the device-local album (the completion marker persists).

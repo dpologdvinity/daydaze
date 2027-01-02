@@ -225,6 +225,59 @@ test("photography assignments and apartment framing survive reload", async ({
   await expect(frame).toHaveAttribute("aria-pressed", "true");
 });
 
+test("hobby photo journey pauses, resumes and finishes with a real framed print", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(`${STILL}&room=garden`);
+  await expect(roomTitle(page)).toHaveText("Community Garden", {
+    timeout: 150_000,
+  });
+  const openJourneys = async () => {
+    await (await fromMenu(page, "Collections")).click();
+    const book = page.getByRole("dialog", { name: "Collections" });
+    await book.getByRole("button", { name: "Journeys" }).click();
+    return book;
+  };
+  let book = await openJourneys();
+  await book.getByRole("button", { name: "Start Through the lens" }).click();
+  await expect(book.getByRole("status")).toContainText(
+    "Next: Capture an assignment",
+  );
+  await book.getByRole("button", { name: "Pause journey" }).click();
+  await expect(
+    book.getByRole("button", { name: "Resume Through the lens" }),
+  ).toBeVisible();
+  await page.reload();
+  book = await openJourneys();
+  await book.getByRole("button", { name: "Resume Through the lens" }).click();
+  await book.getByRole("button", { name: "Close", exact: true }).click();
+  const photo = page.waitForEvent("download");
+  await (await fromMenu(page, "Take a photo")).click();
+  await photo;
+  book = await openJourneys();
+  await expect(book.getByRole("status")).toContainText(
+    "Next: Frame your photo",
+  );
+  await book.getByRole("button", { name: "Album", exact: true }).click();
+  await book
+    .getByRole("button", { name: "Frame snapshot at Community Garden" })
+    .click();
+  await book.getByRole("button", { name: "Journeys" }).click();
+  const coins = (await readSave(page)).coins;
+  await book.getByRole("button", { name: "Finish journey" }).click();
+  const row = book
+    .getByRole("listitem")
+    .filter({ hasText: "Through the lens" });
+  await expect(row).toContainText("Completed");
+  await page.reload();
+  book = await openJourneys();
+  await expect(
+    book.getByRole("listitem").filter({ hasText: "Through the lens" }),
+  ).toContainText("Completed");
+  expect((await readSave(page)).coins).toBe(coins);
+});
+
 test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
   page,
 }) => {

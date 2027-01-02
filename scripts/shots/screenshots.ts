@@ -4778,6 +4778,29 @@ const SHOTS: {
     },
   },
   {
+    // Connected journeys page with an active fresh route and its next steps.
+    name: "hobby-journeys",
+    query: "room=city",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Journeys' }))",
+      );
+      const panel = page.getByRole("region", { name: "Hobby journeys" });
+      await expect(panel).toBeVisible({ timeout: 120_000 });
+      await panel
+        .getByRole("button", { name: "Start Garden to table" })
+        .click();
+      await expect(panel.getByRole("status")).toContainText(
+        "Next: Harvest your ingredients",
+      );
+    },
+  },
+  {
     // daily streak dialog with calendar and flame milestone ladder
     name: "streak-panel",
     query: "room=city",
