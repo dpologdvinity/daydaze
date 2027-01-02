@@ -177,6 +177,38 @@ assert round_the_jeans("plus", 1.12).min() > outfits.HEM_OVER - 0.001, f"in plus
 assert np.allclose(off_skin(loose_top), 0.05, atol=0.002), "a hem already outside the jeans moved"
 assert np.allclose(off_skin(hem_top, "under_outer"), off_skin(hem_top), atol=0.002), "under a coat the pushed hem moved again"
 
+# a bottom that stands more than HEM_CAP outside the body between the hips
+# and the waist is a skirt by shape and no hem is pushed over it (the kiki
+# skirt flares 14 cm at the waist); and a hem with slack in the basis keeps
+# that slack in every body shape, since the client adds the keys: pushed
+# only to HEM_OVER each, two keys together would sit inside the jeans again
+body_wide = ball("Body_wide", 0.15)
+slack_top = ball("Top_slack", 0.19)  # 2 cm outside the jeans in the basis
+slack_top.shape_key_add(name="hips", from_mix=False)
+skirt = ball("Bottom_skirt", 0.3)  # 15 cm past the body: a skirt, whatever its name
+near_jeans = ball("Bottom_near", 0.17)
+near_jeans.shape_key_add(name="hips", from_mix=False)
+for name in ("plus", "hips"):  # the jeans swell 12% round in each key
+    kb = near_jeans.data.shape_keys.key_blocks[name]
+    kb.data.foreach_set("co", (np.array([d.co[:] for d in kb.data]) * [1.12, 1.12, 1]).ravel())
+outfits.layer(body_wide, [slack_top, skirt, near_jeans], hip=1.0, waist=2.0)  # all of it below the waist, above the hips
+assert off_skin(slack_top).max() < 0.17 + outfits.HEM_OVER + 0.02, "the hem was pushed out over the skirt"
+
+
+def hem_round(ob, key):
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    return np.array([d.co[:] for d in data])
+
+
+top_plus, top_hips, top_base = (hem_round(slack_top, k) for k in ("plus", "hips", None))
+jeans_plus, jeans_hips, jeans_base = (hem_round(near_jeans, k) for k in ("plus", "hips", None))
+top_both = top_base + (top_plus - top_base) + (top_hips - top_base)  # the client's mix of both keys
+jeans_both = jeans_base + (jeans_plus - jeans_base) + (jeans_hips - jeans_base)
+belly = np.abs(top_both[:, 2] - 1.2) < 0.1  # where both balls have a ring within a centimeter
+ring = np.array([np.linalg.norm(jeans_both[np.abs(jeans_both[:, 2] - z) <= 0.01, :2], axis=1).max() for z in top_both[belly, 2]])
+gap = np.linalg.norm(top_both[belly, :2], axis=1) - ring
+assert gap.min() > outfits.HEM_OVER - 0.001, f"with plus and hips together the hem sits {gap.min():.3f} m off the swollen jeans"
+
 # a skirt cut from the helper never runs inside the skin (clear_skin): cloth
 # inside the body or nearer than its push comes out to the push, cloth
 # already further out stays

@@ -1023,6 +1023,11 @@ HEM_FREE = 0.02
 # the convex outline of every pair of trousers built with it (the roomiest
 # wins), in the basis and in each body shape (hem_over).
 HEM_OVER = 0.006
+# A bottom standing more than this far outside the body's own outline between
+# the hips and the waist is a skirt by shape, whatever it is registered as (the
+# kiki skirt flares 14 cm at the waist; every trouser is within 1.5 cm), and no
+# hem is pushed over it: a tee's hem would balloon (fitted).
+HEM_CAP = 0.03
 # meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
 # joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
 # over BELT_EASE, lie at most BELT off the skin in every body shape, so any
@@ -1103,30 +1108,49 @@ def radius_along(hull, center, dirs):
     return np.where(np.isfinite(t), t, 0.0)
 
 
-def hull_fit(co, ramp, pts, gap, only_in=False, only_out=False):
-    """`co` moved level from the axis of `pts` (skin points), by `ramp` of
-    the way, to stand `gap` outside the convex outline of the points'
-    cross-section at each vertex's height: in or out, so cloth bridges a
-    hollow (the cleft, the small of the back) instead of following it.
-    `only_in` moves only cloth further out than that, in to it; `only_out`
-    only cloth nearer, out to it."""
-    co = co.copy()
-    for z in np.unique(np.round(co[ramp > 0, 2] / DRAPE_SLICE)):
-        at = (ramp > 0) & (np.abs(co[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE / 2)
+def slice_reach(co, where, pts):
+    """For the vertices `where` (a mask): `r`, each one's level distance from
+    the center of the `pts` cross-section at its height (DRAPE_SLICE thick),
+    and `reach`, how far the convex outline of that cross-section extends in
+    its direction; NaN where a slice has fewer than 3 points. Also the unit
+    directions and centers, so a caller can move the vertices level."""
+    r = np.full(len(co), np.nan)
+    reach = r.copy()
+    dirs = np.zeros((len(co), 2))
+    center = np.zeros((len(co), 2))
+    for z in np.unique(np.round(co[where, 2] / DRAPE_SLICE)):
+        at = where & (np.abs(co[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE / 2)
         near = pts[np.abs(pts[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE * 1.5, :2]
         if len(near) < 3:
             continue
         hull = hull2d(near)
-        center = hull.mean(axis=0)
-        flat = co[at, :2] - center
-        r = np.linalg.norm(flat, axis=1)
-        dirs = flat / np.maximum(r, 1e-9)[:, None]
-        reach = radius_along(hull, center, dirs) + gap
-        if only_in:
-            reach = np.minimum(reach, r)
-        if only_out:
-            reach = np.maximum(reach, r)
-        co[at, :2] = center + dirs * (r + (reach - r) * ramp[at])[:, None]
+        c = hull.mean(axis=0)
+        flat = co[at, :2] - c
+        rr = np.linalg.norm(flat, axis=1)
+        d = flat / np.maximum(rr, 1e-9)[:, None]
+        r[at] = rr
+        reach[at] = radius_along(hull, c, d)
+        dirs[at] = d
+        center[at] = c
+    return r, reach, dirs, center
+
+
+def hull_fit(co, ramp, pts, gap, only_in=False, only_out=False):
+    """`co` moved level from the axis of `pts` (skin points), by `ramp` of
+    the way, to stand `gap` (a number, or one per vertex) outside the convex
+    outline of the points' cross-section at each vertex's height: in or out,
+    so cloth bridges a hollow (the cleft, the small of the back) instead of
+    following it. `only_in` moves only cloth further out than that, in to
+    it; `only_out` only cloth nearer, out to it."""
+    co = co.copy()
+    r, reach, dirs, center = slice_reach(co, ramp > 0, pts)
+    ok = ~np.isnan(reach)
+    want = reach + np.broadcast_to(gap, len(co))
+    if only_in:
+        want = np.minimum(want, r)
+    if only_out:
+        want = np.maximum(want, r)
+    co[ok, :2] = center[ok] + dirs[ok] * (r[ok] + (want[ok] - r[ok]) * ramp[ok])[:, None]
     return co
 
 
@@ -1224,17 +1248,35 @@ def hem_over(ob, trousers, waist):
         ])
 
     new_basis = hull_fit(basis, ramp, outline("Basis"), HEM_OVER, only_out=True)
+    # the clearance the hem keeps in the basis, which every body shape keeps
+    # too: the client adds the keys, and a key pushed only to HEM_OVER would
+    # spend the basis's slack, so plus and hips together sat inside the jeans
+    r, reach, _dirs, _center = slice_reach(new_basis, ramp > 0, outline("Basis"))
+    keep = np.where(np.isnan(reach), HEM_OVER, np.maximum(r - reach, HEM_OVER))
     for k in keys:
         if k.name == "Basis":
             continue
         co = read_key(k, count)
-        new = hull_fit(co, ramp, outline(k.name), HEM_OVER, only_out=True) if k.name in BODY_SHAPES else co - basis + new_basis
+        new = hull_fit(co, ramp, outline(k.name), keep, only_out=True) if k.name in BODY_SHAPES else co - basis + new_basis
         k.data.foreach_set("co", new.ravel())
     keys["Basis"].data.foreach_set("co", new_basis.ravel())
     ob.data.vertices.foreach_set("co", new_basis.ravel())
     moved = np.linalg.norm(new_basis - basis, axis=1).max()
     if moved > 1e-4:
         print(f"  {ob.name}: hem pushed up to {moved * 100:.1f} cm over the trousers", flush=True)
+
+
+def fitted(ob, body_pts, low, high):
+    """Whether a bottom stays within HEM_CAP of the body's own outline
+    between heights `low` and `high` (its basis): trousers do, a skirt
+    flares past it (see HEM_CAP)."""
+    co = read_key(ob.data.shape_keys.key_blocks["Basis"], len(ob.data.vertices)) if ob.data.shape_keys else np.array([v.co[:] for v in ob.data.vertices])
+    r, reach, _dirs, _center = slice_reach(co, (co[:, 2] > low) & (co[:, 2] < high), body_pts)
+    # a slice where the body's outline is thinner than a wrist is not a hip
+    # or a waist (a band's edge catching only the crotch; a test sphere's
+    # cap), and says nothing about the bottom's cut
+    ok = ~np.isnan(reach) & (reach > 0.08)
+    return not ok.any() or float((r[ok] - reach[ok]).max()) <= HEM_CAP
 
 
 def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
@@ -1268,7 +1310,15 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     for ob in out:
         if ob.name in (belts or {}):
             press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
-    trousers = [ob for ob in out if ob.name.startswith("Bottom") and ob.name not in skirts and ob.name != "Bottom_pencil-skirt"]
+    # what outerwear covers below the waist, and what a hem stands over: the
+    # skin (arms left out), and the bottoms shaped like trousers (fitted)
+    body_co = np.array([v.co[:] for v in body.data.vertices])
+    body_pts = body_co[arm_weight(body) < 0.05]
+    trousers = [
+        ob for ob in out
+        if ob.name.startswith("Bottom") and ob.name not in skirts and ob.name != "Bottom_pencil-skirt"
+        and fitted(ob, body_pts, hip - 0.1, waist + HEM_FREE)
+    ]
     for ob in out:
         kind = ob.name.split("_", 1)[0]
         if kind == "Outer":
@@ -1293,10 +1343,8 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
             press = np.maximum(offsets - UNDER, 0) * bodice + np.maximum(offsets - HIP_PRESS, 0) * band
         key = ob.shape_key_add(name="under_outer", from_mix=False)
         key.data.foreach_set("co", (co - normals * press[:, None]).ravel())
-    # what outerwear covers below the waist: the skin (arms left out) and
-    # the trousers, legwear and tops as worn under it (a top pressed in)
-    body_co = np.array([v.co[:] for v in body.data.vertices])
-    body_pts = body_co[arm_weight(body) < 0.05]
+    # what outerwear covers below the waist, besides the skin: the trousers,
+    # legwear and tops as worn under it (a top pressed in)
     knee = hip - 0.4 if knee is None else knee
     for ob in out:
         if not ob.name.startswith("Bottom") or ob.name in skirts:
