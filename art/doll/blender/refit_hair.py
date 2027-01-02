@@ -163,7 +163,7 @@ STYLES: dict[str, dict] = {
     "barbarian-long": {
         "src": "hair-sketchfab-game-8r-hair-barbarianstylzed-free-44dda",
         "textures": True, "original_maps": True, "authored_normals": True,
-        "tris": FULL, "grow": 1.0, "lift": 0.003,
+        "tris": FULL, "grow": 1.0, "lift": 0.003, "crown_ease": 0.14, "smooth_body": True, "drape": True,
     },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
