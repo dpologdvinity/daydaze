@@ -1133,7 +1133,7 @@ test("createGermCloud and germCloudChance reject invalid yaw, time, life, and ra
     null,
   );
   const badLife: GermCloud = {
-    id: 1,
+    severity: "mild",
     pos: [0, 0],
     radius: 2,
     createdAt: 1000,
@@ -1188,14 +1188,14 @@ test("coldStage, isForcedDown, feverLevel, and shouldSneeze handle edge phases a
   );
   // Elapsed since symptomsAt exceeds scaled * 1.4, so sneezing is guaranteed
   assert.equal(
-    shouldSneeze({ ...flu, lastSneezeAt: null }, taperingAt, 0.99),
+    shouldSneeze({ ...flu, lastSneezeAt: null }, taperingAt, () => 0.99),
     true,
   );
   assert.equal(
     shouldSneeze(
       { ...flu, lastSneezeAt: null, symptomsAt: null },
       taperingAt,
-      0.99,
+      () => 0.99,
     ),
     false,
   );
