@@ -197,7 +197,7 @@ for name in ("plus", "hips"):  # the jeans swell 12% round in each key
     kb = near_jeans.data.shape_keys.key_blocks[name]
     kb.data.foreach_set("co", (np.array([d.co[:] for d in kb.data]) * [1.12, 1.12, 1]).ravel())
 outfits.layer(body_wide, [slack_top, skirt, near_jeans], hip=1.0, waist=2.0)  # all of it below the waist, above the hips
-assert off_skin(slack_top).max() < 0.17 + outfits.HEM_OVER + 0.02, "the hem was pushed out over the skirt"
+assert np.allclose(off_skin(slack_top), 0.04, atol=0.003), f"the hem was pushed out over the skirt: {off_skin(slack_top).max():.3f} m off the skin"
 
 
 def hem_round(ob, key):
@@ -213,6 +213,64 @@ belly = np.abs(top_both[:, 2] - 1.2) < 0.1  # where both balls have a ring withi
 ring = np.array([np.linalg.norm(jeans_both[np.abs(jeans_both[:, 2] - z) <= 0.01, :2], axis=1).max() for z in top_both[belly, 2]])
 gap = np.linalg.norm(top_both[belly, :2], axis=1) - ring
 assert gap.min() > outfits.HEM_OVER - 0.001, f"with plus and hips together the hem sits {gap.min():.3f} m off the swollen jeans"
+
+
+def tube(name, radius, z0, z1, segments=64, cuts=0):
+    """An open tube (no caps) standing in for a waistband or a coarse hem,
+    with a Basis and a plus key; `cuts` subdivides it so it has vertex rows
+    between its ends, as real cloth does (the slices need points there)."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=segments, radius=radius, depth=z1 - z0, location=(0, 0, (z0 + z1) / 2), end_fill_type="NOTHING")
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    if cuts:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.subdivide(number_cuts=cuts)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    ob.shape_key_add(name="Basis")
+    ob.shape_key_add(name="plus", from_mix=False)
+    return ob
+
+
+def level(ob, key=None):
+    """Each vertex's level distance from the axis, with its height."""
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    co = np.array([d.co[:] for d in data])
+    return np.linalg.norm(co[:, :2], axis=1), co[:, 2]
+
+
+# the waistband's rim: a top vertex just above the jeans' top edge, whose
+# level ray skims over the cloth, takes the cloth below it (the second ray)
+# and stands HEM_OVER outside the waistband, not inside its lip
+rim_jeans = tube("Bottom_rim", 0.17, 1.0, 1.2)
+rim_top = tube("Top_rim", 0.16, 1.0, 1.205)  # 5 mm taller than the waistband, 1 cm inside it
+# a tube body: against a ball, a tube of jeans reads as a skirt at the ball's narrow slices
+outfits.layer(tube("Body_rim", 0.15, 0.9, 1.3, cuts=10), [rim_top, rim_jeans], hip=0.0, waist=2.0)
+r, z = level(rim_top)
+assert r[z > 1.2].min() > 0.17 + outfits.HEM_OVER - 0.001, f"the row above the rim sits {r[z > 1.2].min():.3f} m out, inside the waistband's lip"
+
+# a coarse hem over a round seat: an 8-sided tube whose corners are outside
+# the jeans but whose flat faces cut inside them (the face-center pass);
+# after the push its faces' middles clear the jeans too
+coarse = tube("Top_coarse", 0.18, 1.0, 1.2, segments=8)  # corners 1 cm out, faces' middles 0.166 m in
+round_jeans = tube("Bottom_round", 0.17, 1.0, 1.2, cuts=10)
+outfits.layer(tube("Body_round", 0.15, 0.9, 1.3, cuts=10), [coarse, round_jeans], hip=0.0, waist=2.0)
+r, _z = level(coarse)
+assert r.min() * np.cos(np.pi / 8) > 0.17 + outfits.HEM_OVER - 0.002, f"a flat face's middle sits {r.min() * np.cos(np.pi / 8):.3f} m out, inside the round jeans"
+
+# cloth whose line meets no trousers in the basis (above a low waistband)
+# carries no slack into a shape where it does: in plus, where the jeans
+# reach it, it stands HEM_OVER outside them, not a hand's width
+low_jeans = tube("Bottom_lowband", 0.17, 0.9, 1.1, cuts=10)  # the basis waistband ends at 1.1...
+plus_band = low_jeans.data.shape_keys.key_blocks["plus"]
+plus_band.data.foreach_set("co", (np.array([d.co[:] for d in plus_band.data]) + [0, 0, 0.1]).ravel())  # ...and reaches 1.2 in plus
+high_top = tube("Top_high", 0.16, 1.0, 1.2, cuts=10)
+outfits.layer(tube("Body_band", 0.15, 0.8, 1.3, cuts=10), [high_top, low_jeans], hip=0.0, waist=2.0)
+r, z = level(high_top, "plus")
+above = (z > 1.12) & (z < 1.19)
+assert r[above].min() > 0.17 + outfits.HEM_OVER - 0.001, f"in plus the hem sits {r[above].min():.3f} m out, inside the raised waistband"
+assert r[above].max() < 0.17 + outfits.HEM_OVER + 0.01, f"in plus the hem sits {r[above].max():.3f} m out: slack it never had in the basis"
 
 # a skirt cut from the helper never runs inside the skin (clear_skin): cloth
 # inside the body or nearer than its push comes out to the push, cloth

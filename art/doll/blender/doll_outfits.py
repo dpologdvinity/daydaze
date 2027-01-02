@@ -1033,7 +1033,6 @@ HEM_OVER = 0.006
 # the whole zone hem_over moves, up to HEM_EASE above the hem's own band:
 # a bottom wide only above the waist still threw hems 11 cm out there.
 HEM_CAP = 0.03
-HEM_KEEP = 0.04  # meters: the most basis slack a hem carries into a body shape (hem_over)
 CROTCH = 0.06  # meters below the hip joint the legs part: hem_over stops there
 # meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
 # joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
@@ -1308,27 +1307,29 @@ def hem_over(ob, union, waist, low):
     threw a corset's garter rings out flat around the thighs. Cloth there
     (garter straps, a long tail) keeps its own fit; give it per-leg axes
     (leg_rays) when a long shirt tail shows the jeans."""
-    keys = ob.data.shape_keys.key_blocks
+    keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else None
     count = len(ob.data.vertices)
-    basis = read_key(keys["Basis"], count)
+    basis = read_key(keys["Basis"], count) if keys else np.array([v.co[:] for v in ob.data.vertices])
     ramp = np.clip((waist + HEM_FREE + HEM_EASE - basis[:, 2]) / HEM_EASE, 0, 1) * (arm_weight(ob) < 0.05) * (basis[:, 2] > low)
     if not ramp.any():
         return
     faces = [tuple(p.vertices) for p in ob.data.polygons]
-    new_basis, _before = over_cloth(basis, ramp, union("Basis"), np.full(count, HEM_OVER), faces)
-    # the clearance the hem keeps in the basis, which every body shape keeps
-    # too (up to HEM_KEEP): the client adds the keys, and a key pushed only
-    # to HEM_OVER would spend the basis's slack, so plus and hips together
-    # sat inside the jeans again
-    _same, clearance = over_cloth(new_basis, ramp, union("Basis"), np.full(count, HEM_OVER))
-    keep = np.clip(clearance, HEM_OVER, HEM_KEEP)
-    for k in keys:
+    new_basis, clearance = over_cloth(basis, ramp, union("Basis"), np.full(count, HEM_OVER), faces)
+    # the clearance the hem had in the basis (HEM_OVER where it had less, or
+    # its line met no cloth), which every body shape keeps: the client adds
+    # the keys, and a key pushed only to HEM_OVER would spend the basis's
+    # slack, so plus and hips together sat inside the jeans again. Measured
+    # before the basis moved, so a corner the face pass lifted over the
+    # seat's bulge does not carry that lift twice into the shapes.
+    keep = np.where(np.isfinite(clearance), np.maximum(clearance, HEM_OVER), HEM_OVER)
+    for k in keys or ():
         if k.name == "Basis":
             continue
         co = read_key(k, count)
         new = over_cloth(co, ramp, union(k.name), keep, faces)[0] if k.name in BODY_SHAPES else co - basis + new_basis
         k.data.foreach_set("co", new.ravel())
-    keys["Basis"].data.foreach_set("co", new_basis.ravel())
+    if keys:
+        keys["Basis"].data.foreach_set("co", new_basis.ravel())
     ob.data.vertices.foreach_set("co", new_basis.ravel())
     moved = np.linalg.norm(new_basis - basis, axis=1).max()
     if moved > 1e-4:
@@ -1341,7 +1342,7 @@ def fitted(ob, body_pts, low, high):
     flares past it (see HEM_CAP)."""
     co = read_key(ob.data.shape_keys.key_blocks["Basis"], len(ob.data.vertices)) if ob.data.shape_keys else np.array([v.co[:] for v in ob.data.vertices])
     r, reach, _dirs, _center = slice_reach(co, (co[:, 2] > low) & (co[:, 2] < high), body_pts)
-    # a slice where the body's outline is thinner than a wrist is not a hip
+    # a slice where the body's outline is narrower than a thigh is not a hip
     # or a waist (a band's edge catching only the crotch; a test sphere's
     # cap), and says nothing about the bottom's cut
     ok = ~np.isnan(reach) & (reach > 0.08)
@@ -1381,14 +1382,12 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
         if ob.name in (belts or {}):
             press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
     # what outerwear covers below the waist, and what a hem stands over: the
-    # skin (arms left out), and the bottoms shaped like trousers (fitted)
+    # skin (arms left out), and the bottoms shaped like trousers (fitted);
+    # a skirt that hugs the hips (a pencil skirt) counts, since a blouse
+    # hangs over it the same way, and a flared one drops out by its shape
     body_co = np.array([v.co[:] for v in body.data.vertices])
     body_pts = body_co[arm_weight(body) < 0.05]
-    trousers = [
-        ob for ob in out
-        if ob.name.startswith("Bottom") and ob.name not in skirts and ob.name != "Bottom_pencil-skirt"
-        and fitted(ob, body_pts, hip - 0.1, waist + HEM_FREE + HEM_EASE)
-    ]
+    trousers = [ob for ob in out if ob.name.startswith("Bottom") and fitted(ob, body_pts, hip - 0.1, waist + HEM_FREE + HEM_EASE)]
     union = trouser_union(trousers)
     for ob in out:
         kind = ob.name.split("_", 1)[0]
