@@ -34,7 +34,7 @@ export type ChallengeEnvironment = {
   clock(kind: ChallengeKind): { seconds: number; preview: boolean };
   monotonic(): number;
   position(): Vec2 | null;
-  capture(done: () => void): void;
+  capture(done: () => void): void | (() => void);
   complete(run: CompletedChallenge): void;
   sound(cue: ChallengeSound): void;
   dance(move: DanceCue): void;
@@ -69,11 +69,14 @@ export function createCityChallengeSession(env: ChallengeEnvironment) {
   let startedMono = 0;
   let captureSequence = 0;
   let captureAt: number | null = null;
+  let releaseCapture: (() => void) | void;
   const key = (event: Pick<CityEvent, "kind" | "slot">) =>
     `${event.kind}:${event.slot}`;
   const cancelCapture = () => {
     captureAt = null;
     captureSequence++;
+    releaseCapture?.();
+    releaseCapture = undefined;
   };
 
   function time(run: ChallengeRun): number {
@@ -179,7 +182,7 @@ export function createCityChallengeSession(env: ChallengeEnvironment) {
       captureAt = env.monotonic();
       const token = ++captureSequence;
       store.set({ photoPending: true });
-      env.capture(() => {
+      releaseCapture = env.capture(() => {
         if (token !== captureSequence) return;
         cancelCapture();
         tick();

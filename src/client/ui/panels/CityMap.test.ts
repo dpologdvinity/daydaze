@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
+import { CITY_BOUNDS } from "../../../game/city/layout.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 
 import { challengeMapTarget } from "../../city/events/cityChallengeSession.ts";
@@ -55,6 +56,11 @@ describe("CityMap marker keyboard access", () => {
       );
       assert.ok(marker);
       assert.equal(marker.getAttribute("role"), "img");
+      const [x0, z0] = CITY_BOUNDS[0];
+      const circle = marker.querySelector("circle");
+      assert.ok(circle);
+      assert.equal(Number(circle.getAttribute("cx")), 44 - x0);
+      assert.equal(Number(circle.getAttribute("cy")), 14 - z0);
       rtl.fireEvent.click(marker);
       assert.deepEqual(calls, []);
     } finally {

@@ -34,7 +34,7 @@ import { playerSpot } from "../../world/playerSpot.ts";
 import { driving } from "../../world/driving.ts";
 import { walkInVenueAt } from "../../../game/city/buildings/walkIns.ts";
 import { locationSearch } from "../../flags.ts";
-import { takePhoto } from "../../world/photoRequest.ts";
+import { takeExclusivePhoto } from "../../world/photoRequest.ts";
 import { cityHour, readWeather } from "../weather/daylight.ts";
 import {
   playArcadeSound,
@@ -89,7 +89,7 @@ const environment: Omit<ChallengeEnvironment, "complete" | "dance"> = {
       : [playerSpot.x, playerSpot.z],
   capture: (done) => {
     const weather = readWeather();
-    takePhoto(
+    return takeExclusivePhoto(
       "Celebrity sighting · Downtown Plaza",
       {
         room: "city",

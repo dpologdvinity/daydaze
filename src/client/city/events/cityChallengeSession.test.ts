@@ -30,6 +30,7 @@ function fixture(
     mono = 0,
     at: Vec2 | null = position,
     pinned = preview;
+  const released: number[] = [];
   const captures: (() => void)[] = [],
     completions: CompletedChallenge[] = [],
     sounds: string[] = [],
@@ -41,7 +42,13 @@ function fixture(
     }),
     monotonic: () => mono,
     position: () => at,
-    capture: (done) => captures.push(done),
+    capture: (done) => {
+      captures.push(done);
+      const index = captures.length;
+      return () => {
+        released.push(index);
+      };
+    },
     complete: (run) => completions.push(run),
     sound: (cue) => sounds.push(cue),
     dance: (move) => dances.push(move),
@@ -49,6 +56,7 @@ function fixture(
   return {
     session,
     captures,
+    released,
     completions,
     sounds,
     dances,
@@ -123,16 +131,20 @@ test("photo award waits for capture, rejects out-of-range or stale callbacks and
   assert.equal(f.captures.length, 1);
   assert.equal(f.completions.length, 0);
   f.advance(13);
+  assert.deepEqual(f.released, [1]);
   f.session.press("photo");
   assert.equal(f.captures.length, 2);
   f.captures[0]?.();
+  assert.deepEqual(f.released, [1]);
   assert.equal(f.completions.length, 0);
   f.setAt([at[0] + 15, at[1]]);
   f.captures[1]?.();
+  assert.deepEqual(f.released, [1, 2]);
   assert.equal(f.completions.length, 0);
   f.setAt(at);
   f.session.press("photo");
   f.captures[2]?.();
+  assert.deepEqual(f.released, [1, 2, 3]);
   assert.equal(f.completions.length, 1);
   f.captures[2]?.();
   assert.equal(f.completions.length, 1);
@@ -209,6 +221,7 @@ test("a capture arriving after leaving the eligible area cannot settle", () => {
   assert.equal(f.captures.length, 1);
   f.setAt(null);
   f.captures[0]?.();
+  assert.deepEqual(f.released, [1]);
   assert.equal(f.completions.length, 0);
   assert.equal(f.session.store.get().run?.state, "aborted");
 });

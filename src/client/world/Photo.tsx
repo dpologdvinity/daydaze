@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { photoCaption, photoFileName } from "../../game/photo/photo.ts";
 import { keepSnap } from "../albumSnaps.ts";
-import { photoRequest } from "./photoRequest.ts";
+import { clearPhotoRequest, photoRequest } from "./photoRequest.ts";
 
 /** The newest request number already taken, so a re-render never repeats a shot. */
 let capturedRequest = 0;
@@ -24,7 +24,9 @@ export function Photo() {
   useEffect(() => {
     if (n <= capturedRequest) return;
     capturedRequest = n;
-    if (photoRequest.get().n === n) photoRequest.set({ complete: null });
+    const latest = photoRequest.get();
+    if (latest.n !== n || latest.cancelled) return;
+    clearPhotoRequest(n);
     gl.render(scene, camera);
     const print = filePhoto(gl.domElement, place, new Date());
     if (print) {

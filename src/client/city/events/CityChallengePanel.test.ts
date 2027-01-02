@@ -34,10 +34,8 @@ describe("CityChallengePanel", () => {
   let h: typeof import("react").createElement;
   let Panel: typeof import("./CityChallengePanel.tsx").CityChallengePanel;
   before(async () => {
-    // Import the game modules before installing jsdom's window; some Vite-only
-    // dev probes inspect import.meta.env when a window exists.
-    ({ CityChallengePanel: Panel } = await import("./CityChallengePanel.tsx"));
     restore = installDom();
+    ({ CityChallengePanel: Panel } = await import("./CityChallengePanel.tsx"));
     rtl = await import("@testing-library/react");
     h = (await import("react")).createElement;
   });
@@ -67,7 +65,9 @@ describe("CityChallengePanel", () => {
       }),
       monotonic: () => mono,
       position: () => position,
-      capture: (done) => shots.push(done),
+      capture: (done) => {
+        shots.push(done);
+      },
       sound: () => {},
     };
     const view = rtl.render(
@@ -108,15 +108,24 @@ describe("CityChallengePanel", () => {
       assert.equal(start.hasAttribute("disabled"), false),
     );
     rtl.fireEvent.click(start);
+    const expectedMoves: DanceCue[] = [];
+    const moves: Record<string, DanceCue> = {
+      Groove: "groove",
+      "Two-step": "two-step",
+      Shimmy: "shimmy",
+    };
     for (let i = 0; i < 4; i++) {
       const status = await f.view.findByText(/^Now: /);
       const label = status.textContent?.replace("Now: ", "") ?? "";
+      const move = moves[label];
+      assert.ok(move);
+      expectedMoves.push(move);
       rtl.fireEvent.click(f.view.getByRole("button", { name: label }));
       if (i !== 3) f.advance(4);
     }
     assert.ok(f.view.getByText(/Challenge completed!/));
     assert.equal(f.completions.length, 1);
-    assert.equal(f.dances.length, 4);
+    assert.deepEqual(f.dances, expectedMoves);
     rtl.fireEvent.click(f.view.getByRole("button", { name: "Try again" }));
     assert.ok(f.view.getByRole("button", { name: "Start challenge" }));
   });
@@ -136,6 +145,18 @@ describe("CityChallengePanel", () => {
     f.advance(2);
     const instruction = await f.view.findByText(/^Now: /);
     const label = instruction.textContent?.replace("Now: ", "") ?? "";
+    const wrong = ["Relay A", "Relay B", "Relay C"].find(
+      (candidate) => candidate !== label,
+    );
+    assert.ok(wrong);
+    rtl.fireEvent.click(f.view.getByRole("button", { name: wrong }));
+    assert.match(
+      f.view.getByLabelText("Challenge progress").textContent ?? "",
+      /0\/3 steps/,
+    );
+    assert.ok(f.view.getByText(/^Get ready:/));
+    f.advance(2);
+    await f.view.findByText(/^Now: /);
     rtl.fireEvent.click(f.view.getByRole("button", { name: label }));
     assert.match(
       f.view.getByLabelText("Challenge progress").textContent ?? "",
