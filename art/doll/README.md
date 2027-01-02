@@ -108,5 +108,5 @@ distant root tint and keep the silhouette opaque while retaining the smaller
 texture maps.
 Generate the texture-only 1k twins with `hair-texture-variant.mjs` before
 running `split-large-hair-glb.py` on each near file and each 1k twin.
-The generated `-geometry.bin` companions must ship beside their GLBs;
+The generated content-addressed `-geometry.bin` companions must ship beside their GLBs;
 the model URL and exact source geometry remain the same.

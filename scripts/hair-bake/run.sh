@@ -15,11 +15,11 @@ for sex in "${sexes[@]}"; do
   env -u HAIR_FULL -u HAIR_TRIS HAIR_ONLY="$HAIR_STYLES" HAIR_SKIP_SKIN=1 DOLL_SEX="$sex" \
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py
   # Build the distant sculpt separately to release the high-density mesh memory.
-  if [[ "$HAIR_STYLES" == barbarian-long ]]; then
+  if [[ ",$HAIR_STYLES," == *,barbarian-long,* ]]; then
     suffix=""
     [[ "$sex" == male ]] && suffix=-m
     far_dir="$(dirname "$DOLL_OUT")/far"
-    HAIR_FULL=2050 HAIR_ONLY="$HAIR_STYLES" HAIR_SKIP_SKIN=1 DOLL_SEX="$sex" DOLL_OUT="$far_dir" \
+    HAIR_FULL=2050 HAIR_ONLY=barbarian-long HAIR_SKIP_SKIN=1 DOLL_SEX="$sex" DOLL_OUT="$far_dir" \
       blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py
     cp "$far_dir/hair-barbarian-long$suffix.glb" "$DOLL_OUT/hair-barbarian-long$suffix-lo.glb"
   fi

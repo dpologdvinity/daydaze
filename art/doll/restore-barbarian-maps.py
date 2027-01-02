@@ -7,6 +7,8 @@ import struct
 import sys
 from pathlib import Path
 
+from glb_io import atomic_write, read_glb
+
 
 def match_source_color(doc):
     # The opaque texels are white, with the authored gold tone carried by
@@ -26,14 +28,11 @@ def write_glb(path, doc, binary):
     payload = struct.pack("<4sII", b"glTF", 2, total)
     payload += struct.pack("<I4s", len(encoded), b"JSON") + encoded
     payload += struct.pack("<I4s", len(binary), b"BIN\0") + binary
-    path.write_bytes(payload)
+    atomic_write(path, payload)
 
 
 def restore(path, textures):
-    original = path.read_bytes()
-    length = struct.unpack_from("<I", original, 12)[0]
-    doc = json.loads(original[20:20 + length])
-    binary = original[28 + length:]
+    doc, binary = read_glb(path)
     match_source_color(doc)
     if textures is None:
         # The distant model is a solid envelope, whereas the source consists
@@ -50,7 +49,13 @@ def restore(path, textures):
         if not image.get("name", "").startswith("Material.001_"):
             continue
         extension = ".jpeg" if "specularGlossiness" in image["name"] else ".png"
-        source = (textures / (image["name"] + extension)).read_bytes()
+        name = image["name"]
+        if Path(name).name != name or "\\" in name:
+            raise ValueError(f"Unsafe source texture name: {name}")
+        source_path = (textures / (name + extension)).resolve()
+        if source_path.parent != textures.resolve():
+            raise ValueError(f"Texture escapes source directory: {name}")
+        source = source_path.read_bytes()
         view = doc["bufferViews"][image["bufferView"]]
         if view["buffer"] != 0:
             raise ValueError("Expected embedded texture")
@@ -71,6 +76,7 @@ def restore(path, textures):
         view["byteLength"] = len(source)
         out.extend(source)
         out.extend(b"\0" * (-len(out) % 4))
+        # This is the cumulative offset after all preceding replacements.
         changes.append((end, len(out) - end))
         cursor = end
     out.extend(binary[cursor:])

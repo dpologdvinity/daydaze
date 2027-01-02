@@ -4,28 +4,22 @@ the source texture payload and compressed geometry survives this operation.
 The GLB's URI is unchanged and glTF loaders fetch the relative binary.
 Generate texture-only variants first, then split each large file.
 """
+import hashlib
 import json
 import struct
 import sys
 from pathlib import Path
 
+from glb_io import atomic_write, read_glb
+
 LIMIT = 25 * 1024 * 1024
 
 
 def split(path):
-    original = path.read_bytes()
-    if len(original) < LIMIT:
+    doc, binary = read_glb(path)
+    original_size = path.stat().st_size
+    if original_size < LIMIT:
         return
-    length, kind = struct.unpack_from("<I4s", original, 12)
-    if original[:4] != b"glTF" or kind != b"JSON":
-        raise ValueError(f"Unexpected GLB: {path}")
-    doc = json.loads(original[20:20 + length])
-    bin_length, bin_kind = struct.unpack_from("<I4s", original, 20 + length)
-    if bin_kind != b"BIN\0":
-        raise ValueError("No embedded binary")
-    binary = original[28 + length:28 + length + bin_length]
-    if doc["buffers"][0].get("uri") or len(binary) != bin_length:
-        raise ValueError("Unexpected embedded buffer")
     views = [
         v["extensions"]["EXT_meshopt_compression"]
         for v in doc["bufferViews"]
@@ -43,7 +37,7 @@ def split(path):
     for view in candidates:
         selected.append(view)
         moved += (view["byteLength"] + 3) & ~3
-        if len(original) - moved < LIMIT - 65536:
+        if original_size - moved < LIMIT - 65536:
             break
     if not selected or moved >= LIMIT:
         raise ValueError("Cannot split into two Workers-sized files")
@@ -76,7 +70,7 @@ def split(path):
         relocate(view)
     for view in views:
         relocate(view)
-    filename = path.stem + "-geometry.bin"
+    filename = path.stem + "-" + hashlib.sha256(external).hexdigest() + "-geometry.bin"
     doc["buffers"][0]["byteLength"] = len(output)
     doc["buffers"].append({"byteLength": len(external), "uri": filename})
     encoded = json.dumps(doc, separators=(",", ":")).encode()
@@ -88,8 +82,10 @@ def split(path):
     final = struct.pack("<4sII", b"glTF", 2, total)
     final += struct.pack("<I4s", len(encoded), b"JSON") + encoded
     final += struct.pack("<I4s", len(output), b"BIN\0") + output
-    path.with_name(filename).write_bytes(external)
-    path.write_bytes(final)
+    # Publish the immutable companion first; the old GLB still points at its
+    # original companion until the replacement is complete.
+    atomic_write(path.with_name(filename), external)
+    atomic_write(path, final)
     print(f"{path.name}: {len(final)} bytes + {filename}: {len(external)} bytes")
 
 
