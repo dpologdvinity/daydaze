@@ -171,6 +171,13 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # CliffUnderside, CC-BY: fit the source hair by its mannequin.
+    "textured-low-bun": {
+        "src": "hair-sketchfab-cliffunderside-messy-low-bun-female-hairstyle-db7a6",
+        "head": "geo_Head_M_Head_0", "keep": ["geo_Hair_M_Hair_0"],
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "crown_ease": 0.06, "lift": 0.003,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
