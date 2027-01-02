@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { areaOf, clampToArea, isBlocked } from "../../area.ts";
 import {
+  ANGLER_SPOTS,
   BAR_STOOLS,
   BENCH_SEATS,
   CROSS,
   EXIT,
   FISH_SPOT,
+  HARBORMASTER,
   MARINA_DECOR,
   SPAWN,
 } from "./marina.ts";
@@ -137,5 +139,24 @@ test("no decor stands on the water route to the jet-ski course", () => {
   // z = -52 (client/rooms/water/marina/JetSkiRace.tsx); nothing in it is on foot
   for (const { at } of [MARINA_DECOR.gauge, MARINA_DECOR.trophy]) {
     assert.ok(at[1] > -12, "decor stays on the dock, clear of the course");
+  }
+});
+
+test("harbormaster and all five angler spots stand on the floor, unblocked, and reachable", () => {
+  assert.equal(ANGLER_SPOTS.length, 5);
+  const canReach = reachable(SPAWN);
+  for (const at of [HARBORMASTER, ...ANGLER_SPOTS]) {
+    assert.ok(onFloor(at), `not on floor: ${at}`);
+    assert.ok(!blocked(at), `blocked: ${at}`);
+    assert.ok(canReach(at), `unreachable: ${at}`);
+  }
+  for (const at of ANGLER_SPOTS) {
+    assert.ok(
+      at[0] > CROSS.x0 &&
+        at[0] < CROSS.x1 &&
+        at[1] > CROSS.z0 &&
+        at[1] < CROSS.z1,
+      `angler outside cross dock: ${at}`,
+    );
   }
 });

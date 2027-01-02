@@ -17,6 +17,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { loadSave } from "../src/game/save.ts";
 import { BUS_CYCLE, BUS_STOPS } from "../src/game/city/traffic/transit.ts";
+import {
+  popupSite,
+  popupSlotFrom,
+  popupStart,
+  POPUP_SLOT,
+} from "../src/game/city/events/popups.ts";
+import { popupStock } from "../src/game/city/events/popupMerchant.ts";
 import { STALLS } from "../src/game/city/events/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../src/game/city/layout.ts";
@@ -2204,4 +2211,31 @@ test("urban legends: discover a rumor, inspect the apparition and keep its evide
   await expect(ghost).toContainText("Moonlit apparition evidence");
   await expect(journal.getByRole("checkbox")).toBeChecked();
   expect((await saved()).progression.xp.fame).toBe(before);
+});
+
+test("a traveling merchant offers a real plaza bargain and one attendance reward", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const slot = popupSlotFrom(
+    "traveling-merchant",
+    Math.floor(Date.UTC(2027, 0, 2) / 1000 / POPUP_SLOT),
+  );
+  const [x, z] = popupSite(slot).where;
+  const stock = popupStock(slot);
+  await seedSave(page, { coins: 500 });
+  await page.clock.setFixedTime(new Date((popupStart(slot) + 20) * 1000));
+  await page.goto(`${LOW}&room=city&at=${x},${z}`);
+  const merchant = page.getByRole("status", { name: "Wandering Wardrobe" });
+  await expect(merchant).toBeVisible({ timeout: 150_000 });
+  await merchant.getByRole("button", { name: "Meet merchant" }).click();
+  await expect(merchant.getByRole("button", { name: "Joined" })).toBeDisabled();
+  await merchant.getByRole("button", { name: "Buy find" }).click();
+  await expect(merchant).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).coins)
+    .toBe(500 - stock.price);
+  await expect
+    .poll(async () => (await readSave(page)).progression?.xp?.hustle)
+    .toBeGreaterThanOrEqual(20);
 });
