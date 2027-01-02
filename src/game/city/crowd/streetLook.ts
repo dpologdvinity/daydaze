@@ -20,6 +20,7 @@ import {
 } from "../../avatar/look.ts";
 import {
   encodeWear,
+  liningOf,
   type GarmentId,
   type Slot,
   type Wear,
@@ -543,6 +544,7 @@ export const LO_COST: Readonly<
   "top:baby-tee": { tris: 326, parts: 1 },
   "top:basic-top": { tris: 900, parts: 1 },
   "bottom:bike-shorts": { tris: 162, parts: 1 },
+  "bottom:bikini-bottom-one": { tris: 1112, parts: 1 },
   "bottom:black-mini": { tris: 260, parts: 1 },
   "outer:blazer": { tris: 1429, parts: 1 },
   "top:blouse": { tris: 692, parts: 1 },
@@ -629,7 +631,7 @@ export const LO_COST: Readonly<
   "top:striped-shirt": { tris: 616, parts: 1 },
   "top:suit-jacket": { tris: 2466, parts: 1 },
   "bottom:suit-trousers": { tris: 524, parts: 1 },
-  "dress:sundress": { tris: 374, parts: 1 },
+  "dress:sundress": { tris: 1482, parts: 1 },
   "top:team-tee": { tris: 320, parts: 1 },
   "top:tee": { tris: 504, parts: 1 },
   "top:tie-front-shirt": { tris: 626, parts: 1 },
@@ -765,6 +767,9 @@ export function dollCost(
   // archived and salon styles wear another style's model, and cost what it does
   if (hair !== "bald") add(`hair:${hairModelOf(hair)}`);
   for (const [slot, worn] of Object.entries(wear)) add(`${slot}:${worn.id}`);
+  // The renderer adds fitted shorts beneath the sundress without saving them.
+  const lining = liningOf(wear);
+  if (lining) add(`bottom:${lining.id}`);
   add(`shoes:${shoes}`);
   return { tris, parts };
 }

@@ -459,6 +459,24 @@ test("a pedestrian's far-twin costs are the shipped files' (the larger of her an
   }
 });
 
+test("a sundress pedestrian's budget includes the fitted shorts lining", () => {
+  const dress = glbCost("doll/dress-sundress-m-lo");
+  const lining = glbCost("doll/bottom-bikini-bottom-one-m-lo");
+  const shoes = LO_COST["shoes:sneakers"];
+  assert.ok(shoes);
+  assert.deepEqual(
+    dollCost(
+      "bald",
+      { dress: { id: "sundress", color: "#736280" } },
+      "sneakers",
+    ),
+    {
+      tris: BODY_LO.tris + dress.tris + lining.tris + shoes.tris,
+      parts: BODY_LO.parts + dress.parts + lining.parts + shoes.parts,
+    },
+  );
+});
+
 test("every pedestrian's doll fits the per-walker cap the low tier's budget prices", () => {
   for (const [i, p] of PEDESTRIANS.entries()) {
     const wear = decodeWear(p.look.wear);
