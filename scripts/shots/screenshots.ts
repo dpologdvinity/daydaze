@@ -4684,6 +4684,24 @@ const SHOTS: {
     },
   },
   {
+    // The three replay goals, with their actual sidewalk route buttons.
+    name: "daily-challenges",
+    query: "room=city",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
+      );
+      const panel = page.getByRole("region", { name: "Today's challenges" });
+      await expect(panel).toBeVisible({ timeout: 120_000 });
+      await panel.scrollIntoViewIfNeeded();
+    },
+  },
+  {
     // weekly club events schedule inside the city map dialog
     name: "event-calendar",
     query: "room=city",

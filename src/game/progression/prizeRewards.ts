@@ -5,9 +5,16 @@
 import {
   completeChallenge,
   dayOf,
+  mergeChallengeReceipts,
   type ChallengeSave,
 } from "../economy/challenges.ts";
-import { prizeFor, type PrizeGame, type Bests } from "../economy/prizes.ts";
+import {
+  beats,
+  BEST_BONUS,
+  prizeFor,
+  type PrizeGame,
+  type Bests,
+} from "../economy/prizes.ts";
 import { earn, type PayGrade } from "../economy/wallet.ts";
 import { addXp, type Ladder, type Progression } from "./progression.ts";
 
@@ -137,27 +144,46 @@ export function scorePrize(
   const daily = completeChallenge(s.challenges, dayOf(now), game, score);
   const xp =
     prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
-  return { prize, daily: daily.coins, challenges: daily.save, xp };
+  return {
+    prize,
+    daily: daily.coins,
+    challenges: daily.save,
+    xp,
+    coinMultiplier,
+  };
 }
 /** What a graded game shows: the prize card, daily bonus coins, the updated
  * challenge record and the XP to pay. */
 export type ScoredPrize = NonNullable<ReturnType<typeof scorePrize>>;
 
-/** Commits a graded prize, so the save pays exactly what the card showed
- * even when other updates landed after grading. */
+/** Commits a graded prize against the current save. Preserve ordinary grade
+ * pay, but recheck one-time bonuses against any receipts and best scores
+ * which landed since the card was graded. */
 export function applyPrize<T extends PrizeSave>(
   s: T,
   game: PrizeGame,
   r: ScoredPrize,
 ): T {
+  const priorReceipts =
+    r.daily > 0
+      ? { ...r.challenges, done: r.challenges.done.filter((g) => g !== game) }
+      : r.challenges;
+  const known = mergeChallengeReceipts(s.challenges, priorReceipts);
+  const daily =
+    r.daily > 0
+      ? completeChallenge(known, r.challenges.day, game, r.prize.score)
+      : { save: known, coins: 0 };
+  const best = r.prize.best && beats(game, r.prize.score, s.bests[game]);
+  const staleBest = r.prize.best && !best;
+  const coins = r.prize.coins - (staleBest ? BEST_BONUS * r.coinMultiplier : 0);
   return rewardXp(
     {
       ...s,
-      coins: earn(s.coins, r.prize.coins + r.daily),
-      bests: r.prize.best ? { ...s.bests, [game]: r.prize.score } : s.bests,
-      challenges: r.challenges,
+      coins: earn(s.coins, coins + daily.coins),
+      bests: best ? { ...s.bests, [game]: r.prize.score } : s.bests,
+      challenges: daily.save,
     },
     GAME_LADDERS[game],
-    r.xp,
+    prizeXp(r.prize.grade, best) + (daily.coins > 0 ? CHALLENGE_XP : 0),
   );
 }

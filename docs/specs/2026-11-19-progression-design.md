@@ -21,6 +21,44 @@ event nights (`events.ts`, now `src/game/events/events.ts`). What it lacks is th
 see, chaos with consequences, and other players. This design adds those as
 one system, so every activity feeds the same climb.
 
+## Daily replay tuning (#2476)
+
+The map now offers one free public activity per ladder each UTC day. All
+players share the rotation, including guests. Each pool cycles without a
+next-day repeat, with one rotating B-grade goal and two A-grade goals. The
+normal grade pays its existing prize. Each completed goal adds 50 coins
+and up to 75 XP, once, with a maximum of three bonus claims (150 coins and
+225 XP per day). Old same-day receipts count toward that cap; pending scores
+recheck the daily receipt and personal best at settlement. The map shows
+session scope and a normal sidewalk travel button. Every curated room has
+an existing public city arrival and no staffed service-hours gate.
+
+The short-round audit comes from the gameplay clocks and local rule tests:
+
+| Ladder | Free rotation                                                      | Normal session cost                                                      |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Street | Hot Shots, Paintball, Half-pipe, Laser Tag                         | 60 s, 60 s, 45 s, 60 s                                                   |
+| Fame   | Dance-off, Karaoke, Floor routine, Trivia, Skee-Ball, Lagoon Links | 30 s, one song, 18 s, one quiz, one set of rolls, three self-paced holes |
+| Hustle | Sushi Catch, Feeding time, Clay Day                                | 60 s, eight orders, one self-paced pot                                   |
+
+The first A on a goal day gives 170 XP (70 grade, 25 personal best and 75
+challenge), or 145 for a B. The 250-XP first ladder rank takes a few ordinary
+rounds, and 40,000 XP remains the top rank threshold. Normal prizes stay
+C–S, 5–40 coins and 25–100 XP before bonuses; account XP has the existing
+5,000/day cap. Uncapped guest coins and XP remain local. Actual completion
+rates depend on player skill, travel, input, choice of song and retries.
+The source timers show that the fastest routine has a higher theoretical
+XP/minute than a one-minute round, so broad repeat-rate tuning needs
+verified game-completion durations and player session data. Existing free
+activities remain available, including longer activities beyond this pool.
+
+Cooperative play can still earn ordinary participation XP at shared venue
+and city events. Additional score-based awards for partner modes depend on
+verified joint activity results (#2446, #2465); the deliberately untrusted
+outfit/battle/duet scores are excluded from the paid daily rotation. A later
+economy pass should tune repeat rates using telemetry and real completion
+times rather than reward client-reported elapsed time.
+
 ## Goals
 
 - **One climb, many paths:** an overall **level** plus three **ladders**

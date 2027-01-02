@@ -2,8 +2,9 @@
 // or scheduled event visits cannot replay their one-time rewards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRIZE_GAMES, PRIZE_TABLES } from "../economy/prizes.ts";
-import { challengesFor, dayOf } from "../economy/challenges.ts";
+import { BEST_BONUS, PRIZE_GAMES, PRIZE_TABLES } from "../economy/prizes.ts";
+import { CHALLENGE_PAY, challengesFor, dayOf } from "../economy/challenges.ts";
+import { payoutFor } from "../economy/wallet.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import {
   POPUP_KINDS,
@@ -60,21 +61,44 @@ test("every scored activity has a ladder and grades increase XP", () => {
 
 test("prizes combine grade, best, daily XP and coins atomically", () => {
   const now = Date.UTC(2026, 10, 19);
-  const { game, target } = challengesFor(dayOf(now))[0];
+  const { game, target, grade } = challengesFor(dayOf(now))[0];
   const before = createDefaultSave("Mango");
   const result = finishPrize(before, game, target, now);
   assert.ok(result);
   const { save, xp } = result;
-  assert.equal(xp, 70 + 25 + 75);
+  assert.equal(xp, prizeXp(grade, true) + 75);
   assert.equal(totalXp(save.progression), xp);
   assert.equal(save.progression.xp[GAME_LADDERS[game]], xp);
   assert.equal(before.bests[game], undefined);
-  assert.equal(before.coins + 25 + 15 + 50, save.coins);
+  assert.equal(
+    before.coins + payoutFor(grade) + BEST_BONUS + CHALLENGE_PAY,
+    save.coins,
+  );
   const again = finishPrize(save, game, target, now);
   assert.ok(again);
-  assert.equal(again.xp, 70);
+  assert.equal(again.xp, prizeXp(grade, false));
   assert.equal(again.save.bests[game], target);
   assert.deepEqual(again.save.challenges.done, [game]);
+});
+
+test("daily goals remain paid after a guest reload and retain ordinary replay prizes", () => {
+  const now = Date.UTC(2027, 0, 2);
+  const list = challengesFor(dayOf(now));
+  let save = createDefaultSave("Mango");
+  for (const c of list) {
+    const paid = finishPrize(save, c.game, c.target, now);
+    assert.ok(paid);
+    assert.equal(paid.daily, CHALLENGE_PAY);
+    save = loadSave(serializeSave(paid.save), "Mango");
+  }
+  for (const c of list) {
+    const replay = finishPrize(save, c.game, c.target, now);
+    assert.ok(replay);
+    assert.equal(replay.daily, 0);
+    assert.equal(replay.prize.best, false);
+    assert.equal(replay.xp, prizeXp(c.grade, false));
+    assert.ok(replay.save.challenges.done.includes(c.game));
+  }
 });
 
 test("lower-is-better race personal bests retain their scoring", () => {

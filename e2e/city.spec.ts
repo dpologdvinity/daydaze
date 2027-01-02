@@ -791,6 +791,28 @@ test("the city map takes the player to Beachside and to a venue's door from its 
   await expect(roomTitle(page)).toHaveText("Uptown", { timeout: 150_000 });
 });
 
+test("daily challenges show all three ladders and route to a free activity @city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.clock.setFixedTime(new Date("2027-01-04T16:00:00Z"));
+  await page.goto(`${LOW}&room=city`);
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const challenges = map.getByRole("region", { name: "Today's challenges" });
+  await expect(challenges.getByRole("listitem")).toHaveCount(3);
+  for (const ladder of ["street", "fame", "hustle"])
+    await expect(challenges).toContainText(ladder);
+  await expect(challenges).toContainText("45-second run");
+  const go = challenges.getByRole("button", {
+    name: "Go to Concrete Wave Skatepark",
+  });
+  await go.press("Enter");
+  await expect(map).toBeHidden();
+  await expect(roomTitle(page)).toHaveText("Beachside", { timeout: 150_000 });
+});
+
 test("the city map lists the week's events, and a club glows on its night", async ({
   page,
 }) => {
