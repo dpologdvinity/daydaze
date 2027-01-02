@@ -74,6 +74,7 @@ SKIP = {
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
     "curl-shag",
+    "kinky-puff",
     "mid-curly",
     "curly-bob",
     *hair_built.STYLE_IDS,
@@ -94,6 +95,8 @@ SKIP = {
 #   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
+    # Fill the source scalp opening without pulling the authored high pony locks.
+    "high-bun-pony": dict(settle=False, babies=0, tone=1.0, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
     "ponytail": dict(tie=(0.085, 0.045)),
     "low-pony": dict(part="center", tie=(0.07, -0.05)),

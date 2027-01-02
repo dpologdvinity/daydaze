@@ -86,6 +86,7 @@ export const HAIR_STYLES = [
   { id: "curly-bob", sourceColor: true, label: "Curly bob" },
   { id: "spiral-curls", sourceColor: true, label: "Spiral curls" },
   { id: "curl-shag", sourceColor: true, label: "Curl shag" },
+  { id: "kinky-puff", sourceColor: true, label: "Kinky puff" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", sourceColor: true, label: "Mermaid waves" },
   {
