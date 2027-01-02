@@ -12,7 +12,16 @@ import {
   LIFT_XP,
 } from "../../src/game/progression/activities.ts";
 import { WALK_INS } from "../../src/game/city/buildings/walkIns.ts";
-import { CITY_EVENT_XP } from "../../src/game/city/events/cityEventKinds.ts";
+import {
+  POPUP_KINDS,
+  popupSite,
+  popupSlotFrom,
+  popupStart,
+} from "../../src/game/city/events/popups.ts";
+import {
+  CITY_EVENT_LADDER,
+  CITY_EVENT_XP,
+} from "../../src/game/city/events/cityEventKinds.ts";
 import { flashMobStart } from "../../src/game/city/events/flashMob.ts";
 import { celebrityStart } from "../../src/game/city/events/celebrity.ts";
 import {
@@ -1418,4 +1427,20 @@ test("guest achievement claims are seeded, merged and parsed only when evidenced
     rev: 1,
   });
   assert.deepEqual(parsed?.state.achievementClaims, ["first-game"]);
+});
+
+test("each rotating pop-up pays its ladder once only while reachable and live", () => {
+  for (const kind of POPUP_KINDS) {
+    const slot = popupSlotFrom(kind, 1000);
+    const now = (popupStart(slot) + 1) * 1000;
+    const where = popupSite(slot).where;
+    const first = applyCityEvent(freshState(), kind, slot, now);
+    assert.equal(first.ladder, CITY_EVENT_LADDER[kind]);
+    assert.equal(first.xp, CITY_EVENT_XP[kind]);
+    assert.equal(applyCityEvent(first.state, kind, slot, now).xp, 0);
+    assert.equal(applyCityEvent(freshState(), kind, slot, now + 600_000).xp, 0);
+    assert.equal(cityEventReachable(kind, slot, now, where), true);
+    assert.equal(cityEventReachable(kind, slot, now, [999, 999]), false);
+    assert.equal(cityEventReachable(kind, slot, now + 600_000, where), false);
+  }
 });

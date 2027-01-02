@@ -32,6 +32,7 @@ from types import SimpleNamespace
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +105,22 @@ assert np.allclose(held[1], [0.55, 0.45]), f"a left-to-right shift moved past it
 assert np.allclose(held[2], [0.7, 0.3]), f"a change inside its room was cut: {held[2]}"
 assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"combined drift over the room: {held}"
 
+# A skirt lengthened from the short helper must bend at the actual knee.
+# Transferring the thigh influences to the shins well below the knee also
+# stops a seated ankle-length skirt from extending horizontally through the calves.
+heights = np.array([1.0, 0.75, 0.5, 0.25])
+weights = np.tile([0.4, 0.45, 0.15, 0.0, 0.0], (4, 1))
+hinged = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5)
+assert np.allclose(hinged[0], weights[0]), "the skirt's waist lost its original weights"
+assert np.allclose(hinged[1], [0, 0.75, 0.25, 0, 0]), "the lower thigh still hangs from the hips"
+assert np.allclose(hinged[2], [0, 0.375, 0.125, 0.375, 0.125]), "the cloth does not ease across the knee"
+assert np.allclose(hinged[3], [0, 0, 0, 0.75, 0.25]), "the ankle cloth still follows the thighs"
+assert np.allclose(hinged.sum(axis=1), weights.sum(axis=1)), "skirt hinge changed total weights"
+assert (hinged >= 0).all(), "skirt hinge produced negative weights"
+hung = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5, hang=0.6)
+assert np.isclose(hung[1, 0], 0.24), "short loose skirt lost its hip hang above the knee"
+assert np.allclose(hung[3], hinged[3]), "hip hang held the ankle panel up"
+
 
 def ball(name, radius, keys=True):
     """A sphere standing in for the body or a garment, centered at 1.2 m."""
@@ -126,6 +143,23 @@ def off_skin(ob, key=None):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body = ball("Body", 0.15, keys=False)
+# A stretched helper face can bridge a bent joint even when its corners clear.
+# Subdivide the panel and transfer nearby skin weights at its final length.
+long_skirt = ball("Bottom_long_helper", 0.165)
+long_bones = [f"mixamorig:{name}" for name in ("Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")]
+for name in long_bones:
+    long_skirt.vertex_groups.new(name=name)
+long_skirt.vertex_groups[0].add(list(range(len(long_skirt.data.vertices))), 1.0, "REPLACE")
+long_ctx = SimpleNamespace(
+    PB=np.array([v.co[:] for v in body.data.vertices]),
+    FACES={"body": [list(p.vertices) for p in body.data.polygons]},
+    BONES=long_bones,
+    W=np.tile([0, 0, 0, 0, 1], (len(body.data.vertices), 1)),
+)
+long_count = len(long_skirt.data.vertices)
+outfits.fit_lengthened_skirt(long_ctx, long_skirt, hip=1.5, knee=1.2)
+assert len(long_skirt.data.vertices) > long_count, "stretched skirt kept its coarse original panels"
+assert all(sum(g.weight for g in v.groups if g.group == 4) > 0.9 for v in long_skirt.data.vertices), "nearby cloth did not follow the skin at its final height"
 top = ball("Top_roomy", 0.18)  # 3 cm off the skin: past UNDER
 coat = ball("Outer_tight", 0.16)  # 1 cm off: inside OVER
 outfits.layer(body, [top, coat], hip=0.0, waist=0.0)  # all of it above the waist
@@ -143,6 +177,135 @@ outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
 assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
 assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
 
+# a top's hem below the waist stands HEM_OVER outside the trousers under it
+# (hem_over, #651): in the basis against the trousers as built, and in a body
+# shape key against the trousers in that shape (a fuller body moves the two
+# by different amounts); cloth already outside stays, and nothing is pulled in
+body_keyed = ball("Body_keyed", 0.15)
+hem_top = ball("Top_hem", 0.16)  # 1 cm off the skin: inside the jeans
+jeans = ball("Bottom_jeans", 0.17)  # 2 cm off...
+plus = jeans.data.shape_keys.key_blocks["plus"]  # ...and 12% wider round in plus (the top's plus is its own shape)
+plus.data.foreach_set("co", (np.array([d.co[:] for d in plus.data]) * [1.12, 1.12, 1]).ravel())
+loose_top = ball("Top_loose", 0.2)  # 5 cm off: already outside the jeans
+hem_before = np.array([v.co[:] for v in hem_top.data.vertices])
+outfits.layer(body_keyed, [hem_top, loose_top, jeans], hip=0.0, waist=2.0)  # all of it below the waist
+hem_after = np.array([v.co[:] for v in hem_top.data.vertices])
+
+
+def round_the_jeans(key, swell):
+    """Each hem vertex's level distance from the axis, less the widest jeans
+    ring within a centimeter of its height (`swell` times the built one):
+    the outline hull_fit sees. On the ball's belly, where a slice's outline
+    is a full ring."""
+    data = hem_top.data.shape_keys.key_blocks[key].data if key else hem_top.data.vertices
+    co = np.array([d.co[:] for d in data])
+    jeans_co = np.array([v.co[:] for v in jeans.data.vertices])
+    ring = np.array([np.linalg.norm(jeans_co[np.abs(jeans_co[:, 2] - z) <= 0.01, :2], axis=1).max() for z in co[:, 2]])
+    belly = np.abs(co[:, 2] - 1.2) < 0.1
+    return (np.linalg.norm(co[:, :2], axis=1) - swell * ring)[belly]
+
+
+assert (hem_after[:, 2] == hem_before[:, 2]).all() and (np.linalg.norm(hem_after[:, :2], axis=1) >= np.linalg.norm(hem_before[:, :2], axis=1) - 1e-6).all(), "a hem moved up, down or in"
+assert round_the_jeans(None, 1).min() > outfits.HEM_OVER - 0.001, f"the hem sits {round_the_jeans(None, 1).min():.3f} m off the jeans, inside them"
+# below the crotch (CROTCH under the hip joint) nothing moves: the legs part there
+low_hem = ball("Top_low_hem", 0.16)
+low_jeans = ball("Bottom_low", 0.17)
+outfits.layer(ball("Body_low", 0.15), [low_hem, low_jeans], hip=1.4 + outfits.CROTCH, waist=2.0)  # the crotch at 1.4: the whole ball is below it
+assert np.allclose(off_skin(low_hem), 0.01, atol=0.002), "a hem below the crotch was pushed"
+assert round_the_jeans("plus", 1.12).min() > outfits.HEM_OVER - 0.001, f"in plus the hem sits {round_the_jeans('plus', 1.12).min():.3f} m off the swollen jeans"
+assert np.allclose(off_skin(loose_top), 0.05, atol=0.002), "a hem already outside the jeans moved"
+assert np.allclose(off_skin(hem_top, "under_outer"), off_skin(hem_top), atol=0.002), "under a coat the pushed hem moved again"
+
+# a bottom that stands more than HEM_CAP outside the body between the hips
+# and the waist is a skirt by shape and no hem is pushed over it (the kiki
+# skirt flares 14 cm at the waist); and a hem with slack in the basis keeps
+# that slack in every body shape, since the client adds the keys: pushed
+# only to HEM_OVER each, two keys together would sit inside the jeans again
+body_wide = ball("Body_wide", 0.15)
+slack_top = ball("Top_slack", 0.19)  # 2 cm outside the jeans in the basis
+slack_top.shape_key_add(name="hips", from_mix=False)
+skirt = ball("Bottom_skirt", 0.3)  # 15 cm past the body: a skirt, whatever its name
+near_jeans = ball("Bottom_near", 0.17)
+near_jeans.shape_key_add(name="hips", from_mix=False)
+for name in ("plus", "hips"):  # the jeans swell 12% round in each key
+    kb = near_jeans.data.shape_keys.key_blocks[name]
+    kb.data.foreach_set("co", (np.array([d.co[:] for d in kb.data]) * [1.12, 1.12, 1]).ravel())
+outfits.layer(body_wide, [slack_top, skirt, near_jeans], hip=1.0, waist=2.0)  # all of it below the waist, above the hips
+assert np.allclose(off_skin(slack_top), 0.04, atol=0.003), f"the hem was pushed out over the skirt: {off_skin(slack_top).max():.3f} m off the skin"
+
+
+def hem_round(ob, key):
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    return np.array([d.co[:] for d in data])
+
+
+top_plus, top_hips, top_base = (hem_round(slack_top, k) for k in ("plus", "hips", None))
+jeans_plus, jeans_hips, jeans_base = (hem_round(near_jeans, k) for k in ("plus", "hips", None))
+top_both = top_base + (top_plus - top_base) + (top_hips - top_base)  # the client's mix of both keys
+jeans_both = jeans_base + (jeans_plus - jeans_base) + (jeans_hips - jeans_base)
+belly = np.abs(top_both[:, 2] - 1.2) < 0.1  # where both balls have a ring within a centimeter
+ring = np.array([np.linalg.norm(jeans_both[np.abs(jeans_both[:, 2] - z) <= 0.01, :2], axis=1).max() for z in top_both[belly, 2]])
+gap = np.linalg.norm(top_both[belly, :2], axis=1) - ring
+assert gap.min() > outfits.HEM_OVER - 0.001, f"with plus and hips together the hem sits {gap.min():.3f} m off the swollen jeans"
+
+
+def tube(name, radius, z0, z1, segments=64, cuts=0):
+    """An open tube (no caps) standing in for a waistband or a coarse hem,
+    with a Basis and a plus key; `cuts` subdivides it so it has vertex rows
+    between its ends, as real cloth does (the slices need points there)."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=segments, radius=radius, depth=z1 - z0, location=(0, 0, (z0 + z1) / 2), end_fill_type="NOTHING")
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    if cuts:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.subdivide(number_cuts=cuts)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    ob.shape_key_add(name="Basis")
+    ob.shape_key_add(name="plus", from_mix=False)
+    return ob
+
+
+def level(ob, key=None):
+    """Each vertex's level distance from the axis, with its height."""
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    co = np.array([d.co[:] for d in data])
+    return np.linalg.norm(co[:, :2], axis=1), co[:, 2]
+
+
+# the waistband's rim: a top vertex just above the jeans' top edge, whose
+# level ray skims over the cloth, takes the cloth below it (the second ray)
+# and stands HEM_OVER outside the waistband, not inside its lip
+rim_jeans = tube("Bottom_rim", 0.17, 1.0, 1.2)
+rim_top = tube("Top_rim", 0.16, 1.0, 1.205)  # 5 mm taller than the waistband, 1 cm inside it
+# a tube body: against a ball, a tube of jeans reads as a skirt at the ball's narrow slices
+outfits.layer(tube("Body_rim", 0.15, 0.9, 1.3, cuts=10), [rim_top, rim_jeans], hip=0.0, waist=2.0)
+r, z = level(rim_top)
+assert r[z > 1.2].min() > 0.17 + outfits.HEM_OVER - 0.001, f"the row above the rim sits {r[z > 1.2].min():.3f} m out, inside the waistband's lip"
+
+# a coarse hem over a round seat: an 8-sided tube whose corners are outside
+# the jeans but whose flat faces cut inside them (the face-center pass);
+# after the push its faces' middles clear the jeans too
+coarse = tube("Top_coarse", 0.18, 1.0, 1.2, segments=8)  # corners 1 cm out, faces' middles 0.166 m in
+round_jeans = tube("Bottom_round", 0.17, 1.0, 1.2, cuts=10)
+outfits.layer(tube("Body_round", 0.15, 0.9, 1.3, cuts=10), [coarse, round_jeans], hip=0.0, waist=2.0)
+r, _z = level(coarse)
+assert r.min() * np.cos(np.pi / 8) > 0.17 + outfits.HEM_OVER - 0.002, f"a flat face's middle sits {r.min() * np.cos(np.pi / 8):.3f} m out, inside the round jeans"
+
+# cloth whose line meets no trousers in the basis (above a low waistband)
+# carries no slack into a shape where it does: in plus, where the jeans
+# reach it, it stands HEM_OVER outside them, not a hand's width
+low_jeans = tube("Bottom_lowband", 0.17, 0.9, 1.1, cuts=10)  # the basis waistband ends at 1.1...
+plus_band = low_jeans.data.shape_keys.key_blocks["plus"]
+plus_band.data.foreach_set("co", (np.array([d.co[:] for d in plus_band.data]) + [0, 0, 0.1]).ravel())  # ...and reaches 1.2 in plus
+high_top = tube("Top_high", 0.16, 1.0, 1.2, cuts=10)
+outfits.layer(tube("Body_band", 0.15, 0.8, 1.3, cuts=10), [high_top, low_jeans], hip=0.0, waist=2.0)
+r, z = level(high_top, "plus")
+above = (z > 1.12) & (z < 1.19)
+assert r[above].min() > 0.17 + outfits.HEM_OVER - 0.001, f"in plus the hem sits {r[above].min():.3f} m out, inside the raised waistband"
+assert r[above].max() < 0.17 + outfits.HEM_OVER + 0.01, f"in plus the hem sits {r[above].max():.3f} m out: slack it never had in the basis"
+
 # a skirt cut from the helper never runs inside the skin (clear_skin): cloth
 # inside the body or nearer than its push comes out to the push, cloth
 # already further out stays
@@ -155,6 +318,20 @@ cleared = outfits.clear_skin(skin_ctx, cloth, np.full(3, 0.005))
 lift = np.linalg.norm(cleared - (0, 0, 1.2), axis=1) - 0.15
 assert lift[:2].min() > 0.004, f"skirt cloth left {lift[:2].min():.4f} m off the skin"
 assert np.allclose(cleared[2], cloth[2]), "loose cloth was moved"
+
+# Sparse fitted swim cloth needs more samples along each face to clear
+# the body between its original vertices, including the plus shape.
+close_swim = ball("Swim_test", 0.145)
+swim_body = ball("Swim_body", 0.15)
+plus = swim_body.data.shape_keys.key_blocks["plus"]
+for v in plus.data:
+    v.co = (v.co - Vector((0, 0, 1.2))) * 1.1 + Vector((0, 0, 1.2))
+plus.value = 0
+count = len(close_swim.data.vertices)
+outfits.fit_snug_skin(swim_body, close_swim, 0.012)
+assert len(close_swim.data.vertices) > count, "swim proxy kept its sparse faces"
+assert off_skin(close_swim).min() >= 0.010, "swim basis stayed inside body"
+assert off_skin(close_swim, "plus").min() >= 0.025, "swim plus shape stayed inside fuller body"
 
 # a waistband bridges a hollow (hull_fit): cloth sunk into the gap between
 # two legs comes out to the hull, cloth standing off it comes in, and a
@@ -205,6 +382,11 @@ outfits.layer(shaped, [belt], hip=0.0, waist=0.0, belts={"Bottom_belt": "trouser
 assert off_skin(belt).max() < outfits.BELT + 0.002, f"the waistband sits {off_skin(belt).max():.3f} m out, past any top"
 held = np.linalg.norm(np.array([d.co[:] for d in belt_plus.data]) - (0, 0, 1.2), axis=1) - 0.17
 assert held.max() < outfits.BELT + 0.002, f"on the plus body the waistband sits {held.max():.3f} m out"
+# The coarse cargo mesh's waistband cannot safely be pressed inside the skin:
+# intervening faces cross it when the hips flex. Preserve a small positive gap.
+cargo = ball("Bottom_cargo-pants", 0.18)
+outfits.layer(shaped, [cargo], hip=0.0, waist=0.0, belts={"Bottom_cargo-pants": "trousers"})
+assert off_skin(cargo).min() > 0.010, "cargo waistband pressed through skin"
 outfits.layer(shaped, [legs], hip=2.0, waist=2.1, belts={"Bottom_legs": "trousers"})  # all of it below the hips
 assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hips were pressed"
 # a skirt is pressed at its waistband only: below the waist its ruffles keep
@@ -445,6 +627,11 @@ expected_delta[expected_mask, 0] = 0.01
 delta = key_delta(cover_body, "cover_tank")
 assert np.allclose(delta, expected_delta, atol=1e-6), f"unexpected cover_tank delta: {delta}"
 assert np.allclose(delta[:, 1:], 0.0, atol=1e-6), "cover_skin moved Y or Z coordinates"
+
+# The open robe's front slit exposes skin from oblique views even when normal
+# rays meet the panel. The central front corridor must remain visible.
+outfits.cover_skin(cover_body, cover_top, "bathrobe")
+assert np.allclose(key_delta(cover_body, "cover_bathrobe"), 0.0), "open robe hid skin in its front opening"
 
 # 3: arm vertices (weight > 0.5) whose normal opposes a torso garment stay bare,
 # while non-arm torso vertices, aligned arm normals, and non-torso garments hide.
