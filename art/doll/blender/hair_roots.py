@@ -50,11 +50,8 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
-    # These Miccall sculpts carry their own crown; a generated cap can cross
-    # their authored locks and conceal the printed strand texture.
+    # The wavy source sculpt covers its crown without generated roots.
     "wavy-fringe",
-    "face-frame",
-    "high-bun-pony",
     # Bow Braids already have a source hairline around the frontal curls.
     "bow-braids",
     "hijab",
@@ -94,6 +91,10 @@ SKIP = {
 #   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
+    # These Miccall cuts omit some scalp geometry: fill the source openings
+    # without pulling the authored locks down onto the generated cap.
+    "face-frame": dict(settle=False, babies=0, tone=0.95),
+    "high-bun-pony": dict(settle=False, babies=0, tone=0.95, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
     "ponytail": dict(tie=(0.085, 0.045)),
     "low-pony": dict(part="center", tie=(0.07, -0.05)),

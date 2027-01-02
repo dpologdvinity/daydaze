@@ -354,11 +354,11 @@ STYLES: dict[str, dict] = {
     # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.18, "lift": 0.005, "smooth_body": True, "bend": (0.11, 12), "fringe": 0.055, "fringe_clear": 0.024, "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.005, "keep": ["Object_14"], "grow": 1.03, "crown_ease": 0.20, "smooth_body": True, "bend": (0.12, 12), "fringe": 0.055, "fringe_clear": 0.022, "offset": (0.0, 0.0, 0.005)},
+    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.005, "keep": ["Object_14"], "grow": 1.03, "crown_ease": 0.20, "smooth_body": True, "bend": (0.12, 12), "fringe": 0.05, "fringe_clear": 0.020, "offset": (0.0, 0.0, 0.005)},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.18, "lift": 0.005, "smooth_body": True, "bend": (0.12, 8), "keep": ["Object_6"], "fringe": 0.06, "fringe_clear": 0.030, "swing": (0.0, 0.07, 0.07)},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.14, "lift": 0.005, "smooth_body": True, "bend": (0.12, 8), "keep": ["Object_6"], "fringe": 0.055, "fringe_clear": 0.024, "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
     # This model uses the original rotated diffuse atlas and face-framing strands.
     "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
