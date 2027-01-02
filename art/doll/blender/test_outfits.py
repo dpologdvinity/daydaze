@@ -143,6 +143,40 @@ outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
 assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
 assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
 
+# a top's hem below the waist stands HEM_OVER outside the trousers under it
+# (hem_over, #651): in the basis against the trousers as built, and in a body
+# shape key against the trousers in that shape (a fuller body moves the two
+# by different amounts); cloth already outside stays, and nothing is pulled in
+body_keyed = ball("Body_keyed", 0.15)
+hem_top = ball("Top_hem", 0.16)  # 1 cm off the skin: inside the jeans
+jeans = ball("Bottom_jeans", 0.17)  # 2 cm off...
+plus = jeans.data.shape_keys.key_blocks["plus"]  # ...and 12% wider round in plus (the top's plus is its own shape)
+plus.data.foreach_set("co", (np.array([d.co[:] for d in plus.data]) * [1.12, 1.12, 1]).ravel())
+loose_top = ball("Top_loose", 0.2)  # 5 cm off: already outside the jeans
+hem_before = np.array([v.co[:] for v in hem_top.data.vertices])
+outfits.layer(body_keyed, [hem_top, loose_top, jeans], hip=0.0, waist=2.0)  # all of it below the waist
+hem_after = np.array([v.co[:] for v in hem_top.data.vertices])
+
+
+def round_the_jeans(key, swell):
+    """Each hem vertex's level distance from the axis, less the widest jeans
+    ring within a centimeter of its height (`swell` times the built one):
+    the outline hull_fit sees. On the ball's belly, where a slice's outline
+    is a full ring."""
+    data = hem_top.data.shape_keys.key_blocks[key].data if key else hem_top.data.vertices
+    co = np.array([d.co[:] for d in data])
+    jeans_co = np.array([v.co[:] for v in jeans.data.vertices])
+    ring = np.array([np.linalg.norm(jeans_co[np.abs(jeans_co[:, 2] - z) <= 0.01, :2], axis=1).max() for z in co[:, 2]])
+    belly = np.abs(co[:, 2] - 1.2) < 0.1
+    return (np.linalg.norm(co[:, :2], axis=1) - swell * ring)[belly]
+
+
+assert (hem_after[:, 2] == hem_before[:, 2]).all() and (np.linalg.norm(hem_after[:, :2], axis=1) >= np.linalg.norm(hem_before[:, :2], axis=1) - 1e-6).all(), "a hem moved up, down or in"
+assert round_the_jeans(None, 1).min() > outfits.HEM_OVER - 0.001, f"the hem sits {round_the_jeans(None, 1).min():.3f} m off the jeans, inside them"
+assert round_the_jeans("plus", 1.12).min() > outfits.HEM_OVER - 0.001, f"in plus the hem sits {round_the_jeans('plus', 1.12).min():.3f} m off the swollen jeans"
+assert np.allclose(off_skin(loose_top), 0.05, atol=0.002), "a hem already outside the jeans moved"
+assert np.allclose(off_skin(hem_top, "under_outer"), off_skin(hem_top), atol=0.002), "under a coat the pushed hem moved again"
+
 # a skirt cut from the helper never runs inside the skin (clear_skin): cloth
 # inside the body or nearer than its push comes out to the push, cloth
 # already further out stays

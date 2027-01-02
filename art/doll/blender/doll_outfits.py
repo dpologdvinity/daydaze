@@ -1016,6 +1016,13 @@ OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket c
 # HEM_FREE above the waist down (easing in over HEM_EASE above that), and
 # outerwear stands OVER_HIPS off the skin to clear the hems.
 HEM_FREE = 0.02
+# Nothing in a top's own fit keeps that hem outside the trousers: each follows
+# its MakeHuman fit, and the plus and hips keys move the two by different
+# amounts, so jeans showed through tee and blouse hems in notches (#651).
+# From HEM_FREE above the waist down, a top's hem stands HEM_OVER outside
+# the convex outline of every pair of trousers built with it (the roomiest
+# wins), in the basis and in each body shape (hem_over).
+HEM_OVER = 0.006
 # meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
 # joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
 # over BELT_EASE, lie at most BELT off the skin in every body shape, so any
@@ -1096,12 +1103,13 @@ def radius_along(hull, center, dirs):
     return np.where(np.isfinite(t), t, 0.0)
 
 
-def hull_fit(co, ramp, pts, gap, only_in=False):
+def hull_fit(co, ramp, pts, gap, only_in=False, only_out=False):
     """`co` moved level from the axis of `pts` (skin points), by `ramp` of
     the way, to stand `gap` outside the convex outline of the points'
     cross-section at each vertex's height: in or out, so cloth bridges a
     hollow (the cleft, the small of the back) instead of following it.
-    `only_in` moves only cloth further out than that, in to it."""
+    `only_in` moves only cloth further out than that, in to it; `only_out`
+    only cloth nearer, out to it."""
     co = co.copy()
     for z in np.unique(np.round(co[ramp > 0, 2] / DRAPE_SLICE)):
         at = (ramp > 0) & (np.abs(co[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE / 2)
@@ -1116,6 +1124,8 @@ def hull_fit(co, ramp, pts, gap, only_in=False):
         reach = radius_along(hull, center, dirs) + gap
         if only_in:
             reach = np.minimum(reach, r)
+        if only_out:
+            reach = np.maximum(reach, r)
         co[at, :2] = center + dirs * (r + (reach - r) * ramp[at])[:, None]
     return co
 
@@ -1189,11 +1199,51 @@ def read_key(block, count):
     return c.reshape(-1, 3)
 
 
+def hem_over(ob, trousers, waist):
+    """A top's hem below the waistband (from HEM_FREE above `waist` down,
+    easing in over HEM_EASE above that; sleeves left out) stands HEM_OVER
+    outside the convex outline of the `trousers` (objects, with their shape
+    keys) at its height: in the basis against them as built, and in each of
+    BODY_SHAPES against them in that shape, since a fuller body moves the
+    top and the jeans by different amounts (#651). Cloth already outside
+    stays put; every other key keeps its offset from the basis."""
+    keys = ob.data.shape_keys.key_blocks
+    count = len(ob.data.vertices)
+    basis = read_key(keys["Basis"], count)
+    ramp = np.clip((waist + HEM_FREE + HEM_EASE - basis[:, 2]) / HEM_EASE, 0, 1) * (arm_weight(ob) < 0.05)
+    if not trousers or not ramp.any():
+        return
+
+    def outline(shape):
+        # every trouser's vertices in that body shape (its basis when the
+        # shape key is missing): the union's hull is the roomiest outline
+        return np.vstack([
+            read_key(t.data.shape_keys.key_blocks[shape] if t.data.shape_keys and shape in t.data.shape_keys.key_blocks else t.data.shape_keys.key_blocks["Basis"], len(t.data.vertices))
+            if t.data.shape_keys else np.array([v.co[:] for v in t.data.vertices])
+            for t in trousers
+        ])
+
+    new_basis = hull_fit(basis, ramp, outline("Basis"), HEM_OVER, only_out=True)
+    for k in keys:
+        if k.name == "Basis":
+            continue
+        co = read_key(k, count)
+        new = hull_fit(co, ramp, outline(k.name), HEM_OVER, only_out=True) if k.name in BODY_SHAPES else co - basis + new_basis
+        k.data.foreach_set("co", new.ravel())
+    keys["Basis"].data.foreach_set("co", new_basis.ravel())
+    ob.data.vertices.foreach_set("co", new_basis.ravel())
+    moved = np.linalg.norm(new_basis - basis, axis=1).max()
+    if moved > 1e-4:
+        print(f"  {ob.name}: hem pushed up to {moved * 100:.1f} cm over the trousers", flush=True)
+
+
 def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     """Makes every jacket fit over every top. Tops differ a lot in how far
     they stand off the body (a ruffled peasant blouse, a hoodie's hood), and
     sizing each jacket for the bulkiest would balloon them all. Instead:
 
+    - each top's hem below the waistband first stands HEM_OVER outside
+      every pair of trousers (hem_over), in the basis and each body shape;
     - each top, and each dress above the hip, gets an "under_outer" shape key
       pressing anything further than UNDER from the skin in to UNDER (not
       around and below the waistband, where the hem lies over the
@@ -1214,14 +1264,19 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     bottoms one taking wide legs in to TROUSER_CAP down to the `knee`."""
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
     outer = []
+    # the downloaded bottoms are pressed in first: a hem stands over them as worn
     for ob in out:
-        kind = ob.name.split("_", 1)[0]
         if ob.name in (belts or {}):
             press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
+    trousers = [ob for ob in out if ob.name.startswith("Bottom") and ob.name not in skirts and ob.name != "Bottom_pencil-skirt"]
+    for ob in out:
+        kind = ob.name.split("_", 1)[0]
         if kind == "Outer":
             outer.append(ob)
         if kind not in ("Top", "Dress") and ob.name not in skirts:
             continue
+        if kind == "Top":
+            hem_over(ob, trousers, waist)
         co = np.array([v.co[:] for v in ob.data.vertices])
         normals, offsets = skin_offsets(skin, co)
         # 0 well above the waistband, 1 from HEM_FREE above the waist down
