@@ -50,6 +50,8 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # Bow Braids already have a source hairline around the frontal curls.
+    "bow-braids",
     "hijab",
     "head-wrap",
     "turban",
@@ -67,8 +69,6 @@ SKIP = {
     "braided-mohawk",
     # The VP08 taper already includes a scalp layer.
     "curly-taper",
-    # Bow Braids already have a source hairline around the frontal curls.
-    "bow-braids",
     *hair_built.STYLE_IDS,
 }
 

@@ -939,8 +939,6 @@ def build_style(ctx, sid, opts):
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
                 # Keep the bow identifiable for independent accessory tinting.
-                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
-                    m.name += "_tie"
                 if px is not None:
                     set_source_luminance(m, px)
                 elif m.node_tree:
@@ -953,6 +951,8 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
+                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                    m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):
                     height, width = px.shape[:2]
