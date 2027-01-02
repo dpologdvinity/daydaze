@@ -168,6 +168,13 @@ test("invalid profile fields and entries are rejected", () => {
       "-m": profile,
     },
     { "": profile, "-m": {} },
+    ...["neckClearance", "wristClearanceL", "wristClearanceR"].map((field) => ({
+      "": {
+        ...profile,
+        garments: { tee: { ...profile.garments.tee, [field]: NaN } },
+      },
+      "-m": profile,
+    })),
   ])
     assert.equal(isJewelryFitProfiles(invalid), false);
 });
@@ -250,4 +257,6 @@ test("bulky sleeves and chest thickness scale existing fit targets", () => {
   assert.equal(jewelryFitScale("over_sleeve", "wristL", puffer, thick), 4);
   assert.equal(jewelryFitScale("over_sleeve", "wristR", puffer, thick), 5.25);
   assert.equal(jewelryFitScale("over_sleeve", "wristL", {}, thick), 1);
+  assert.equal(jewelryFitScale("over_top", "chest", {}, thick), 1);
+  assert.equal(jewelryFitScale("over_outer", "chest", {}, thick), 1);
 });
