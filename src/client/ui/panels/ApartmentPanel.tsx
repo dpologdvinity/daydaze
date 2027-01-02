@@ -9,6 +9,8 @@
 
 import { Panel } from "../kit/index.ts";
 import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
+import { HouseplantPanel } from "../../rooms/home/houseplants/HouseplantPanel.tsx";
+import type { HouseplantSave } from "../../../game/hobbies/houseplants.ts";
 import type { CookingRun } from "../../../game/hobbies/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import { collectionsBook } from "../state/collectionsBook.ts";
@@ -63,6 +65,7 @@ export function ApartmentPanel({
   children,
   save,
   onCook,
+  onHouseplants,
 }: {
   home: HomeSave;
   stash: Stash;
@@ -71,10 +74,16 @@ export function ApartmentPanel({
   children?: ReactNode;
   save: SaveV1;
   onCook: (run: CookingRun) => void;
+  onHouseplants?: (
+    next: HouseplantSave,
+    coinCost: number,
+    expected: HouseplantSave,
+  ) => void;
 }) {
   // Sub-panels that take over the whole panel while open.
   const [cooking, setCooking] = useState(false);
   const [growing, setGrowing] = useState(false);
+  const [plantsOpen, setPlantsOpen] = useState(false);
   // The stash piece chosen to place next (null: none).
   const [choice, setChoice] = useState<FurnitureId | null>(null);
   // Index in `home.furniture` of the selected placed piece (null: none).
@@ -188,6 +197,15 @@ export function ApartmentPanel({
     );
   if (ADULT_OK && growing)
     return <GrowPanel onClose={() => setGrowing(false)} />;
+  if (plantsOpen && onHouseplants && save.houseplants)
+    return (
+      <HouseplantPanel
+        houseplants={save.houseplants}
+        coins={save.coins}
+        onUpdate={onHouseplants}
+        onClose={() => setPlantsOpen(false)}
+      />
+    );
 
   return (
     <Panel
@@ -221,6 +239,11 @@ export function ApartmentPanel({
       <button type="button" onClick={() => setCooking(true)}>
         Home cooking
       </button>
+      {onHouseplants && save.houseplants && (
+        <button type="button" onClick={() => setPlantsOpen(true)}>
+          Houseplants & journal
+        </button>
+      )}
       <button
         type="button"
         onClick={() => collectionsBook.set({ open: true, tab: "Album" })}

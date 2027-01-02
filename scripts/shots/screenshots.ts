@@ -1635,6 +1635,24 @@ const SHOTS: {
   growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
   growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
+  {
+    name: "apartment-houseplants",
+    query: "room=apartment&quality=low&cam=1.5,1.65,2.1,3.42,0.85,0.9",
+    live: true,
+    act: async (page: Page) => {
+      await page
+        .getByRole("button", { name: "Houseplants & journal", exact: true })
+        .click({ timeout: 150_000 });
+      await expect(
+        page.getByRole("region", { name: "Houseplants & journal" }),
+      ).toBeVisible({ timeout: 150_000 });
+      await expect(page.locator("canvas")).toHaveAttribute(
+        "data-houseplants-count",
+        "1",
+        { timeout: 150_000 },
+      );
+    },
+  },
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),

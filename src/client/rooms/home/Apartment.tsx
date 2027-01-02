@@ -78,6 +78,7 @@ import { onlineSession } from "../../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
 import { StarChart } from "../activities/stargazing/StarChart.tsx";
 import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
+import { IndoorGreenhouse } from "./houseplants/IndoorGreenhouse.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter. A
@@ -175,6 +176,7 @@ export function Apartment({
       {onHome && <ApartmentPhotos />}
       {onHome && <StarChart />}
       <PotteryShelf />
+      {onHome && <IndoorGreenhouse />}
       <BouquetVase
         furniture={standing.furniture}
         visiting={!onHome}

@@ -129,6 +129,53 @@ test("Speedway on a phone: on-screen pedals drive the car", async ({
   await context.close();
 });
 
+test("apartment houseplants: water, propagate, and open botanical journal", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const start = Date.now() - 150_000;
+  await seedSave(page, {
+    houseplants: {
+      plants: [
+        {
+          id: "starter-monstera",
+          species: "monstera",
+          pot: "terracotta",
+          light: "bright",
+          plantedAt: start,
+          wateredAt: start,
+          growthMs: 0,
+          waterings: 1,
+          rare: false,
+        },
+      ],
+      cuttings: [],
+      journal: { monstera: { discovered: true, timesGrown: 1 } },
+      propagationReceipts: [],
+      showEntries: [],
+    },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  await page
+    .getByRole("button", { name: "Houseplants & journal", exact: true })
+    .click({ timeout: 150_000 });
+  const panel = page.getByRole("region", { name: "Houseplants & journal" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Water Monstera Deliciosa" }).click();
+  await expect(panel.getByRole("status")).toContainText("Thai Constellation");
+  await panel
+    .getByRole("button", { name: "Take cutting from Monstera Deliciosa" })
+    .click();
+  await panel.getByRole("button", { name: /Propagate \(1\)/ }).click();
+  await panel.getByRole("button", { name: "Journal (1/6)" }).click();
+  await expect(panel).toContainText("Rare: 1/6");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-houseplants-rare",
+    "1",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("apartment home cooking: complete a recipe from the farm and garden", async ({
   page,
 }) => {

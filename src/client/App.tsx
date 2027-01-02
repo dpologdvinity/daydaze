@@ -249,6 +249,11 @@ import {
 } from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
+import { houseplantDesk } from "./rooms/home/houseplants/session.ts";
+import {
+  applyHouseplantChange,
+  ensureHouseplants,
+} from "../game/hobbies/houseplantSync.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime, heistAlarmHeat } from "./world/heat.ts";
@@ -1599,6 +1604,17 @@ export function App() {
       }),
     [],
   );
+  // Give the starter a persistent timestamp on the first own-apartment visit.
+  useEffect(() => {
+    if (here.room === "apartment" && !visiting.owner && !save.houseplants) {
+      const now = Date.now();
+      setSave((s) => ensureHouseplants(s, now));
+    }
+  }, [here.room, visiting.owner, save.houseplants]);
+  useEffect(
+    () => houseplantDesk.set({ houseplants: save.houseplants ?? null }),
+    [save.houseplants],
+  );
   // Suburbia Community Garden panel reads the saved garden and coins and writes them back
   useEffect(
     () => gardenDesk.set({ garden: save.garden, coins: save.coins }),
@@ -2609,6 +2625,20 @@ export function App() {
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}
+              onHouseplants={(next, coinCost, expected) => {
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const updated = applyHouseplantChange(
+                    s,
+                    expected,
+                    next,
+                    coinCost,
+                  );
+                  return updated === s
+                    ? s
+                    : payHobbyMilestones(updated, signupPending);
+                });
+              }}
             >
               {save.home.furniture.some(
                 (item) => item.id === "aquarium-tank",
