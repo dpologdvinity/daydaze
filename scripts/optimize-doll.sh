@@ -97,6 +97,15 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" webp "$f" "$LO/$name-webp.glb" --quality 90 --effort 60
       "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
       ;;
+    hair-polybit-waves | hair-polybit-waves-m | hair-polybit-pony | hair-polybit-pony-m)
+      # The three authored 4K PNGs alone exceed the 25 MiB Worker asset
+      # ceiling, even with lossless WebP. Keep normals and metallic-roughness
+      # lossless and encode only the base-color RGB at quality 97; WebP keeps
+      # its full-size alpha lossless. Geometry stays at its source triangle count.
+      "$GLTF_TRANSFORM" webp "$f" "$LO/$name-base.glb" --slots baseColorTexture --quality 97 --effort 60
+      "$GLTF_TRANSFORM" webp "$LO/$name-base.glb" "$LO/$name-webp.glb" --slots '{normalTexture,metallicRoughnessTexture}' --lossless true --effort 60
+      "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
+      ;;
     *) "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
   esac
   # High-detail variants reuse the ordinary model's distant twin.
