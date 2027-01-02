@@ -177,3 +177,61 @@ test("derby entry charges DERBY_FEE once and a finished marina trip records catc
     });
   }
 });
+
+// Finishes a trip at `spot` by jumping straight to a one-catch result screen.
+function finishTrip(spot: "marina" | "boardwalk"): void {
+  start(100, spot);
+  fishing.set({
+    phase: "result",
+    since: 100,
+    trip: {
+      ...NEW_TRIP,
+      catches: Array.from({ length: CASTS }, (_, i) => ({
+        outcome: "landed" as const,
+        species: "Sunset marlin",
+        kg: i === 0 ? 3 : 0,
+      })),
+    },
+  });
+  tick(3000);
+}
+
+test("a finished marina trip without a derby callback ends cleanly", () => {
+  derbyDesk.set({
+    contests: { windows: {}, trophy: false },
+    coins: 0,
+    enter: null,
+    recordCatch: null,
+  });
+  try {
+    finishTrip("marina");
+    assert.equal(fishing.get().phase, "over");
+  } finally {
+    leave();
+  }
+});
+
+test("a finished non-marina trip never records a derby catch", () => {
+  let calls = 0;
+  derbyDesk.set({
+    contests: { windows: {}, trophy: false },
+    coins: 0,
+    enter: null,
+    recordCatch: () => {
+      calls++;
+      return null;
+    },
+  });
+  try {
+    finishTrip("boardwalk");
+    assert.equal(calls, 0);
+  } finally {
+    leave();
+    derbyDesk.set({
+      contests: { windows: {}, trophy: false },
+      coins: 0,
+      enter: null,
+      recordCatch: null,
+    });
+  }
+});
