@@ -6,6 +6,7 @@
 // from `src/game/avatar/`, and prices and ownership from `src/game/economy/shop.ts`.
 // The tab decides the camera framing (see `hud/Overlay.tsx`).
 
+import { hairTiePicker } from "../../../game/avatar/hair.ts";
 import { encodeWear, recolor, wearOf } from "../../../game/avatar/wardrobe.ts";
 import { SavedLooks } from "./SavedLooks.tsx";
 import { WardrobePicker } from "./WardrobePicker.tsx";
@@ -341,6 +342,7 @@ export function Mirror({
   const setMakeup = (next: Makeup) =>
     setLook({ ...look, makeup: encodeMakeup(next) });
   const setFace = (next: Face) => setLook({ ...look, face: encodeFace(next) });
+  const tie = hairTiePicker(look);
   // One entry per tab; only the active one is rendered at the bottom.
   const tabs: Record<MirrorTab, ReactNode> = {
     face: (
@@ -960,22 +962,12 @@ export function Mirror({
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </Group>
-        {(look.hairStyle === "bow-braids" ||
-          look.hairStyle === "high-pony") && (
-          <Group
-            title={
-              look.hairStyle === "bow-braids" ? "Bow color" : "Hair tie color"
-            }
-          >
+        {tie && (
+          <Group title={tie.label}>
             <ColorPicker
-              label={
-                look.hairStyle === "bow-braids" ? "Bow color" : "Hair tie color"
-              }
+              label={tie.label}
               options={HAIR_COLORS}
-              value={
-                look.tieColor ??
-                (look.hairStyle === "bow-braids" ? "#d15463" : "#963f74")
-              }
+              value={tie.color}
               onPick={(tieColor) => setLook({ ...look, tieColor })}
             />
           </Group>

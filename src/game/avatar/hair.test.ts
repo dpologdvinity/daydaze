@@ -16,6 +16,7 @@ import {
   fitHair,
   hairFit,
   hairOf,
+  hairTiePicker,
   nativeHair,
   type HairLook,
 } from "./hair.ts";
@@ -41,6 +42,28 @@ test("loose cuts take the whole curl scale; braids and wraps keep their own", ()
   // a waist-length cut can be cut to mid-back, not to a crop
   assert.ok(hairFit("rapunzel").lengths.includes("mid-back"));
   assert.ok(!hairFit("rapunzel").lengths.includes("short"));
+});
+
+test("a modeled tie has its source color or its saved independent dye", () => {
+  assert.deepEqual(hairTiePicker({ hairStyle: "bow-braids" }), {
+    label: "Bow color",
+    color: "#d15463",
+  });
+  assert.deepEqual(hairTiePicker({ hairStyle: "high-pony" }), {
+    label: "Hair tie color",
+    color: "#963f74",
+  });
+  assert.deepEqual(
+    hairTiePicker({ hairStyle: "high-pony", tieColor: "#123abc" }),
+    {
+      label: "Hair tie color",
+      color: "#123abc",
+    },
+  );
+  assert.equal(
+    hairTiePicker({ hairStyle: "waves", tieColor: "#123abc" }),
+    undefined,
+  );
 });
 
 test("a look without a hair code wears its style's own hair", () => {
