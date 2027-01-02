@@ -374,4 +374,5 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "react-sneezed-on": "Mixamo Spit-Reaction",
   "lay-cough-mild": "Mixamo Laying-Mild-Cough",
   "lay-cough-severe": "Mixamo Laying-Severe-Cough",
+  "hands-up": "Local Cosindra_surrender_standing_take3.fbx",
 };

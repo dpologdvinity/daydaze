@@ -2181,6 +2181,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     period: 1.7667,
     pack: "moves",
   },
+  {
+    id: "hands-up",
+    kind: "emote",
+    label: "Hands up",
+    period: 0.7,
+    pack: "moves",
+  },
 ];
 
 export const MOCAP_DANCE_IDS = [
@@ -2384,4 +2391,5 @@ export const MOCAP_EMOTE_IDS = [
   "fight-stance",
   "lay-cough-mild",
   "lay-cough-severe",
+  "hands-up",
 ] as const;

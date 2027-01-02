@@ -428,6 +428,8 @@ MOVES = {
     "react-sneezed-on": ("reactions/Spit-Reaction", "trans", "Sneezed on"),
     "lay-cough-mild": ("coughing/Laying-Mild-Cough", "emote", "Coughing (mild)"),
     "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),
+    # heist busts (#38): standing hands-up surrender (Cosindra MotionSmith)
+    "hands-up": ("local:local-assets/animations/Cosindra_surrender_standing_take3.fbx", "emote", "Hands up"),
 }
 
 # --------------------------------------------------------------------- fight

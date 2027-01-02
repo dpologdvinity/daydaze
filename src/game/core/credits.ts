@@ -9904,6 +9904,15 @@ export const CREDITS: readonly {
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
       },
       {
+        title: "MotionSmith standing surrender motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/surrender-standing",
+        usedFor:
+          "Caught-robber `hands-up` emote retargeted to the doll skeleton (`Cosindra_surrender_standing_take3.fbx`, frames 21–42).",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",
