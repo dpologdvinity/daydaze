@@ -5012,9 +5012,9 @@ const SHOTS: {
     },
   },
   {
-    // a saved Hustle plan, inside the Espresso Lab: the start button and controls
+    // a saved Hustle plan, inside the Belt Sushi Yard: the start button and controls
     name: "first-night-arrival",
-    query: "room=espresso-lab",
+    query: "room=sushi-bar",
     before: async (page) => {
       await page.addInitScript(() => {
         localStorage.setItem(
@@ -5030,7 +5030,7 @@ const SHOTS: {
     act: async (page) => {
       await expect(
         page.getByRole("region", { name: "Tonight's plan" }),
-      ).toContainText("Start a shift", { timeout: 120_000 });
+      ).toContainText("Catch some sushi", { timeout: 120_000 });
     },
   },
   {

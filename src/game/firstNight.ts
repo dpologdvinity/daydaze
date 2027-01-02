@@ -27,7 +27,8 @@ export type NightPath = {
   controls: string;
 };
 
-/** Street, Fame and Hustle: each a short walk from the downtown spawn. */
+/** Street, Fame and Hustle: each a short walk from the downtown spawn, with no
+ * opening hours (Espresso Lab and the ramen shop close at night). */
 export const NIGHT_PATHS: readonly NightPath[] = [
   {
     ladder: "street",
@@ -49,12 +50,12 @@ export const NIGHT_PATHS: readonly NightPath[] = [
   },
   {
     ladder: "hustle",
-    title: "Hustle: Espresso Lab",
-    blurb: "Work one short barista shift for tips.",
-    room: "espresso-lab",
-    game: "barista",
-    action: "Start a shift",
-    controls: "Read the ticket, build the drink, hand it over. Fast is tips.",
+    title: "Hustle: Belt Sushi Yard",
+    blurb: "Grab plates off the belt for one minute.",
+    room: "sushi-bar",
+    game: "sushi",
+    action: "Catch some sushi",
+    controls: "Tap Grab when a plate your ticket wants is in reach.",
   },
 ];
 

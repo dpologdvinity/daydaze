@@ -19,24 +19,18 @@ import type { Ladder } from "../../../game/progression/progression.ts";
 import { Button, Panel } from "../kit/index.ts";
 import { requestCityMap } from "../state/cityMapRequest.ts";
 
-/** The three paths as buttons; `current` is marked pressed. */
+/** The paths as buttons, except the `hide` one (the guide's own path). */
 export function NightChoices({
-  current,
+  hide,
   onPick,
 }: {
-  current: Ladder | null;
+  hide: Ladder | null;
   onPick: (ladder: Ladder) => void;
 }) {
   return (
     <div className="night-choices" role="group" aria-label="Pick a night out">
-      {NIGHT_PATHS.map((p) => (
-        <Button
-          key={p.ladder}
-          type="button"
-          variant={current === p.ladder ? "primary" : "secondary"}
-          aria-pressed={current === p.ladder}
-          onClick={() => onPick(p.ladder)}
-        >
+      {NIGHT_PATHS.filter((p) => p.ladder !== hide).map((p) => (
+        <Button key={p.ladder} type="button" onClick={() => onPick(p.ladder)}>
           <strong>{p.title}</strong>
           <span>{p.blurb}</span>
         </Button>
@@ -159,7 +153,7 @@ export function FirstNight({
         </>
       )}
       <p className="onboarding-note">Or try another:</p>
-      <NightChoices current={path.ladder} onPick={onPick} />
+      <NightChoices hide={path.ladder} onPick={onPick} />
     </Panel>
   );
 }

@@ -183,7 +183,7 @@ export function Onboarding({
             or use WASD or the arrow keys.
           </p>
           <NightChoices
-            current={null}
+            hide={null}
             onPick={(ladder) => {
               onNight(ladder);
               onDone();

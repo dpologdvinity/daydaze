@@ -24,13 +24,14 @@ parent #273). Logic: `src/game/firstNight.ts`. UI: `src/client/ui/menus/Onboardi
 
 ## Paths
 
-| Ladder | Venue        | Room           | Prize game  | Start button  |
-| ------ | ------------ | -------------- | ----------- | ------------- |
-| Street | Splat City   | `paintball`    | `paintball` | Gear up       |
-| Fame   | Karaoke Loft | `karaoke`      | `karaoke`   | Sing a song   |
-| Hustle | Espresso Lab | `espresso-lab` | `barista`   | Start a shift |
+| Ladder | Venue           | Room        | Prize game  | Start button     |
+| ------ | --------------- | ----------- | ----------- | ---------------- |
+| Street | Splat City      | `paintball` | `paintball` | Gear up          |
+| Fame   | Karaoke Loft    | `karaoke`   | `karaoke`   | Sing a song      |
+| Hustle | Belt Sushi Yard | `sushi-bar` | `sushi`     | Catch some sushi |
 
-All three are 13+ rooms a short walk from the downtown spawn.
+All three are 13+ rooms a short walk from the downtown spawn, and none keeps
+opening hours (so the night works at any hour; Espresso Lab closes at night).
 
 ## Saves
 

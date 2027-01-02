@@ -96,8 +96,8 @@ describe("FirstNight", () => {
     m.rerender({ path: "fame", done: true });
     const q = rtl.within(m.view.container);
     assert.match(text(m), /What next|night out/);
-    rtl.fireEvent.click(q.getByText("Hustle: Espresso Lab"));
-    assert.deepEqual(m.calls.go, ["espresso-lab"]);
+    rtl.fireEvent.click(q.getByText("Hustle: Belt Sushi Yard"));
+    assert.deepEqual(m.calls.go, ["sushi-bar"]);
   });
 
   test("what next hides Meet people offline and never returns on reload", () => {

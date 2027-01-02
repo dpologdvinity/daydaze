@@ -18,6 +18,7 @@ import { VENUE_PLACES } from "./city/places.ts";
 import { ADULT_ROOMS } from "./core/age.ts";
 import { BUILDINGS, CITY_AREA, CITY_SPAWN } from "./city/layout.ts";
 import { isBlocked } from "./area.ts";
+import { WALK_INS } from "./city/buildings/walkIns.ts";
 
 test("one path per ladder, each a 13+ room with a prize game on that ladder", () => {
   assert.deepEqual(NIGHT_PATHS.map((p) => p.ladder).sort(), [
@@ -42,10 +43,20 @@ test("each path's venue has a city door and a sidewalk landing near the spawn", 
     const [sx, sz] = CITY_SPAWN.position;
     // open street, a few steps from the building's door
     assert.equal(isBlocked(CITY_AREA, place.spawn.position), false, p.room);
+    // a city door within a few steps, or (a walk-in venue) its open doorway
     const door = BUILDINGS.find((b) => b.door?.target === p.room)?.door;
-    assert.ok(door, `${p.room} has a door on the street`);
-    const [dx, dz] = door.position;
-    assert.ok(Math.hypot(x - dx, z - dz) < 8, `${p.room} landing by its door`);
+    const walkIn = WALK_INS.find((w) => w.venue === p.room);
+    assert.ok(
+      door || walkIn,
+      `${p.room} has a door or a walk-in on the street`,
+    );
+    const near = door
+      ? [door.position]
+      : (walkIn?.footprint ?? []).map((v): [number, number] => [v[0], v[1]]);
+    assert.ok(
+      near.some(([dx, dz]) => Math.hypot(x - dx, z - dz) < 25),
+      `${p.room} landing by its entrance`,
+    );
     // a short walk from where a new player starts
     assert.ok(Math.hypot(x - sx, z - sz) < 300, p.room);
   }
@@ -107,7 +118,7 @@ test("pathFor finds a path by ladder", () => {
 
 test("withNightDone updates a save-shaped object only when the night finishes", () => {
   const picked = { coins: 5, firstNight: pickNightPath(undefined, "hustle") };
-  const paid = withNightDone(picked, "barista");
+  const paid = withNightDone(picked, "sushi");
   assert.deepEqual(paid, {
     coins: 5,
     firstNight: { path: "hustle", done: true },
