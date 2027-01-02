@@ -3,9 +3,9 @@
 ## Work queue
 
 - [Crowd replacement #13](https://github.com/dpologdvinity/daydaze/issues/13): done. The crowds are baked doll people (`art/crowd/`).
-- [Clothing clipping #14](https://github.com/dpologdvinity/daydaze/issues/14): skin pokes through the default flared pants. Root cause remains unconfirmed.
-- [Dependency alerts #15](https://github.com/dpologdvinity/daydaze/issues/15): unrelated security maintenance; no dependency changes belong in the avatar task.
-- The owner's requested eyebrow/eye/lip additions are the next separate task. Partial eyebrow work is preserved at `64f3cd90` on `feat/face-shapes`; it is not part of the initial editor merge.
+- [Clothing clipping #14](https://github.com/dpologdvinity/daydaze/issues/14): closed.
+- [Dependency alerts #15](https://github.com/dpologdvinity/daydaze/issues/15): closed; unrelated security maintenance, so no dependency changes belong in avatar tasks.
+- The owner's requested eyebrow/eye/lip additions were a separate task (see the face options issues). The `feat/face-shapes` branch is no longer on the remote; commit `64f3cd90` held the partial eyebrow work.
 
 The current customizable base still does not match the owner's AAA references.
 Read `docs/plans/2026-11-14-natural-characters.md` before choosing replacement
