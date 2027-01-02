@@ -28,3 +28,16 @@
   border-radius: 50%;
   margin-right: 5px;
 }
+.pottery-shelf-count {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.pottery-replace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.pottery-replace-list button {
+  text-align: left;
+}

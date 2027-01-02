@@ -203,7 +203,6 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
@@ -1442,14 +1441,17 @@ export function App() {
       }),
     [],
   );
-  useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
+  useEffect(
+    () => pottery.set({ pots: save.pots, saved: save.pottery }),
+    [save.pots, save.pottery],
+  );
   useEffect(() => {
     pottery.set({
-      commit: (piece) =>
+      commit: (pots) =>
         setSave((s) => ({
           ...s,
-          pottery: piece,
-          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+          pots,
+          pottery: pots.at(-1) ?? null,
         })),
     });
     return () => pottery.set({ commit: null });
