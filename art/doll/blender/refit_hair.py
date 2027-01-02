@@ -279,6 +279,18 @@ STYLES: dict[str, dict] = {
         "tris": FULL,
         "lift": 0.003,
     },
+    # Keep the source taper's opaque scalp layer and curl cards together.
+    "curly-taper": {
+        "src": VP08,
+        "file": split_vp08.CUTS_FILE,
+        "keep": ["hair_06"],
+        "head": "head_06",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and

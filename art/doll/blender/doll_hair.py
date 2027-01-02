@@ -836,23 +836,38 @@ def builders():
     return make
 
 
-def _pigtail_distance_twin(ctx, ob, scalp):
-    """Keep root coverage under the distant copy's simplified strand cards."""
+def _decimated_hair_copy(ob, ratio):
+    """Copy a fitted hairstyle and simplify its distance mesh without morphs."""
     twin = ob.copy()
     twin.data = ob.data.copy()
     bpy.context.collection.objects.link(twin)
     twin.shape_key_clear()
     bpy.context.view_layer.objects.active = twin
     modifier = twin.modifiers.new("Distant strand cards", "DECIMATE")
-    # Leave room in the 2,844 triangle crowd budget for the 680-triangle cap.
-    modifier.ratio = 0.1
+    modifier.ratio = ratio
     bpy.ops.object.modifier_apply(modifier=modifier.name)
+    return twin
 
+
+def _pigtail_distance_twin(ctx, ob, scalp):
+    """Keep root coverage under the distant copy's simplified strand cards."""
+    # Leave room in the crowd budget for the 680-triangle cap.
+    twin = _decimated_hair_copy(ob, 0.1)
     sid = "braided-pigtails"
     roots = hair_roots.cap(ctx, scalp, sid, {"tone": hair_roots.tone(twin), "part": "center"})
     joined = hair_built._join(twin, roots)
     joined.name = joined.data.name = f"Hair_{sid}@lo"
     return joined
+
+
+def _taper_distance_twin(ctx, ob):
+    """Keep the original taper's opaque nape clear of the head at distance."""
+    twin = _decimated_hair_copy(ob, 0.12)
+    # Decimated triangles can span the curve of the head and cross the skin
+    # even when all of their corners clear it. Probe the simplified surfaces.
+    refit_hair.lift_cap(ctx, twin, clearance=0.002, index=0)
+    twin.name = twin.data.name = "Hair_curly-taper@lo"
+    return twin
 
 
 def _finish(ctx, parts, scalp):
@@ -869,6 +884,8 @@ def _finish(ctx, parts, scalp):
         out.append(ob)
         if sid == "braided-pigtails":
             out.append(_pigtail_distance_twin(ctx, ob, scalp))
+        if sid == "curly-taper":
+            out.append(_taper_distance_twin(ctx, ob))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):

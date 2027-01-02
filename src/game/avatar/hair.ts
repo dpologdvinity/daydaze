@@ -220,6 +220,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "long-slick": ["1", "chin", "none", "none", "loose"],
   "brushed-up": ["1", "short", "none", "none", "crop"],
   "braided-mohawk": ["1", "short", "none", "none", "set"],
+  "curly-taper": ["3c", "short", "none", "none", "crop"],
   "long-half-up": ["1", "shoulder", "none", "none", "tied"],
   "viking-undercut": ["1", "short", "none", "none", "set"],
   "slicked-flow": ["1", "shoulder", "none", "none", "loose"],
