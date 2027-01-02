@@ -551,6 +551,22 @@
   color: var(--amber);
 }
 
+/* Route instructions stay readable in the narrow, scrollable Collections book. */
+.hobby-journeys .closet-sets small {
+  flex-basis: 100%;
+  line-height: 1.4;
+}
+
+.hobby-journeys [aria-label="Current journey"] {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.hobby-journeys .game-row {
+  flex-wrap: wrap;
+}
+
 .album-places,
 .album-snaps,
 .closet-sets,

@@ -32,6 +32,11 @@ import {
   cleanSecretJournal,
   type SecretJournal,
 } from "./hobbies/secretChains.ts";
+import {
+  cleanJourneyJournal,
+  mergeJourneyJournals,
+  type JourneyJournal,
+} from "./hobbies/journeys.ts";
 import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -222,6 +227,7 @@ export type SaveV1 = {
   bouquet: Bouquet | null;
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
+  hobbyJourneys?: JourneyJournal;
   secretChains?: SecretJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
@@ -390,6 +396,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   // so absent stays absent and a save round-trips byte for byte.
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
+  const hobbyJourneys = cleanJourneyJournal(save.get("hobbyJourneys"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
@@ -490,6 +497,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
+    ...(hobbyJourneys ? { hobbyJourneys } : {}),
     ...(secretChains ? { secretChains } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
@@ -545,6 +553,12 @@ export function adoptStoredSave(
   const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   if (carMeets !== merged.carMeets)
     merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
+  const hobbyJourneys = mergeJourneyJournals(
+    stored.hobbyJourneys,
+    current.hobbyJourneys,
+  );
+  if (hobbyJourneys !== merged.hobbyJourneys && hobbyJourneys)
+    merged = { ...merged, hobbyJourneys };
   const storedPhotos = stored.photoAssignments ?? [];
   const photoAssignments = mergePhotoAssignments(
     storedPhotos,

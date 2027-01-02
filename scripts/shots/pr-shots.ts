@@ -104,6 +104,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "Dressing.tsx": ["closet-mirror", "closet-wardrobe"],
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
+  "HobbyJourneys.tsx": ["hobby-journeys"],
   "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
   "RestorationPanel.tsx": ["thrift-temple", "apartment"],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
@@ -686,6 +687,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
   [/^src\/game\/progression\//, ["menu-ladders", "rank-up"]],
+  [/^src\/game\/hobbies\/journeys\.ts$/, "hobby-journeys"],
   // streak rules
   [/^src\/game\/streak/, "streak-panel"],
   // collections rules

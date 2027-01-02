@@ -20,3 +20,7 @@ Dialogs, sheets and cards opened from the HUD, the game menu or a room: shops, t
 ## Connections
 
 Built from [`../kit/`](../kit/README.md); open and selection state lives in [`../state/`](../state/README.md). Styles: `../styles/panels.css`, `games.css`, `menu.css`, `photoBooth.css`.
+
+`HobbyJourneys.tsx` shows the optional linked hobby routes in Collections →
+Journeys. Existing records provide each step, and the city map button closes
+the book and opens the normal city map.

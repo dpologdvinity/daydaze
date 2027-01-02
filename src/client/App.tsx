@@ -201,6 +201,7 @@ import { shiftDesk } from "./ui/state/shiftDesk.ts";
 import { npcDesk } from "./ui/state/npcDesk.ts";
 import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
+import { finishJourney, selectJourney } from "../game/hobbies/journeys.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
@@ -1828,6 +1829,21 @@ export function App() {
           <StreakPanel streak={save.streak} />
         </LazyPanel>
         <CollectionsHost
+          journey={{
+            save,
+            onSelect: (id) =>
+              setSave((current) =>
+                sameSaveIdentity(current, save)
+                  ? selectJourney(current, id)
+                  : current,
+              ),
+            onFinish: (framedPlaces) =>
+              setSave((current) =>
+                sameSaveIdentity(current, save)
+                  ? finishJourney(current, framedPlaces)
+                  : current,
+              ),
+          }}
           visited={save.visited}
           finds={save.finds}
           donations={save.donations}

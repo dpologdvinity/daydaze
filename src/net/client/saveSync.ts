@@ -3,6 +3,7 @@
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
+import { mergeJourneyJournals } from "../../game/hobbies/journeys.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
@@ -140,6 +141,7 @@ export function mergePlayerCloudSave(
     "strainCollection",
     ...serverOwned,
     "photoAssignments",
+    "hobbyJourneys",
     "carMeets",
     "secretChains",
     "coins",
@@ -221,12 +223,23 @@ export function mergePlayerCloudSave(
     : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
+  // A selection made during a fetch wins, while completed personal journeys
+  // merge monotonically only within the same profile.
+  const localJourneySelection =
+    current.hobbyJourneys?.active !== base.hobbyJourneys?.active;
+  const hobbyJourneys = sameSaveIdentity(current, cloud)
+    ? localJourneySelection
+      ? mergeJourneyJournals(current.hobbyJourneys, cloud.hobbyJourneys)
+      : mergeJourneyJournals(cloud.hobbyJourneys, current.hobbyJourneys)
+    : cloud.hobbyJourneys;
+  const journeysDirty = hobbyJourneys !== cloud.hobbyJourneys;
   if (
     !walletDirty &&
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !journeysDirty
   )
     return merged;
   return {
@@ -237,6 +250,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(hobbyJourneys ? { hobbyJourneys } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -246,6 +260,7 @@ export function mergePlayerCloudSave(
       meetsDirty,
       secretsDirty,
       photosDirty,
+      journeysDirty,
     ].some(Boolean),
   };
 }

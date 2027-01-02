@@ -434,3 +434,59 @@ test("secret journals keep the furthest step for the same profile and stay priva
     undefined,
   );
 });
+
+test("journey completions merge without leaking another profile, and selection during fetch wins", () => {
+  const base = {
+    ...createDefaultSave("Mango"),
+    profileId: "same",
+    hobbyJourneys: {
+      active: "garden-table",
+      completed: [],
+      started: ["garden-table"],
+    } as const,
+  };
+  const current = {
+    ...base,
+    hobbyJourneys: {
+      active: "photo-wall",
+      completed: ["garden-table"],
+      started: ["garden-table", "photo-wall"],
+    } as const,
+  };
+  const cloud = {
+    ...base,
+    hobbyJourneys: {
+      active: "second-life",
+      completed: ["water-stories"],
+      started: ["second-life", "water-stories"],
+    } as const,
+  };
+  const result = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(result.save.hobbyJourneys, {
+    active: "photo-wall",
+    completed: ["garden-table", "water-stories"],
+    started: ["garden-table", "second-life", "photo-wall", "water-stories"],
+  });
+  assert.equal(result.dirty, true);
+  assert.deepEqual(
+    mergePlayerCloudSave(base, { ...current, profileId: "other" }, cloud).save
+      .hobbyJourneys,
+    cloud.hobbyJourneys,
+  );
+  assert.deepEqual(mergePlayerCloudSave(base, base, cloud).save.hobbyJourneys, {
+    ...cloud.hobbyJourneys,
+    started: ["garden-table", "second-life", "water-stories"],
+  });
+  const paused = {
+    ...current,
+    hobbyJourneys: {
+      active: null,
+      completed: ["garden-table"],
+      started: ["garden-table", "photo-wall"],
+    } as const,
+  };
+  assert.equal(
+    mergePlayerCloudSave(base, paused, cloud).save.hobbyJourneys?.active,
+    null,
+  );
+});

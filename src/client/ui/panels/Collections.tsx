@@ -48,17 +48,20 @@ import {
   PHOTO_SET_XP,
   type PhotoAssignmentId,
 } from "../../../game/photo/photoAssignments.ts";
+import { HobbyJourneys, type HobbyJourneyProps } from "./HobbyJourneys.tsx";
+import { requestCityMap } from "../state/cityMapRequest.ts";
 import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../../albumSnaps.ts";
 
 /** Opens or closes the book through its shared store. */
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 /**
- * Every prop is a slice of the save, shown read-only; the only action is
- * `onClaim(setId)` for a completed closet set. Renders nothing while the book
+ * Every prop is a slice of the save, shown read-only. Claim callbacks settle
+ * completed closet and personal collection goals. Renders nothing while the book
  * is closed.
  */
 export function Collections({
+  journey,
   visited,
   wardrobe,
   claimed,
@@ -75,6 +78,8 @@ export function Collections({
   guestPhotoRewards,
   onClaim,
 }: {
+  /** Optional journey page uses callbacks to update only the personal journal. */
+  journey?: HobbyJourneyProps;
   visited: readonly RoomId[];
   wardrobe: readonly string[];
   /** Sets whose reward is already claimed. */
@@ -200,6 +205,18 @@ export function Collections({
                 <p>Take a photo anywhere and it lands here.</p>
               )}
             </div>
+          )}
+          {tab === "Journeys" && journey && (
+            <HobbyJourneys
+              {...journey}
+              framedPlaces={list
+                .filter((snap) => snap.framed)
+                .map((snap) => snap.place)}
+              onMap={() => {
+                setOpen(false);
+                requestCityMap();
+              }}
+            />
           )}
           {tab === "Crafts" && (
             <div className="collections-page">
