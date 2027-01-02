@@ -683,8 +683,8 @@ where its issue is not an explicit dependency, before enabling an event.
 Phases 4 and 5 can then produce scoped independent PRs, keeping registry
 edits small, coordinating shared placement files and avoiding broad room
 rewrites. #2408 uses ledger/discovery, #2409 activity/ledger,
-#2410 ledger/online competition, #2411 calendar/rewards/relationships,
-#2412 ledger and #2413 rewards/online competition. Follow child issue
+# 2410 ledger/online competition, #2411 calendar/rewards/relationships,
+# 2412 ledger and #2413 rewards/online competition. Follow child issue
 dependency links when they add other preconditions. This allows bounded
 offline and public-tier releases while shared competitions or adult
 verification are still under construction. Keep shared or adult entries
