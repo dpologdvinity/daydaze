@@ -365,8 +365,8 @@ STYLES: dict[str, dict] = {
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
     # _polybit_ (formerly Digital 3D Vision): fit to its mannequin, then discard it.
     # Keep every source hair triangle, authored normals, and original material maps.
-    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003},
-    "polybit-pony": {"src": "hair-sketchfab-polybit-elegant-ponytail-b2d82", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
+    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "drape": True},
+    "polybit-pony": {"src": "hair-sketchfab-polybit-elegant-ponytail-b2d82", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "swing": (0.0, 0.07, -0.05)},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.

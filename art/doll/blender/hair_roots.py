@@ -60,6 +60,9 @@ SKIP = {
     "braided-pigtails",
     # The unlit crop already has a cutout hairline in its source atlas.
     "coily-crop",
+    # Polybit source ribbons supply their own center-part and swept hairlines.
+    "polybit-waves",
+    "polybit-pony",
     # The source sculpt supplies its hairline; the cap extended onto the forehead.
     "slick-side-part",
     # These source fits already supply their own hairlines at the part and nape.

@@ -905,15 +905,15 @@ def _spiral_distance_twin(ob):
     return twin
 
 
-def _polybit_distance_twin(ob, sid):
-    """Keep the 680-triangle scalp layer under simplified distant locks."""
-    cap = _hair_cap_layer(ob, cap=True)
-    strands = _hair_cap_layer(ob, cap=False)
-    # Separate dense source ribbons need far-only decimation. Leave room for
-    # the complete scalp cap and the pony's separate untextured band.
-    tris = sum(len(poly.vertices) - 2 for poly in strands.data.polygons)
-    _decimate_hair(strands, min(1.0, 2100 / tris))
-    twin = hair_built._join(strands, cap)
+def _polybit_distance_twin(ctx, ob, scalp, sid):
+    """Add a scalp underlay only to the independently simplified crowd mesh."""
+    tris = sum(len(poly.vertices) - 2 for poly in ob.data.polygons)
+    strands = _decimated_hair_copy(ob, min(1.0, 2100 / tris))
+    opts = {"tone": hair_roots.tone(strands), "part": "center"}
+    if sid == "polybit-pony":
+        opts = {"tone": hair_roots.tone(strands), "tie": (0.07, -0.05)}
+    roots = hair_roots.cap(ctx, scalp, sid, opts)
+    twin = hair_built._join(strands, roots)
     twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
@@ -937,7 +937,7 @@ def _finish(ctx, parts, scalp):
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
         if sid in ("polybit-waves", "polybit-pony"):
-            out.append(_polybit_distance_twin(ob, sid))
+            out.append(_polybit_distance_twin(ctx, ob, scalp, sid))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
