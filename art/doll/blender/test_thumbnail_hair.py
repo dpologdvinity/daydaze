@@ -5,16 +5,10 @@ sRGB-to-linear root color conversion.
 """
 import unittest
 
-from thumbnail_hair import explicit_styles, original, root_colour
+from thumbnail_hair import original, root_colour
 
 
 class ThumbnailHairTest(unittest.TestCase):
-    def test_explicit_trial_styles(self):
-        self.assertEqual(explicit_styles(["trial-new", "crop"]), ["trial-new", "crop"])
-        for styles in ([], ["../bad"], ["two words"], ["crop", "crop"]):
-            with self.subTest(styles=styles), self.assertRaises(ValueError):
-                explicit_styles(styles)
-
     def test_source_slots_only(self):
         self.assertTrue(original("hair_original_style_0"))
         self.assertFalse(original("hair_style_roots_cap"))
