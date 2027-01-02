@@ -4,7 +4,7 @@
 // environment variables. Checks the exit status the tick relies on (0 green,
 // 1 red, 3 infrastructure: setup failed or a check could not run), that the
 // temporary worktree is always removed, and that the script runs every
-// command the required `ci` jobs run (a drift guard on ci.yml).
+// blocking command the required `ci` jobs run (a drift guard on ci.yml).
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -27,7 +27,6 @@ const SCRIPTS = [
   "lint:dead",
   "lint:headers",
   "lint:deps",
-  "lint:spelling",
   "format:check",
   "typecheck",
   "test:coverage",
@@ -35,19 +34,39 @@ const SCRIPTS = [
   "perf:budget",
 ];
 
-/** Every `run: npm ...` / `run: pipx ...` command of ci.yml's lint, test and
- * build jobs, except the `npm ci` install (the script does that itself). */
+/** Every blocking `run: npm ...` / `run: pipx ...` command of ci.yml's lint,
+ * test and build jobs, except `npm ci` (the script does that itself) and
+ * advisory steps marked `continue-on-error: true`. */
 function ciCommands(): string[] {
   const out: string[] = [];
   let job = "";
+  let stepCmd = "";
+  let stepAdvisory = false;
+  const flushStep = (): void => {
+    if (
+      stepCmd &&
+      ["lint", "test", "build"].includes(job) &&
+      stepCmd !== "npm ci" &&
+      !stepAdvisory
+    )
+      out.push(stepCmd);
+    stepCmd = "";
+    stepAdvisory = false;
+  };
   const yml = new URL("../../.github/workflows/ci.yml", import.meta.url);
   for (const line of readFileSync(yml, "utf8").split("\n")) {
     const j = /^ {2}(\w+):\s*$/.exec(line);
-    if (j?.[1]) job = j[1];
+    if (j?.[1]) {
+      flushStep();
+      job = j[1];
+      continue;
+    }
+    if (/^ {6}- /.test(line)) flushStep();
+    if (/^\s+continue-on-error:\s*true\s*$/.test(line)) stepAdvisory = true;
     const c = /^\s+(?:- )?run: ((?:npm|pipx) .*\S)\s*$/.exec(line);
-    if (c?.[1] && ["lint", "test", "build"].includes(job) && c[1] !== "npm ci")
-      out.push(c[1]);
+    if (c?.[1]) stepCmd = c[1];
   }
+  flushStep();
   return out;
 }
 
@@ -241,10 +260,15 @@ describe("check-group.sh", () => {
 
   test("check-group: runs what the required ci jobs run", () => {
     const wanted = ciCommands();
-    // the three jobs the train stands in for, minus setup steps (`npm ci`)
+    // the three jobs the train stands in for, minus setup (`npm ci`) and
+    // advisory (`continue-on-error: true`) steps
     assert.ok(wanted.includes("npm run lint"), "found the lint job");
     assert.ok(wanted.includes("npm run test:coverage"), "found the test job");
     assert.ok(wanted.includes("npm run perf:budget"), "found the build job");
+    assert.ok(
+      !wanted.includes("npm run lint:spelling"),
+      "skipped advisory spelling step",
+    );
     const steps = readFileSync(script, "utf8")
       .split("\n")
       .filter((l) => /^(net)?step /.test(l))
@@ -258,6 +282,7 @@ describe("check-group.sh", () => {
         ran.includes(cmd.replace(/\s*>\s*\/dev\/null$/, "")),
         `not run: ${cmd}`,
       );
+    assert.doesNotMatch(ran, /lint:spelling/);
     assert.doesNotMatch(ran, /run verify/);
   });
 

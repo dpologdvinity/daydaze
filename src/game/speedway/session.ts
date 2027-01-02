@@ -85,6 +85,8 @@ export type CitySession = {
   damage: number;
   /** Per-tick working copy of `spec` with damage and wetness applied. */
   roadSpec: CarSpec;
+  /** Optional steering turn-rate multiplier from active chemical rush (default 1). */
+  steerScale?: number;
   /** Road wetness, 0..1, updated with the city's weather. */
   wetness: number;
   /** Reused per-tick input after fuel and damage adjustments. */
@@ -307,6 +309,11 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     : 0;
   s.roadSpec.brake = s.spec.brake * (1 - 0.35 * wetness);
   s.roadSpec.grip = s.spec.grip * (1 - 0.3 * wetness);
+  s.roadSpec.turnRate =
+    s.spec.turnRate *
+    (Number.isFinite(s.steerScale) && (s.steerScale ?? 1) > 0
+      ? (s.steerScale ?? 1)
+      : 1);
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
