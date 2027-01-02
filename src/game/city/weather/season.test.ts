@@ -34,3 +34,10 @@ test("date preview rejects invalid dates and uses New York calendar fields", () 
     "2026-12-20T17:00:00.000Z",
   );
 });
+
+test("Lunar New Year follows the shared verified 2027 civil dates", () => {
+  assert.ok(!dressings(date(2, 5, 2027)).includes("lunar-new-year"));
+  assert.ok(dressings(date(2, 6, 2027)).includes("lunar-new-year"));
+  assert.ok(dressings(date(2, 20, 2027)).includes("lunar-new-year"));
+  assert.ok(!dressings(date(2, 21, 2027)).includes("lunar-new-year"));
+});

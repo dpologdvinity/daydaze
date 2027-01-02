@@ -8,6 +8,7 @@
 // `src/game/venues/outdoors/museum.ts`, the fit-out in `./museum/shop.ts`.
 // Hall frame: x -8..8 (+x east), z -6..6 (+z south, toward the door), y up.
 
+import { SecretClue } from "./museum/SecretClue.tsx";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
@@ -466,6 +467,7 @@ export function Museum({
   const items = useMemo(caseItems, []);
   return (
     <>
+      <SecretClue venue="museum" onPick={onPick} />
       <color attach="background" args={["#1a120c"]} />
       <fog attach="fog" args={["#2a1c12", 14, 34]} />
       <hemisphereLight args={["#fff1d6", "#4a2a18", 1.1]} />
