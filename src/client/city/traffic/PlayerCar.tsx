@@ -27,6 +27,8 @@ import {
 import { CITY_AREA } from "../../../game/city/layout.ts";
 import type { Vec2 } from "../../../game/core/walk.ts";
 import { advance } from "../../../game/driving/fixedStep.ts";
+import { applyRushInput } from "../../../game/effects/rush.ts";
+import { liveRush } from "../../effects/rush.ts";
 import { playSoundFile } from "../../../audio/soundFiles.ts";
 import { playVehicleImpact } from "../../../audio/vehicleImpact.ts";
 import { carById, ROAD_CARS } from "../../../game/driving/roster.ts";
@@ -58,6 +60,9 @@ import {
 } from "../../../game/city/traffic/carCheckpoint.ts";
 import { useCityWeather } from "../weather/daylight.ts";
 import { injuryDesk } from "../../world/injury.ts";
+
+// Scratch input mutated each frame with active rush scaling (zero alloc).
+const rushInput = { throttle: 0, brake: 0, steer: 0 };
 
 // The car drawn when the saved car id is no longer on the roster.
 const FALLBACK = ROAD_CARS[0];
@@ -319,7 +324,11 @@ export function PlayerCar({
     // Traffic can still be suspended while its models load.
     if (alpha === null) {
       s.fleet = null;
-      alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+      s.steerScale = liveRush.steerScale;
+      applyRushInput(driving.input, liveRush, rushInput);
+      alpha = advance(s.clock, dt * liveRush.timescale, () =>
+        stepSession(s, rushInput),
+      );
     }
     publishCrashEffects(s);
     const nowMs = performance.now();

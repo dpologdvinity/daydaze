@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from preflight import check
-from validate import names, stage
+from validate import names, stage, tile_source_run
 
 
 class ValidateTest(unittest.TestCase):
@@ -17,6 +17,15 @@ class ValidateTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 names(value)
         self.assertEqual(names("good,other-style"), ["good", "other-style"])
+
+    def test_tile_run_id_and_body(self):
+        self.assertEqual(tile_source_run("", "male"), "")
+        self.assertEqual(tile_source_run("12345678", "both"), "12345678")
+        for value in ("0", "../123", "123;echo", "1" * 21):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                tile_source_run(value, "female")
+        with self.assertRaises(ValueError):
+            tile_source_run("12345678", "male")
 
     def test_registry_requires_original_full_detail_and_exact_sources(self):
         registry = {"cut": {"src": "package", "textures": True, "original_maps": True}}

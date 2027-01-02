@@ -188,13 +188,40 @@ STYLES: dict[str, dict] = {
         "swing": (0.0, 0.07, -0.05),
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
-    "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
+    # Continuumreed's two authored card layers include a textured scalp shell.
+    # Keep the shell beneath the curls, and preserve both materials and normals.
+    "mid-curly": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2",
+        "ref": ["HairCap"], "cap": ["HairCap"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+    },
+    "curly-bob": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-2-angel-character-h-a0f33",
+        "ref": ["HAIRcap"], "cap": ["HAIRcap"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+    },
     # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
     # over an opaque scalp, with their own base color, alpha and normal map;
     # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
     # Keep the painted hair and fit by the bundled mannequin, then drop the mannequin.
     "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.006},
+    # tijerin_art: keep every curl and the original untextured material.
+    "ringlet-afro": {
+        "src": "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe",
+        "head": "Object_11",
+        "keep": [f"Object_{n}" for n in range(2, 11)],
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        # Keep the source's buried roots inside the skull instead of
+        # projecting their broad interior faces onto the visible forehead.
+        "smooth_body": True,
+        "crown_ease": 0.08,
+    },
     # teacherap123: the bow and normal-mapped hair are separate source meshes.
     "bow-braids": {"src": "hair-sketchfab-teacherap123-braids-5f4e4", "keep": ["Object_34", "Object_37"], "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
