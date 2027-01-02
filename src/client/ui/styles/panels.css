@@ -569,6 +569,25 @@
   text-decoration: underline;
 }
 
+/* The night-out choices: three stacked buttons, title over a one-line blurb. */
+.night-choices {
+  display: grid;
+  gap: var(--s2);
+}
+
+.night-choices .ui-button {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+  text-align: left;
+  white-space: normal;
+}
+
+.night-choices .ui-button span {
+  font-size: var(--fs-1);
+  font-weight: normal;
+}
+
 .onboarding-actions {
   display: flex;
   align-items: center;

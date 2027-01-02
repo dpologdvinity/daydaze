@@ -74,7 +74,10 @@ as for any other PR.
 
 `npm run test:coverage` fails (and so does the CI test job) when coverage
 drops under a floor. It writes `coverage/summary.txt` and `coverage/lcov.info`
-first, so the CI "Coverage summary" step still shows the numbers.
+first, so the CI "Coverage summary" step still shows the numbers. The TSX test
+loader (`scripts/register-tsx.mjs`) emits inline TypeScript source maps, and the
+coverage command enables `--enable-source-maps` so JSX coverage points back to
+its original TSX lines. Include this flag when running targeted TSX coverage.
 
 - Whole project: Node's native `--test-coverage-lines`,
   `--test-coverage-branches` and `--test-coverage-functions` flags in the

@@ -895,6 +895,43 @@ test("admin and friend calls report whether the server accepted them", async () 
   assert.equal(await refuse.session.unfriend("g_x"), false);
 });
 
+test("activity commands and snapshots resync and clear on leaving", async () => {
+  const { session, socket, timers } = await joined();
+  const seen: unknown[] = [];
+  session.on("activity", (state) => seen.push(state));
+  assert.ok(session.sendActivity({ action: "open", mode: "museum-relay" }));
+  assert.deepEqual(sentBy(socket).at(-1), {
+    type: "activity",
+    command: { action: "open", mode: "museum-relay" },
+  });
+  const state = {
+    epoch: "room-epoch",
+    session: null,
+    invite: {
+      id: 1,
+      round: 1,
+      from: other.id,
+      mode: "museum-relay",
+      expires: 30_000,
+    },
+  };
+  serve(socket, { type: "activity-state", roomId: "plaza", ...state });
+  assert.deepEqual(seen, [state]);
+  timers.advance(HEARTBEAT_MS);
+  assert.ok(
+    sentBy(socket).some(
+      (m) => m.type === "activity" && m.command.action === "sync",
+    ),
+  );
+  session.leaveRoom();
+  assert.deepEqual(seen.at(-1), {
+    epoch: state.epoch,
+    session: null,
+    invite: null,
+  });
+  assert.equal(session.sendActivity({ action: "sync" }), false);
+});
+
 test("hotspots delegates to the public aggregate directory without a room fan-out", async () => {
   let calls = 0;
   const snapshot = {

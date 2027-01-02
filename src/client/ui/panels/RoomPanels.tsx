@@ -233,6 +233,13 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
       ),
     ],
     [
+      "Derby",
+      panel(
+        () => import("../../rooms/water/marina/DerbyPanel.tsx"),
+        "DerbyPanel",
+      ),
+    ],
+    [
       "Jet-ski race",
       panel(
         () => import("../../rooms/water/marina/JetSkiPanel.tsx"),
