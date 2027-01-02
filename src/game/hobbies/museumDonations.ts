@@ -10,6 +10,7 @@ import {
   GARDEN_CROPS,
   type GardenSave,
 } from "../venues/outdoors/garden.ts";
+import { TREASURES, type MetalDetectingSave } from "./metalDetecting.ts";
 import type { FishJournal } from "./fishJournal.ts";
 
 /** The slice of a save the museum reads and writes (`donations` is item ids). */
@@ -19,10 +20,11 @@ type MuseumState = {
   fishJournal: FishJournal;
   finds: readonly string[];
   donations: readonly string[];
+  metalDetecting?: MetalDetectingSave;
 };
 
 /** What kind of thing a donation is. */
-type DonationKind = "city" | "fish" | "harvest";
+type DonationKind = "city" | "fish" | "harvest" | "treasure";
 /** One donatable item: its stable `id`, display `title` and kind. */
 export type MuseumItem = { id: string; title: string; kind: DonationKind };
 
@@ -70,8 +72,18 @@ const HARVEST_ITEMS: readonly MuseumItem[] = RARE_HARVESTS.map(
     kind: "harvest",
   }),
 );
+const TREASURE_ITEMS: readonly MuseumItem[] = TREASURES.map((item) => ({
+  id: `treasure:${item.id}`,
+  title: item.title,
+  kind: "treasure",
+}));
 /** Every item the museum can ever accept. */
-export const MUSEUM_ITEMS = [...CITY_ITEMS, ...FISH_ITEMS, ...HARVEST_ITEMS];
+export const MUSEUM_ITEMS = [
+  ...CITY_ITEMS,
+  ...FISH_ITEMS,
+  ...HARVEST_ITEMS,
+  ...TREASURE_ITEMS,
+];
 /** XP a donation is worth. */
 export const DONATION_XP = 20;
 const catalog = new Map(MUSEUM_ITEMS.map((item) => [item.id, item]));
@@ -115,6 +127,10 @@ export function eligibleMuseumItems(save: MuseumState): MuseumItem[] {
     const record =
       venue === "farm" ? save.farm.mastery[crop] : save.garden.mastery[crop];
     if (item && record && record.rare > 0) eligible.push(item);
+  }
+  for (const id of save.metalDetecting?.journal ?? []) {
+    const item = museumItem(`treasure:${id}`);
+    if (item) eligible.push(item);
   }
   return eligible;
 }

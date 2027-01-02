@@ -1,0 +1,88 @@
+/* Metal detector panel styles: accessible high-contrast non-audio signal bar,
+   compass readout, skill-based dig probe gauge, and treasure journal grid. */
+.metal-detector-panel {
+  max-width: 360px;
+  gap: 0.65rem;
+}
+
+.md-signal-box {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  background: rgba(12, 16, 28, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.md-signal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.md-meter-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.md-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 120ms linear;
+  background: linear-gradient(90deg, #64b5f6, #ffd54f, #ff8a65);
+}
+
+.md-dig-track {
+  position: relative;
+  height: 20px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.md-dig-sweet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(102, 187, 106, 0.55);
+  border-inline: 2px solid #a5d6a7;
+}
+
+.md-dig-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff59d;
+  border-radius: 2px;
+}
+
+.md-journal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem;
+  max-height: 170px;
+  overflow-y: auto;
+  font-size: 0.82rem;
+}
+
+.md-journal-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.md-journal-item.md-found {
+  background: rgba(255, 213, 79, 0.16);
+}

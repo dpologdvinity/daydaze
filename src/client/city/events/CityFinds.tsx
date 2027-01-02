@@ -26,6 +26,7 @@ import type { Player } from "../../world/PlayerController.tsx";
 import { driving } from "../../world/driving.ts";
 import { useWalkInVenue } from "../here.ts";
 import { cityFindDesk } from "./cityFindDesk.ts";
+import { metalDetectingDesk } from "./metalDetectingDesk.ts";
 
 /** Fallback box color per find set while its model is loading or failed. */
 const COLORS: Record<FindSet, string> = {
@@ -176,6 +177,7 @@ export function CityFinds({ player }: { player: Player }) {
   const { found } = cityFindDesk.use();
   const venue = useWalkInVenue();
   const near = useRef<string | null>(null);
+  const lastDetectorPos = useRef<[number, number]>([NaN, NaN]);
   useEffect(() => {
     const take = () => {
       const current = cityFindDesk.get();
@@ -186,9 +188,24 @@ export function CityFinds({ player }: { player: Player }) {
       current.collect?.(item.id, player.walk.pos);
     };
     cityFindDesk.set({ take });
-    return () => cityFindDesk.set({ near: null, take: null });
+    return () => {
+      cityFindDesk.set({ near: null, take: null });
+      metalDetectingDesk.set({ position: null });
+    };
   }, [player, venue]);
   useFrame(() => {
+    const px = player.walk.pos[0];
+    const pz = player.walk.pos[1];
+    if (
+      canCollect(player, venue) &&
+      (Math.abs(px - lastDetectorPos.current[0]) > 0.25 ||
+        Math.abs(pz - lastDetectorPos.current[1]) > 0.25 ||
+        Number.isNaN(lastDetectorPos.current[0]))
+    ) {
+      lastDetectorPos.current[0] = px;
+      lastDetectorPos.current[1] = pz;
+      metalDetectingDesk.set({ position: [px, pz] });
+    }
     const state = cityFindDesk.get();
     const item = canCollect(player, venue)
       ? nearestFind(state.found, player.walk.pos)
