@@ -3,7 +3,7 @@
 Status: implemented (PR #697, follow-up #718; lives in `scripts/merge-train/`
 and `.github/workflows/merge-train.yml`). Approved design of 2026-12-01; the
 train stays dry-run until the owner sets `MERGE_TRAIN_LIVE=true`. Refs
-#686 and #685.
+Issues #686 and #685.
 
 ## Why
 

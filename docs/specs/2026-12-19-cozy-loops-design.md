@@ -2,8 +2,8 @@
 
 Status: partly implemented (slices 1, 2 and 9 are merged: save fields #938,
 dialogue #939, audio #900; the pure `src/game/events/contests.ts` and
-`src/game/economy/consign.ts` exist, but slices 3 to 8 (#878, #880,
-#883, #887, #889, #892) are open, the farm has no `marketSell`, and the marina and gallery
+`src/game/economy/consign.ts` exist, but slices 3 to 8 (issues #878, #880,
+and #883, #887, #889, #892) are open, the farm has no `marketSell`, and the marina and gallery
 have no harbormaster, anglers or consignment plinths yet; #215 is open). File
 paths below are as written on 2026-12-19; game files have since moved into
 domain folders (see the notes in the table).
