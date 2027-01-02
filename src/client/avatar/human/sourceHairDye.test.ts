@@ -140,3 +140,22 @@ test("a bow is tinted independently without replacing its authored material", ()
   assert.ok(dyed instanceof MeshStandardMaterial);
   assert.equal(dyed.color.getHexString(), "112233");
 });
+
+test("the turban's black undercap retains its authored color when the wrap is dyed", () => {
+  const undercap = new MeshStandardMaterial({
+    name: "hair_original_turban_1",
+    color: "#000000",
+  });
+  undercap.userData.hair_source_fixed_color = true;
+  const wrap = new MeshStandardMaterial({
+    name: "hair_original_turban_0",
+    color: "#f57f24",
+  });
+  const undercapDyed = cloneSourceHairMaterial(undercap, "#f1d78f");
+  const wrapDyed = cloneSourceHairMaterial(wrap, "#f1d78f");
+  assert.ok(undercapDyed instanceof MeshStandardMaterial);
+  assert.ok(wrapDyed instanceof MeshStandardMaterial);
+  assert.notEqual(undercapDyed, undercap);
+  assert.equal(undercapDyed.color.getHexString(), "000000");
+  assert.equal(wrapDyed.color.getHexString(), "f1d78f");
+});

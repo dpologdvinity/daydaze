@@ -4308,11 +4308,11 @@ export const CREDITS: readonly {
       },
       {
         title: "Sikh Turban",
-        author: "harsh4756",
+        author: "harshkumar4756 (harsh4756)",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/30cddcf08c2e4f0fbdc19eb3ced5ed75",
         usedFor:
-          "The closet's turban, refitted to our heads; the hair color tints the cloth (art/doll/blender/refit_hair.py).",
+          "The closet's turban on both bodies, retaining all 10,448 wrapped-cloth and 320 undercap source triangles, the authored orange cloth and fixed black undercap. The wrap is tintable (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Stylised Pixie Haircut",

@@ -186,7 +186,16 @@ STYLES: dict[str, dict] = {
     # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
     "hijab": {"src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.34, "flat": True, "tris": 12000, "drape": True},
     # harsh4756, CC-BY
-    "turban": {"src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.32, "flat": True, "offset": (0.0, 0.012, 0.01)},
+    "turban": {
+        "src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.28,
+        "original_maps": True, "authored_normals": True, "tris": FULL,
+        "crown_ease": 0.0, "smooth_body": True, "rigid_head": True,
+        # The source wrap is shallower than either doll's skull. Fit its
+        # entire depth coherently so the orange folds and black undercap
+        # keep their authored surfaces without per-vertex scalp projection.
+        "affine_fit": (1.0, 1.35, 1.0, 0.0, 0.003, 0.0),
+        "offset": (0.0, 0.0, 0.02),
+    },
     # DLM96, CC-BY: an untextured sculpt, combed with the strand image
     "pixie": {"src": "hair-sketchfab-dlm96-stylised-pixie-haircut-24737", "strands": True},
     # AlexM777, CC-BY: slicked back to a low tail that swings
@@ -1096,6 +1105,10 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
+                # The source turban has orange wrapped cloth over a fixed
+                # black undercap. Dye the cloth while retaining that contrast.
+                if sid == "turban" and original_material.name.split(".", 1)[0] == "Black":
+                    m["hair_source_fixed_color"] = True
                 # Keep a source bow identifiable for independent accessory tinting.
                 # Polybit's black bow uses the untextured Material.004 slot.
                 if ((sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor")
