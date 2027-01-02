@@ -16,7 +16,14 @@ import {
 } from "./brows.ts";
 import { isColor } from "../core/color.ts";
 import { IRIS_PATTERNS, type IrisPattern } from "./irisPatterns.ts";
-import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
+import {
+  OUTFITS,
+  decodeWear,
+  garmentAsset,
+  type GarmentId,
+  type Outfit,
+  type Slot,
+} from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
 
@@ -489,6 +496,7 @@ const OUTFIT_SHOES: Record<Outfit, Shoe> = {
   suit: "sneakers",
   overalls: "sneakers",
   "night-runner": "sneakers",
+  "filipiniana-terno": "platforms",
 };
 
 /** The shoes a look wears: its own pick, else the outfit's. */
@@ -1931,10 +1939,56 @@ export const SWIMSUITS = [
   { id: "high-waist", label: "High-waisted bikini" },
   { id: "tankini", label: "Tankini" },
   { id: "racer", label: "Racer one-piece" },
+  { id: "water-polo", label: "Water polo one-piece", thumbnail: false },
+  { id: "lifeguard", label: "Lifeguard one-piece", thumbnail: false },
+  { id: "shorts-bikini", label: "Bikini with swim shorts", thumbnail: false },
+  { id: "rash-guard", label: "Long-sleeve rash guard", thumbnail: false },
+  { id: "trunks", label: "Swim trunks", thumbnail: false },
+  { id: "board-shorts", label: "Board shorts", thumbnail: false },
 ] as const;
 
 /** One of SWIMSUITS' ids. */
 export type Swimsuit = IdOf<typeof SWIMSUITS>;
+
+/** The fitted models and body coverage for a swim look. Reuse the existing
+ * community garment fits for the new styles, including the same body masks
+ * and distant models. Shorts-only options include a swim top on the feminine
+ * build so every style can be worn on either body. */
+export function swimAssets(style: Swimsuit, body: Body) {
+  const part = (key: Slot, id: GarmentId) => ({
+    key,
+    ...garmentAsset(key, id),
+  });
+  switch (style) {
+    case "water-polo":
+      return [part("dress", "water-polo-swimsuit")];
+    case "lifeguard":
+      return [part("dress", "lifeguard-swimsuit")];
+    case "shorts-bikini":
+      return [
+        part("top", "gathered-bandeau"),
+        part("bottom", "bikini-bottom-one"),
+      ];
+    case "rash-guard":
+      return [
+        part("top", "fitted-long-sleeve"),
+        part("bottom", "swim-jammers"),
+      ];
+    case "trunks":
+    case "board-shorts":
+      return [
+        ...(body === "feminine" ? [part("top", "gathered-bandeau")] : []),
+        part(
+          "bottom",
+          style === "trunks"
+            ? "mindfront-male-swimming-trunks-01"
+            : "elvs-male-swim-shorts1",
+        ),
+      ];
+    default:
+      return [{ key: "swim", model: `swim-${style}`, tuck: `tuck_${style}` }];
+  }
+}
 
 /** The Water Park look: its own save slot, so the outfit is never touched. */
 export type SwimLook = {

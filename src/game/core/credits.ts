@@ -8498,7 +8498,15 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
         usedFor:
-          "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
+          "Pajama set and separate pajama top, fitted to both doll rigs.",
+      },
+      {
+        title: "Pink Fuzzy Bathrobe with Pink Clogs",
+        author: "brkurt (Zinc Chameleon)",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.mhclo",
+        usedFor:
+          "Bathrobe fitted to both doll rigs, with the bundled clogs removed and a grayscale detail map for tinting.",
       },
       {
         title: "Square Truss Straight Segment 21",
