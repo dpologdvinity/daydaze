@@ -12,6 +12,8 @@ import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
+import { isHoldingsState, type HoldingsState } from "./economy/holdings.ts";
+import { withOwnerFurnishings } from "./home/propertyCatalog.ts";
 import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
 import {
   cleanPhotoAssignments,
@@ -168,6 +170,8 @@ export type SaveV1 = {
   };
   // Added after v1 shipped: older saves load with these defaults.
   home: HomeSave;
+  /** Purchased properties and businesses, absent on older saves. */
+  holdings?: HoldingsState;
   /** Furniture owned, placed or not (stash.ts); older saves get the starter set. */
   stash: Stash;
   jail: JailSave;
@@ -401,6 +405,8 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
+  const rawHoldings = save.get("holdings");
+  const holdings = isHoldingsState(rawHoldings) ? rawHoldings : undefined;
   // saves from before the Graphics menu hold a plain auto/high/low `quality`
   const graphics = cleanGraphics(
     settings.get("graphics"),
@@ -457,7 +463,11 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
           : defaults.settings.softParanoia,
     },
     home,
-    stash: validateStash(save.get("stash"), home.furniture),
+    ...(holdings ? { holdings } : {}),
+    stash: withOwnerFurnishings(
+      validateStash(save.get("stash"), home.furniture),
+      holdings,
+    ),
     jail: validateJail(save.get("jail")),
     injury: validateInjury(save.get("injury")),
     cold: validateCold(save.get("cold")),

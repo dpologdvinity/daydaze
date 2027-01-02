@@ -36,6 +36,7 @@ import { heistStart } from "../../src/game/city/events/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
 import { schedule } from "../../src/game/events/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
+import { purchaseApartment } from "../../src/game/home/propertyCatalog.ts";
 import { itemsIn } from "../../src/game/economy/shop.ts";
 import {
   FULL_PAY_SHIFTS,
@@ -1361,6 +1362,27 @@ test("accounts settle the first restored antique once across repeated uploads", 
   };
   const imported = importGuestProgress(freshState(), save);
   assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
+});
+
+test("account apartment rewards require ownership and are paid once, including guest import", () => {
+  const save = { ...createDefaultSave("Mango Fan"), coins: 600 };
+  save.progression.hobbies = ["property:apartment"];
+  const unearned = importGuestProgress(freshState(), save);
+  assert.deepEqual(unearned.hobbies, []);
+  assert.deepEqual(applyHobbyMilestones(unearned, save).xp, {});
+  const owned = purchaseApartment(save, NOW);
+  assert.ok(owned);
+  const first = applyHobbyMilestones(freshState(), owned);
+  assert.deepEqual(first.xp, { hustle: 100 });
+  assert.deepEqual(first.state.hobbies, ["property:apartment"]);
+  assert.deepEqual(applyHobbyMilestones(first.state, owned).xp, {});
+  owned.progression = {
+    ...owned.progression,
+    xp: first.state.xp,
+    hobbies: first.state.hobbies,
+  };
+  const imported = importGuestProgress(freshState(), owned);
+  assert.deepEqual(applyHobbyMilestones(imported, owned).xp, {});
 });
 
 // A finished clue chain uses the ordinary account milestone ledger, not client XP.

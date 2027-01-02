@@ -1566,6 +1566,18 @@ const SHOTS: {
       }
     },
   },
+  // Show the aspirational floor plan through the ordinary apartment panel.
+  {
+    name: "apartment-property-catalog",
+    query: "room=apartment",
+    act: async (page: Page) => {
+      await page.getByText("Property catalog", { exact: true }).click();
+      await page.getByRole("button", { name: /^Skyline penthouse/ }).click();
+      await expect(
+        page.getByText("Concept preview", { exact: false }),
+      ).toBeVisible();
+    },
+  },
   ...(["high", "low"] as const).map((detail) => ({
     name: `apartment-cooking-${detail}`,
     query: `room=apartment&quality=${detail}&cam=1,2.5,2,0,0.8,-0.5`,

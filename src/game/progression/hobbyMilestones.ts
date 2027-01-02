@@ -57,6 +57,9 @@ import {
   type RestorationProjects,
 } from "../hobbies/restoration.ts";
 import type { Stash } from "../home/stash.ts";
+import type { HoldingsState } from "../economy/holdings.ts";
+import { HOLDING_XP } from "../economy/holdings.ts";
+import { mergeApartmentOwnership } from "../home/propertyCatalog.ts";
 import {
   mergeSecretJournals,
   SECRET_CHAINS,
@@ -84,6 +87,8 @@ type HobbyRecords = CropRecords &
     donations: readonly string[];
     strainCollection: StrainCollection;
     stash: Stash;
+    coins: number;
+    holdings?: HoldingsState;
     secretChains?: SecretJournal;
   };
 
@@ -112,6 +117,8 @@ const knownClaims = new Set(
   ),
 );
 
+const APARTMENT_OWNERSHIP_CLAIM = "property:apartment";
+knownClaims.add(APARTMENT_OWNERSHIP_CLAIM);
 knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
@@ -163,6 +170,15 @@ function cropMilestones<T extends CropId | GardenCropId>(
 export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
   const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
   return [
+    ...(save.holdings?.apartment
+      ? [
+          {
+            id: APARTMENT_OWNERSHIP_CLAIM,
+            xp: HOLDING_XP.buy,
+            ladder: "hustle" as const,
+          },
+        ]
+      : []),
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
     ...(save.garden.arrangedBouquet
@@ -294,7 +310,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
   known?: KnownHobbyReceipt,
 ): T {
   const crops = mergeCropRecords(
-    mergeRestorationProjects(base, incoming),
+    mergeRestorationProjects(mergeApartmentOwnership(base, incoming), incoming),
     incoming,
   );
   const fishJournal = mergeFishJournals(
