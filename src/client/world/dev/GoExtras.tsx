@@ -27,7 +27,10 @@ import {
 } from "../../city/events/FarmersMarket.tsx";
 import {
   getDevDate,
+  getDevFestivalTime,
+  readCityDateSnapshot,
   setDevDate,
+  setDevFestivalTime,
   subscribeDevDate,
 } from "../../city/weather/season.ts";
 import {
@@ -120,6 +123,10 @@ export function GoExtras({
 
   const timeScale = useSyncExternalStore(subscribeTimeScale, getTimeScale);
   const devDate = useSyncExternalStore(subscribeDevDate, getDevDate);
+  const festivalTime = useSyncExternalStore(
+    subscribeDevDate,
+    getDevFestivalTime,
+  );
   const marketOpen = useSyncExternalStore(subscribeDevMarket, getDevMarketOpen);
   const bandSeconds = useSyncExternalStore(subscribeDevBand, getDevBandSeconds);
   const elSpeed = useSyncExternalStore(subscribeDevEl, getDevElSpeed);
@@ -348,15 +355,26 @@ export function GoExtras({
           <button
             type="button"
             className="dp-btn dp-btn-sm"
-            data-active={devDate === null}
+            data-active={devDate === null && festivalTime === null}
+            title="Reset date and festival time to URL or live clock"
             onClick={() => {
               setDateInput("");
               setDevDate(null);
             }}
           >
-            Live
+            Reset
           </button>
         </div>
+        <label className="dp-row" style={{ gap: 4 }}>
+          Festival time (New York)
+          <input
+            type="time"
+            className="dp-input dp-mono"
+            value={festivalTime ?? ""}
+            disabled={readCityDateSnapshot().source === "live"}
+            onChange={(e) => setDevFestivalTime(e.target.value || null)}
+          />
+        </label>
         <div className="dp-row" style={{ gap: 4 }}>
           {SEASON_PRESETS.map((p) => (
             <button

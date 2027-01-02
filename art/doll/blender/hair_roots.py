@@ -50,6 +50,8 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # The source Wavy Fringe sculpt supplies its own crown.
+    "wavy-fringe",
     # Victorian Afro's visible hairline is formed by the authored ringlets.
     "ringlet-afro",
     # Bow Braids already have a source hairline around the frontal curls.
@@ -62,6 +64,9 @@ SKIP = {
     "braided-pigtails",
     # The unlit crop already has a cutout hairline in its source atlas.
     "coily-crop",
+    # Polybit source ribbons supply their own center-part and swept hairlines.
+    "polybit-waves",
+    "polybit-pony",
     # The source sculpt supplies its hairline; the cap extended onto the forehead.
     "slick-side-part",
     # These source fits already supply their own hairlines at the part and nape.
@@ -73,6 +78,8 @@ SKIP = {
     "curly-taper",
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
+    "coils",
+    "kinky-puff",
     "mid-curly",
     "curly-bob",
     *hair_built.STYLE_IDS,
@@ -90,9 +97,14 @@ SKIP = {
 #   tie:   (meters back, meters up) from the head joint: where the hair is
 #          gathered, so the cap's hairs run back to it (default: combed
 #          out from the crown's whorl)
+#   front_hairline: additional forehead scalp coverage in meters
 #   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
+    # Fill source scalp openings without compressing the original side locks.
+    "face-frame": dict(settle=False, babies=0, tone=1.0, front_hairline=0.006),
+    # Fill the source scalp opening without pulling the authored high pony locks.
+    "high-bun-pony": dict(settle=False, babies=0, tone=1.0, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
     "ponytail": dict(tie=(0.085, 0.045)),
     "low-pony": dict(part="center", tie=(0.07, -0.05)),
@@ -132,6 +144,8 @@ ROOTS = {
     "edges": dict(babies=520),
     # the undercut: hair on top only
     "shaved-sides": dict(cover="top", babies=0),
+    "slick-undercut": dict(cover="fade", babies=0),
+    "french-crop-fade": dict(cover="fade", babies=0),
     "mohawk": dict(cover="strip", babies=0),
     # a buzz cut: hair everywhere, just very short; a crisp edge
     "buzz": dict(babies=90),
@@ -273,6 +287,7 @@ def texture(scalp, opts, size=1024, seed=31):
     h = h + 0.0012 * (hair_built._noise((size, size), 9, rng) - 0.5)
     # it thins into skin over 6 mm at the forehead, wider at the nape
     a = np.degrees(np.abs(phi))
+    h += opts.get("front_hairline", 0.0) * _smooth((75 - a) / 35)
     band = 0.006 + 0.004 * _smooth((90 - a) / 60)
     density = _smooth(h / band)
     cover = opts.get("cover")
