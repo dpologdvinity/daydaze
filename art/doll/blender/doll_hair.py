@@ -934,6 +934,10 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "curly-bob":
             out.append(_spiral_distance_twin(ob, sid, 0.075))
+        if sid == "whitewash-long":
+            out.append(_spiral_distance_twin(ob, sid, 0.05))
+        if sid == "whitewash-mid":
+            out.append(_spiral_distance_twin(ob, sid, 0.03))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
