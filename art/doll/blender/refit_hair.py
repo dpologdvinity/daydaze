@@ -49,7 +49,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
 #   row:    select the mannequin under the hair from a collection of heads
-#   shift:  meters added to the fitted reference head points
+#   shift:  source-scene units added to the reference head points before fitting
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -57,6 +57,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
+#   rigid_head: bind a sculpt to the head bone and fade skin morphs away
+#           from the scalp so loose locks keep their shape when the head turns
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
 #           one head of hair out of a mesh that merged several
@@ -341,6 +343,14 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
     },
+    # Brown Kink Hairs 08: three authored FiberMesh layers over a scalp shell.
+    "kinky-puff": {
+        "src": "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b",
+        "ref": ["Object_5"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and
@@ -390,7 +400,10 @@ STYLES: dict[str, dict] = {
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    # The source high pony's crown includes its high rear locks. Fit by the
+    # shared Straight bangs head frame (the source row is spaced along X).
+    # Zero crown ease keeps the original triangles in their authored shape.
+    "high-bun-pony": {"src": MICCALL, "head": "Object_8", "shift": (-50.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
     # This model uses the original rotated diffuse atlas and face-framing strands.
     "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
@@ -1113,14 +1126,28 @@ def build_style(ctx, sid, opts):
     co = np.array([v.co[:] for v in ob.data.vertices])
     # hair rides the head; cloth draped over the shoulders rides the skin
     # under it, or the shoulders push through it as the doll moves
-    reach = 0.0 if opts.get("drape") else 0.5
+    rigid = opts.get("rigid_head", False)
+    reach = 0.98 if rigid else (0.0 if opts.get("drape") else 0.5)
     skin = np.unique(np.array([i for f in ctx.FACES["body"] for i in f if ctx.HEADW[i] > reach - 1e-9]))
     tree = KDTree(len(skin))
     for i, p in enumerate(ctx.PB[skin]):
         tree.insert(p, i)
     tree.balance()
-    near = skin[[tree.find(p)[1] for p in co]]
-    proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
+    hits = [tree.find(p) for p in co]
+    near = skin[[hit[1] for hit in hits]]
+    weights = ctx.W[near]
+    keys = {k: d[near] for k, d in ctx.KEYS.items()}
+    if rigid:
+        # A long sculpt is one articulated head piece. Skinning the lengths
+        # to neighboring neck points buckles the layers whenever the head
+        # turns; keep only local shape adaptation around the scalp.
+        weights = np.zeros_like(weights)
+        weights[:, ctx.BONES.index(ctx.HEAD)] = 1.0
+        distance = np.array([hit[2] for hit in hits])
+        adapt = np.clip((0.05 - distance) / 0.04, 0, 1)
+        adapt = adapt * adapt * (3 - 2 * adapt)
+        keys = {key: delta * adapt[:, None] for key, delta in keys.items()}
+    proxies.attach(ctx, ob, weights, keys)
     if "swing" in opts:
         import doll_hair
 
