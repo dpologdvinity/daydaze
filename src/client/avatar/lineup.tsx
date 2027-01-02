@@ -340,8 +340,8 @@ const LINEUP: Look[] = [
 const OUTFIT_PICK = new URLSearchParams(location.search)
   .get("outfits")
   ?.split(",");
-// `?wears=tee~ff2f9a.cargos~141018,...` dresses them (and the pose, sit and
-// dance dolls) in mixed garments instead: one wear code per doll, garments
+// `?wears=tee~ff2f9a.cargos~141018,...` dresses them (and the walk, pose,
+// sit and dance dolls) in mixed garments instead: one wear code per doll, garments
 // split by "." and each `id~hex` (URL-safe for wardrobe.ts's "id#hex+...")
 const WEAR_PICK = new URLSearchParams(location.search)
   .get("wears")
@@ -893,10 +893,9 @@ const SHOTS = {
   },
   // every walk style, walking in place, side on
   walk: {
-    looks: GAIT_LIST.map((g, i) => ({
-      ...LINEUP[i % LINEUP.length],
-      gait: g.id,
-    })),
+    looks: GAIT_LIST.map((g, i) =>
+      worn({ ...suited(LINEUP[i % LINEUP.length]), gait: g.id }, i),
+    ),
     x: (i: number) => (i - (GAIT_LIST.length - 1) / 2) * 0.9,
     cam: [0, 1.0, 9] as const,
     target: [0, 0.9, 0] as const,

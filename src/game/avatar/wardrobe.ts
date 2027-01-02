@@ -34,8 +34,9 @@ export const OUTFITS = [
   { id: "puffer", label: "Puffer jacket and jeans", thumbnail: false },
   { id: "white-tee", label: "White tee and jeans", thumbnail: false },
   { id: "suit", label: "Suit and tie", thumbnail: false },
-  { id: "overalls", label: "Overalls", thumbnail: false },
+  { id: "overalls", label: "Bib overalls", thumbnail: false },
   { id: COURIER_OUTFIT, label: "Night runner", thumbnail: false },
+  { id: "filipiniana-terno", label: "Filipiniana terno", thumbnail: false },
 ] as const;
 
 /** One of OUTFITS' ids. */
@@ -126,6 +127,7 @@ export const GARMENTS = [
   },
   { id: "kimona", slot: "top", label: "Kimona blouse", from: null },
   { id: "filipiniana", slot: "top", label: "Filipiniana top", from: null },
+  { id: "pajama-top", slot: "top", label: "Pajama top", from: null },
   {
     id: "fisherman-sweater",
     slot: "top",
@@ -1574,7 +1576,7 @@ export const GARMENTS = [
     from: "sequin-slip",
   },
   { id: "sundress", slot: "dress", label: "Sundress", from: "sundress" },
-  { id: "overalls", slot: "dress", label: "Overalls", from: "overalls" },
+  { id: "overalls", slot: "dress", label: "Bib overalls", from: "overalls" },
   // downloaded dresses and one-pieces (garments.json), free to everyone
   {
     id: "ruffle-sundress",
@@ -1749,6 +1751,7 @@ export const GARMENTS = [
     from: null,
   },
   { id: "pajama-set", slot: "dress", label: "Pajama set", from: null },
+  { id: "bathrobe", slot: "dress", label: "Bathrobe", from: null },
   { id: "fur-jacket", slot: "outer", label: "Faux-fur jacket", from: "fur" },
   {
     id: "fur-wrap",
@@ -1962,6 +1965,7 @@ export const OUTFIT_WEAR: Record<Outfit, readonly GarmentId[]> = {
   suit: ["suit-jacket", "suit-trousers"],
   overalls: ["overalls"],
   [COURIER_OUTFIT]: ["classic-tee", "cargo-pants", "courier-jacket"],
+  "filipiniana-terno": ["filipiniana", "full-maxi-skirt"],
 };
 
 /** An outfit's garments, all in one color. */

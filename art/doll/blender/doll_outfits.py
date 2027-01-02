@@ -5,9 +5,9 @@ GARMENTS in src/game/avatar/wardrobe.ts), Swim_<id> (SWIMSUITS in
 src/game/avatar/look.ts) and Shoes_<id>. Garments come from MakeHuman CC0 proxies,
 the downloaded community garments (garments.py), or are cut from
 the base mesh's tights and skirt helpers, so all of them follow the body
-sliders. Each garment also adds a "tuck_<name>" shape key to the body that
-pulls the skin under it inwards, so skin never pokes through cloth, in a
-pose or not, and every top fits under every jacket (layer).
+sliders. Each garment also adds a "cover_<name>" shape key to the body that
+encodes the skin covered by the fitted cloth. The client uses these as masks
+without moving the skin. Every top fits under every jacket (layer).
 
 A headless-Blender module imported by build_doll.py (`build` is the entry
 point); the self-check is test_outfits.py. Most constants below are meters on
@@ -202,6 +202,58 @@ def ease_skirt(ob, skin, hip):
         hips.add([v.index], h, "REPLACE")
 
 
+def skirt_hinge_weights(z, weights, hip, knee):
+    """Retarget a lengthened helper skirt to the actual leg joints. Its
+    original short mesh has hip and thigh weights even at ankle height.
+    Below the seat, pass the hip influence to the two thighs proportionally;
+    around the knee, ease each thigh's influence to its own shin. Keep the
+    waist and the total influence unchanged. Columns are hips, left/right
+    thigh and left/right shin, in that order."""
+    fitted = weights.copy()
+    legs = fitted[:, 1:3]
+    total = legs.sum(axis=1, keepdims=True)
+    shares = np.divide(legs, total, out=np.full_like(legs, 0.5), where=total > 1e-6)
+    below_seat = np.clip((hip - z - 0.05) / 0.15, 0, 1)
+    below_seat = below_seat * below_seat * (3 - 2 * below_seat)
+    hip_transfer = fitted[:, 0] * below_seat
+    fitted[:, 0] -= hip_transfer
+    legs += shares * hip_transfer[:, None]
+    hinge = np.clip((knee + 0.075 - z) / 0.15, 0, 1)
+    hinge = hinge * hinge * (3 - 2 * hinge)
+    shin_transfer = legs * hinge[:, None]
+    legs -= shin_transfer
+    fitted[:, 3:5] += shin_transfer
+    return fitted
+
+
+def fit_lengthened_skirt(ctx, ob, hip, knee):
+    """Only the three helper skirts stretched to the knee or ankle need
+    these hinges. The hem retains the eased left-to-right thigh blend from
+    ease_skirt, while the lower panels follow knee flexion and the calves."""
+    groups = [ob.vertex_groups[f"mixamorig:{name}"] for name in (
+        "Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg",
+    )]
+    indexes = {group.index: i for i, group in enumerate(groups)}
+    coords = np.array([v.co[:] for v in ob.data.vertices])
+    weights = np.zeros((len(coords), len(groups)))
+    for v in ob.data.vertices:
+        for g in v.groups:
+            if g.group in indexes:
+                weights[v.index, indexes[g.group]] = g.weight
+    fitted = skirt_hinge_weights(coords[:, 2], weights, hip, knee)
+    for v in ob.data.vertices:
+        if coords[v.index, 2] >= hip - 0.05:
+            continue
+        for group, weight in zip(groups, fitted[v.index]):
+            group.add([v.index], float(weight), "REPLACE")
+    # The stretched mesh was cleared against the skin at its old, short
+    # length. Recheck the lower cloth at its final height before export.
+    below = coords[:, 2] < hip - 0.05
+    coords[below] = clear_skin(ctx, coords[below], 0.012)
+    ob.data.vertices.foreach_set("co", coords.ravel())
+    sync_keys(ob, coords)
+
+
 def shell(ctx, name, groups, bands, push, mat, arms=0.3, rim=None, rise=0.0):
     """Cuts base-mesh helper shells (tights, skirt) to horizontal bands
     [(z_lo, z_hi), ...] (cut on the band lines when there is just one
@@ -319,6 +371,38 @@ def clear_skin(ctx, co, least):
     dipped into the belly below its bodice, opening a hole at the seam."""
     normals, offsets = skin_offsets(skin_bvh(ctx), co)
     return co + normals * np.maximum(least - offsets, 0)[:, None]
+
+
+def fit_swim(body, ob, gap):
+    """Fitted swim cloth must stay outside the body even where the old
+    community proxies have sparse faces spanning a curved bust or crotch.
+    Add one edge loop to sparse meshes, keeping their UVs and skin weights,
+    then fit the basis and each matching body shape to its skin surface."""
+    if len(ob.data.polygons) < 1500:
+        bpy.ops.object.select_all(action="DESELECT")
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.subdivide(number_cuts=1, smoothness=0)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    body_keys = body.data.shape_keys.key_blocks
+    cloth_keys = ob.data.shape_keys.key_blocks
+    faces = [tuple(p.vertices) for p in body.data.polygons]
+    count = len(ob.data.vertices)
+
+    def cleared(cloth, skin):
+        tree = BVHTree.FromPolygons([tuple(v) for v in skin], faces)
+        normals, offsets = skin_offsets(tree, cloth)
+        return cloth + normals * np.maximum(gap - offsets, 0)[:, None]
+
+    coords = cleared(read_key(cloth_keys[0], count), read_key(body_keys[0], len(body.data.vertices)))
+    sync_keys(ob, coords)
+    ob.data.vertices.foreach_set("co", coords.ravel())
+    for name in BODY_SHAPES:
+        if name in cloth_keys and name in body_keys:
+            shape = cleared(read_key(cloth_keys[name], count), read_key(body_keys[name], len(body.data.vertices)))
+            cloth_keys[name].data.foreach_set("co", shape.ravel())
 
 
 def roomy(low, high, loose, snug):
@@ -685,7 +769,8 @@ def build(ctx, body, body_src, male):
         ("Top", "blouse", "pencil-skirt", "female_elegantsuit01", ()),
         # menswear (worn by anyone): a denim shirt, a striped shirt, a puffer
         # jacket and a crew tee, all of whose suits wear the same jeans (kept
-        # once, from the crew tee's); a suit; overalls, whole
+        # once, from the crew tee's); a suit; bib-up overalls and their
+        # white under-shirt, kept whole
         ("Top", "denim-shirt", None, "male_casualsuit01", ()),
         ("Top", "striped-shirt", None, "male_casualsuit03", ()),
         ("Outer", "puffer", None, "male_casualsuit05", ()),
@@ -803,16 +888,24 @@ def build(ctx, body, body_src, male):
             ob["cover"] = True
         if entry.get("skirt"):
             skirts.add(ob.name)
-        if entry["slot"] == "Bottom":
+        if entry["slot"] == "Bottom" and not entry.get("swim"):
             belts[ob.name] = "skirt" if entry.get("skirt") else "trousers"
         if entry.get("split"):
             split(ctx, ob, None)
         if entry.get("islands"):
             islands_kept(ob, entry["islands"])
+        if entry.get("drop_clogs"):
+            # The bathrobe proxy also models a pair of clogs. Shoes remain
+            # a separate wardrobe slot; its robe hem ends above the clogs.
+            drop = [p.index for p in ob.data.polygons if p.center.z < h["ankle"] + 0.08]
+            if drop:
+                bpy.data.objects.remove(separate(ob, drop))
         if entry.get("hood") == "cut":
             separate_above(ob, h["neck"] - 0.01)
         if entry.get("sleeves") == "butterfly":
             butterfly_sleeves(ob, ctx.JB["lArm"])
+        if entry.get("swim"):
+            fit_swim(body, ob, 0.012)
         out.append(ob)
 
     # legwear, under everything: opaque tights from the waist over the feet,
@@ -894,6 +987,8 @@ def build(ctx, body, body_src, male):
     for ob in out:
         if ob.name in skirts:
             ease_skirt(ob, skin, h["hip"])
+        if ob.name in ("Dress_sundress", "Dress_sequin-gown", "Bottom_maxi-skirt"):
+            fit_lengthened_skirt(ctx, ob, h["hip"], h["knee"])
     for ob in out:
         if not ob.data.uv_layers:
             cylinder_uv(ob)
@@ -983,7 +1078,10 @@ def build(ctx, body, body_src, male):
     # Doing this afterwards raises the fitted waistband back through the shirt.
     for ob in out:
         if ob.get("cover") and ob.name.startswith("Bottom"):
-            coords = clear_skin(ctx, np.array([v.co[:] for v in ob.data.vertices]), 0.004)
+            # The original cargo proxy has a sparse crotch seam. Keep extra
+            # ease below its waistband, where the thighs flex in a stride.
+            gap = 0.012 if ob.name == "Bottom_cargo-pants" else 0.004
+            coords = clear_skin(ctx, np.array([v.co[:] for v in ob.data.vertices]), gap)
             ob.data.vertices.foreach_set("co", coords.ravel())
             sync_keys(ob, coords)
     print("Fitting garment layers", flush=True)

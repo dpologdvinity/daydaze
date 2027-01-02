@@ -32,6 +32,7 @@ from types import SimpleNamespace
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +105,19 @@ assert np.allclose(held[1], [0.55, 0.45]), f"a left-to-right shift moved past it
 assert np.allclose(held[2], [0.7, 0.3]), f"a change inside its room was cut: {held[2]}"
 assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"combined drift over the room: {held}"
 
+# A skirt lengthened from the short helper must bend at the actual knee.
+# Transferring the thigh influences to the shins well below the knee also
+# stops a seated ankle-length skirt from extending horizontally through the calves.
+heights = np.array([1.0, 0.75, 0.5, 0.25])
+weights = np.tile([0.4, 0.45, 0.15, 0.0, 0.0], (4, 1))
+hinged = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5)
+assert np.allclose(hinged[0], weights[0]), "the skirt's waist lost its original weights"
+assert np.allclose(hinged[1], [0, 0.75, 0.25, 0, 0]), "the lower thigh still hangs from the hips"
+assert np.allclose(hinged[2], [0, 0.375, 0.125, 0.375, 0.125]), "the cloth does not ease across the knee"
+assert np.allclose(hinged[3], [0, 0, 0, 0.75, 0.25]), "the ankle cloth still follows the thighs"
+assert np.allclose(hinged.sum(axis=1), weights.sum(axis=1)), "skirt hinge changed total weights"
+assert (hinged >= 0).all(), "skirt hinge produced negative weights"
+
 
 def ball(name, radius, keys=True):
     """A sphere standing in for the body or a garment, centered at 1.2 m."""
@@ -155,6 +169,20 @@ cleared = outfits.clear_skin(skin_ctx, cloth, np.full(3, 0.005))
 lift = np.linalg.norm(cleared - (0, 0, 1.2), axis=1) - 0.15
 assert lift[:2].min() > 0.004, f"skirt cloth left {lift[:2].min():.4f} m off the skin"
 assert np.allclose(cleared[2], cloth[2]), "loose cloth was moved"
+
+# Sparse fitted swim cloth needs more samples along each face to clear
+# the body between its original vertices, including the plus shape.
+close_swim = ball("Swim_test", 0.145)
+swim_body = ball("Swim_body", 0.15)
+plus = swim_body.data.shape_keys.key_blocks["plus"]
+for v in plus.data:
+    v.co = (v.co - Vector((0, 0, 1.2))) * 1.1 + Vector((0, 0, 1.2))
+plus.value = 0
+count = len(close_swim.data.vertices)
+outfits.fit_swim(swim_body, close_swim, 0.012)
+assert len(close_swim.data.vertices) > count, "swim proxy kept its sparse faces"
+assert off_skin(close_swim).min() >= 0.010, "swim basis stayed inside body"
+assert off_skin(close_swim, "plus").min() >= 0.025, "swim plus shape stayed inside fuller body"
 
 # a waistband bridges a hollow (hull_fit): cloth sunk into the gap between
 # two legs comes out to the hull, cloth standing off it comes in, and a

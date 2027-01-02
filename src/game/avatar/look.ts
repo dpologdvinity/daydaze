@@ -493,6 +493,7 @@ const OUTFIT_SHOES: Record<Outfit, Shoe> = {
   suit: "sneakers",
   overalls: "sneakers",
   "night-runner": "sneakers",
+  "filipiniana-terno": "platforms",
 };
 
 /** The shoes a look wears: its own pick, else the outfit's. */
