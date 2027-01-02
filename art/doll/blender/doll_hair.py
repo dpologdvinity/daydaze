@@ -881,8 +881,8 @@ def _taper_distance_twin(ctx, ob):
     return twin
 
 
-def _hair_cap_layer(ob, cap):
-    """Copy either a source or generated scalp cap, or the hair over it."""
+def _spiral_layer(ob, cap):
+    """Copy one layer of a textured curl source for its distant mesh."""
     twin = _hair_copy_without_morphs(ob)
     mesh = bmesh.new()
     mesh.from_mesh(twin.data)
@@ -894,14 +894,14 @@ def _hair_cap_layer(ob, cap):
     return twin
 
 
-def _spiral_distance_twin(ob):
-    """Keep the 1,242 scalp triangles and simplify only the detached curls."""
-    cap = _hair_cap_layer(ob, cap=True)
-    strands = _hair_cap_layer(ob, cap=False)
+def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
+    """Keep the authored scalp and simplify only the detached curls."""
+    cap = _spiral_layer(ob, cap=True)
+    strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
-    _decimate_hair(strands, 0.02)
+    _decimate_hair(strands, ratio)
     twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
 
@@ -934,8 +934,19 @@ def _finish(ctx, parts, scalp):
             out.append(_pigtail_distance_twin(ctx, ob, scalp))
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
+        if sid == "ringlet-afro":
+            # Keep the distant crown covered behind its simplified ringlets.
+            twin = _decimated_hair_copy(ob, 0.027)
+            roots = hair_roots.cap(ctx, scalp, sid, {"tone": hair_roots.tone(twin), "babies": 0})
+            joined = hair_built._join(twin, roots)
+            joined.name = joined.data.name = "Hair_ringlet-afro@lo"
+            out.append(joined)
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "mid-curly":
+            out.append(_spiral_distance_twin(ob, sid, 0.035))
+        if sid == "curly-bob":
+            out.append(_spiral_distance_twin(ob, sid, 0.075))
         if sid in ("polybit-waves", "polybit-pony"):
             out.append(_polybit_distance_twin(ctx, ob, scalp, sid))
     for ob in out:

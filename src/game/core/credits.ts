@@ -2269,7 +2269,39 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=Fabric036",
         usedFor:
-          "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet.",
+          "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet. Also the shared satin and silk PBR fabric color, normal and packed surface maps.",
+      },
+      {
+        title: "Fabric 084",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric084",
+        usedFor:
+          "Shared tintable faux-fur PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric 085",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric085",
+        usedFor:
+          "Shared tintable wool PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric 070",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric070",
+        usedFor:
+          "Shared tintable sports-mesh PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric Sequin 001",
+        author: "Katsukagi (3DTextures)",
+        license: "CC0 1.0",
+        url: "https://3dtextures.me/2020/12/02/fabric-sequin-001/",
+        usedFor:
+          "Shared tintable sequin PBR color, normal and packed roughness/metalness maps for the closet.",
       },
       {
         title: "Fabric 077",
@@ -4304,7 +4336,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/89ed2c07a0d9418d9d6b231bedf2772a",
         usedFor:
-          "The Shoulder curls hairstyle, refitted to our heads by its hair cap (art/doll/blender/refit_hair.py).",
+          "Shoulder curls on both bodies, retaining all 39,250 authored triangles and original base color and normal maps (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Curly Hair 2 (Angel)",
+        author: "continuumreed",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a0f33a6307934f789cfc6d9e831e5852",
+        usedFor:
+          "Curly bob on both bodies, retaining all 24,552 authored triangles and original diffuse, normal and occlusion maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Pocolov Hair 17",
@@ -4377,6 +4417,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/elegant-ponytail-b2d820ee1c1640f683c27b376ca21955",
         usedFor:
           "Elegant low ponytail on both doll bodies, with all 308,236 source hair and bow triangles, independently tintable bow and full-size original 4K maps, encoded as WebP for the deployment limit.",
+      },
+      {
+        title: "Victorian Afro hairstyle (Without Uvs)",
+        author: "tijerin_art",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c24fec4d976341c9a709b9be98a69e77",
+        usedFor:
+          "Victorian Afro on both doll bodies, retaining all 78,836 authored hair triangles, the original untextured finish and source corner normals (art/doll/blender/refit_hair.py).",
       },
       {
         title: "braids",

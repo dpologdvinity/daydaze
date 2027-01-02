@@ -213,9 +213,9 @@ export type MirrorTab = (typeof MIRROR_TABS)[number]["id"];
 /**
  * The Mirror's body: the active tab's groups. `tab`/`setTab` are controlled by
  * the overlay; `look`, `swim`, `body` and `closet` are the save's slices with
- * their setters; `wardrobe` lists owned item ids; `effects` and `highAudio`
- * are settings shown on the Body tab (the audio switch only when
- * `setHighAudio` is given).
+ * their setters; `wardrobe` lists owned item ids; `effects`, `highAudio` and
+ * `softParanoia` are settings shown on the Body tab (the audio and paranoia
+ * switches only when their setters are given).
  */
 export function Mirror({
   tab,
@@ -233,6 +233,8 @@ export function Mirror({
   setEffects,
   highAudio = true,
   setHighAudio,
+  softParanoia = false,
+  setSoftParanoia,
 }: {
   tab: MirrorTab;
   setTab: (tab: MirrorTab) => void;
@@ -249,6 +251,8 @@ export function Mirror({
   setEffects: (effects: Intensity) => void;
   highAudio?: boolean;
   setHighAudio?: ((highAudio: boolean) => void) | undefined;
+  softParanoia?: boolean;
+  setSoftParanoia?: ((softParanoia: boolean) => void) | undefined;
 }) {
   useEffect(() => {
     preloadWardrobeSounds();
@@ -1176,6 +1180,16 @@ export function Mirror({
               options={HIGH_AUDIO_CHIPS}
               value={highAudio ? "on" : "off"}
               onPick={(v) => setHighAudio(v === "on")}
+            />
+          </Group>
+        )}
+        {allows(activeTier(), "drugs") && setSoftParanoia && (
+          <Group title="Soft paranoia">
+            <Chips
+              label="Soft paranoia"
+              options={HIGH_AUDIO_CHIPS}
+              value={softParanoia ? "on" : "off"}
+              onPick={(v) => setSoftParanoia(v === "on")}
             />
           </Group>
         )}

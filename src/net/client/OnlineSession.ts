@@ -718,6 +718,10 @@ export class OnlineSession {
           voters: message.voters,
         });
         return false;
+      case "battle-state":
+      case "battle-react":
+      case "battle-verdict":
+        return false;
       case "occupancy":
         this.emit("occupancy", message.count);
         return false;

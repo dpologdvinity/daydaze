@@ -290,10 +290,10 @@ test("Sunny Acres Farm: plant, water, grow, harvest and sell a crop", async ({
   await expect(waterBtn).toBeVisible({ timeout: 20_000 });
   await waterBtn.click();
 
-  // Fast forward growth using debug time skip
-  const skipBtn = page.getByRole("button", { name: "Debug: Skip 120s" });
-  await expect(skipBtn).toBeVisible({ timeout: 20_000 });
-  await skipBtn.click();
+  // Fast forward growth past the cozy crop timer using the debug ripen button
+  const ripenBtn = page.getByRole("button", { name: "Debug: Ripen crops" });
+  await expect(ripenBtn).toBeVisible({ timeout: 20_000 });
+  await ripenBtn.click();
 
   // Harvest plot 1
   const harvestBtn = page.getByRole("button", { name: "Harvest plot 1" });
