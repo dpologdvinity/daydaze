@@ -35,7 +35,7 @@ test("each mystery has two accessible ordinary street stops", () => {
     assert.ok(VENUE_PLACES.some((p) => p.room === legend.landmark));
     for (const point of [legend.rumor, legend.evidence]) {
       assert.equal(isBlocked(areaOf(ROOMS.city), point), false);
-      assert.equal(walkInVenueAt(...point), null);
+      assert.equal(walkInVenueAt(point[0], point[1]), null);
     }
     assert.ok(
       Math.hypot(
