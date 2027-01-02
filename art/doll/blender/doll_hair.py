@@ -886,6 +886,11 @@ def _finish(ctx, parts, scalp):
             out.append(_pigtail_distance_twin(ctx, ob, scalp))
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
+        if sid == "ringlet-afro":
+            # Simplify the disconnected ringlets only on the distant crowd copy.
+            twin = _decimated_hair_copy(ob, 0.035)
+            twin.name = twin.data.name = "Hair_ringlet-afro@lo"
+            out.append(twin)
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
