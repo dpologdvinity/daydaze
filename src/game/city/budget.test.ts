@@ -25,6 +25,7 @@ import {
 import { TRANSIT_MACHINES } from "./traffic/transit.ts";
 import { PEDESTRIANS } from "./crowd/pedestrians.ts";
 import { SHOES } from "../avatar/look.ts";
+import { FAR_EYE_CALLS, FAR_EYE_TRIANGLES } from "../avatar/farEyes.ts";
 import { garment, garmentAsset, decodeWear } from "../avatar/wardrobe.ts";
 import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./crowd/queues.ts";
 import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../social/crowd.ts";
@@ -434,7 +435,10 @@ test("a pedestrian's far-twin costs are the shipped files' (the larger of her an
   assert.ok(Object.keys(LO_COST).length > 150);
   const bodies = ["body-lo", "body-m-lo"].map((f) => glbCost(`doll/${f}`));
   assert.deepEqual(
-    { tris: Math.max(...bodies.map((b) => b.tris)), parts: 1 },
+    {
+      tris: Math.max(...bodies.map((b) => b.tris)) + FAR_EYE_TRIANGLES,
+      parts: 1 + FAR_EYE_CALLS,
+    },
     BODY_LO,
   );
   for (const [key, cost] of Object.entries(LO_COST)) {
@@ -457,6 +461,24 @@ test("a pedestrian's far-twin costs are the shipped files' (the larger of her an
       key,
     );
   }
+});
+
+test("a sundress pedestrian's budget includes the fitted shorts lining", () => {
+  const dress = glbCost("doll/dress-sundress-m-lo");
+  const lining = glbCost("doll/bottom-bikini-bottom-one-m-lo");
+  const shoes = LO_COST["shoes:sneakers"];
+  assert.ok(shoes);
+  assert.deepEqual(
+    dollCost(
+      "bald",
+      { dress: { id: "sundress", color: "#736280" } },
+      "sneakers",
+    ),
+    {
+      tris: BODY_LO.tris + dress.tris + lining.tris + shoes.tris,
+      parts: BODY_LO.parts + dress.parts + lining.parts + shoes.parts,
+    },
+  );
 });
 
 test("every pedestrian's doll fits the per-walker cap the low tier's budget prices", () => {
