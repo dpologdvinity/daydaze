@@ -81,7 +81,7 @@ jobs:
         run: |
           IFS=, read -r -a folders <<< "$HAIR_SOURCES"
           for folder in "${folders[@]}"; do
-            git -C "$SOURCE_ARCHIVE" sparse-checkout add "/hair/sketchfab/$folder/"
+            git -C "$SOURCE_ARCHIVE" sparse-checkout add --no-cone "/hair/sketchfab/$folder/"
           done
           python3 scripts/hair-bake/validate.py
           mkdir -p "$RUNNER_TEMP/hair-bake"
