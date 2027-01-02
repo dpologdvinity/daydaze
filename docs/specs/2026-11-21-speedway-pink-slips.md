@@ -1,5 +1,7 @@
 # Speedway night races and pink slips
 
+Status: implemented (PR #507; `src/game/speedway/pinkSlips.ts`, `src/client/rooms/activities/pinkSlipController.ts`)
+
 Players can enter a nighttime head-to-head race at the existing Speedway oval,
 putting an owned road car against an NPC's road car. The race uses the existing
 fixed-step driving and track, and the player's garage records its outcome.

@@ -1,5 +1,7 @@
 # Dream city art direction
 
+Status: implemented (building families in `src/game/city/buildings/`, costs and review in PR #2268 and `docs/plans/2026-11-17-dream-city-review.md`; later city work, including the real-city pass in PR #768, builds on it)
+
 Owner brief: the first impression must offer allure and wonder; the world
 must feel fantastical and every street should be visually distinguishable.
 Apartment blocks, toy scenery and a normal interchangeable city fail this
