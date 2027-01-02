@@ -17,6 +17,7 @@ import {
   cleanReceipts,
   type HarvestReceipt,
 } from "../../hobbies/harvestLedger.ts";
+import { dayOf } from "../../economy/challenges.ts";
 import { typedKeys } from "../../core/typed.ts";
 
 /** The four crops that can be planted. */
@@ -35,8 +36,8 @@ export type CropDef = {
   readonly yieldMax: number;
 };
 
-/** All four farm crops with prices (coins) and growth timers (1.5 to 2.5
- * minutes of real time). */
+/** All four farm crops with prices (coins) and cozy growth timers (20 to 60
+ * minutes of real time, progressing offline). */
 export const CROPS: Record<CropId, CropDef> = {
   carrot: {
     id: "carrot",
@@ -44,7 +45,7 @@ export const CROPS: Record<CropId, CropDef> = {
     rareName: "Purple carrot",
     seedPrice: 4,
     sellPrice: 12,
-    growthDurationMs: 90_000,
+    growthDurationMs: 1_200_000,
     yieldMin: 2,
     yieldMax: 4,
   },
@@ -54,7 +55,7 @@ export const CROPS: Record<CropId, CropDef> = {
     rareName: "Striped tomato",
     seedPrice: 6,
     sellPrice: 18,
-    growthDurationMs: 120_000,
+    growthDurationMs: 2_400_000,
     yieldMin: 2,
     yieldMax: 3,
   },
@@ -64,7 +65,7 @@ export const CROPS: Record<CropId, CropDef> = {
     rareName: "Glass gem corn",
     seedPrice: 10,
     sellPrice: 30,
-    growthDurationMs: 150_000,
+    growthDurationMs: 3_600_000,
     yieldMin: 1,
     yieldMax: 3,
   },
@@ -74,11 +75,22 @@ export const CROPS: Record<CropId, CropDef> = {
     rareName: "Black wheat",
     seedPrice: 5,
     sellPrice: 15,
-    growthDurationMs: 100_000,
+    growthDurationMs: 1_800_000,
     yieldMin: 3,
     yieldMax: 5,
   },
 };
+
+/** Where harvested produce can be sold. */
+export type ProduceBuyer = "stand" | "market";
+
+/** Bunches sold per UTC day (shared across stand and markets) that pay full price. */
+export const PRODUCE_FULL_PAY_BUNCHES = 12;
+
+/** Full price paid per bunch at Skyline Supply or a farmers market stall (1.25x stand price, floored). */
+export function marketSell(crop: CropId): number {
+  return Math.floor(1.25 * CROPS[crop].sellPrice);
+}
 
 /** The crop ids, in declaration order. */
 export const CROP_IDS = typedKeys(CROPS);
@@ -342,26 +354,66 @@ export function harvestPlot(
   };
 }
 
-/** Sells harvested produce at the farm stand for coins. */
+/** How many bunches still pay full price in `now`'s UTC day (shared across stand and markets). */
+export function produceFullPayLeft(farm: FarmSave, now: number): number {
+  const sold = farm.produce.day === dayOf(now) ? farm.produce.sold : 0;
+  return Math.max(0, PRODUCE_FULL_PAY_BUNCHES - sold);
+}
+
+/**
+ * Sells `count` bunches of `crop` at the farm stand or a market on `now`'s UTC
+ * day. The first `PRODUCE_FULL_PAY_BUNCHES` bunches sold in a day (shared across
+ * buyers) pay full price (`sellPrice` at `"stand"`, `marketSell(crop)` at
+ * `"market"`); every bunch after pays half the stand price, rounded down.
+ */
 export function sellProduce(
   farm: FarmSave,
   crop: CropId,
   count: number,
+  where: ProduceBuyer,
+  now: number,
 ): { farm: FarmSave; coinsEarned: number } | null {
-  if (count <= 0) return null;
+  if (!Number.isInteger(count) || count <= 0) return null;
+  if (!isCropId(crop) || !Number.isFinite(now)) return null;
   const available = farm.groceries[crop] || 0;
   if (available < count) return null;
 
+  const day = dayOf(now);
+  const soldToday = farm.produce.day === day ? farm.produce.sold : 0;
+  const fullLeft = Math.max(0, PRODUCE_FULL_PAY_BUNCHES - soldToday);
+  const fullCount = Math.min(count, fullLeft);
+  const halfCount = count - fullCount;
+
   const def = CROPS[crop];
-  const coinsEarned = count * def.sellPrice;
+  const fullPrice = where === "market" ? marketSell(crop) : def.sellPrice;
+  const halfPrice = Math.floor(def.sellPrice / 2);
+  const coinsEarned = fullCount * fullPrice + halfCount * halfPrice;
   const nextGroceries = {
     ...farm.groceries,
     [crop]: available - count,
   };
 
   return {
-    farm: { ...farm, groceries: nextGroceries },
+    farm: {
+      ...farm,
+      groceries: nextGroceries,
+      produce: { day, sold: soldToday + count },
+    },
     coinsEarned,
+  };
+}
+
+/** Consumes one bunch of harvested produce from `farm.groceries`, or null when empty. */
+export function eatProduce(farm: FarmSave, crop: CropId): FarmSave | null {
+  if (!isCropId(crop)) return null;
+  const available = farm.groceries[crop] || 0;
+  if (available <= 0) return null;
+  return {
+    ...farm,
+    groceries: {
+      ...farm.groceries,
+      [crop]: available - 1,
+    },
   };
 }
 

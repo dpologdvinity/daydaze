@@ -7,19 +7,28 @@ import {
   cleanFarm,
   createDefaultFarm,
   CROPS,
+  eatProduce,
   FARM_ANIMALS,
   FARM_SPECIES,
   FARMHAND_POS,
   fastForwardFarm,
   feedAnimal,
   harvestPlot,
+  marketSell,
   plantSeed,
   plotGrowth,
+  PRODUCE_FULL_PAY_BUNCHES,
+  produceFullPayLeft,
   sellProduce,
   waterPlot,
   type CropId,
 } from "./farm.ts";
+import { dayOf } from "../../economy/challenges.ts";
 import { must } from "../../core/typed.ts";
+
+const DAY_MS = 86_400_000;
+const DAY_1 = Date.UTC(2027, 0, 2, 12, 0, 0);
+const DAY_2 = DAY_1 + DAY_MS;
 
 test("crop catalog contains valid definitions for carrot, tomato, corn and wheat", () => {
   const ids: CropId[] = ["carrot", "tomato", "corn", "wheat"];
@@ -151,19 +160,129 @@ test("harvesting yields produce and clears the plot", () => {
   assert.equal(harvested.farm.groceries.wheat, harvested.yieldCount);
 });
 
-test("selling produce at the farm stand adds coins and deducts stock", () => {
+test("crop catalog uses cozy real-time growth timers", () => {
+  assert.equal(CROPS.carrot.growthDurationMs, 1_200_000);
+  assert.equal(CROPS.wheat.growthDurationMs, 1_800_000);
+  assert.equal(CROPS.tomato.growthDurationMs, 2_400_000);
+  assert.equal(CROPS.corn.growthDurationMs, 3_600_000);
+});
+
+test("marketSell pays 1.25x stand price floored", () => {
+  assert.equal(marketSell("carrot"), 15);
+  assert.equal(marketSell("wheat"), 18);
+  assert.equal(marketSell("tomato"), 22);
+  assert.equal(marketSell("corn"), 37);
+});
+
+test("plotGrowth clamps future wateredAt on clock rollback and never ripens early", () => {
+  const farm = createDefaultFarm();
+  const wateredAt = DAY_1 + 10 * 60_000;
+  const planted = must(plantSeed(farm, 0, "carrot", wateredAt - 1000)).farm;
+  const watered = must(waterPlot(planted, 0, wateredAt)).plots[0];
+
+  // Clock rolled back 10 minutes behind wateredAt
+  const rolledBack = plotGrowth(watered, DAY_1);
+  assert.equal(rolledBack.stage, 1);
+  assert.equal(rolledBack.progress, 0);
+  assert.equal(rolledBack.ready, false);
+
+  // Just before full duration after wateredAt: still not ready
+  const almost = plotGrowth(
+    watered,
+    wateredAt + CROPS.carrot.growthDurationMs - 1,
+  );
+  assert.equal(almost.ready, false);
+
+  // Full duration after wateredAt: ripe
+  const ripe = plotGrowth(watered, wateredAt + CROPS.carrot.growthDurationMs);
+  assert.equal(ripe.stage, 4);
+  assert.equal(ripe.progress, 1);
+  assert.equal(ripe.ready, true);
+});
+
+test("selling produce at the farm stand adds coins, updates ledger and rejects bad counts", () => {
   const farm = createDefaultFarm();
   farm.groceries.carrot = 5;
 
-  // Cannot sell more than available
-  assert.equal(sellProduce(farm, "carrot", 6), null);
-  assert.equal(sellProduce(farm, "carrot", 0), null);
-  assert.equal(sellProduce(farm, "tomato", 1), null);
+  // Cannot sell more than available, zero, negative, fractional, NaN, or invalid crop/now
+  assert.equal(sellProduce(farm, "carrot", 6, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "carrot", 0, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "carrot", -2, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "carrot", 1.5, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "carrot", Number.NaN, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "tomato", 1, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "dragon" as CropId, 1, "stand", DAY_1), null);
+  assert.equal(sellProduce(farm, "carrot", 1, "stand", Number.NaN), null);
 
-  const sold = sellProduce(farm, "carrot", 3);
+  const sold = sellProduce(farm, "carrot", 3, "stand", DAY_1);
   assert.ok(sold);
   assert.equal(sold.coinsEarned, 3 * CROPS.carrot.sellPrice);
   assert.equal(sold.farm.groceries.carrot, 2);
+  assert.deepEqual(sold.farm.produce, { day: dayOf(DAY_1), sold: 3 });
+  // Input farm is untouched
+  assert.equal(farm.groceries.carrot, 5);
+  assert.deepEqual(farm.produce, { day: 0, sold: 0 });
+});
+
+test("sellProduce applies shared 12-bunch daily allowance across stand and market, boundary crossing, and UTC rollover", () => {
+  assert.equal(PRODUCE_FULL_PAY_BUNCHES, 12);
+
+  const farm = createDefaultFarm();
+  farm.groceries.wheat = 20;
+  farm.groceries.corn = 10;
+
+  assert.equal(produceFullPayLeft(farm, DAY_1), 12);
+
+  // Sell 10 wheat at market: all 10 full market price (18c)
+  const first = must(sellProduce(farm, "wheat", 10, "market", DAY_1));
+  assert.equal(first.coinsEarned, 10 * 18);
+  assert.equal(first.farm.produce.sold, 10);
+  assert.equal(produceFullPayLeft(first.farm, DAY_1), 2);
+
+  // Cross boundary at stand: sell 4 wheat -> 2 full stand (15c) + 2 half stand (floor(15/2)=7c)
+  const cross = must(sellProduce(first.farm, "wheat", 4, "stand", DAY_1));
+  assert.equal(cross.coinsEarned, 2 * 15 + 2 * 7);
+  assert.equal(cross.farm.produce.sold, 14);
+  assert.equal(produceFullPayLeft(cross.farm, DAY_1), 0);
+
+  // Past allowance at market: pays half stand price (floor(30/2)=15c), NOT half market price
+  const afterCap = must(sellProduce(cross.farm, "corn", 3, "market", DAY_1));
+  assert.equal(afterCap.coinsEarned, 3 * 15);
+  assert.equal(afterCap.farm.produce.sold, 17);
+  assert.equal(produceFullPayLeft(afterCap.farm, DAY_1), 0);
+
+  // Next UTC day resets allowance to 12 full-price bunches
+  assert.equal(produceFullPayLeft(afterCap.farm, DAY_2), 12);
+  const nextDay = must(sellProduce(afterCap.farm, "corn", 2, "market", DAY_2));
+  assert.equal(nextDay.coinsEarned, 2 * 37);
+  assert.deepEqual(nextDay.farm.produce, { day: dayOf(DAY_2), sold: 2 });
+  assert.equal(produceFullPayLeft(nextDay.farm, DAY_2), 10);
+});
+
+test("sellProduce handles market boundary crossing cleanly", () => {
+  const farm = createDefaultFarm();
+  farm.groceries.tomato = 6;
+  farm.produce = { day: dayOf(DAY_1), sold: 10 };
+
+  // 2 full at market (22c) + 2 half stand (9c)
+  const res = must(sellProduce(farm, "tomato", 4, "market", DAY_1));
+  assert.equal(res.coinsEarned, 2 * 22 + 2 * 9);
+  assert.equal(res.farm.produce.sold, 14);
+});
+
+test("eatProduce consumes one bunch from groceries or returns null when empty", () => {
+  const farm = createDefaultFarm();
+  assert.equal(eatProduce(farm, "carrot"), null);
+  assert.equal(eatProduce(farm, "dragon" as CropId), null);
+
+  farm.groceries.carrot = 2;
+  const afterOne = must(eatProduce(farm, "carrot"));
+  assert.equal(afterOne.groceries.carrot, 1);
+  assert.equal(farm.groceries.carrot, 2);
+
+  const afterTwo = must(eatProduce(afterOne, "carrot"));
+  assert.equal(afterTwo.groceries.carrot, 0);
+  assert.equal(eatProduce(afterTwo, "carrot"), null);
 });
 
 test("fast-forward accelerates plot timers for testing", () => {
