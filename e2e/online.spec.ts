@@ -768,7 +768,7 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
 
   // Late joiner enters after A started walking: must not receive a strip.
   const c = await player(browser, "", "room=catwalk&theme=y2k");
-  logErrors(c);
+  c.on("pageerror", (e) => console.log("C page error:", e.message));
   await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
     timeout: 120_000,
   });

@@ -20,7 +20,7 @@ export type FashionVoteSession = Pick<
   OnlineSession,
   "identity" | "sendWalk" | "sendVote"
 > & {
-  readonly remotePlayers: ReadonlyMap<string, { readonly name: string }>;
+  readonly remotePlayers: ReadonlyMap<string, { readonly name: string | null }>;
   on<K extends "walk" | "verdict" | "leave" | "snapshot">(
     event: K,
     listener: (payload: SessionEvents[K]) => void,

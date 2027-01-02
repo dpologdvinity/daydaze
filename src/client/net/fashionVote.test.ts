@@ -25,7 +25,13 @@ function fakeSession(selfId = "me") {
   const remotePlayers = new Map<string, { name: string }>();
 
   const session: FashionVoteSession = {
-    identity: () => ({ id: selfId, name: "Self", role: "user" }),
+    identity: () => ({
+      id: selfId,
+      name: "Self",
+      role: "user",
+      isGuest: false,
+      isAdmin: false,
+    }),
     remotePlayers,
     on(event, listener) {
       emitter.on(event, listener);
