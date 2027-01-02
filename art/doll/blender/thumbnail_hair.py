@@ -15,10 +15,11 @@ def original(name):
 def root_colour(materials, fallback):
     """Convert the first valid source sRGB metadata color to Blender linear RGBA.
 
-    Only #rrggbb strings are trusted; anything else falls through to `fallback`.
+    Independent ties never determine the roots' tint. Only #rrggbb strings
+    are trusted; anything else falls through to `fallback`.
     """
     for name, value in materials:
-        if not original(name) or not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        if not original(name) or re.search(r"_tie(?:\.\d+)?$", name) or not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
             continue
         rgb = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         # standard sRGB-to-linear transfer: Blender colors are linear

@@ -191,7 +191,7 @@ import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
-import { cloneSourceHairMaterial } from "./sourceHairDye.ts";
+import { cloneSourceHairMaterial, sourceHairColor } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1602,17 +1602,7 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
-    const sourceColor = meshes
-      .map((mesh): unknown =>
-        mesh.material instanceof THREE.MeshStandardMaterial ||
-        mesh.material instanceof THREE.MeshBasicMaterial
-          ? mesh.material.userData.hair_source_color
-          : undefined,
-      )
-      .find(
-        (value): value is string =>
-          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
-      );
+    const sourceColor = sourceHairColor(meshes.map((mesh) => mesh.material));
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
