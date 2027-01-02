@@ -1,6 +1,6 @@
 # Solid Physics, Climbing, and Auto-Sit Implementation Plan
 
-Status: done for phases 1 to 5 (PR #1416); #765 is closed. Phase 6's online `y` sync (Task 10) is not started, see the tracking issue linked in the PR.
+Status: done for phases 1 to 5 (PR #1416); #765 is closed. Phase 6's online `y` sync (Task 10) is not started (issue #2349).
 
 Paths since moved (now ...): `src/game/solids.ts` is `src/game/core/solids.ts`; `stepWalker3D` and `markSeatExit` live in `src/game/walker3d.ts`; `areaTypes.ts` and `walk.ts` are under `src/game/core/`; the city street modules (`dressing.ts`, `furniture.ts`, `vegetation.ts`) are under `src/game/city/street/` and `ground.ts`, `clutter.ts` under `src/game/city/buildings/`.
 
