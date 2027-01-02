@@ -133,4 +133,22 @@ describe("SecretJournalPanel", () => {
     );
     assert.equal(view.queryByRole("button", { name: "Inspect clue" }), null);
   });
+  test("opens the same notebook for a nearby urban mystery before finding a Lantern Loop clue", () => {
+    const view = rtl.render(
+      h(Panel, {
+        room: "city",
+        venue: "city",
+        onInspect: () => undefined,
+        mysteries: h("p", null, "Urban legends"),
+      }),
+    );
+    rtl.fireEvent.click(
+      view.getByRole("button", { name: "Open mystery journal" }),
+    );
+    assert.ok(view.getByText("Urban legends"));
+    rtl.fireEvent.click(
+      view.getByRole("button", { name: "Hide clue journal" }),
+    );
+    assert.ok(view.getByRole("button", { name: "Open mystery journal" }));
+  });
 });

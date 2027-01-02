@@ -18,6 +18,8 @@ is in [CONTRIBUTING.md](../CONTRIBUTING.md); what changed is in
   helpful browser extensions.
 - [guides/character-lab.md](guides/character-lab.md): the dev-only character
   appearance editor (`?lab=character`) for fitting hair, clothing and jewelry.
+- [guides/urban-legends.md](guides/urban-legends.md): the recurring city mystery
+  locations, sighting windows, evidence and calm mode.
 - [guides/security.md](guides/security.md): the threat model and known gaps.
 - [guides/deploy.md](guides/deploy.md): deploying the Worker and client to
   Cloudflare (owner-approved only).

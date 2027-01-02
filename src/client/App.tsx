@@ -47,6 +47,9 @@ import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
 import { useMuseumDonations } from "./rooms/activities/museum/useMuseumDonations.ts";
+import { urbanLegendDesk } from "./city/events/urbanLegendDesk.ts";
+import { useUrbanLegends } from "./city/events/useUrbanLegends.ts";
+import { UrbanLegendSection } from "./city/events/UrbanLegendSection.tsx";
 import { useCityFinds } from "./city/events/useCityFinds.ts";
 import { useCrafting } from "./rooms/home/crafting/useCrafting.ts";
 import { useCooking } from "./rooms/home/homeCooking/useCooking.ts";
@@ -779,6 +782,12 @@ export function App() {
   // a short line about a shut door, such as an 18+ venue's, or a cold event
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
+  const setQuietMysteries = useUrbanLegends(latest, setSave, traveling);
+  const { landmark: mysteryLandmark } = urbanLegendDesk.use();
+  const showMysteries =
+    here.room === "city" &&
+    venue === "city" &&
+    (mysteryLandmark !== null || !!save.secretChains?.legends);
   useMuseumDonations(save, latest, setSave);
   useLayoutEffect(
     () => secretDesk.set({ journal: save.secretChains }),
@@ -2327,12 +2336,21 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {visibleSecretChains(venue, save.secretChains).length > 0 && (
+        {(visibleSecretChains(venue, save.secretChains).length > 0 ||
+          showMysteries) && (
           <LazyPanel>
             <SecretJournalPanel
               room={here.room}
               venue={venue}
               journal={save.secretChains}
+              mysteries={
+                showMysteries ? (
+                  <UrbanLegendSection
+                    journal={save.secretChains?.legends}
+                    onQuiet={setQuietMysteries}
+                  />
+                ) : undefined
+              }
               onInspect={(id) => {
                 const position = secretPlayerPosition(
                   here.room,

@@ -56,6 +56,7 @@ import {
   mergeRestorationProjects,
   type RestorationProjects,
 } from "../hobbies/restoration.ts";
+import { LEGEND_IDS } from "../hobbies/urbanLegends.ts";
 import type { Stash } from "../home/stash.ts";
 import {
   mergeSecretJournals,
@@ -117,6 +118,7 @@ knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
 for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
+for (const id of LEGEND_IDS) knownClaims.add(`legend:${id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 /** The claim ids read from storage: strings of known milestones, no repeats. */
@@ -194,6 +196,11 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
     ...SECRET_CHAIN_IDS.flatMap((id): HobbyMilestone[] =>
       save.secretChains?.steps[id] === SECRET_CHAINS[id].stops.length
         ? [{ id: `secret:${id}`, xp: 50, ladder: "fame" }]
+        : [],
+    ),
+    ...LEGEND_IDS.flatMap((id): HobbyMilestone[] =>
+      save.secretChains?.legends?.steps[id] === 2
+        ? [{ id: `legend:${id}`, xp: 40, ladder: "fame" }]
         : [],
     ),
     ...save.donations.flatMap((id): HobbyMilestone[] =>

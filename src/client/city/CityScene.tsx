@@ -48,6 +48,7 @@ import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail, useGraphics } from "../world/quality.ts";
 import { DRAW_FAR } from "../../game/graphics.ts";
+import { UrbanLegendClues } from "./events/UrbanLegendClues.tsx";
 import { CityFinds } from "./events/CityFinds.tsx";
 import { StreetFood } from "./street/StreetFood.tsx";
 import { StreetDealer } from "./events/StreetDealer.tsx";
@@ -909,6 +910,7 @@ export function CityScene({
       </Suspense>
       <GasStations player={player} />
       <CityFinds player={player} />
+      <UrbanLegendClues player={player} onPick={onPick} />
       <Pedestrians player={player} />
       <group visible={!indoorLow}>
         <ChatGroups player={player} />
