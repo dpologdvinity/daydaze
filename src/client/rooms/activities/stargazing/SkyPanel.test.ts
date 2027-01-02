@@ -118,7 +118,7 @@ describe("SkyPanel", () => {
     }
     const view = rtl.render(react.createElement(Harness));
     const click = (name: string) =>
-      rtl.fireEvent.click(view.getByRole("button", { name, exact: true }));
+      rtl.fireEvent.click(view.getByRole("button", { name }));
     click("Use telescope");
     assert.equal(telescopeDesk.get().requested, true);
     await rtl.act(async () =>
