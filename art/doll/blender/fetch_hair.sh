@@ -32,6 +32,7 @@ MODELS=(
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
   "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007 a60076ccce524d30867ac88fe994870c"
   "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e 5d92e7bd3b4f4b08ac7f27a057e0bae0"
+  "hair-sketchfab-motionstudioarts-free-curly-hairs-01-b075e b075e229ad2a45dbbaf0c4e80fa692a1"
   "hair-sketchfab-miccall-female-hairs-0a391 0a391b6508a241f4b0b399f403ee4602"
   "bag-sketchfab-eeelabvisual-classic-clutch-88b83 88b8350508204b8f844c224ac5d89c37"
   "bag-sketchfab-eeelabvisual-tote-bag-fbbb4 fbbb42068b4649139099e213db039531"

@@ -97,6 +97,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "mid-wavy": ["2b", "shoulder", "middle", "none", "loose"],
   "mid-curly": ["3b", "shoulder", "middle", "none", "loose"],
   "spiral-curls": ["3c", "short", "none", "none", "crop"],
+  "curl-shag": ["3b", "short", "none", "none", "loose"],
   pixie: ["1", "short", "left", "side-swept", "crop"],
   mermaid: ["2c", "waist", "middle", "none", "loose"],
   "wispy-layers": ["2a", "mid-back", "left", "wispy", "loose"],
