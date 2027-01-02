@@ -4331,14 +4331,6 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
-        title: "Messy Low Bun Female Hairstyle",
-        author: "CliffUnderside",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/db7a61ea9f2c45ddb0b7571972f9738f",
-        usedFor:
-          "Messy low bun on both doll bodies, fitted from the source mannequin with all 6,140 hair triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
-      },
-      {
         title: "Hair For Ray II Demo",
         author: "ChamberSu1996",
         license: "CC-BY 4.0",

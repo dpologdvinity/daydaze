@@ -118,7 +118,6 @@ ROOTS = {
     "claw-clip": dict(tie=(0.08, 0.05)),
     "messy-top-bun": dict(tie=(0.03, 0.1)),
     "low-bun": dict(part="left", tie=(0.08, -0.05)),
-    "textured-low-bun": dict(part="center", tie=(0.08, -0.05), babies=0),
     "ray-ponytail": dict(tie=(0.07, 0.07), babies=0),
     "slick-pony": dict(tie=(0.09, 0.02)),
     "half-up-pony": dict(part="center", tie=(0.08, 0.06)),

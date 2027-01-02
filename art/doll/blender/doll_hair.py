@@ -934,8 +934,6 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "curly-bob":
             out.append(_spiral_distance_twin(ob, sid, 0.075))
-        if sid == "textured-low-bun":
-            out.append(_spiral_distance_twin(ob, sid, 0.28))
         if sid == "ray-ponytail":
             out.append(_spiral_distance_twin(ob, sid, 0.025))
     for ob in out:

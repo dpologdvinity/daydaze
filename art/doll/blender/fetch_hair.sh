@@ -14,7 +14,6 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
-  "hair-sketchfab-cliffunderside-messy-low-bun-female-hairstyle-db7a6 db7a61ea9f2c45ddb0b7571972f9738f"
   "hair-sketchfab-chambersu1996-hair-for-ray-ii-demo-aaa7d aaa7d92979eb439fa2bd83ddebd290e6"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
