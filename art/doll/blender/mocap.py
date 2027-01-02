@@ -341,6 +341,11 @@ UAL_SOURCES = {}
 # height like a seat's loop, and their feet aren't grounded
 SEAT_TRANS = {"sit-down": -1, "sit-down-ual": -1, "stand-up-ual": 0, "type-start": 0, "type-stop": 0}
 
+# Inclusive source-frame windows for takes that include a lead-in transition
+# before the pose we want to loop (hands-up raises from waist in frames 1..20;
+# by frame 21 both hands are overhead, and 21..42 gives a 0.7 s loop).
+CLIP_WINDOW = {"hands-up": (21, 42)}
+
 
 def open_source(rel):
     """The clip's armature, its action, and a cleanup to call when baked.
@@ -492,6 +497,9 @@ def bake(rig, tgt_rest, cid, rel, kind):
     walks the ground speed). A held kind keeps two keys of the middle frame."""
     src, act, cleanup = open_source(rel)
     f0, f1 = (int(round(x)) for x in act.frame_range)
+    if cid in CLIP_WINDOW:
+        w0, w1 = CLIP_WINDOW[cid]
+        f0, f1 = max(f0, w0), min(f1, w1)
     src_rest = rest_of(src)
     off = offsets(rig, tgt_rest, src_rest)
     hip_t = tgt_rest["Hips"][1]

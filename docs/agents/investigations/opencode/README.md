@@ -28,7 +28,7 @@ Task: upgrade the GitHub Actions in `.github/workflows/` to their Node 24 versio
 | deepseek-v4.1-flash-free | Correct edits (verified every tag exists, all Node 24), but its actionlint download failed and it never committed. I finished it; it was merged as `bf4b660`. |
 | nemotron-3-ultra-free | Failed to start: "Model is unavailable". |
 
-## Test 2: benchmark (running)
+## Test 2: benchmark
 
 Four small tasks per model, same prompt for each, scored automatically where possible:
 
@@ -37,7 +37,7 @@ Four small tasks per model, same prompt for each, scored automatically where pos
 3. **Code review**: spot planted bugs in a diff (a lost `price <= 0` guard, unvalidated `parseInt` from localStorage).
 4. **Vision**: read a game screenshot (animals and counts, sign text, button labels).
 
-Files here: `README.md` (this), `run.sh` (the benchmark runner), `tasks/` (the four tasks; `tasks/review/ANSWER.txt` lists the planted bugs). The raw per-model outputs and `results.txt` land in `runs/` when the run finishes (it runs from /tmp/oc-bench).
+Files here: `README.md` (this), `run.sh` (the benchmark runner), `tasks/` (the four tasks; `tasks/review/ANSWER.txt` lists the planted bugs). The run works in `/tmp/oc-bench` and appends its summary to `runs/results.txt`.
 
 ## Results table (benchmark run 2026-10-27, 01:15-01:40)
 

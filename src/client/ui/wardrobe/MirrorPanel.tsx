@@ -960,6 +960,16 @@ export function Mirror({
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </Group>
+        {look.hairStyle === "bow-braids" && (
+          <Group title="Bow color">
+            <ColorPicker
+              label="Bow color"
+              options={HAIR_COLORS}
+              value={look.tieColor ?? "#d15463"}
+              onPick={(tieColor) => setLook({ ...look, tieColor })}
+            />
+          </Group>
+        )}
       </>
     ),
     // Body tab: build, facial hair, walk, limbs, pronouns, figure and the body sliders.

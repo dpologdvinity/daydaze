@@ -3,8 +3,9 @@
 A fixed set of varied objects, each built by an agent that sees only the
 vendored `blender-*` skills, the `art/lib/blender/` toolkit and the web. A
 failure is a bug in the skills or the toolkit, not in the agent: fix the
-skill, then rerun the task. Scores are recorded in
-`docs/agents/blender-benchmark-results.md`.
+skill, then rerun the task. Each task's measurements are
+recorded in `art/benchmark/<task>/report.json` (see
+[`art/benchmark/README.md`](../../art/benchmark/README.md)).
 
 ## Rules for every task
 
@@ -23,7 +24,7 @@ skill, then rerun the task. Scores are recorded in
 5. Ship: low-poly game GLB through `bake_pipeline.py` and `qa_glb.mjs` must
    print QA PASS within the budget below.
 6. Report: `art/benchmark/<task>/report.json` and renders in
-   `/tmp/benchmark/<task>/`.
+   a temp folder.
 
 ## Budgets and pass line
 

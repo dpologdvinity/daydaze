@@ -4363,6 +4363,14 @@ export const CREDITS: readonly {
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "braids",
+        author: "teacherap123",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5f4e4ae2c6bb40aebfaf509c50b72029",
+        usedFor:
+          "Braids with bows on both doll bodies. The close-up models keep all 7,678 hair and 196 bow triangles and the original normal map. The bow has an independent color (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Male Fashion Hair collection 08 lowpoly haircard",
         author: "Vincent Page",
         license: "CC-BY 4.0",
@@ -9894,6 +9902,15 @@ export const CREDITS: readonly {
         url: "https://cosindra.ai/motionsmith/motions/sneeze",
         usedFor:
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
+      },
+      {
+        title: "MotionSmith standing surrender motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/surrender-standing",
+        usedFor:
+          "Caught-robber `hands-up` emote retargeted to the doll skeleton (`Cosindra_surrender_standing_take3.fbx`, frames 21–42).",
       },
       {
         title: "Cosindra shivering idle motion",

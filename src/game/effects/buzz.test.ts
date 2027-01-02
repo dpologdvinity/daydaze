@@ -154,7 +154,7 @@ test("her body shows the stronger of the drink and a substance", () => {
   assert.equal(bodyFor(m, 0, 1), BODY.trip.comeup);
 });
 
-test("NPCs react once her body shows it: drunk, high or tripping", () => {
+test("NPCs react once her body shows it: drunk, high, tripping, rolling or wired", () => {
   const level = (bac: number) => bac / BAC_FULL;
   const m = soberMeters();
   assert.equal(stateSituation(m, 0), null);
@@ -179,12 +179,14 @@ test("NPCs react once her body shows it: drunk, high or tripping", () => {
   m.trip = { level: 0.5, phase: "peak", strain: "hybrid" };
   assert.equal(stateSituation(m, 0), "state-tripping");
   m.trip = { level: 0, phase: null, strain: "hybrid" };
+  m.molly = { level: 0.5, phase: "peak", strain: "hybrid" };
+  assert.equal(stateSituation(m, 0), "state-rolling");
+  assert.equal(stateSituation(m, level(0.07)), "state-rolling");
+  m.molly = { level: 0, phase: null, strain: "hybrid" };
   m.cocaine = { level: 0.5, phase: "peak", strain: "hybrid" };
-  assert.equal(
-    stateSituation(m, level(0.07)),
-    "state-drunk",
-    "no cocaine lines yet",
-  );
+  assert.equal(stateSituation(m, 0), "state-wired");
+  assert.equal(stateSituation(m, level(0.07)), "state-wired");
+  assert.equal(stateSituation(m, level(0.2)), "state-drunk");
 });
 
 test("each drunk effect starts at its BAC: a drink or two only warms the colors", () => {

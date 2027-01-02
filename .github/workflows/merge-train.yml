@@ -72,9 +72,9 @@ env:
   # The required checks a PR needs before it is ready for the train. Must
   # match the required status checks in main's branch protection, except
   # `merge-train` itself (the tick posts that one). The names come from ci.yml
-  # (lint, test, build), playwright.yml (minigames, browser-tests) and
-  # pr-screenshots.yml (screenshot-review).
-  REQUIRED_CHECKS: lint,test,build,minigames,screenshot-review,browser-tests
+  # (lint, test, build), pr-screenshots.yml (screenshot-review) and
+  # gitleaks.yml (gitleaks).
+  REQUIRED_CHECKS: lint,test,build,screenshot-review,gitleaks
 jobs:
   plan:
     # Off until the train is live: the tick and the runs after ci, Tests and PR
