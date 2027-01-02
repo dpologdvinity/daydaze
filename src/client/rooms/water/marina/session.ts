@@ -22,7 +22,9 @@ import { fullCastOdds } from "../../../../game/hobbies/fishJournal.ts";
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { playSoundFile, preloadSounds } from "../../../../audio/soundFiles.ts";
 import { driving } from "../../../world/driving.ts";
+import { contestClock } from "../../../city/events/eventClocks.ts";
 import { createStore } from "../../shared/store.ts";
+import { derbyDesk } from "./derbyDesk.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
 
 /**
@@ -46,6 +48,8 @@ interface State {
   spot: FishingSpotId;
   trip: Trip;
   since: number;
+  /** Epoch ms (from `contestClock()`) when the trip started, for derby grace. */
+  startedAtMs: number;
   power: number;
   distance: number;
   seed: number;
@@ -59,6 +63,7 @@ const OFF: State = {
   trip: NEW_TRIP,
   /** performance.now() the current phase started. */
   since: 0,
+  startedAtMs: 0,
   power: 0,
   distance: 0,
   seed: 0,
@@ -93,7 +98,13 @@ export function start(now: number, spot: FishingSpotId = "marina"): boolean {
     "fish-land",
     "fish-rare",
   ]);
-  fishing.set({ ...OFF, spot, phase: "power", since: now });
+  fishing.set({
+    ...OFF,
+    spot,
+    phase: "power",
+    since: now,
+    startedAtMs: contestClock(),
+  });
   return true;
 }
 
@@ -173,7 +184,11 @@ export function tick(now: number) {
     land(strike(s.seed, s.distance, HOOK_WINDOW + 1, spotDef.species), now);
   else if (s.phase === "result" && now - s.since >= SHOW * 1000) {
     if (tripOver(s.trip)) {
-      award("fishing", tripKg(s.trip));
+      const kg = tripKg(s.trip);
+      award("fishing", kg);
+      if (s.spot === "marina") {
+        derbyDesk.get().recordCatch?.(s.startedAtMs, contestClock(), kg);
+      }
       fishing.set({ phase: "over", since: now });
     } else fishing.set({ phase: "power", since: now });
   }

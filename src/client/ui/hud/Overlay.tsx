@@ -336,7 +336,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "surf-shack":
     "Swell Surf Co. Grab a beach chair, or paddle out and ride a wave: lean to stay in the pocket, trick when you're charged.",
   gallery:
-    "Gallery 44. Walk the show, sit on the bench, or paint at the easel: hang your piece and it stays on the open wall.",
+    "Gallery 44. Walk the show, sit on the bench, consign a pot at the desk, or paint at the easel: hang your piece and it stays on the open wall.",
   patisserie:
     "Sucre. Take a table under the chandelier, or build a macaron tower on the marble stand: drop each one dead over the last.",
   florist:
@@ -400,7 +400,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   courtside:
     "The Courtside Club. Play seven points against the club pro: swing as the ball reaches you, and a perfect swing deep in a rally is a winner.",
   marina:
-    "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
+    "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Talk to the harbormaster for the derby, or see Coral at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
   "boxing-gym":
