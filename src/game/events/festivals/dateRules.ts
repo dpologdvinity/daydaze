@@ -42,6 +42,7 @@ export type DateWindow = {
   verified: boolean;
 };
 
+// cspell:ignore Meeus computus
 /** Gregorian Easter Sunday (the Meeus/Jones/Butcher computus). */
 export function easterDate(year: number): CivilDate {
   if (!isCivilYear(year)) throw new RangeError("Invalid Easter year");
