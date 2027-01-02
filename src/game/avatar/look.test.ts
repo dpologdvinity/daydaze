@@ -58,6 +58,7 @@ import {
   DEFAULT_SWIM,
   isMood,
   swimFor,
+  swimAssets,
   validateLook,
   validateSwim,
 } from "./look.ts";
@@ -216,6 +217,44 @@ test("swimwear rooms dress the doll in the swimsuit slot, others do not", () => 
   assert.equal(swimFor({ swimwear: true }, swim), swim);
   assert.equal(swimFor({ swimwear: false }, swim), null);
   assert.equal(swimFor({}, swim), null);
+});
+
+test("expanded swimwear uses fitted garments and keeps the feminine chest covered", () => {
+  assert.deepEqual(swimAssets("bikini", "feminine"), [
+    { key: "swim", model: "swim-bikini", tuck: "tuck_bikini" },
+  ]);
+  assert.deepEqual(swimAssets("water-polo", "masculine"), [
+    {
+      key: "dress",
+      model: "dress-water-polo-swimsuit",
+      tuck: "tuck_water-polo-swimsuit",
+    },
+  ]);
+  for (const style of [
+    "shorts-bikini",
+    "rash-guard",
+    "trunks",
+    "board-shorts",
+  ] as const) {
+    const pieces = swimAssets(style, "feminine");
+    assert.deepEqual(
+      pieces.map(({ key }) => key),
+      ["top", "bottom"],
+    );
+    assert.equal(new Set(pieces.map(({ model }) => model)).size, 2);
+  }
+  assert.deepEqual(
+    swimAssets("trunks", "masculine").map(({ key }) => key),
+    ["bottom"],
+  );
+  assert.deepEqual(
+    swimAssets("board-shorts", "masculine").map(({ key }) => key),
+    ["bottom"],
+  );
+  for (const { id } of SWIMSUITS) {
+    const swim = { style: id, color: "#34c0ae" };
+    assert.deepEqual(decodeSwim(encodeSwim(swim)), swim);
+  }
 });
 
 test("validateSwim accepts catalog swimsuits only", () => {
