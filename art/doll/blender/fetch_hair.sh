@@ -14,6 +14,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-pitchayut-kho-dreadlock-hair-wig-03a29 03a29042d91540938ebfc66e296b3cef"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe c24fec4d976341c9a709b9be98a69e77"

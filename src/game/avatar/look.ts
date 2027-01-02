@@ -67,6 +67,7 @@ export const SKINS = [
  * the closet offers "original" for it (see `hasOriginalHairColor`).
  */
 export const HAIR_STYLES = [
+  { id: "long-locs", sourceColor: true, label: "Long locs" },
   { id: "waves", sourceColor: true, label: "Glossy waves" },
   { id: "ponytail", label: "Snatched pony" },
   { id: "buns", label: "Double buns" },

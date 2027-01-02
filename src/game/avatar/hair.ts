@@ -108,6 +108,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   pigtails: ["1", "shoulder", "middle", "none", "set"],
   "top-knot": ["1", "shoulder", "none", "none", "set"],
   locs: ["4c", "mid-back", "none", "none", "set"],
+  "long-locs": ["4c", "mid-back", "none", "none", "set"],
   "box-braids": ["4c", "mid-back", "middle", "none", "set"],
   cornrows: ["4c", "short", "none", "none", "set"],
   "bantu-knots": ["4c", "short", "none", "none", "set"],

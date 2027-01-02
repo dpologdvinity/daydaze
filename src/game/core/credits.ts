@@ -4427,6 +4427,14 @@ export const CREDITS: readonly {
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
+        title: "Dreadlock hair wig",
+        author: "pitchayut.kho",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/03a29042d91540938ebfc66e296b3cef",
+        usedFor:
+          "Long locs fitted to both bodies with all 499,987 authored hair triangles and original source texture maps (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Small Brown Curly Hairs 05",
         author: "MotionStudioArts",
         license: "CC-BY 4.0",
