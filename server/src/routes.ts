@@ -30,6 +30,7 @@ export type Route =
         | "friend"
         | "unfriend"
         | "friends"
+        | "hotspots"
         | "progress"
         | "progress-score"
         | "progress-visit"
@@ -66,6 +67,7 @@ const FIXED = new Map<string, Route>([
   ["POST /api/friend", { kind: "friend" }],
   ["POST /api/unfriend", { kind: "unfriend" }],
   ["GET /api/friends", { kind: "friends" }],
+  ["GET /api/hotspots", { kind: "hotspots" }],
   ["GET /api/progress", { kind: "progress" }],
   ["POST /api/progress/score", { kind: "progress-score" }],
   ["POST /api/progress/visit", { kind: "progress-visit" }],

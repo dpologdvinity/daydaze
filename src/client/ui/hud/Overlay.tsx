@@ -25,6 +25,7 @@ import { type Intensity } from "../../../game/effects/buzz.ts";
 import type { Graphics } from "../../../game/graphics.ts";
 import { driving } from "../../world/driving.ts";
 import { collectionsBook } from "../state/collectionsBook.ts";
+import { openHappeningNow } from "../state/happeningNow.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "../menus/GameMenu.tsx";
 import { Button } from "../kit/index.ts";
@@ -73,6 +74,7 @@ import {
   MapIcon,
   PhotoIcon,
   PlateIcon,
+  PulseIcon,
   RideIcon,
   SkateIcon,
   SoundIcon,
@@ -1135,6 +1137,18 @@ export function Overlay({
               >
                 <CollectionsIcon />
                 Collections
+              </button>
+              <button
+                type="button"
+                className="drink"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  closeMenu();
+                  openHappeningNow();
+                }}
+              >
+                <PulseIcon />
+                Happening now
               </button>
               <button
                 type="button"

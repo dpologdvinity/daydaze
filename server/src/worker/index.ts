@@ -448,6 +448,11 @@ async function handle(
       return json(
         await env.DIRECTORY.getByName(DIRECTORY_NAME).list(route.roomId),
       );
+    // Public: identity-free aggregate hotspot counts for the current tier.
+    case "hotspots":
+      return json(
+        await env.DIRECTORY.getByName(DIRECTORY_NAME).hotspots(false),
+      );
   }
 
   if (!session) return error(401, "no-session");

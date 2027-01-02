@@ -3,7 +3,9 @@
 // a room host must report its presence and venues. Copies are numbered from 1;
 // copy 1 is always listed.
 
-import type { RoomId } from "../../src/game/rooms.ts";
+import { mayEnter } from "../../src/game/core/age.ts";
+import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
+import { parseCopy } from "./routes.ts";
 
 /** How many players one room copy reported. */
 export type CopyCount = { copy: number; count: number };
@@ -61,6 +63,151 @@ export function listCopies(
   if (!copies.some(({ copy }) => copy === pick))
     copies.push({ copy: pick, count: 0, full: false });
   return { copies, pick };
+}
+
+/** Maximum number of occupied public destinations returned by `/api/hotspots`. */
+export const MAX_HOTSPOTS = 12;
+
+/** One occupied public destination returned by the directory summary. */
+export type HotspotVenue = {
+  /** Destination room or walk-in venue id. */
+  roomId: RoomId;
+  /** Transport room that hosts the destination (equals `roomId` for standalone rooms). */
+  hostRoom: RoomId;
+  /** Aggregate player count across live same-tier copies of this destination. */
+  count: number;
+  /** Suggested copy number with players (prefers an open copy). */
+  copy: number;
+  /** True when every occupied copy of this destination is at capacity. */
+  full: boolean;
+};
+
+/** Aggregate public directory snapshot with no player identities. */
+export type HotspotsListing = {
+  updatedAt: number;
+  total: number;
+  venues: HotspotVenue[];
+};
+
+type RawCopyRow = { roomId: string; copy: number; count: number };
+type RawVenueRow = {
+  roomId: string;
+  copy: number;
+  venue: string;
+  count: number;
+};
+
+function pickCopy(
+  entries: readonly { copy: number; venueCount: number; full: boolean }[],
+): { copy: number; full: boolean } {
+  const open = entries.filter((entry) => !entry.full);
+  const pool = open.length > 0 ? open : entries;
+  const best = [...pool].sort(
+    (a, b) => b.venueCount - a.venueCount || a.copy - b.copy,
+  )[0];
+  return { copy: best?.copy ?? 1, full: open.length === 0 };
+}
+
+/**
+ * Aggregates live public room copies and walk-in venues into a bounded,
+ * identity-free hotspot summary for the requested content tier.
+ */
+export function aggregateHotspots({
+  copyRows,
+  venueRows,
+  capacity,
+  adultOk,
+  now,
+  limit = MAX_HOTSPOTS,
+}: {
+  copyRows: readonly RawCopyRow[];
+  venueRows: readonly RawVenueRow[];
+  capacity: number;
+  adultOk: boolean;
+  now: number;
+  limit?: number;
+}): HotspotsListing {
+  const copyTotals = new Map<string, number>();
+  const roomBuckets = new Map<
+    RoomId,
+    { copy: number; venueCount: number; full: boolean }[]
+  >();
+  let total = 0;
+
+  for (const row of copyRows) {
+    if (!isRoomId(row.roomId) || !parseCopy(row.copy)) continue;
+    if (!Number.isInteger(row.count) || row.count < 0) continue;
+    if (!mayEnter(row.roomId, adultOk)) continue;
+    copyTotals.set(`${row.roomId}:${row.copy}`, row.count);
+    total += row.count;
+    if (row.count === 0) continue;
+    const bucket = roomBuckets.get(row.roomId) ?? [];
+    bucket.push({
+      copy: row.copy,
+      venueCount: row.count,
+      full: row.count >= capacity,
+    });
+    roomBuckets.set(row.roomId, bucket);
+  }
+
+  const venueBuckets = new Map<
+    RoomId,
+    {
+      hostRoom: RoomId;
+      entries: { copy: number; venueCount: number; full: boolean }[];
+    }
+  >();
+  for (const row of venueRows) {
+    if (!isRoomId(row.roomId) || !isRoomId(row.venue)) continue;
+    if (row.venue === row.roomId || !parseCopy(row.copy)) continue;
+    if (!Number.isInteger(row.count) || row.count < 1) continue;
+    if (!mayEnter(row.roomId, adultOk) || !mayEnter(row.venue, adultOk))
+      continue;
+    const hostTotal = copyTotals.get(`${row.roomId}:${row.copy}`) ?? row.count;
+    const existing = venueBuckets.get(row.venue) ?? {
+      hostRoom: row.roomId,
+      entries: [],
+    };
+    existing.entries.push({
+      copy: row.copy,
+      venueCount: row.count,
+      full: hostTotal >= capacity,
+    });
+    venueBuckets.set(row.venue, existing);
+  }
+
+  const combined = new Map<RoomId, HotspotVenue>();
+  for (const [roomId, entries] of roomBuckets) {
+    const count = entries.reduce((sum, entry) => sum + entry.venueCount, 0);
+    const chosen = pickCopy(entries);
+    combined.set(roomId, {
+      roomId,
+      hostRoom: roomId,
+      count,
+      copy: chosen.copy,
+      full: chosen.full,
+    });
+  }
+  for (const [venueId, { hostRoom, entries }] of venueBuckets) {
+    const count = entries.reduce((sum, entry) => sum + entry.venueCount, 0);
+    const prev = combined.get(venueId);
+    if (prev && prev.count >= count) continue;
+    const chosen = pickCopy(entries);
+    combined.set(venueId, {
+      roomId: venueId,
+      hostRoom,
+      count,
+      copy: chosen.copy,
+      full: chosen.full,
+    });
+  }
+
+  const cap = Math.max(0, Math.min(limit, MAX_HOTSPOTS));
+  const venues = [...combined.values()]
+    .sort((a, b) => b.count - a.count || a.roomId.localeCompare(b.roomId))
+    .slice(0, cap);
+
+  return { updatedAt: now, total, venues };
 }
 
 /**

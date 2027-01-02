@@ -20,7 +20,14 @@ import {
   interpolateEntityState,
   type NetworkTransport,
 } from "../roomNetworkSync.ts";
-import type { Api, ApiResult, Report, RoomCopies, RoomCopy } from "./api.ts";
+import type {
+  Api,
+  ApiResult,
+  HotspotsListing,
+  Report,
+  RoomCopies,
+  RoomCopy,
+} from "./api.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Schedule, TransportStatus } from "./WebSocketTransport.ts";
 
@@ -517,6 +524,11 @@ export class OnlineSession {
     if (!room) return null;
     const listing = await this.api.rooms(room.roomId);
     return listing.ok ? { ...room, copies: listing.value.copies } : null;
+  }
+
+  /** Aggregate live counts for public rooms and walk-in venues. */
+  async hotspots(): Promise<ApiResult<HotspotsListing>> {
+    return this.api.hotspots();
   }
 
   /** Moves to another copy of this room (a friend's), staying put. */
