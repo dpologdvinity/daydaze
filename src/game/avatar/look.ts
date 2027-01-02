@@ -67,6 +67,18 @@ export const SKINS = [
  * the closet offers "original" for it (see `hasOriginalHairColor`).
  */
 export const HAIR_STYLES = [
+  { id: "sleek-side-bob", sourceColor: true, label: "Sleek side bob" },
+  { id: "flip-layers", sourceColor: true, label: "Flipped layers" },
+  { id: "swoop-bob", sourceColor: true, label: "Swoop bob" },
+  { id: "center-bob", sourceColor: true, label: "Center bob" },
+  { id: "loose-braids", sourceColor: true, label: "Loose braids" },
+  { id: "fringe-bob", sourceColor: true, label: "Fringe bob" },
+  { id: "flared-bob", sourceColor: true, label: "Flared bob" },
+  { id: "long-bangs", sourceColor: true, label: "Long hair with bangs" },
+  { id: "wispy-bob", sourceColor: true, label: "Wispy bob" },
+  { id: "round-bob", sourceColor: true, label: "Round bob" },
+  { id: "swept-lob", sourceColor: true, label: "Swept lob" },
+  { id: "curly-top-bun", sourceColor: true, label: "Curled top sweep" },
   { id: "waves", sourceColor: true, label: "Glossy waves" },
   { id: "ponytail", label: "Snatched pony" },
   { id: "buns", label: "Double buns" },

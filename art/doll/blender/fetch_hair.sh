@@ -14,6 +14,8 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--cdcc0 cdcc0d801e01485fa918738199f3ebd4"
+  "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464 a2464050ef6f447dbff9ecde1fdb36ca"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe c24fec4d976341c9a709b9be98a69e77"
