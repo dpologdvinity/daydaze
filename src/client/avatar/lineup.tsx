@@ -595,8 +595,8 @@ function jewelryFitCatalog(wrist: boolean) {
   );
   return {
     looks,
-    x: (i: number) => (i - (looks.length - 1) / 2) * 0.65,
-    cam: [0, wrist ? 0.93 : 1.43, 3.2] as const,
+    x: (i: number) => (i - (looks.length - 1) / 2) * 0.55,
+    cam: [0, wrist ? 0.93 : 1.43, 3.75] as const,
     target: [0, wrist ? 0.93 : 1.43, 0] as const,
     fov: 34,
   };
@@ -1558,7 +1558,7 @@ function Lab() {
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
-                still={hairReviewPair}
+                still={hairReviewPair || shot.startsWith("jewel-fit-")}
                 walk={
                   appearanceWalk ??
                   (walksInPlace ? WALKING[i % WALKING.length] : undefined)
