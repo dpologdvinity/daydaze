@@ -169,6 +169,8 @@ STYLES: dict[str, dict] = {
     "ray-ponytail": {
         "src": "hair-sketchfab-chambersu1996-hair-for-ray-ii-demo-aaa7d",
         "head": "human_female_base_Head_0", "keep": ["Hair_grid_mesh", "FrontHair.001_grid_mesh", "PonyTail_grid_mesh"],
+        # The source white atlas is colored by this authored linear baseColorFactor.
+        "source_color_factor": (0.037314056861183956, 0.009644055570538178, 0.00043809710649209414),
         "textures": True, "original_maps": True, "authored_normals": True,
         "crown_ease": 0.06, "lift": 0.003, "swing": (0.0, 0.07, 0.06),
     },
@@ -677,14 +679,17 @@ def _pixels(img, size=1024):
     return px.reshape(h, w, 4)
 
 
-def set_source_luminance(material, pixels):
-    """Mean of visible diffuse texels in linear RGB, used by the runtime dye."""
+def set_source_luminance(material, pixels, color_factor=(1.0, 1.0, 1.0)):
+    """Texture mean for dye and authored surface color for the fitted root cap."""
     sample = pixels[::4, ::4]
     rgb = sample[..., :3]
     linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
     alpha = sample[..., 3]
     mean = (linear * alpha[..., None]).sum(axis=(0, 1)) / max(alpha.sum(), 1)
     material["hair_source_luminance"] = max(float(mean @ np.array([0.2126, 0.7152, 0.0722])), 0.001)
+    # The shader replaces the material factor when dyeing, so only the original
+    # root color uses it. Keep the pure texture mean for dye normalization.
+    mean = mean * np.asarray(color_factor)
     srgb = np.where(mean <= 0.0031308, 12.92 * mean, 1.055 * mean ** (1 / 2.4) - 0.055)
     material["hair_source_color"] = "#" + "".join(f"{v:02x}" for v in np.rint(255 * np.clip(srgb, 0, 1)).astype(int))
 
@@ -1002,7 +1007,7 @@ def build_style(ctx, sid, opts):
                 if cap and opts.get("underlay_cap"):
                     m["hair_source_underlay"] = True
                 if px is not None:
-                    set_source_luminance(m, px)
+                    set_source_luminance(m, px, opts.get("source_color_factor", (1.0, 1.0, 1.0)))
                 elif m.node_tree:
                     bsdf = m.node_tree.nodes.get("Principled BSDF")
                     if bsdf is not None:
