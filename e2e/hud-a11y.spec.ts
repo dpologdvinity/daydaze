@@ -558,12 +558,9 @@ test("the walkthrough names you, dresses you and shows you around", async ({
   await scan();
   await expect(canvasOf(page)).toHaveAttribute("data-wearing", /outfit/);
   await welcome.getByRole("button", { name: "Next" }).click();
-  await expect(welcome).toContainText("Getting around");
-  await welcome.getByRole("button", { name: "Next" }).click();
-  await expect(welcome).toContainText("City map");
-  await welcome.getByRole("button", { name: "Next" }).click();
-  await expect(welcome).toContainText("Play something");
-  await welcome.getByRole("button", { name: "Let's go" }).click();
+  await expect(welcome).toContainText("Start your night");
+  await scan();
+  await welcome.getByRole("button", { name: "Just explore" }).click();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator(".nametag").first()).toHaveText(
     /^Velvet Kat · Lv \d+/,
@@ -574,6 +571,40 @@ test("the walkthrough names you, dresses you and shows you around", async ({
     onboarded: true,
     look: { outfit: "jeans", hairStyle: "coils" },
   });
+  // exploring instead of picking a night out leaves no plan card behind
+  expect(saved.firstNight).toBeUndefined();
+  await expect(
+    page.getByRole("region", { name: "Tonight's plan" }),
+  ).toHaveCount(0);
+  await context.close();
+});
+
+test("a first night out: pick Fame, the plan card shows, travels and is saved", async ({
+  browser,
+}) => {
+  test.setTimeout(330_000);
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${STILL}&room=city`);
+  const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+  await expect(welcome).toBeVisible({ timeout: 150_000 });
+  await welcome.getByRole("button", { name: "Next" }).click();
+  await welcome.getByRole("button", { name: "Next" }).click();
+  await welcome.getByRole("button", { name: /Fame: Karaoke Loft/ }).click();
+  await expect(welcome).toHaveCount(0);
+  const plan = page.getByRole("region", { name: "Tonight's plan" });
+  await expect(plan).toContainText("Karaoke Loft");
+  // the map's own travel lands on the sidewalk outside the door; walking in
+  // (or the door the guide points at) is the normal route from there
+  await plan.getByRole("button", { name: "Take me there" }).click();
+  await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  // the plan is in the save, so a reload or another room keeps it
+  const saved = await readSave(page);
+  expect(saved.firstNight).toEqual({ path: "fame", done: false });
   await context.close();
 });
 
