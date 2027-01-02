@@ -57,6 +57,12 @@ import {
   type RestorationProjects,
 } from "../hobbies/restoration.ts";
 import type { Stash } from "../home/stash.ts";
+import {
+  mergeSecretJournals,
+  SECRET_CHAINS,
+  SECRET_CHAIN_IDS,
+  type SecretJournal,
+} from "../hobbies/secretChains.ts";
 
 /** Hustle XP for finishing a restoration project. */
 export const ANTIQUE_RESTORATION_XP = 20;
@@ -78,6 +84,7 @@ type HobbyRecords = CropRecords &
     donations: readonly string[];
     strainCollection: StrainCollection;
     stash: Stash;
+    secretChains?: SecretJournal;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -109,6 +116,7 @@ knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
+for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 /** The claim ids read from storage: strings of known milestones, no repeats. */
@@ -181,6 +189,11 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
     ...save.finds.flatMap((id): HobbyMilestone[] =>
       knownClaims.has(`find:${id}`)
         ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
+        : [],
+    ),
+    ...SECRET_CHAIN_IDS.flatMap((id): HobbyMilestone[] =>
+      save.secretChains?.steps[id] === SECRET_CHAINS[id].stops.length
+        ? [{ id: `secret:${id}`, xp: 50, ladder: "fame" }]
         : [],
     ),
     ...save.donations.flatMap((id): HobbyMilestone[] =>
@@ -294,13 +307,25 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.strainCollection,
     incoming.strainCollection,
   );
+  const secretChains = mergeSecretJournals(
+    crops.secretChains,
+    incoming.secretChains,
+  );
   const merged =
+    secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
     finds === crops.finds &&
     strainCollection === crops.strainCollection
       ? crops
-      : { ...crops, fishJournal, pet, finds, strainCollection };
+      : {
+          ...crops,
+          fishJournal,
+          pet,
+          finds,
+          strainCollection,
+          ...(secretChains ? { secretChains } : {}),
+        };
   const cooked = mergeCookingSave(
     merged,
     incoming.cooking,
