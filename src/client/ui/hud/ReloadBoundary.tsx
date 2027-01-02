@@ -15,7 +15,11 @@ import { Component, Suspense, type ReactNode } from "react";
  * given, adds a Continue button and a close icon that call it.
  */
 export class ReloadBoundary extends Component<
-  { children: ReactNode; onContinue?: (() => void) | undefined },
+  {
+    children: ReactNode;
+    onContinue?: (() => void) | undefined;
+    fallback?: ReactNode;
+  },
   { failed: boolean }
 > {
   override state = { failed: false };
@@ -30,44 +34,51 @@ export class ReloadBoundary extends Component<
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <Card
-        title="Unable to load"
-        className="update-prompt reload-prompt"
-        role="alert"
-        {...(this.props.onContinue
-          ? {
-              onClose: this.props.onContinue,
-              closeLabel: "Close error message",
-            }
-          : {})}
-      >
-        <span>Part of Daydaze didn&apos;t load.</span>
-        {/* A full page reload: fetches the current chunk names after a deploy. */}
-        <Button type="button" onClick={() => location.reload()}>
-          Reload
-        </Button>
-        {this.props.onContinue && (
-          <Button type="button" onClick={this.props.onContinue}>
-            Continue
+      <>
+        {this.props.fallback}
+        <Card
+          title="Unable to load"
+          className="update-prompt reload-prompt"
+          role="alert"
+          {...(this.props.onContinue
+            ? {
+                onClose: this.props.onContinue,
+                closeLabel: "Close error message",
+              }
+            : {})}
+        >
+          <span>Part of Daydaze didn&apos;t load.</span>
+          {/* A full page reload: fetches the current chunk names after a deploy. */}
+          <Button type="button" onClick={() => location.reload()}>
+            Reload
           </Button>
-        )}
-      </Card>
+          {this.props.onContinue && (
+            <Button type="button" onClick={this.props.onContinue}>
+              Continue
+            </Button>
+          )}
+        </Card>
+      </>
     );
   }
 }
 
 /** One lazy panel behind its own boundary and Suspense: a failed download
- * shows the card for this panel alone, and clears when the panel unmounts. */
+ * shows the card for this panel alone, and clears when the panel unmounts.
+ * Critical content (such as the venue heading) can stay available both during
+ * loading and if the chunk fails. */
 export function LazyPanel({
   children,
   onContinue,
+  fallback = null,
 }: {
   children: ReactNode;
   onContinue?: () => void;
+  fallback?: ReactNode;
 }) {
   return (
-    <ReloadBoundary onContinue={onContinue}>
-      <Suspense fallback={null}>{children}</Suspense>
+    <ReloadBoundary onContinue={onContinue} fallback={fallback}>
+      <Suspense fallback={fallback}>{children}</Suspense>
     </ReloadBoundary>
   );
 }
