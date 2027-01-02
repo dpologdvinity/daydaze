@@ -168,7 +168,10 @@ describe("DerbyPanel", () => {
     desk.derbyDesk.set({
       contests: { windows: {}, trophy: false },
       coins: 50,
-      enter: (id) => enteredIds.push(id),
+      enter: (id) => {
+        enteredIds.push(id);
+        return true;
+      },
     });
     const openView = rtl.render(h(panel.DerbyPanel, { now: openMs }));
     rtl.fireEvent.click(openView.getByRole("button", { name: /^Enter / }));
