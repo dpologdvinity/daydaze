@@ -1681,3 +1681,68 @@ test("bow color survives save and old looks remain valid", () => {
     DEFAULT_LOOK,
   );
 });
+
+test("the first-night record round-trips, is cleaned, and old saves have none", () => {
+  const fresh = createDefaultSave("Mango Fan");
+  assert.equal(fresh.firstNight, undefined);
+  assert.equal(loadSave(serializeSave(fresh), "x").firstNight, undefined);
+  const picked = {
+    ...fresh,
+    firstNight: { path: "fame", done: false },
+  } as const;
+  assert.deepEqual(loadSave(serializeSave(picked), "x").firstNight, {
+    path: "fame",
+    done: false,
+  });
+  const old = JSON.stringify({ version: 1, name: "Old Timer", coins: 50 });
+  const legacy = loadSave(old, "x");
+  assert.equal(legacy.onboarded, true);
+  assert.equal(legacy.firstNight, undefined);
+  const dismissed = { ...picked, firstNight: { path: null, done: false } };
+  assert.deepEqual(
+    loadSave(serializeSave(dismissed), "x").firstNight,
+    dismissed.firstNight,
+  );
+  const bad = JSON.stringify({ ...fresh, firstNight: { path: "x", done: 1 } });
+  assert.equal(loadSave(bad, "x").firstNight, undefined);
+});
+
+test("a night finished in the other tab stays finished after adopting its save", () => {
+  const base = { ...createDefaultSave("Mango Fan"), onboarded: true };
+  const finished = {
+    ...base,
+    firstNight: { path: "hustle", done: true },
+  } as const;
+  const open = {
+    ...base,
+    firstNight: { path: "hustle", done: false },
+  } as const;
+  const adopted = adoptStoredSave(
+    open,
+    serializeSave({ ...base, coins: 999 }),
+    "x",
+  );
+  assert.ok(adopted);
+  assert.equal(adopted.firstNight, undefined);
+  const kept = adoptStoredSave(
+    finished,
+    serializeSave({ ...base, coins: 999 }),
+    "x",
+  );
+  assert.ok(kept);
+  assert.deepEqual(kept.firstNight, { path: "hustle", done: true });
+  const completedElsewhere = adoptStoredSave(
+    open,
+    serializeSave(finished),
+    "x",
+  );
+  assert.ok(completedElsewhere);
+  assert.deepEqual(completedElsewhere.firstNight, finished.firstNight);
+  const stalePick = adoptStoredSave(
+    finished,
+    serializeSave({ ...open, coins: 999 }),
+    "x",
+  );
+  assert.ok(stalePick);
+  assert.deepEqual(stalePick.firstNight, finished.firstNight);
+});
