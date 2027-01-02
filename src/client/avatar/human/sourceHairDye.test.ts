@@ -154,6 +154,10 @@ test("generated roots sample the authored hair, never the independently dyed tie
   hair.userData.hair_source_color = "#312c27";
   const invalid = new MeshBasicMaterial({ name: "hair_original_invalid" });
   invalid.userData.hair_source_color = "oops";
-  assert.equal(sourceHairColor([tie, invalid, hair]), "#312c27");
-  assert.equal(sourceHairColor([tie, invalid, [hair]]), undefined);
+  const generated = new MeshStandardMaterial({
+    name: "hair_high-pony_roots_cap",
+  });
+  generated.userData.hair_source_color = "#123abc";
+  assert.equal(sourceHairColor([tie, generated, invalid, hair]), "#312c27");
+  assert.equal(sourceHairColor([tie, generated, invalid, [hair]]), undefined);
 });
