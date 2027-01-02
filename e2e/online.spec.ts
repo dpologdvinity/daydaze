@@ -811,7 +811,12 @@ test("interest clubs persist account membership and enforce private roles", asyn
   playwright,
   baseURL,
 }) => {
-  const options = { baseURL, extraHTTPHeaders: { Origin: baseURL ?? "" } };
+  if (!baseURL)
+    throw new Error("The online test requires a configured baseURL");
+  const options = {
+    baseURL,
+    extraHTTPHeaders: { Origin: new URL(baseURL).origin },
+  };
   const owner = await playwright.request.newContext(options);
   const applicant = await playwright.request.newContext(options);
   try {

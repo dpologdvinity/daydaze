@@ -96,7 +96,7 @@ describe("ClubDirectory", () => {
     const click = async (club: string, name: string) => {
       const button = rtl
         .within(view.getByRole("region", { name: club }))
-        .getByRole("button", { name, exact: true });
+        .getByRole("button", { name });
       rtl.fireEvent.click(button);
       await rtl.waitFor(() =>
         assert.equal(button.hasAttribute("disabled"), false),
@@ -179,10 +179,10 @@ describe("ClubDirectory", () => {
     const view = rtl.render(
       createElement(ClubDirectory, {
         api: {
-          clubs: () => {
+          clubs: (): Promise<ApiResult<Clubs>> => {
             calls++;
             if (calls === 1)
-              return new Promise((resolve) => {
+              return new Promise<ApiResult<Clubs>>((resolve) => {
                 resolveFirst = resolve;
               });
             if (calls === 2)
