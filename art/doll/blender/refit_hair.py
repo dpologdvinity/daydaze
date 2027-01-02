@@ -171,6 +171,12 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Game_8r, CC-BY: retain all nineteen authored sculpt chunks and maps.
+    "barbarian-long": {
+        "src": "hair-sketchfab-game-8r-hair-barbarianstylzed-free-44dda",
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "grow": 1.0, "lift": 0.003, "crown_ease": 0.14, "smooth_body": True, "drape": True,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
@@ -1056,6 +1062,60 @@ def decimation_ratio(tris, opts):
     return min(1.0, budget / tris)
 
 
+def barbarian_distance_mesh(ob):
+    """Build a connected distant envelope of the dense separate hair surfaces.
+
+    The near sculpt is retained in its own Blender invocation. Project the
+    original UVs onto this crowd-only copy after simplifying its envelope.
+    """
+    source = ob.copy()
+    source.data = ob.data.copy()
+    bpy.context.collection.objects.link(source)
+    bpy.context.view_layer.objects.active = ob
+    ob.data.remesh_voxel_size = 0.004
+    bpy.ops.object.voxel_remesh()
+    if not ob.data.polygons:
+        raise ValueError("barbarian distance envelope is empty")
+    ob.data.calc_loop_triangles()
+    ratio = min(1.0, 2050 / len(ob.data.loop_triangles))
+    decimate = ob.modifiers.new("distance envelope", "DECIMATE")
+    decimate.ratio = ratio
+    bpy.ops.object.modifier_apply(modifier=decimate.name)
+    if not ob.data.uv_layers:
+        ob.data.uv_layers.new(name=source.data.uv_layers.active.name)
+    transfer = ob.modifiers.new("original hair UV", "DATA_TRANSFER")
+    transfer.object = source
+    transfer.use_loop_data = True
+    transfer.data_types_loops = {"UV"}
+    transfer.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.ops.object.modifier_apply(modifier=transfer.name)
+    bpy.data.objects.remove(source, do_unlink=True)
+    for polygon in ob.data.polygons:
+        polygon.use_smooth = True
+
+
+def clear_barbarian_collar(ob):
+    """Ease the female crowd envelope behind the shirt at its lower rear edge.
+
+    Keep the scalp and the two front locks fixed. The 45 mm rear clearance
+    fades through the neck height and back depth, preserving mesh topology.
+    This runs after root fitting, so the envelope carries its original weights.
+    """
+    me = ob.data
+    co = np.array([v.co[:] for v in me.vertices])
+    height = np.clip((1.43 - co[:, 2]) / 0.15, 0, 1)
+    rear = np.clip((co[:, 1] - 0.025) / 0.055, 0, 1)
+    displacement = np.zeros_like(co)
+    displacement[:, 1] = 0.045 * height**2 * (3 - 2 * height) * rear**2 * (3 - 2 * rear)
+    if me.shape_keys:
+        for key in me.shape_keys.key_blocks:
+            positions = np.empty(co.size)
+            key.data.foreach_get("co", positions)
+            key.data.foreach_set("co", positions + displacement.ravel())
+    me.vertices.foreach_set("co", (co + displacement).ravel())
+    me.update()
+
+
 def build_style(ctx, sid, opts):
     """One STYLES entry as an object Hair_<sid>: load the model, fit it to our
     head, make its materials, clear it of skin and body, decimate if a budget
@@ -1213,7 +1273,9 @@ def build_style(ctx, sid, opts):
         raise ValueError(f"hair {sid}: thinning left no faces")
     ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
-    if ratio < 1.0:
+    if sid == "barbarian-long" and ratio < 1.0:
+        barbarian_distance_mesh(ob)
+    elif ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")
         mod.ratio = ratio
         bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -1233,7 +1295,14 @@ def build_style(ctx, sid, opts):
     hits = [tree.find(p) for p in co]
     near = skin[[hit[1] for hit in hits]]
     weights = ctx.W[near]
-    keys = {k: d[near] for k, d in ctx.KEYS.items()}
+    source_keys = ctx.KEYS
+    if sid == "barbarian-long":
+        # Avoid materializing million-vertex face-expression arrays that
+        # are removed from the optimized hair.
+        source_keys = {k: d for k, d in source_keys.items() if not k.startswith(
+            ("eye", "nose", "lips", "blink", "smile", "gurn", "cheeks", "jaw", "plus")
+        )}
+    keys = {k: d[near] for k, d in source_keys.items()}
     if rigid:
         # A long sculpt is one articulated head piece. Skinning the lengths
         # to neighboring neck points buckles the layers whenever the head

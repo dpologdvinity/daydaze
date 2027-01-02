@@ -1126,7 +1126,9 @@ def export(rig, objects, name):
         export_yup=True,
         export_apply=False,
         export_morph=True,
-        export_morph_normal=True,
+        # The optimizer strips hair morph normals; the dense barbarian sculpt
+        # must avoid allocating them during the raw export as well.
+        export_morph_normal=not name.startswith("hair-barbarian-long"),
         export_skins=True,
         export_extras=True,
         export_animations=False,

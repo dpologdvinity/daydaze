@@ -3,6 +3,7 @@
 // and archived styles wear their replacement's (their own models are in
 // archive/hair/).
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
@@ -122,6 +123,81 @@ test("original color is available exactly for source-backed hair assets", () => 
       );
       assert.equal(hairColorForStyle(id, "#f1d78f"), "#f1d78f");
     }
+  }
+});
+
+// Dense full-detail hair can keep compressed geometry in a separate
+// buffer. Every referenced file must ship at the declared size.
+test("barbarian source geometry companions resolve under the deployment limit", () => {
+  const dir = "public/models/doll/";
+  for (const suffix of ["", "-m", "-1k", "-m-1k"]) {
+    const path = `${dir}hair-barbarian-long${suffix}.glb`;
+    const bytes = readFileSync(path);
+    const doc: unknown = JSON.parse(
+      bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString(),
+    );
+    assert.ok(typeof doc === "object" && doc !== null && "buffers" in doc);
+    assert.ok(Array.isArray(doc.buffers));
+    const buffers: unknown[] = doc.buffers;
+    const sizes = new Map<number, number>();
+    const companions = new Set<number>();
+    for (const [index, buffer] of buffers.entries()) {
+      assert.ok(typeof buffer === "object" && buffer !== null);
+      assert.ok(
+        "byteLength" in buffer && typeof buffer.byteLength === "number",
+      );
+      sizes.set(index, buffer.byteLength);
+      if (!("uri" in buffer)) continue;
+      assert.equal(typeof buffer.uri, "string");
+      const name = String(buffer.uri);
+      assert.match(
+        name,
+        /^hair-barbarian-long(?:-m)?(?:-1k)?-[a-f0-9]{64}-geometry\.bin$/,
+      );
+      const payload = readFileSync(dir + name);
+      assert.equal(payload.length, buffer.byteLength);
+      assert.ok(payload.length < 25 * 1024 * 1024);
+      assert.ok(
+        name.includes(createHash("sha256").update(payload).digest("hex")),
+      );
+      companions.add(index);
+    }
+    assert.ok(companions.size >= 1);
+    assert.ok("bufferViews" in doc && Array.isArray(doc.bufferViews));
+    const referenced = new Set<number>();
+    const views: unknown[] = doc.bufferViews;
+    for (const view of views) {
+      if (typeof view !== "object" || view === null || !("extensions" in view))
+        continue;
+      const extensions = view.extensions;
+      if (
+        typeof extensions !== "object" ||
+        extensions === null ||
+        !("EXT_meshopt_compression" in extensions)
+      )
+        continue;
+      const compressed = extensions.EXT_meshopt_compression;
+      assert.ok(typeof compressed === "object" && compressed !== null);
+      assert.ok(
+        "buffer" in compressed && typeof compressed.buffer === "number",
+      );
+      assert.ok(
+        "byteOffset" in compressed && typeof compressed.byteOffset === "number",
+      );
+      assert.ok(
+        "byteLength" in compressed && typeof compressed.byteLength === "number",
+      );
+      const size = sizes.get(compressed.buffer);
+      assert.ok(size !== undefined);
+      assert.ok(
+        compressed.byteOffset >= 0 &&
+          compressed.byteLength > 0 &&
+          compressed.byteOffset + compressed.byteLength <= size,
+      );
+      if (companions.has(compressed.buffer)) referenced.add(compressed.buffer);
+    }
+    assert.deepEqual(referenced, companions);
+    assert.ok(bytes.length < 25 * 1024 * 1024);
   }
 });
 

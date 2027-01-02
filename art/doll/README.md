@@ -77,6 +77,8 @@ Run from the repo root with `node`; they post-process finished GLBs (sharp or gl
 | `hair-texture-variant.mjs` (+ `.test.mjs`) | Derives a GLB with textures capped at 1024 or 2048 px, keeping geometry and material data. |
 | `restore-gltf-hair.mjs` | Transfers an authored glTF material onto an already-fitted full-resolution hairstyle. |
 | `restore-proxy-hair.mjs` | Restores the original MakeHuman maps on full-geometry fitted hair GLBs. |
+| `restore-barbarian-maps.py` | Restores Barbarian's three original map files after a trial conversion, retaining compressed geometry. |
+| `split-large-hair-glb.py` | Moves complete compressed geometry ranges into an external companion binary without reducing model detail or texture fidelity. |
 | `repaint-courier-jacket.mjs` | Repaints the fitted bomber into the courier reward jacket. |
 
 ## Subfolders
@@ -90,3 +92,21 @@ Run from the repo root with `node`; they post-process finished GLBs (sharp or gl
 - Set Blender shape keys to `value = 0` before export.
 - Dev-only helpers read the raw build in `blender/.cache/out`, not `public/`.
 - Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/core/credits.ts`.
+
+### Dense Barbarian hair
+
+The near sculpt retains all 1,732,431 distinct source triangles. The 25
+extra index triangles in the source are duplicate face records removed
+during import. The fitted scalp cap adds 680 triangles. The distant model
+is built separately, so the crowd simplification never modifies the near
+sculpt. The female and male distant copies retain 2,716 and 2,720
+triangles respectively with their small texture atlases. If a trial
+optimizer converted the source PNGs, restore them using
+`restore-barbarian-maps.py <source textures directory> <near GLBs>`.
+Run `restore-barbarian-maps.py --color-only <distant GLBs>` to match the
+distant root tint and keep the silhouette opaque while retaining the smaller
+texture maps.
+Generate the texture-only 1k twins with `hair-texture-variant.mjs` before
+running `split-large-hair-glb.py` on each near file and each 1k twin.
+The generated content-addressed `-geometry.bin` companions must ship beside their GLBs;
+the model URL and exact source geometry remain the same.

@@ -39,6 +39,25 @@ const OUT = new URL(
 );
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 
+// Three's FileLoader emits a progress event when it reads an embedded
+// data URI. Node exposes Event but does not expose ProgressEvent.
+if (typeof globalThis.ProgressEvent === "undefined") {
+  Object.defineProperty(globalThis, "ProgressEvent", {
+    value: class extends Event {
+      readonly lengthComputable: boolean;
+      readonly loaded: number;
+      readonly total: number;
+
+      constructor(type: string, init: ProgressEventInit = {}) {
+        super(type, init);
+        this.lengthComputable = init.lengthComputable ?? false;
+        this.loaded = init.loaded ?? 0;
+        this.total = init.total ?? 0;
+      }
+    },
+  });
+}
+
 /** Model-space points of a file's skinned meshes at rest, and the pony
  * bone's weight on each. */
 async function restPoints(
@@ -51,7 +70,10 @@ async function restPoints(
   surfaces: Mesh[];
 }> {
   const bytes = Uint8Array.from(readFileSync(new URL(file, DOLL)));
-  const { scene } = await loader.parseAsync(geometryOnly(bytes), "");
+  const { scene } = await loader.parseAsync(
+    geometryOnly(bytes, (uri) => readFileSync(new URL(uri, DOLL))),
+    "",
+  );
   scene.updateMatrixWorld(true);
   const pts: Vector3[] = [];
   const pony: number[] = [];

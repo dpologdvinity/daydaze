@@ -91,6 +91,12 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
       "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
+    hair-barbarian-long | hair-barbarian-long-m)
+      # Lossless WebP at the original dimensions can bring the complete sculpt
+      # under the Worker asset ceiling without changing source texture pixels.
+      "$GLTF_TRANSFORM" webp "$f" "$LO/$name-webp.glb" --slots '{baseColorTexture,normalTexture}' --lossless true --effort 60
+      "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
+      ;;
     hair-coily-crop | hair-coily-crop-m)
       # The authored 4096×8192 cutout PNG exceeds the 25 MiB worker limit.
       # WebP quality 90 keeps its pixel dimensions and lossless alpha.
