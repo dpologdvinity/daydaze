@@ -336,6 +336,12 @@ STYLES: dict[str, dict] = {
     # Tousled flow preserves its untextured source material. Render its closet tile
     # with HAIR_TILE_TINT_ORIGINAL=1 to show the default chooser color.
     "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True, "fringe": 0.045},
+    # Remaining four VP02 sculpts: use the authors' untextured materials.
+    "shag-mullet": vpm2("hair02_", -0.8, 0.0) | {"strands": False, "textures": True, "original_maps": True, "authored_normals": True, "smooth_body": True, "crown_ease": 0.06},
+    "messy-quiff": vpm2("hair05_", -1.2, -0.5) | {"strands": False, "textures": True, "original_maps": True, "authored_normals": True, "smooth_body": True, "crown_ease": 0.06},
+    # The mannequin caps include neck skin: use as fit references only.
+    "slick-undercut": {"src": VPM2, "keep": ["hair09_"], "head": "hair9cap", "textures": True, "original_maps": True, "authored_normals": True, "tris": FULL, "lift": 0.003},
+    "french-crop-fade": {"src": VPM2, "keep": ["hair10_"], "head": "hair10cap", "textures": True, "original_maps": True, "authored_normals": True, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     # Preserve this untextured source material; the scalp cap is fit reference only.
     "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},

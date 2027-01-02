@@ -894,14 +894,14 @@ def _spiral_layer(ob, cap):
     return twin
 
 
-def _spiral_distance_twin(ob):
-    """Keep the 1,242 scalp triangles and simplify only the detached curls."""
+def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
+    """Keep the scalp layer and simplify only the detached hair."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
-    _decimate_hair(strands, 0.02)
+    _decimate_hair(strands, ratio)
     twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
 
@@ -923,6 +923,8 @@ def _finish(ctx, parts, scalp):
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "messy-quiff":
+            out.append(_spiral_distance_twin(ob, sid, 0.04))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
