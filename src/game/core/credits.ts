@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads; swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, and straight with bangs keep their full source sculpts and original baked textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its proportions (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",
@@ -4401,6 +4401,22 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Long Wavy Hair",
+        author: "_polybit_ (formerly Digital 3D Vision)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/long-wavy-hair-e4be2ec60e3146e79bbf50082b93d440",
+        usedFor:
+          "Waist-length waves on both doll bodies, with all 81,727 source hair triangles and its full-size original 4K maps, encoded as WebP for the deployment limit.",
+      },
+      {
+        title: "Elegant Ponytail",
+        author: "_polybit_ (formerly Digital 3D Vision)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/elegant-ponytail-b2d820ee1c1640f683c27b376ca21955",
+        usedFor:
+          "Elegant low ponytail on both doll bodies, with all 308,236 source hair and bow triangles, independently tintable bow and full-size original 4K maps, encoded as WebP for the deployment limit.",
       },
       {
         title: "Victorian Afro hairstyle (Without Uvs)",
@@ -8498,7 +8514,15 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
         usedFor:
-          "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
+          "Pajama set and separate pajama top, fitted to both doll rigs.",
+      },
+      {
+        title: "Pink Fuzzy Bathrobe with Pink Clogs",
+        author: "brkurt (Zinc Chameleon)",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.mhclo",
+        usedFor:
+          "Bathrobe fitted to both doll rigs, with the bundled clogs removed and a grayscale detail map for tinting.",
       },
       {
         title: "Square Truss Straight Segment 21",
