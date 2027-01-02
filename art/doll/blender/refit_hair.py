@@ -186,6 +186,10 @@ STYLES: dict[str, dict] = {
         "src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.28,
         "original_maps": True, "authored_normals": True, "tris": FULL,
         "crown_ease": 0.0, "smooth_body": True, "rigid_head": True,
+        # The source wrap is shallower than either doll's skull. Fit its
+        # entire depth coherently so the orange folds and black undercap
+        # keep their authored surfaces without per-vertex scalp projection.
+        "affine_fit": (1.0, 1.35, 1.0, 0.0, 0.003, 0.0),
         "offset": (0.0, 0.0, 0.02),
     },
     # DLM96, CC-BY: an untextured sculpt, combed with the strand image
