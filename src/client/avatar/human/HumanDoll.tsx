@@ -189,6 +189,8 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { defaultFabric } from "../../../game/avatar/fabrics.ts";
+import { ClothMotion, attachClothMotion, clothProfile } from "./clothMotion.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
 import { cloneSourceHairMaterial, sourceHairColor } from "./sourceHairDye.ts";
@@ -1128,7 +1130,7 @@ type Tint = {
   color: string;
   kind: "hair" | "cloth" | "gloss" | "keep" | "sheer" | "fishnet";
   alphaMap?: THREE.Texture | undefined;
-  /** A cloth's fabric id (src/game/avatar/fabrics.ts); none keeps its own weave. */
+  /** A cloth's fabric id; none uses the authored detail and default weave. */
   fabric?: string | undefined;
   /** A source hairstyle bow can use a color separate from its hair. */
   tieColor?: string | undefined;
@@ -1150,10 +1152,17 @@ const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   leather: { roughness: 0.42 },
 };
 /** The fabric's cloth in place of the garment's own weave. */
-const fabricLook = (maps: FabricMaps) => ({
+const fabricLook = (maps: FabricMaps, rich: boolean) => ({
   map: maps.map,
-  normalMap: maps.normalMap,
   ...maps.feel,
+  ...(rich ? fabricRelief(maps) : undefined),
+});
+
+/** The expensive weave and packed surface samples are for high detail. */
+const fabricRelief = (maps: FabricMaps) => ({
+  normalMap: maps.normalMap,
+  roughnessMap: maps.surfaceMap,
+  metalnessMap: maps.surfaceMap,
 });
 
 /**
@@ -1212,6 +1221,7 @@ function Part({
   far,
   onMeshes,
   full = false,
+  motion,
 }: {
   url: string;
   bones: Map<string, THREE.Bone>;
@@ -1222,6 +1232,8 @@ function Part({
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
+  /** Per-doll spring uniforms for full-detail worn parts. */
+  motion?: ClothMotion | undefined;
 }) {
   const detail = useDetail();
   const rich = detail !== "low";
@@ -1237,8 +1249,22 @@ function Part({
         bones,
         { color, kind, alphaMap, fabric, tieColor },
         full && rich,
+        full ? motion : undefined,
+        url,
       ),
-    [gltfLo, bones, color, kind, alphaMap, fabric, tieColor, full, rich],
+    [
+      gltfLo,
+      bones,
+      color,
+      kind,
+      alphaMap,
+      fabric,
+      tieColor,
+      full,
+      rich,
+      motion,
+      url,
+    ],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1276,7 +1302,13 @@ function Part({
       <primitive object={lo.group} />
       {wantNear && !full && (
         <Suspense fallback={null}>
-          <NearPart url={nearUrl} bones={bones} tint={tint} onBuilt={setNear} />
+          <NearPart
+            url={nearUrl}
+            bones={bones}
+            tint={tint}
+            onBuilt={setNear}
+            motion={motion}
+          />
         </Suspense>
       )}
     </>
@@ -1298,11 +1330,13 @@ function NearPart({
   bones,
   tint,
   onBuilt,
+  motion,
 }: {
   url: string;
   bones: Map<string, THREE.Bone>;
   tint: Tint;
   onBuilt: (part: Built | null) => void;
+  motion?: ClothMotion | undefined;
 }) {
   const gltf = useGLTF(url);
   // the glossy hair shading and its soft-edge pass are for capable GPUs
@@ -1316,8 +1350,10 @@ function NearPart({
         bones,
         { color, kind, alphaMap, fabric, tieColor },
         rich,
+        motion,
+        url,
       ),
-    [gltf, bones, color, kind, alphaMap, fabric, tieColor, rich],
+    [gltf, bones, color, kind, alphaMap, fabric, tieColor, rich, motion, url],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1408,12 +1444,14 @@ function Garments({
   bones,
   far,
   track,
+  motion,
 }: {
   garments: readonly Garment[];
   shoeTuck?: string | undefined;
   bones: Map<string, THREE.Bone>;
   far: { current: boolean };
   track: (key: string) => (meshes: THREE.Mesh[] | null, lift: number) => void;
+  motion: ClothMotion;
 }) {
   const gltfs = useGLTF(garments.map((g) => lodOf(g.url)));
   const highDetail = useDetail() === "high";
@@ -1576,6 +1614,7 @@ function Garments({
               bones={bones}
               tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
+              motion={motion}
             />
           </Suspense>
         ))}
@@ -1596,8 +1635,11 @@ function buildPart(
   bones: Map<string, THREE.Bone>,
   tint: Tint,
   rich: boolean,
+  motion?: ClothMotion,
+  url = "",
 ) {
   {
+    if (motion) scene.updateMatrixWorld(true);
     const meshes: THREE.SkinnedMesh[] = [];
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
@@ -1675,7 +1717,16 @@ function buildPart(
       const hardware = HARDWARE[old?.name ?? ""];
       const net = old?.name.startsWith("fishnet_") ?? false;
       const maps =
-        tint.kind === "cloth" && !net ? fabricMapsFor(tint.fabric, g) : null;
+        tint.kind === "cloth" && !net && !hardware
+          ? fabricMapsFor(tint.fabric, g, rich)
+          : null;
+      // A garment's own UV detail stays in place when it uses its default
+      // weave. Add only the shared relief unless no authored color exists.
+      const defaultMaps =
+        rich && !maps && tint.kind === "cloth" && !net && !hardware
+          ? fabricMapsFor(defaultFabric(old?.name), g)
+          : null;
+
       const mat = sourceHair
         ? sourceHair
         : tint.kind === "hair"
@@ -1698,7 +1749,17 @@ function buildPart(
                 roughness: tint.kind === "gloss" ? 0.22 : 0.8,
                 ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
                 ...(tint.kind === "cloth" && maps
-                  ? fabricLook(maps)
+                  ? fabricLook(maps, rich)
+                  : undefined),
+                ...(defaultMaps
+                  ? {
+                      ...defaultMaps.feel,
+                      ...fabricRelief(defaultMaps),
+                      map: old?.map ?? defaultMaps.map,
+                    }
+                  : undefined),
+                ...(rich && tint.kind === "cloth" && !maps && old?.normalMap
+                  ? keptNormal(old)
                   : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
@@ -1718,6 +1779,13 @@ function buildPart(
         keepDetail(mat, old?.map ?? null);
       materials.push(mat);
       mesh.material = mat;
+      const profile = motion
+        ? clothProfile(url, src.userData.clothSpring, tint.kind === "hair")
+        : null;
+      if (motion && profile) {
+        const depth = attachClothMotion(mesh, src, mat, profile, motion);
+        if (depth) materials.push(depth);
+      }
       group.add(mesh);
     }
     return { group, materials, lift };
@@ -2025,6 +2093,7 @@ export function HumanDoll({
   const garmentUrls = opaqueGarments.map((g) => g.url).join(",");
   const tucks = useMemo(() => tuckKey.split(","), [tuckKey]);
   const calm = useReducedMotion();
+  const clothMotion = useMemo(() => new ClothMotion(), []);
   // the built walk stride's phase (radians) and the clock time of the next blink
   const phase = useRef(0);
   const blinkAt = useRef(2 + seed);
@@ -2554,27 +2623,57 @@ export function HumanDoll({
     applyBuiltPose(a, t, moving);
   }
 
-  /** Closes the hands on a bag or gloves and sways the ponytail. */
-  function updateHeldPartAndHair(a: Anim, t: number, moving: boolean) {
+  /** Closes the hands on a bag or gloves and drives fabric and hair springs. */
+  function updateHeldPartAndHair(
+    a: Anim,
+    t: number,
+    moving: boolean,
+    dt: number,
+    speed: number,
+  ) {
     // a carried bag closes her hand over the clip's (or the built) pose
     if (boxing) {
       body.grip.hold("handle");
       body.leftGrip.hold("handle");
     } else if (held) body.grip.hold(held);
-    // a ponytail sways with the step, or idly; the clips leave it be
+    // Follow the actual playing clip (including dances), with the built
+    // stride as a driver while it loads. The two spring links retain a little
+    // momentum when a step ends. Seated and swimming poses must stay fitted.
+    const danced = mood === "dance" || clipOf(a.playing)?.kind === "dance";
+    const active = moving || danced;
+    const ph =
+      active && a.action
+        ? (a.action.time / a.action.getClip().duration) * Math.PI * 2
+        : phase.current;
+    const enabled =
+      !calm &&
+      !gait.seated &&
+      a.posture !== "sit" &&
+      !a.trans &&
+      !(own && afloat.on);
+    const strength = moving ? Math.min(1, speed / 2.5) : danced ? 0.8 : 0;
+    clothMotion.step(dt, ph, strength, enabled && !farParts.current);
     if (body.pony && a.built < 0.5) {
-      const ph =
-        moving && a.action
-          ? (a.action.time / a.action.getClip().duration) * Math.PI * 2
-          : 0;
-      sway.set(
-        moving ? 0.12 + Math.cos(ph) * 0.08 : Math.sin(t * 1.6) * 0.05,
-        0,
-        moving ? Math.sin(ph) * 0.12 : Math.sin(t * 1.1) * 0.06,
-      );
+      if (enabled) {
+        clothMotion.ponyX.step(
+          dt,
+          active ? 0.6 + Math.cos(ph) * 0.4 : Math.sin(t * 1.6) * 0.25,
+        );
+        clothMotion.ponyZ.step(
+          dt,
+          active ? Math.sin(ph) * 0.6 : Math.sin(t * 1.1) * 0.3,
+        );
+      } else {
+        clothMotion.ponyX.reset();
+        clothMotion.ponyZ.reset();
+      }
+      sway.set(clothMotion.ponyX.tip * 0.2, 0, clothMotion.ponyZ.tip * 0.2);
       body.pony.quaternion
         .copy(body.ponyRest)
         .multiply(turn.setFromEuler(sway));
+    } else {
+      clothMotion.ponyX.reset();
+      clothMotion.ponyZ.reset();
     }
   }
 
@@ -2716,7 +2815,7 @@ export function HumanDoll({
     const clip = want && want.id ? clips?.get(want.id) : undefined;
     if (want && clip) playClip(a, want, clip, fade, state.clock.elapsedTime);
     updatePose(a, animDt, t, moving, clip);
-    updateHeldPartAndHair(a, t, moving);
+    updateHeldPartAndHair(a, t, moving, animDt, speed);
     updateGaze(state);
     updateRootSway(t);
   }
@@ -2967,6 +3066,7 @@ export function HumanDoll({
             }}
             far={farParts}
             full={fullOwn}
+            motion={clothMotion}
             onMeshes={track("hair")}
           />
         </Suspense>
@@ -2984,6 +3084,7 @@ export function HumanDoll({
             bones: body.bones,
             far: farParts,
             full: fullOwn,
+            motion: clothMotion,
             onMeshes: track(g.key),
           };
           return (
@@ -3007,6 +3108,7 @@ export function HumanDoll({
             bones={body.bones}
             far={farParts}
             track={track}
+            motion={clothMotion}
           />
         </Suspense>
       )}

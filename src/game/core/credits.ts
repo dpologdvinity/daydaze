@@ -2269,7 +2269,39 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=Fabric036",
         usedFor:
-          "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet.",
+          "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet. Also the shared satin and silk PBR fabric color, normal and packed surface maps.",
+      },
+      {
+        title: "Fabric 084",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric084",
+        usedFor:
+          "Shared tintable faux-fur PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric 085",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric085",
+        usedFor:
+          "Shared tintable wool PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric 070",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric070",
+        usedFor:
+          "Shared tintable sports-mesh PBR color, normal and packed surface maps for the closet.",
+      },
+      {
+        title: "Fabric Sequin 001",
+        author: "Katsukagi (3DTextures)",
+        license: "CC0 1.0",
+        url: "https://3dtextures.me/2020/12/02/fabric-sequin-001/",
+        usedFor:
+          "Shared tintable sequin PBR color, normal and packed roughness/metalness maps for the closet.",
       },
       {
         title: "Fabric 077",
@@ -4369,6 +4401,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/ponytail-hair-for-character-8ddc5c1c6cda49bc80c9f3a675b0a6c4",
         usedFor:
           "High ponytail fitted to both bodies, with all 53,746 authored hair triangles, the separate 900-triangle colorable tie and the original diffuse PNG (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Victorian Afro hairstyle (Without Uvs)",
+        author: "tijerin_art",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c24fec4d976341c9a709b9be98a69e77",
+        usedFor:
+          "Victorian Afro on both doll bodies, retaining all 78,836 authored hair triangles, the original untextured finish and source corner normals (art/doll/blender/refit_hair.py).",
       },
       {
         title: "braids",

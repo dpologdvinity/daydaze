@@ -32,6 +32,7 @@ import {
   isNetworkId,
   MAX_CHAT_LENGTH,
   MAX_ROOM_ENTITIES,
+  type BattleMode,
   type EntityDelta,
   type ProfileMessage,
   type ServerMessage,
@@ -44,6 +45,9 @@ import { filterChat } from "./chatFilter.ts";
 import { chatDistort, shownBuzz } from "../../src/game/effects/buzz.ts";
 import {
   ACCOUNT_CHAT_LIMIT,
+  BATTLE_LIMIT,
+  BATTLE_REACT_LIMIT,
+  BATTLE_VOTE_LIMIT,
   createRateLimiter,
   EMOTE_LIMIT,
   GAME_LIMIT,
@@ -93,6 +97,10 @@ export const CITY_RECONNECT_GRACE_MS = 60_000;
 export const RATE_LIMIT_GRACE_MS = 60_000;
 /** How long (ms) an open runway walk stays open before expiring lazily. */
 export const WALK_TTL_MS = 30_000;
+/** How long (ms) an active dance battle stays open before expiring lazily (45 s + 5 s slack). */
+export const BATTLE_TTL_MS = 50_000;
+/** Maximum total reaction pops counted per battle so counts stay bounded. */
+const MAX_BATTLE_REACTIONS = 60;
 
 /**
  * Who is joining, as the gateway vouched for them; `look` is validated on join.
@@ -142,6 +150,21 @@ type OpenWalk = {
   voted: Set<string>;
   slay: number;
   cute: number;
+};
+
+/** One active dance battle in Pulse or the Roller Disco. */
+type ActiveBattle = {
+  battleId: number;
+  a: string;
+  b: string;
+  mode: BattleMode;
+  startedAt: number;
+  eligible: Set<string>;
+  voted: Set<string>;
+  ended: Set<string>;
+  votesA: number;
+  votesB: number;
+  reactions: number;
 };
 
 /** One connected player in the copy, with their socket callbacks and state. */
@@ -197,6 +220,9 @@ export class RoomCore {
   private readonly uses = createRateLimiter(USE_LIMIT);
   private readonly walks = createRateLimiter(WALK_LIMIT);
   private readonly votes = createRateLimiter(VOTE_LIMIT);
+  private readonly battles = createRateLimiter(BATTLE_LIMIT);
+  private readonly battleVotes = createRateLimiter(BATTLE_VOTE_LIMIT);
+  private readonly battleReacts = createRateLimiter(BATTLE_REACT_LIMIT);
   private readonly limiters = [
     this.movement,
     this.accountChat,
@@ -207,6 +233,9 @@ export class RoomCore {
     this.uses,
     this.walks,
     this.votes,
+    this.battles,
+    this.battleVotes,
+    this.battleReacts,
   ];
   /** Departures in time order, so expired buckets can be pruned from the front. */
   private readonly departed = new Map<string, number>();
@@ -214,6 +243,10 @@ export class RoomCore {
   private nextWalk = 1;
   /** Open walks by host player id; expire lazily after WALK_TTL_MS. */
   private readonly openWalks = new Map<string, OpenWalk>();
+  /** Id for the next dance battle opened here. */
+  private nextBattle = 1;
+  /** The one active dance battle in Pulse or the Roller Disco, if any. */
+  private activeBattle: ActiveBattle | null = null;
   private readonly owner: string | null;
   /** The owner's home layout, while they're home. */
   private home: HomeSave | null = null;
@@ -357,8 +390,15 @@ export class RoomCore {
     if (!occupant) return;
     const now = this.now();
     this.pruneWalks(now);
+    this.pruneBattles(now);
     this.pruneTrustedCity(now);
     if (this.openWalks.has(id)) this.closeWalk(id, false);
+    if (
+      this.activeBattle &&
+      (this.activeBattle.a === id || this.activeBattle.b === id)
+    ) {
+      this.closeBattle();
+    }
     if (this.roomId === "city" && occupant.entity && !this.banned.has(id)) {
       this.lastTrustedCity.set(id, {
         pos: [occupant.entity.x, occupant.entity.z],
@@ -403,6 +443,7 @@ export class RoomCore {
       return;
     const now = this.now();
     this.pruneWalks(now);
+    this.pruneBattles(now);
     this.pruneDeparted(now);
     switch (message.type) {
       case "join":
@@ -610,6 +651,117 @@ export class RoomCore {
         }
         return;
       }
+      case "battle-start": {
+        if (this.roomId !== "pulse" && this.roomId !== "roller-rink") return;
+        if (this.activeBattle || message.opponentId === id) return;
+        const opponent = this.occupants.get(message.opponentId);
+        if (!opponent || !this.visible(occupant, opponent)) return;
+        if (!this.battles.take(id, now)) return;
+        const eligible = new Set<string>();
+        for (const other of this.occupants.values()) {
+          if (other === occupant || other === opponent) continue;
+          if (this.visible(other, occupant) || this.visible(other, opponent)) {
+            eligible.add(other.id);
+          }
+        }
+        const battleId = this.nextBattle++;
+        this.activeBattle = {
+          battleId,
+          a: id,
+          b: opponent.id,
+          mode: message.mode,
+          startedAt: now,
+          eligible,
+          voted: new Set(),
+          ended: new Set(),
+          votesA: 0,
+          votesB: 0,
+          reactions: 0,
+        };
+        const raw = encodeServerMessage({
+          type: "battle-state",
+          roomId: this.roomId,
+          battleId,
+          a: id,
+          b: opponent.id,
+          mode: message.mode,
+          startedAt: now,
+          eligibleCount: eligible.size,
+        });
+        this.deliver(occupant, raw);
+        this.deliver(opponent, raw);
+        for (const eid of eligible) {
+          const viewer = this.occupants.get(eid);
+          if (viewer) this.deliver(viewer, raw);
+        }
+        return;
+      }
+      case "battle-vote": {
+        const battle = this.activeBattle;
+        if (
+          !battle ||
+          battle.battleId !== message.battleId ||
+          id === battle.a ||
+          id === battle.b ||
+          battle.voted.has(id) ||
+          !battle.eligible.has(id)
+        ) {
+          return;
+        }
+        const aOcc = this.occupants.get(battle.a);
+        const bOcc = this.occupants.get(battle.b);
+        if (
+          (!aOcc || !this.visible(occupant, aOcc)) &&
+          (!bOcc || !this.visible(occupant, bOcc))
+        ) {
+          return;
+        }
+        if (!this.battleVotes.take(id, now)) return;
+        battle.voted.add(id);
+        if (message.pick === "a") battle.votesA++;
+        else battle.votesB++;
+        return;
+      }
+      case "battle-react": {
+        const battle = this.activeBattle;
+        if (!battle || battle.battleId !== message.battleId) return;
+        if (!this.battleReacts.take(id, now)) return;
+        const aOcc = this.occupants.get(battle.a);
+        const bOcc = this.occupants.get(battle.b);
+        if (
+          (!aOcc || !this.visible(occupant, aOcc)) &&
+          (!bOcc || !this.visible(occupant, bOcc))
+        ) {
+          return;
+        }
+        battle.reactions = Math.min(MAX_BATTLE_REACTIONS, battle.reactions + 1);
+        const raw = encodeServerMessage({
+          type: "battle-react",
+          roomId: this.roomId,
+          battleId: battle.battleId,
+          kind: message.kind,
+        });
+        if (aOcc) this.deliver(aOcc, raw);
+        if (bOcc) this.deliver(bOcc, raw);
+        for (const eid of battle.eligible) {
+          const viewer = this.occupants.get(eid);
+          if (viewer) this.deliver(viewer, raw);
+        }
+        return;
+      }
+      case "battle-end": {
+        const battle = this.activeBattle;
+        if (
+          !battle ||
+          battle.battleId !== message.battleId ||
+          (id !== battle.a && id !== battle.b)
+        ) {
+          return;
+        }
+        battle.ended.add(id);
+        if (battle.ended.size >= 2) this.closeBattle();
+        return;
+      }
       case "home": {
         // only the owner, in their own apartment, and only a real layout
         if (id !== this.owner) return;
@@ -660,6 +812,42 @@ export class RoomCore {
   private pruneWalks(now: number): void {
     for (const [walkerId, entry] of [...this.openWalks.entries()]) {
       if (now - entry.openedAt >= WALK_TTL_MS) this.closeWalk(walkerId, true);
+    }
+  }
+
+  /** Closes the active dance battle if it has exceeded BATTLE_TTL_MS. */
+  private pruneBattles(now: number): void {
+    if (this.activeBattle && now - this.activeBattle.startedAt >= BATTLE_TTL_MS)
+      this.closeBattle();
+  }
+
+  /** Closes the active dance battle and broadcasts its final verdict. */
+  private closeBattle(): void {
+    const battle = this.activeBattle;
+    if (!battle) return;
+    this.activeBattle = null;
+    const raw = encodeServerMessage({
+      type: "battle-verdict",
+      roomId: this.roomId,
+      battleId: battle.battleId,
+      votesA: battle.votesA,
+      votesB: battle.votesB,
+      voters: battle.eligible.size,
+      reactions: battle.reactions,
+    });
+    const aOcc = this.occupants.get(battle.a);
+    const bOcc = this.occupants.get(battle.b);
+    if (aOcc) this.deliver(aOcc, raw);
+    if (bOcc) this.deliver(bOcc, raw);
+    for (const eid of battle.eligible) {
+      const viewer = this.occupants.get(eid);
+      if (
+        viewer &&
+        ((aOcc && this.visible(viewer, aOcc)) ||
+          (bOcc && this.visible(viewer, bOcc)))
+      ) {
+        this.deliver(viewer, raw);
+      }
     }
   }
 

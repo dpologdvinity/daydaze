@@ -117,6 +117,36 @@ export type VoteMessage = {
   walk: number;
   mark: VoteMark;
 };
+/** Dance battle mode: 1v1 competitive battle or co-op mirror duet. */
+export type BattleMode = "battle" | "duet";
+/** Positive-only dance battle vote pick. */
+export type BattlePick = "a" | "b";
+/** Positive-only crowd reaction pop during a dance battle. */
+export type BattleReaction = "fire" | "slay" | "encore";
+/** Starts a dance battle or duet with `opponentId` in Pulse or the Roller Disco. */
+export type BattleStartMessage = {
+  type: "battle-start";
+  opponentId: string;
+  mode: BattleMode;
+};
+/** Casts one vote for battler A or B in an active dance battle. */
+export type BattleVoteMessage = {
+  type: "battle-vote";
+  battleId: number;
+  pick: BattlePick;
+};
+/** Sends a crowd cheer reaction pop during an active dance battle. */
+export type BattleReactMessage = {
+  type: "battle-react";
+  battleId: number;
+  kind: BattleReaction;
+};
+/** Reports a battler's finished performance score (0-100 int) at buzzer. */
+export type BattleEndMessage = {
+  type: "battle-end";
+  battleId: number;
+  perf: number;
+};
 /** Every message a client may send. */
 export type ClientMessage =
   | JoinRoomMessage
@@ -128,6 +158,10 @@ export type ClientMessage =
   | StreetMessage
   | WalkMessage
   | VoteMessage
+  | BattleStartMessage
+  | BattleVoteMessage
+  | BattleReactMessage
+  | BattleEndMessage
   | HomeMessage
   | UseMessage;
 /** Server: everyone already in the room, sent to a client right after it joins. */
@@ -193,6 +227,34 @@ export type VerdictMessage = {
   cute: number;
   voters: number;
 };
+/** Broadcast when a dance battle starts in Pulse or the Roller Disco. */
+export type BattleStateBroadcast = {
+  type: "battle-state";
+  roomId: string;
+  battleId: number;
+  a: string;
+  b: string;
+  mode: BattleMode;
+  startedAt: number;
+  eligibleCount: number;
+};
+/** Broadcast when a spectator sends a reaction pop during a dance battle. */
+export type BattleReactBroadcast = {
+  type: "battle-react";
+  roomId: string;
+  battleId: number;
+  kind: BattleReaction;
+};
+/** Final vote verdict broadcast when a dance battle closes. */
+export type BattleVerdictMessage = {
+  type: "battle-verdict";
+  roomId: string;
+  battleId: number;
+  votesA: number;
+  votesB: number;
+  voters: number;
+  reactions: number;
+};
 /** Server: the room's head count, sent on every join and leave. */
 export type RoomOccupancyMessage = {
   type: "occupancy";
@@ -229,6 +291,9 @@ export type ServerMessage =
   | WalkBroadcast
   | TallyBroadcast
   | VerdictMessage
+  | BattleStateBroadcast
+  | BattleReactBroadcast
+  | BattleVerdictMessage
   | RoomOccupancyMessage
   | ProfileMessage;
 
@@ -273,6 +338,23 @@ function isCount(value: unknown): value is number {
 /** One of the two vote marks. */
 function isVoteMark(value: unknown): value is VoteMark {
   return value === "slay" || value === "cute";
+}
+function isBattleMode(value: unknown): value is BattleMode {
+  return value === "battle" || value === "duet";
+}
+function isBattlePick(value: unknown): value is BattlePick {
+  return value === "a" || value === "b";
+}
+function isBattleReaction(value: unknown): value is BattleReaction {
+  return value === "fire" || value === "slay" || value === "encore";
+}
+function isPerf(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 100
+  );
 }
 /** A finite number within +-MAX_COORDINATE. */
 function coordinate(value: unknown): value is number {
@@ -472,6 +554,30 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
           ? { type: "vote", id, walk, mark }
           : null;
       }
+      case "battle-start": {
+        const { opponentId, mode } = value;
+        return isNetworkId(opponentId) && isBattleMode(mode)
+          ? { type: "battle-start", opponentId, mode }
+          : null;
+      }
+      case "battle-vote": {
+        const { battleId, pick } = value;
+        return isWalkNumber(battleId) && isBattlePick(pick)
+          ? { type: "battle-vote", battleId, pick }
+          : null;
+      }
+      case "battle-react": {
+        const { battleId, kind } = value;
+        return isWalkNumber(battleId) && isBattleReaction(kind)
+          ? { type: "battle-react", battleId, kind }
+          : null;
+      }
+      case "battle-end": {
+        const { battleId, perf } = value;
+        return isWalkNumber(battleId) && isPerf(perf)
+          ? { type: "battle-end", battleId, perf }
+          : null;
+      }
       case "home": {
         const home = homeShape(value.home);
         return home ? { type: "home", home } : null;
@@ -582,6 +688,53 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
           isCount(voters) &&
           slay + cute <= voters
           ? { type: "verdict", roomId, id, walk, slay, cute, voters }
+          : null;
+      }
+      case "battle-state": {
+        const { battleId, a, b, mode, startedAt, eligibleCount } = value;
+        return isWalkNumber(battleId) &&
+          isNetworkId(a) &&
+          isNetworkId(b) &&
+          isBattleMode(mode) &&
+          typeof startedAt === "number" &&
+          Number.isSafeInteger(startedAt) &&
+          startedAt >= 0 &&
+          isCount(eligibleCount)
+          ? {
+              type: "battle-state",
+              roomId,
+              battleId,
+              a,
+              b,
+              mode,
+              startedAt,
+              eligibleCount,
+            }
+          : null;
+      }
+      case "battle-react": {
+        const { battleId, kind } = value;
+        return isWalkNumber(battleId) && isBattleReaction(kind)
+          ? { type: "battle-react", roomId, battleId, kind }
+          : null;
+      }
+      case "battle-verdict": {
+        const { battleId, votesA, votesB, voters, reactions } = value;
+        return isWalkNumber(battleId) &&
+          isCount(votesA) &&
+          isCount(votesB) &&
+          isCount(voters) &&
+          isCount(reactions) &&
+          votesA + votesB <= voters
+          ? {
+              type: "battle-verdict",
+              roomId,
+              battleId,
+              votesA,
+              votesB,
+              voters,
+              reactions,
+            }
           : null;
       }
       case "home": {

@@ -1084,6 +1084,12 @@ const WEAR_MIX = [
 /** The downloaded tops and outerwear (art/doll/blender/src/garments.json),
  * three dolls a shot: each top over straight jeans, then each jacket over a
  * roomy top, which its under_outer key presses in (doll_outfits.py layer). */
+// #240: color, PBR highlights and moving hems on both body rigs.
+const FABRIC_WEARS = [
+  "sundress~b766d6~satin",
+  "sequin-gown~eab76f~sequin",
+  "tee~f0e5d6~mesh.maxi-skirt~447d9a~wool.fur-jacket~e8e2ff~fur",
+].join(",");
 const REVIEW_COLORS = ["ff2f9a", "e8e2ff", "3a5a8a"];
 const UNDER_JACKETS = ["peasant-blouse", "zip-hoodie", "lace-up-blouse"];
 /** Splits a list into groups of three, one group per lineup shot. */
@@ -6304,6 +6310,28 @@ const SHOTS: {
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
   // over a top, legwear under a skirt; body, then in motion
+  lineupShot(
+    "doll-fabric-materials",
+    `wears=${FABRIC_WEARS}&studio=1&cam=0,0.95,4.2&target=0,0.85,0`,
+    "body",
+  ),
+  lineupShot(
+    "doll-fabric-men",
+    `wears=${FABRIC_WEARS.replace("~satin", "~silk")}&studio=1&men=1&cam=0,0.95,4.2&target=0,0.85,0`,
+    "men",
+  ),
+  lineupShot(
+    "doll-fabric-low",
+    `wears=${FABRIC_WEARS}&studio=1&quality=low&cam=0,0.95,4.2&target=0,0.85,0`,
+    "body",
+  ),
+  lineupShot(
+    "doll-fabric-walk",
+    `wears=${FABRIC_WEARS}&studio=1&cam=0,1.05,4.8&target=0,0.9,0`,
+    "trackwalk",
+  ),
+  lineupShot("doll-fabric-sit", `wears=${FABRIC_WEARS}&studio=1`, "sit"),
+  lineupShot("doll-fabric-dance", `wears=${FABRIC_WEARS}&studio=1`, "dance"),
   lineupShot("doll-wear-mix", `wears=${WEAR_MIX}`, "body"),
   lineupShot("doll-wear-pose", `wears=${WEAR_MIX}`, "pose"),
   lineupShot("doll-wear-sit", `wears=${WEAR_MIX}`, "sit"),

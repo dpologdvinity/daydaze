@@ -13,6 +13,7 @@ import {
   crashHeat,
   crime,
   heat,
+  heistAlarmHeat,
   lowerCourierHeat,
   tickHeat,
   wantedHud,
@@ -65,6 +66,14 @@ describe("wanted heat", () => {
     crashHeat(200);
     lowerCourierHeat();
     assert.ok(heat.state.heat <= 200 + floor);
+  });
+
+  test("a heist alarm raises wanted heat to at least the requested stars", () => {
+    heistAlarmHeat(3);
+    assert.equal(starsOf(heat.state), 3);
+    assert.equal(wantedHud.get().stars, 3);
+    heistAlarmHeat(1);
+    assert.equal(starsOf(heat.state), 3);
   });
 
   test("a capture jails the player only if App accepts, then clears heat", () => {

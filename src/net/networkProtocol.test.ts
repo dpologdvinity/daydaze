@@ -736,3 +736,91 @@ test("walk, vote, tally and verdict messages round-trip and reject invalid field
     assert.equal(decodeServerMessage(bad), null);
   }
 });
+
+test("dance battle messages round-trip and reject invalid fields", () => {
+  const validClients: ClientMessage[] = [
+    { type: "battle-start", opponentId: "u_b", mode: "battle" },
+    { type: "battle-start", opponentId: "u_b", mode: "duet" },
+    { type: "battle-vote", battleId: 1, pick: "a" },
+    { type: "battle-vote", battleId: 2, pick: "b" },
+    { type: "battle-react", battleId: 1, kind: "fire" },
+    { type: "battle-react", battleId: 1, kind: "slay" },
+    { type: "battle-react", battleId: 1, kind: "encore" },
+    { type: "battle-end", battleId: 1, perf: 0 },
+    { type: "battle-end", battleId: 1, perf: 100 },
+  ];
+  for (const msg of validClients) {
+    assert.deepEqual(decodeClientMessage(encodeClientMessage(msg)), msg);
+  }
+  for (const bad of [
+    { type: "battle-start", opponentId: "", mode: "battle" },
+    { type: "battle-start", opponentId: "u_b", mode: "solo" },
+    { type: "battle-vote", battleId: -1, pick: "a" },
+    { type: "battle-vote", battleId: 1, pick: "c" },
+    { type: "battle-react", battleId: 1, kind: "boo" },
+    { type: "battle-end", battleId: 1, perf: -1 },
+    { type: "battle-end", battleId: 1, perf: 101 },
+    { type: "battle-end", battleId: 1, perf: 50.5 },
+  ]) {
+    assert.equal(decodeClientMessage(bad), null);
+  }
+
+  const validServers: ServerMessage[] = [
+    {
+      type: "battle-state",
+      roomId: "pulse",
+      battleId: 1,
+      a: "u_a",
+      b: "u_b",
+      mode: "battle",
+      startedAt: 1000,
+      eligibleCount: 2,
+    },
+    { type: "battle-react", roomId: "pulse", battleId: 1, kind: "fire" },
+    {
+      type: "battle-verdict",
+      roomId: "pulse",
+      battleId: 1,
+      votesA: 1,
+      votesB: 1,
+      voters: 2,
+      reactions: 3,
+    },
+  ];
+  for (const msg of validServers) {
+    assert.deepEqual(decodeServerMessage(encodeServerMessage(msg)), msg);
+  }
+  for (const bad of [
+    {
+      type: "battle-state",
+      roomId: "pulse",
+      battleId: -1,
+      a: "u_a",
+      b: "u_b",
+      mode: "battle",
+      startedAt: 1000,
+      eligibleCount: 0,
+    },
+    { type: "battle-react", roomId: "pulse", battleId: 1, kind: "boo" },
+    {
+      type: "battle-verdict",
+      roomId: "pulse",
+      battleId: 1,
+      votesA: 2,
+      votesB: 1,
+      voters: 2,
+      reactions: 0,
+    },
+    {
+      type: "battle-verdict",
+      roomId: "pulse",
+      battleId: 1,
+      votesA: 0,
+      votesB: 0,
+      voters: 0,
+      reactions: -1,
+    },
+  ]) {
+    assert.equal(decodeServerMessage(bad), null);
+  }
+});

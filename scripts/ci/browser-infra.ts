@@ -5,9 +5,11 @@
 //   git diff --name-only origin/main...HEAD | node --experimental-strip-types scripts/ci/browser-infra.ts infra|online|sw
 //
 // It prints "true" or "false".
-//   infra:  the change touches the test infrastructure itself (the specs, their
-//           configs and helpers, the browser suites' workflows and setup action,
+//   infra:  the change touches the test infrastructure itself (the e2e configs
+//           and shared helpers, the browser suites' workflows and setup action,
 //           the shard and selection scripts), so the suites must run to prove it.
+//           Individual `e2e/*.spec.ts` files run on main after merge unless the
+//           PR carries `run-browser`.
 //   online: the change touches what the two-player suite exercises or runs on.
 //   sw:     the change touches what the service-worker suite exercises or runs on.
 // online and sw keep the path lists online-test.yml and sw-test.yml use for
@@ -18,7 +20,8 @@ import { readFileSync } from "node:fs";
 
 /** Test infrastructure: a change here can break the suites without touching the game. */
 const INFRA: readonly RegExp[] = [
-  /^e2e\//,
+  /^e2e\/config\//,
+  /^e2e\/(client-helpers|test-map|barista|dock|fishing|online\.teardown)\.ts$/,
   /^\.github\/workflows\/(playwright|online-test|sw-test)\.yml$/,
   /^\.github\/actions\//,
   /^playwright\.config\./,

@@ -29,6 +29,8 @@ import {
 import { Couple } from "../../avatar/Couple.tsx";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useDetail } from "../../world/quality.ts";
+import type { Player } from "../../world/PlayerController.tsx";
+import { VenueHeist } from "../shared/GuardCone.tsx";
 import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
 import { BRASS } from "../real/bar.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
@@ -182,9 +184,11 @@ function Regulars() {
 export function VelvetRoom({
   onPick,
   onGame,
+  player,
 }: {
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
+  player: Player;
 }) {
   const quality = useDetail();
   const shell = useMemo(() => {
@@ -312,6 +316,7 @@ export function VelvetRoom({
       {hotspotsIn("velvet-room").map((spot) => (
         <GamePad key={spot.id} spot={spot} onGame={onGame} />
       ))}
+      <VenueHeist room="velvet-room" player={player} />
     </>
   );
 }

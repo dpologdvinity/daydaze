@@ -6,6 +6,9 @@
 import { useEffect, useState } from "react";
 import {
   createDefaultFarm,
+  CROP_IDS,
+  CROPS,
+  eatProduce,
   fastForwardFarm,
   feedAnimal,
   harvestPlot,
@@ -16,6 +19,7 @@ import {
   type FarmSave,
 } from "../../../../game/venues/outdoors/farm.ts";
 import { earn, spend } from "../../../../game/economy/wallet.ts";
+import { consumeFood } from "../../../food/store.ts";
 import { createStore } from "../../shared/store.ts";
 import { doWork } from "../../shared/game3d/workClip.ts";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";
@@ -94,16 +98,26 @@ export function useFarmState() {
     return { crop: res.crop, yieldCount: res.yieldCount, rare: res.rare };
   };
 
-  /** Sells `count` of a harvested crop for its coins; the coins earned, or null. */
+  /** Sells `count` of a harvested crop at the farm stand; the coins earned, or null. */
   const sell = (crop: CropId, count: number): number | null => {
     const current = farmDesk.get();
-    const res = sellProduce(current.farm, crop, count);
+    const res = sellProduce(current.farm, crop, count, "stand", Date.now());
     if (!res) return null;
     commit(
       { coins: earn(current.coins, res.coinsEarned), farm: res.farm },
       current.coins,
     );
     return res.coinsEarned;
+  };
+
+  /** Eats one bunch of a harvested crop from groceries and relieves hunger. */
+  const eat = (crop: CropId): boolean => {
+    const current = farmDesk.get();
+    const nextFarm = eatProduce(current.farm, crop);
+    if (!nextFarm) return false;
+    commit({ coins: current.coins, farm: nextFarm }, current.coins);
+    consumeFood("food");
+    return true;
   };
 
   /** Feeds a pasture animal; true when it earned a heart. */
@@ -126,5 +140,29 @@ export function useFarmState() {
     );
   };
 
-  return { farm, coins, plant, water, harvest, sell, feed, skipTime };
+  /** Debug only: fast-forward every plot past the longest growth timer. */
+  const ripen = () => {
+    const maxMs = Math.max(...CROP_IDS.map((id) => CROPS[id].growthDurationMs));
+    const current = farmDesk.get();
+    commit(
+      {
+        coins: current.coins,
+        farm: fastForwardFarm(current.farm, maxMs),
+      },
+      current.coins,
+    );
+  };
+
+  return {
+    farm,
+    coins,
+    plant,
+    water,
+    harvest,
+    sell,
+    eat,
+    feed,
+    skipTime,
+    ripen,
+  };
 }
