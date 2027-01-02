@@ -427,8 +427,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ],
   ],
   [
+    /^src\/client\/rooms\/activities\/gallery\/(?:MuralPanel|MuralWall|muralCanvas|muralDesk|useMuralDesk)\.(?:tsx|ts)$/,
+    ["gallery-mural-wall", "gallery-mural-editor"],
+  ],
+  [
     /^src\/client\/rooms\/activities\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
-    ["gallery", "gallery-mobile", "gallery-fold"],
+    ["gallery", "gallery-mural-wall", "gallery-mobile", "gallery-fold"],
   ],
   [
     /^src\/client\/rooms\/water\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,

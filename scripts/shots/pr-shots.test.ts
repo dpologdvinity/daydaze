@@ -922,3 +922,17 @@ test("plaza pop-up scene and schedule map to each actual live occurrence", () =>
   const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
   for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });
+
+test("legal mural components request the private wall and open stencil editor", () => {
+  const known = ["gallery", "gallery-mural-wall", "gallery-mural-editor"];
+  assert.deepEqual(
+    pickShots(
+      [
+        "src/client/rooms/activities/gallery/MuralPanel.tsx",
+        "src/client/rooms/activities/gallery/MuralWall.tsx",
+      ],
+      known,
+    ),
+    ["gallery-mural-wall", "gallery-mural-editor"],
+  );
+});

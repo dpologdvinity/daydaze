@@ -58,6 +58,12 @@ import {
 } from "../hobbies/restoration.ts";
 import type { Stash } from "../home/stash.ts";
 import {
+  earnedMuralMilestones,
+  mergeMuralPortfolios,
+  MURAL_MILESTONES,
+  type MuralPortfolio,
+} from "../hobbies/murals.ts";
+import {
   mergeSecretJournals,
   SECRET_CHAINS,
   SECRET_CHAIN_IDS,
@@ -85,6 +91,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    murals?: MuralPortfolio;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -117,6 +124,7 @@ knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
 for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
+for (const milestone of MURAL_MILESTONES) knownClaims.add(milestone.id);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 /** The claim ids read from storage: strings of known milestones, no repeats. */
@@ -196,6 +204,7 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
         ? [{ id: `secret:${id}`, xp: 50, ladder: "fame" }]
         : [],
     ),
+    ...earnedMuralMilestones(save.murals),
     ...save.donations.flatMap((id): HobbyMilestone[] =>
       eligible.has(id)
         ? [{ id: `donation:${id}`, xp: DONATION_XP, ladder: "fame" }]
@@ -311,7 +320,9 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const murals = mergeMuralPortfolios(crops.murals, incoming.murals);
   const merged =
+    murals === crops.murals &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -325,6 +336,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(murals ? { murals } : {}),
         };
   const cooked = mergeCookingSave(
     merged,

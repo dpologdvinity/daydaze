@@ -1066,3 +1066,75 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* Legal mural wall: native buttons overlay a single bounded stencil canvas. */
+.mural-panel .mural-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: #f8f4ee;
+}
+
+.mural-grid canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mural-grid button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid #263d4818;
+  border-radius: 0;
+  touch-action: manipulation;
+}
+
+.mural-grid button:hover,
+.mural-grid button:focus-visible {
+  background: #ffd84f44;
+  outline: 2px solid #253e50;
+  outline-offset: -2px;
+}
+
+.mural-slot-picker,
+.mural-shapes,
+.mural-palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mural-shapes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mural-palette {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.mural-palette .swatch {
+  min-height: 24px;
+  min-width: 0;
+  padding: 0;
+}
+
+.mural-palette .swatch[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mural-slot-picker button,
+.mural-shapes button {
+  min-width: 0;
+  font-size: 12px;
+  padding: 6px 4px;
+}

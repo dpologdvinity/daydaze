@@ -18,6 +18,7 @@
 // 18+ rooms add `?adult=1` (the dev flag; AGENTS.md age rules). Each test
 // asserts no console or page errors where it calls `collectErrors`.
 import { expect, test } from "@playwright/test";
+import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { dayOf } from "../src/game/economy/challenges.ts";
 import { itemLabel, thriftFind } from "../src/game/economy/shop.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
@@ -771,6 +772,74 @@ test("Gallery 44: paint at the easel and hang it on the open wall", async ({
   expect(
     await page.evaluate(() => localStorage.getItem("daydaze-painting-v1")),
   ).toMatch(/^data:image\/png;base64,/);
+  expect(errors).toEqual([]);
+});
+
+test("Gallery 44: create, undo and reload a private legal mural from Gallery Row", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  const gallery = walkInArrival("city", "gallery");
+  if (!gallery) throw new Error("Missing walk-in Gallery 44 arrival");
+  await page.goto(
+    `${LOW}&room=city&at=${gallery.position.join(",")}&yaw=${gallery.yaw}&time=12:00`,
+  );
+  const games = page.getByRole("group", { name: "Games here" });
+  await games
+    .getByRole("button", { name: "Legal mural wall" })
+    .click({ timeout: 150_000 });
+  const panel = page.getByRole("region", { name: "Legal mural wall" });
+  const cell = panel.getByRole("button", { name: "Column 3, row 3" });
+  await cell.click();
+  await cell.press("ArrowRight");
+  const next = panel.getByRole("button", { name: "Column 4, row 3" });
+  await expect(next).toBeFocused();
+  await panel.getByRole("button", { name: "Leaf" }).click();
+  await panel.getByRole("button", { name: "Paint #3fe0d0" }).click();
+  await next.press("Enter");
+  await panel.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(panel).toContainText("1 / 48 layers");
+  await panel.getByRole("button", { name: "Redo", exact: true }).click();
+  await panel.getByRole("button", { name: "Beam", exact: true }).click();
+  await panel.getByRole("button", { name: "Rotate stencil" }).click();
+  await panel.getByRole("button", { name: "Column 7, row 5" }).click();
+  await panel.getByRole("button", { name: "Save private mural" }).click();
+  await expect(panel.getByRole("status")).toContainText("Saved and displayed");
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-private-mural-layers",
+    "3",
+    { timeout: 120_000 },
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          localStorage.getItem("daydaze-save-v1")?.includes('"murals"') ??
+          false,
+      ),
+    )
+    .toBe(true);
+  await page.reload();
+  await games
+    .getByRole("button", { name: "Legal mural wall" })
+    .click({ timeout: 150_000 });
+  await expect(panel).toContainText("3 / 48 layers");
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-private-mural-layers",
+    "3",
+    { timeout: 120_000 },
+  );
+  await panel.getByRole("button", { name: "Hide private wall" }).click();
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-private-mural-layers",
+    "0",
+  );
+  await panel.getByRole("button", { name: "Display saved mural" }).click();
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-private-mural-layers",
+    "3",
+  );
   expect(errors).toEqual([]);
 });
 

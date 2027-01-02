@@ -360,6 +360,13 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
         "ConsignPanel",
       ),
     ],
+    [
+      "Legal mural wall",
+      panel(
+        () => import("../../rooms/activities/gallery/MuralPanel.tsx"),
+        "MuralPanel",
+      ),
+    ],
   ),
   florist: panel(
     () => import("../../rooms/shops/florist/BouquetPanel.tsx"),
