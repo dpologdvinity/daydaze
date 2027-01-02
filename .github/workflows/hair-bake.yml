@@ -7,11 +7,11 @@ name: Hair bake
 #   run scripts, and docs/agents/README.md.
 # Concurrency: one run per workflow and ref; on a branch a second dispatch cancels
 #   the first (even with different styles), on main it queues behind it.
-# Permissions: contents read; no secrets; checkouts drop their token.
+# Permissions: contents read for checkouts, actions read for prior bake artifacts.
+# The read-only token is available only to the artifact-download step.
 # Inputs are free text, so they reach the shell only through env variables and are
 #   syntax-checked by scripts/hair-bake/validate.py before any use.
-# Timeouts: every step has its own limit; they sum to 223 minutes, inside the
-#   240-minute job cap.
+# Timeouts: every step has its own limit, inside the 260-minute job cap.
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,10 @@ on:
       sources:
         description: "Comma-separated original-assets Sketchfab folder names"
         required: true
+        type: string
+      tiles_from_run:
+        description: "Optional successful Hair bake run ID to reuse raw female models for tiles only"
+        required: false
         type: string
       body:
         description: "Doll body"
@@ -34,19 +38,21 @@ on:
           - male
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   bake:
     runs-on: ubuntu-24.04
-    # Step limits total 223 minutes, reserving 17 for runner overhead.
-    timeout-minutes: 240
+    # Includes chooser portrait rendering and runner overhead.
+    timeout-minutes: 260
     env:
       BLENDER: "5.3.0"
       HAIR_STYLES: ${{ inputs.styles }}
       HAIR_SOURCES: ${{ inputs.sources }}
       HAIR_SEX: ${{ inputs.body }}
+      HAIR_TILES_FROM_RUN: ${{ inputs.tiles_from_run }}
       SOURCE_ARCHIVE: ${{ github.workspace }}/source-archive
     steps:
       - name: Set scratch paths
@@ -56,6 +62,7 @@ jobs:
             echo "HAIR_DOWNLOADS=$RUNNER_TEMP/hair-input"
             echo "DOLL_OUT=$RUNNER_TEMP/hair-bake/raw"
             echo "DOLL_OPT_OUT=$RUNNER_TEMP/hair-bake/models"
+            echo "DOLL_THUMBS_OUT=$RUNNER_TEMP/hair-bake/tiles"
           } >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 5
@@ -67,6 +74,7 @@ jobs:
       # second checkout: only the checksum list of the archive branch; the requested
       # source folders are added to the sparse checkout in the next step
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 10
         with:
           ref: original-assets
@@ -77,6 +85,7 @@ jobs:
       # fetch only the requested packages, verify them against SHA256SUMS, and keep
       # the source commit, checksums and licenses beside the output for the artifact
       - name: Load and verify requested source packages
+        if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 10
         run: |
           IFS=, read -r -a folders <<< "$HAIR_SOURCES"
@@ -112,15 +121,53 @@ jobs:
           echo "$RUNNER_TEMP/blender-${BLENDER}-linux-x64" >> "$GITHUB_PATH"
       # HAIR_FULL is unset so the preflight runs its quick mode
       - name: Validate registered styles and source mapping
+        if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 5
         run: env -u HAIR_FULL blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/preflight.py
       - name: Fetch body dependencies
+        if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 15
         run: |
           bash art/doll/blender/fetch_makehuman.sh --base-only
       - name: Build and inspect models
+        if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 120
         run: bash scripts/hair-bake/run.sh 2>&1 | tee "$RUNNER_TEMP/hair-bake/build.log"
+      # For a chooser-only retry, use the previously verified raw artifact, not
+      # the optimized models or a second geometry bake. Restrict provenance to a
+      # successful run of this same workflow in the current repository.
+      - name: Download prior feminine raw bake
+        if: ${{ inputs.tiles_from_run != '' }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HAIR_TILES_FROM_RUN" \
+            --jq '.path == ".github/workflows/hair-bake.yml" and .conclusion == "success"' | grep -qx true
+          gh run download "$HAIR_TILES_FROM_RUN" --repo "$GITHUB_REPOSITORY" \
+            -n "hair-bake-$HAIR_TILES_FROM_RUN" -D "$RUNNER_TEMP/prior-bake"
+          test -s "$RUNNER_TEMP/prior-bake/source-commit.txt"
+          test -s "$RUNNER_TEMP/prior-bake/source-checksums.txt"
+          mkdir -p "$DOLL_OUT" "$RUNNER_TEMP/hair-bake/licenses"
+          IFS=, read -r -a folders <<< "$HAIR_SOURCES"
+          for folder in "${folders[@]}"; do
+            test -s "$RUNNER_TEMP/prior-bake/licenses/$folder.txt"
+            cp "$RUNNER_TEMP/prior-bake/licenses/$folder.txt" "$RUNNER_TEMP/hair-bake/licenses/"
+          done
+          IFS=, read -r -a styles <<< "$HAIR_STYLES"
+          for style in "${styles[@]}"; do
+            test -s "$RUNNER_TEMP/prior-bake/raw/hair-$style.glb"
+            cp "$RUNNER_TEMP/prior-bake/raw/hair-$style.glb" "$DOLL_OUT/"
+          done
+          cp "$RUNNER_TEMP/prior-bake/source-commit.txt" "$RUNNER_TEMP/hair-bake/"
+          cp "$RUNNER_TEMP/prior-bake/source-checksums.txt" "$RUNNER_TEMP/hair-bake/"
+          printf '%s\n' "$HAIR_TILES_FROM_RUN" > "$RUNNER_TEMP/hair-bake/tiles-source-run.txt"
+      - name: Render selected chooser tiles
+        if: ${{ inputs.body != 'male' }}
+        timeout-minutes: 15
+        run: |
+          IFS=, read -r -a styles <<< "$HAIR_STYLES"
+          bash scripts/hair-bake/tiles.sh "${styles[@]}" 2>&1 | tee "$RUNNER_TEMP/hair-bake/tiles.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 15
         # always(): keep the build log and partial output of a failed bake
