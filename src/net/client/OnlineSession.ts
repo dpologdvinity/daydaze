@@ -6,6 +6,7 @@
 import { syncServerClock } from "../../game/core/clock.ts";
 import { validateLook, type Look } from "../../game/avatar/look.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
+import type { ActivityCommand, ActivityState } from "../activityProtocol.ts";
 import type { Identity } from "../identity.ts";
 import {
   CLOSE_CODES,
@@ -79,6 +80,7 @@ export type SessionEvents = {
   chat: { id: string; name: string | null; text: string };
   emote: { id: string; emote: string };
   game: { from: string; data: string };
+  activity: ActivityState;
   /** Another player's hit on the street (a street note, validated by the game layer). */
   street: { id: string; data: string };
   /** A visible player opened or closed a runway walk. */
@@ -152,6 +154,7 @@ export class OnlineSession {
     chat: new Set(),
     emote: new Set(),
     game: new Set(),
+    activity: new Set(),
     street: new Set(),
     walk: new Set(),
     tally: new Set(),
@@ -181,6 +184,9 @@ export class OnlineSession {
   private cancelMove: (() => void) | null = null;
   /** Cancels the pending heartbeat resend. */
   private cancelBeat: (() => void) | null = null;
+  /** Active sessions resync after hibernation even when the player stays put. */
+  private activityState: ActivityState | null = null;
+  private cancelActivitySync: (() => void) | null = null;
 
   constructor(options: OnlineSessionOptions) {
     this.api = options.api;
@@ -433,6 +439,7 @@ export class OnlineSession {
     this.cancelBeat?.();
     this.cancelBeat = null;
     this.players.clear();
+    this.clearActivity();
     this.off = [];
     transport?.close();
     if (this.self) this.setStatus("ready");
@@ -470,6 +477,11 @@ export class OnlineSession {
   /** Plays an emote for everyone who sees you. */
   sendEmote(emote: string): boolean {
     return this.send({ type: "emote", emote });
+  }
+
+  /** Request server-owned activity state or send a lobby command. */
+  sendActivity(command: ActivityCommand): boolean {
+    return this.send({ type: "activity", command });
   }
 
   /** A move in a game with one other player in this room copy. */
@@ -630,6 +642,7 @@ export class OnlineSession {
     const selfId = this.self?.id;
     switch (message.type) {
       case "snapshot":
+        this.clearActivity();
         // the server's clock: the city's lights, walkers and traffic run on it
         if (message.time !== undefined)
           syncServerClock(message.time, this.now());
@@ -682,6 +695,13 @@ export class OnlineSession {
       case "emote":
         this.emit("emote", { id: message.id, emote: message.emote });
         return false;
+      case "activity-state":
+        this.receiveActivity({
+          epoch: message.epoch,
+          session: message.session,
+          invite: message.invite,
+        });
+        return false;
       case "game":
         this.emit("game", { from: message.from, data: message.data });
         return false;
@@ -726,6 +746,29 @@ export class OnlineSession {
         this.emit("occupancy", message.count);
         return false;
     }
+  }
+
+  /** Resync only while an invitation or session is active. A new room epoch
+   * answers with empty state, so hibernation cannot leave a stale lobby. */
+  private receiveActivity(state: ActivityState): void {
+    this.activityState = state.session || state.invite ? state : null;
+    this.cancelActivitySync?.();
+    this.cancelActivitySync = this.activityState
+      ? this.schedule(() => {
+          this.cancelActivitySync = null;
+          this.sendActivity({ action: "sync" });
+        }, HEARTBEAT_MS)
+      : null;
+    this.emit("activity", state);
+  }
+
+  private clearActivity(): void {
+    if (this.activityState)
+      this.receiveActivity({
+        epoch: this.activityState.epoch,
+        session: null,
+        invite: null,
+      });
   }
 
   /** The remote player record for `id`, created on first sight. */

@@ -2,6 +2,11 @@
 // live peer/venue eligibility and validated objective completions. No client
 // score or client clock is accepted by this state machine.
 
+import type {
+  ActivityInvitation,
+  ActivitySnapshot,
+} from "../../src/net/activityProtocol.ts";
+
 const INVITE_MS = 30_000;
 const LOBBY_MS = 120_000;
 const RESULTS_MS = 60_000;
@@ -14,25 +19,8 @@ export type ActivityMode = {
   minimumPlayers: number;
   durationMs: number;
 };
-type Member = {
-  id: string;
-  role: string | null;
-  ready: boolean;
-  completed: boolean;
-};
-
-/** The same read-only-in-effect snapshot is available to every participant.
- * Returned arrays and members are copies, never the live session state. */
-export type ActivityView = {
-  id: number;
-  round: number;
-  mode: string;
-  host: string;
-  phase: "lobby" | "running" | "finished";
-  deadline: number;
-  members: Member[];
-  result: "completed" | "timed-out" | null;
-};
+/** Detached snapshot returned to members. */
+export type ActivityView = ActivitySnapshot;
 type Activity = {
   view: ActivityView;
   mode: ActivityMode;
@@ -112,6 +100,7 @@ export class ActivitySessions {
     )
       return false;
     if (activity.invites.has(target)) return true;
+    if (this.inviteFor(target)) return false;
     if (
       activity.invites.size >=
       activity.mode.roles.length - activity.view.members.length
@@ -119,6 +108,23 @@ export class ActivitySessions {
       return false;
     activity.invites.set(target, this.now() + INVITE_MS);
     return true;
+  }
+
+  /** The target can see and decline only their own invitation. */
+  inviteFor(player: string): ActivityInvitation | null {
+    this.tick();
+    for (const activity of this.sessions.values()) {
+      const expires = activity.invites.get(player);
+      if (expires !== undefined) {
+        const { id, round, mode, host } = activity.view;
+        return { id, round, mode, from: host, expires };
+      }
+    }
+    return null;
+  }
+
+  decline(player: string, id: number, round: number): boolean {
+    return this.current(id, round)?.invites.delete(player) ?? false;
   }
 
   /** The target must accept their own outstanding invitation; a host cannot
