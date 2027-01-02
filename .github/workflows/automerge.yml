@@ -9,48 +9,60 @@ name: automerge
 # Both CodeRabbit and Sourcery are disabled/suspended, so auto-merge only waits
 # for every review thread to be resolved (#1034) and for the head's earliest
 # check run to be SETTLE_SECONDS old.
-# A push (synchronize) starts a new run, cancels the old one and disarms
-# auto-merge, and no head is armed until its earliest check run is
-# SETTLE_SECONDS old (check runs start at push time), whatever event started
-# the run, so a head that keeps changing is never armed mid-burst (#1067).
+#
+# Single-pass, never polling (#2675): holding a runner for up to 30 minutes
+# per PR head starved the queue during bursts. Instead:
+# - pull_request_target disarms auto-merge on synchronize and arms immediately
+#   when the head is already settled with no open review threads, else exits.
+# - workflow_run (ci completed), schedule (every 15 min) and workflow_dispatch
+#   run one sweep over open non-draft same-repo non-Dependabot PRs that do not
+#   have auto-merge armed yet, coalesced under one concurrency group.
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
-# pull_request_target gives the job a token that can enable auto-merge; it
-# never checks out or runs the PR's code, and uses no third-party actions.
+# pull_request_target and workflow_run give the job a token that can enable
+# auto-merge; it never checks out or runs the PR's code, and uses no
+# third-party actions.
 # It arms auto-merge with LANDER_TOKEN when it can: GitHub merges as whoever
 # armed it, and a merge by GITHUB_TOKEN starts no push runs on main, which
 # left main unchecked for hours (#987). If that fails it arms with
 # GITHUB_TOKEN, and main-runs.yml's sweep covers the merge.
 #
 # Required check: no. It only arms the merge; the required checks (lint, test,
-#   build, minigames, browser-tests, screenshot-review; see docs/agents/README.md)
-#   still decide when GitHub merges.
-# Concurrency: one run per PR number; a push cancels the waiting run for the old
-#   head and the new run starts its own settle wait.
+#   build, gitleaks, screenshot-review) still decide when GitHub merges.
+# Concurrency: one run per PR on pull_request_target (a push cancels the older
+#   run); one coalesced sweep group for workflow_run/schedule/dispatch.
 # Secrets: LANDER_TOKEN (a PAT of the owner's lander account, optional; without it
 #   the fallback is GITHUB_TOKEN). The token is only passed to `gh` through env,
-#   never echoed. No PR-controlled text reaches the shell: the only values used
-#   are the PR URL, number and head SHA that GitHub supplies.
+#   never echoed. No PR-controlled text reaches the shell: only numeric PR
+#   numbers, SHAs, booleans and repo names from GitHub's API are used.
 # Related: main-runs.yml (push runs for GITHUB_TOKEN merges), review-threads.yml
 #   and the "Resolve review threads before merge" ruleset (the thread rule).
 on:
   pull_request_target:
     branches: [main]
     types: [opened, reopened, ready_for_review, synchronize]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 concurrency:
-  group: automerge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: automerge-${{ github.event.pull_request.number || 'sweep' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
 permissions: {}
 jobs:
   automerge:
-    # skip drafts (armed when marked ready), Dependabot (its own workflow) and
-    # forks (a fork's PR must never get a token that arms a merge)
+    # For pull_request_target: skip drafts (armed when marked ready),
+    # Dependabot (its own workflow) and forks (a fork's PR must never get a
+    # token that arms a merge). Sweeps filter the same way inside the script.
     if: >-
-      !github.event.pull_request.draft &&
+      github.event_name != 'pull_request_target' ||
+      (!github.event.pull_request.draft &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
     # job-level grant on top of the empty workflow default: `gh pr merge --auto`
     # needs contents + pull-requests write; `checks: read` reads the head's runs
     permissions:
@@ -61,62 +73,75 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
           REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_ACTION: ${{ github.event.action }}
           # a head must have been pushed this long ago (see the header) before arming
           SETTLE_SECONDS: 120
-          EVENT_ACTION: ${{ github.event.action }}
         run: |
-          # Arms auto-merge bound to head $1. GitHub merges as whoever armed
-          # it, and a GITHUB_TOKEN merge starts no push runs on main (#987),
-          # so LANDER_TOKEN goes first; GITHUB_TOKEN is the fallback.
+          set -euo pipefail
+
+          # Arms auto-merge bound to head $2 on PR $1. GitHub merges as whoever
+          # armed it, and a GITHUB_TOKEN merge starts no push runs on main
+          # (#987), so LANDER_TOKEN goes first; GITHUB_TOKEN is the fallback.
           arm_reviewed() {
+            local num="$1" sha="$2"
             if [[ -n ${LANDER_TOKEN:-} ]] &&
-              GH_TOKEN=$LANDER_TOKEN gh pr merge --auto --merge --match-head-commit "$1" "$PR_URL"; then
+              GH_TOKEN=$LANDER_TOKEN gh pr merge --repo "$REPO" --auto --merge --match-head-commit "$sha" "$num"; then
               return 0
             fi
-            gh pr merge --auto --merge --match-head-commit "$1" "$PR_URL" || return 1
-            echo "::warning::Armed auto-merge with GITHUB_TOKEN, so main gets no push run for this merge (#987)."
+            gh pr merge --repo "$REPO" --auto --merge --match-head-commit "$sha" "$num" || return 1
+            echo "::warning::Armed auto-merge for #$num with GITHUB_TOKEN, so main gets no push run for this merge (#987)."
           }
-          # Auto-merge armed for an earlier head would merge this one as soon
-          # as its checks pass, so drop it; the settled head is re-armed below.
-          if [[ $EVENT_ACTION == synchronize ]]; then
-            gh pr merge --disable-auto "$PR_URL" || true
-          fi
-          # poll every 30 s for up to 30 minutes (the job cap is 40 for slack)
-          deadline=$((SECONDS + 1800))
-          while :; do
-            read -r state draft sha < <(gh pr view "$PR_URL" \
-              --json state,isDraft,headRefOid \
-              --jq '"\(.state) \(.isDraft) \(.headRefOid)"')
-            if [[ -n $state && ( $state != OPEN || $draft == true ) ]]; then
-              echo "PR is $state (draft: $draft); not enabling auto-merge."
-              exit 0
-            fi
-            # Re-read the head each pass: a new push cancels reviews on the old
-            # head and starts new ones on the new head.
-            # Wait out unresolved review threads. More than 100 threads counts as
-            # unresolved, so the one-page query can never miss one.
+
+          # Arms one PR if it is settled and has no unresolved review threads.
+          try_arm() {
+            local num="$1" sha="$2" open_threads first_check head_age=0
+            # More than 100 threads counts as unresolved so one page never misses one.
             # shellcheck disable=SC2016  # $owner etc. are GraphQL variables
-            open_threads=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F num="${PR_URL##*/}" \
+            open_threads=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F num="$num" \
               -f query='query($owner:String!,$name:String!,$num:Int!){repository(owner:$owner,name:$name){pullRequest(number:$num){reviewThreads(first:100){totalCount nodes{isResolved}}}}}' \
               --jq '.data.repository.pullRequest.reviewThreads | if .totalCount > 100 then 1 else [.nodes[] | select(.isResolved|not)] | length end' 2>/dev/null || echo 1)
             # Seconds since the head's first check run started (push time);
             # a head with no check runs yet counts as unsettled.
             first_check=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" \
               --jq '[.check_runs[].started_at // empty] | min // empty' 2>/dev/null || true)
-            head_age=0
             [[ -n $first_check ]] && head_age=$(($(date +%s) - $(date -d "$first_check" +%s)))
             if [[ $open_threads == 0 ]] && ((head_age >= SETTLE_SECONDS)); then
-              # Bind to the reviewed head: if a push moved it since the read,
-              # GitHub refuses and the next pass waits for the new head.
-              if arm_reviewed "$sha"; then exit 0; fi
+              arm_reviewed "$num" "$sha"
+            else
+              echo "#$num: not ready yet (open_threads=$open_threads, head_age=${head_age}s)."
             fi
-            # The deadline applies whatever the review state, so a bound enable
-            # that keeps failing still ends in the fallback.
-            if ((SECONDS >= deadline)); then
-              echo "::warning::No auto-merge on a settled head after 30 minutes (open_threads=$open_threads, head_age=${head_age}s); leaving auto-merge disabled."
-              exit 1
+          }
+
+          if [[ -n ${PR_NUMBER:-} ]]; then
+            # Auto-merge armed for an earlier head would merge this one as soon
+            # as its checks pass, so drop it; the settled head is re-armed
+            # below or on the next sweep after ci completes.
+            if [[ $EVENT_ACTION == synchronize ]]; then
+              gh pr merge --repo "$REPO" --disable-auto "$PR_NUMBER" || true
             fi
-            sleep 30
-          done
+            read -r state draft sha armed < <(gh pr view "$PR_NUMBER" --repo "$REPO" \
+              --json state,isDraft,headRefOid,autoMergeRequest \
+              --jq '"\(.state) \(.isDraft) \(.headRefOid) \(.autoMergeRequest != null)"')
+            if [[ $state != OPEN || $draft == true ]]; then
+              echo "#$PR_NUMBER is $state (draft: $draft); not enabling auto-merge."
+              exit 0
+            fi
+            if [[ $armed == true ]]; then
+              echo "#$PR_NUMBER already has auto-merge enabled."
+              exit 0
+            fi
+            try_arm "$PR_NUMBER" "$sha" || true
+            exit 0
+          fi
+
+          # Sweep mode (workflow_run / schedule / workflow_dispatch): check
+          # open, non-draft, same-repo, non-Dependabot PRs not yet armed.
+          prs=$(gh pr list --repo "$REPO" --state open --limit 100 \
+            --json number,isDraft,isCrossRepository,author,headRefOid,autoMergeRequest \
+            --jq '.[] | select(.isDraft == false and .isCrossRepository == false and (.author.login != "dependabot[bot]") and .autoMergeRequest == null) | "\(.number) \(.headRefOid)"')
+          while read -r num sha; do
+            [[ $num =~ ^[0-9]+$ && $sha =~ ^[0-9a-f]{40}$ ]] || continue
+            try_arm "$num" "$sha" || echo "::warning::Failed to arm #$num; will retry on the next sweep."
+          done <<< "$prs"

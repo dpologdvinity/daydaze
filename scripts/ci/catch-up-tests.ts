@@ -13,7 +13,7 @@
 // prints the main the PR was last tested against (see chooseBase).
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { footprint, type Footprint } from "../merge-train/interact.ts";
+import { footprint, type Footprint } from "./interact.ts";
 import {
   grepFor,
   readMap,
