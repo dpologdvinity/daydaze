@@ -23,6 +23,7 @@ import {
   BOUNDS,
   CASHIER,
   CHECKOUTS,
+  GROCER,
   GUARD,
   PRODUCE,
 } from "../../../game/venues/dining/market.ts";
@@ -48,6 +49,7 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { VendingMachines } from "../shared/VendingMachines.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
+import { marketSellDesk } from "./market/marketDesk.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 /** Room width (x) and depth (z) in meters; the room is not centered on z = 0. */
@@ -75,6 +77,17 @@ const GUARD_LOOK: Look = {
   outfit: "jeans",
   outfitColor: "#141018",
   shadow: "#2e7dff",
+};
+/** Tomas, the grocer at the produce counter. */
+const GROCER_LOOK: Look = {
+  skin: "#d8a07a",
+  hairStyle: "bob",
+  hairColor: "#3b2418",
+  lips: "lips-90s-caramel-ombre",
+  brows: "brows-sculpted-espresso",
+  outfit: "denim-shirt",
+  outfitColor: "#3a9d5d",
+  shadow: "#3a9d5d",
 };
 /** Two ambient shoppers: position [x, y, z], yaw (0 faces south, +z) and look. */
 const SHOPPERS: readonly {
@@ -354,6 +367,8 @@ function Goods() {
  */
 export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
   const shell = useShell();
+  // reset the produce sell sheet whenever the player leaves the market
+  useEffect(() => () => marketSellDesk.set({ open: false }), []);
   // decided once per visit, from the real clock hour (see cartGagOn)
   const gag = useMemo(() => cartGagOn(Date.now()), []);
   const till = useMemo(
@@ -444,6 +459,17 @@ export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
         at={[GUARD[0], 0, GUARD[1]]}
         rot={Math.PI}
         seed={422}
+        context={{ venue: "market", neighborhood: "downtown" }}
+      />
+      <TalkingNpc
+        name="Tomas"
+        role="grocer"
+        look={GROCER_LOOK}
+        mood="idle"
+        at={[GROCER[0], 0, GROCER[1]]}
+        rot={Math.PI / 2}
+        seed={425}
+        onTap={() => marketSellDesk.set({ open: true })}
         context={{ venue: "market", neighborhood: "downtown" }}
       />
       {SHOPPERS.map((s, i) => (

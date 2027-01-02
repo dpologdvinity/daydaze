@@ -8,6 +8,7 @@
 // so growth stages advance. Frame: the lot is `BOUNDS`, x east, z south; the
 // beds are two rows of four (z -3 and z 4).
 
+import { SecretClue } from "./museum/SecretClue.tsx";
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -343,6 +344,7 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
 
   return (
     <>
+      <SecretClue venue="garden" onPick={onPick} />
       <color attach="background" args={["#cde3f7"]} />
       <fog attach="fog" args={["#cde3f7", 32, 100]} />
       {/* a real partly cloudy sky on the high tier, the gradient dome on the low */}
