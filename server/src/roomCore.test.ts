@@ -1937,4 +1937,24 @@ test("dance battle expires lazily after 50 s and closes when a battler leaves", 
       reactions: 0,
     },
   ]);
+
+  // Guard branches: missing/self opponent, wrong battleId, non-battler end, blocked react, rate limit.
+  room.handle("a", battleStart("missing"));
+  room.handle("b", battleStart("b"));
+  room.handle("b", battleVote(99, "a"));
+  room.handle("b", battleReact(99, "fire"));
+  room.handle("b", battleEnd(99, 50));
+
+  join("a");
+  const blocked = join("x");
+  room.block("a", "x");
+  room.block("b", "x");
+  room.handle("a", battleStart("b", "battle"));
+  room.handle("x", battleReact(3, "slay"));
+  assert.deepEqual(ofType(blocked.received, "battle-react"), []);
+  room.handle("x", battleEnd(3, 100));
+  // Both real battlers still close cleanly; a third start hits BATTLE_LIMIT (burst 2).
+  room.handle("a", battleEnd(3, 60));
+  room.handle("b", battleEnd(3, 65));
+  assert.equal(ofType(b.received, "battle-verdict").length, 2);
 });
