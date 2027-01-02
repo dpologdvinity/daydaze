@@ -1843,6 +1843,35 @@ test("sunny acres farm: cast and leave fishing", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("birdwatching photographs a forest jay and records one species", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+  await page.goto(
+    `${LOW}&room=forest&time=09:00&weather=clear&at=-2,16&yaw=3.14159&cam=-2,2.4,17,-2,.7,12`,
+  );
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.getByRole("button", { name: /Open field journal/ }).click();
+  const panel = page.getByRole("region", {
+    name: "Birdwatching field journal",
+  });
+  await expect(panel.getByText(/Blue jay/)).toBeVisible();
+  await panel.getByRole("button", { name: "Take bird photo" }).click();
+  await expect(panel.getByRole("status")).toContainText(
+    "Photographed Blue jay",
+  );
+  await expect
+    .poll(async () => (await readSave(page)).birdJournal?.map((b) => b.id))
+    .toEqual(["jay"]);
+  await panel.getByRole("button", { name: "Take bird photo" }).click();
+  await expect(panel.getByRole("status")).toContainText("repeat sighting");
+  await expect
+    .poll(async () => (await readSave(page)).birdJournal?.length)
+    .toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("larkspur forest trail: cast and leave fishing", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);

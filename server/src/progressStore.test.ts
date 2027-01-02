@@ -3,6 +3,7 @@
 // their weekly rows, lost races (a stale write must change nothing, not even
 // the boards), and the weekly boards.
 import { test } from "node:test";
+import { BIRDS, captureBird } from "../../src/game/hobbies/birdwatching.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -2969,4 +2970,41 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("concurrent account bird photos persist privately without minting Fame", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "Mango");
+  const save = createDefaultSave("Mango");
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const [robin, mallard] = BIRDS;
+  const shot = (bird: typeof robin | typeof mallard) =>
+    captureBird([], {
+      site: bird.site,
+      from: [bird.at[0], bird.at[1] - 2],
+      yaw: 0,
+      hour: 10,
+      rain: 0,
+    }).journal;
+  await Promise.all([
+    persistAccountSave(
+      db,
+      "u",
+      save.name,
+      { ...save, birdJournal: shot(robin) },
+      NOW + 1,
+    ),
+    persistAccountSave(
+      db,
+      "u",
+      save.name,
+      { ...save, birdJournal: shot(mallard) },
+      NOW + 2,
+      true,
+    ),
+  ]);
+  const retry = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(retry !== "busy");
+  assert.equal(retry.birdJournal?.length, 2);
+  assert.equal(retry.progression.xp.fame, 0);
 });

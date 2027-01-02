@@ -1,5 +1,7 @@
 // World sounds stay silent and never throw when Web Audio is unavailable.
 import { test } from "node:test";
+import { playBirdCall } from "./birdCalls.ts";
+import { BIRDS } from "../game/hobbies/birdwatching.ts";
 import assert from "node:assert/strict";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
@@ -48,6 +50,7 @@ test("world sounds stay silent and never throw without Web Audio", () => {
   assert.equal(playStep("sand"), false);
   assert.equal(playWhoosh(), false);
   assert.equal(playClick(), false);
+  assert.equal(playBirdCall("robin"), false);
   assert.equal(playFanfare(1), false);
   assert.equal(playFireworkBoom(1), false);
   assert.equal(playCrashBoom(1), false);
@@ -83,6 +86,7 @@ function makeFakeAudioContext(): AudioContext {
       disconnect: () => {},
       gain: {
         setValueAtTime: () => {},
+        linearRampToValueAtTime: () => {},
         exponentialRampToValueAtTime: () => {},
         value: 1,
       },
@@ -129,6 +133,8 @@ test("playStep synthesizes audio for all supported surface types when running", 
       },
     );
     resetSharedAudioBusForTests();
+
+    for (const bird of BIRDS) assert.equal(playBirdCall(bird.id), true);
 
     const surfaces = [
       "hard",

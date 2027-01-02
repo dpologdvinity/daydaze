@@ -78,6 +78,11 @@ const PetFollower = lazy(() =>
     default: m.PetFollower,
   })),
 );
+const BirdScene = lazy(() =>
+  import("../rooms/activities/birdwatching/BirdScene.tsx").then((m) => ({
+    default: m.BirdScene,
+  })),
+);
 const Photo = lazy(() =>
   import("./Photo.tsx").then((m) => ({ default: m.Photo })),
 );
@@ -1049,6 +1054,9 @@ export function World({
           {!still && <FrameCap cap={active.fpsCap} />}
           <Suspense fallback={null}>
             <Photo />
+            {(room === "city" || room === "forest" || room === "zoo") && (
+              <BirdScene room={room} />
+            )}
           </Suspense>
           <Suspense fallback={null}>
             <OnlinePeers

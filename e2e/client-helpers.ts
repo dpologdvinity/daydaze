@@ -59,6 +59,7 @@ export interface SavedGame {
   records?: string[];
   finds?: string[];
   donations?: string[];
+  birdJournal?: { id: string }[];
   bouquet?: unknown;
   car?: { id: string; rims: string; glow: string; wrap: string; at: number[] };
   look?: Partial<

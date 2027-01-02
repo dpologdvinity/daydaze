@@ -2411,6 +2411,17 @@ const SHOTS: {
   },
   { name: "zoo-woods", query: "room=zoo&cam=0,7,2,0,1,-6.2" },
   { name: "forest", query: "room=forest" },
+  {
+    name: "birdwatching-field-journal",
+    query:
+      "room=forest&time=09:00&weather=clear&at=-2,16&yaw=3.14159&cam=-2,2.4,17,-2,.7,12",
+    act: async (page) => {
+      await page.getByRole("button", { name: /Open field journal/ }).click();
+      await expect(
+        page.getByRole("region", { name: "Birdwatching field journal" }),
+      ).toBeVisible();
+    },
+  },
   // the vending machines in Skyline Supply, Player 2 and the Boardwalk Arcade
   { name: "vending-market", query: "room=market&cam=6.4,1.6,-1.2,8.6,1,-2.8" },
   {

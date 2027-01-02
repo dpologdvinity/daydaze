@@ -4,6 +4,7 @@
 // ?online=1. Everything else gets state and setters through props. Mounted by
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
+import { rewardBirdDiscoveries } from "../game/hobbies/birdRewards.ts";
 import {
   lazy,
   useCallback,
@@ -20,6 +21,7 @@ import {
   recordPhotoAssignment,
   withPhotoAssignments,
 } from "../game/photo/photoAssignments.ts";
+import { captureBird, type BirdSite } from "../game/hobbies/birdwatching.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/economy/challenges.ts";
 import { meet } from "../game/social/npcMemory.ts";
@@ -159,7 +161,7 @@ import { courierResumeSpawn } from "../game/city/traffic/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/events/courier.ts";
 import { cityHour, readWeather } from "./city/weather/daylight.ts";
-import { useNeighborhood, useVenue } from "./city/here.ts";
+import { useInPark, useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/panels/ChatBar.tsx";
@@ -409,6 +411,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/panels/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const BirdwatchingPanel = lazy(() =>
+  import("./rooms/activities/birdwatching/BirdwatchingPanel.tsx").then((m) => ({
+    default: m.BirdwatchingPanel,
   })),
 );
 const SecretJournalPanel = lazy(() =>
@@ -752,6 +759,15 @@ export function App() {
   // online URL flag (which remains set if the server is unreachable).
   const nightOnline = useOnlineConnection(onlineSession());
   const photoDistrict = useNeighborhood();
+  const inPark = useInPark();
+  const birdSite: BirdSite | null =
+    here.room === "forest" || here.room === "zoo"
+      ? here.room
+      : here.room === "city" && venue === "city" && inPark
+        ? "park"
+        : null;
+  const birdSiteRef = useRef(birdSite);
+  birdSiteRef.current = birdSite;
   const captureLocation = useRef({ venue, district: photoDistrict });
   captureLocation.current = { venue, district: photoDistrict };
   useEffect(() => {
@@ -2489,6 +2505,40 @@ export function App() {
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {birdSite && (
+          <LazyPanel>
+            <BirdwatchingPanel
+              key={birdSite}
+              site={birdSite}
+              journal={save.birdJournal ?? []}
+              account={me?.isGuest === false}
+              ready={me?.isGuest !== false || cloudReady}
+              onCapture={(shot) => {
+                if (
+                  traveling.current ||
+                  shot.site !== birdSiteRef.current ||
+                  account.get().me?.id !== me?.id ||
+                  (account.get().me?.isGuest === false &&
+                    !account.get().cloudReady)
+                )
+                  return false;
+                setSave((current) => {
+                  if (!sameSaveIdentity(current, save)) return current;
+                  const before = current.birdJournal ?? [];
+                  const { journal } = captureBird(before, shot);
+                  if (journal === before) return current;
+                  const identity = account.get();
+                  return rewardBirdDiscoveries(
+                    { ...current, birdJournal: journal },
+                    before,
+                    identity.me?.isGuest !== false && !identity.signupPending,
+                  );
+                });
+                return true;
+              }}
+            />
+          </LazyPanel>
+        )}
         {(venue === "museum" || save.museumTrails?.active) && (
           <LazyPanel>
             <TrailPanel

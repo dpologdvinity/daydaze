@@ -922,3 +922,15 @@ test("plaza pop-up scene and schedule map to each actual live occurrence", () =>
   const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
   for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });
+
+test("bird scenery and field journal select the open journal shot", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  for (const path of [
+    "src/client/rooms/activities/birdwatching/BirdScene.tsx",
+    "src/client/rooms/activities/birdwatching/BirdwatchingPanel.tsx",
+    "src/game/hobbies/birdwatching.ts",
+  ])
+    assert.deepEqual(pickShots([path], known), ["birdwatching-field-journal"]);
+});
