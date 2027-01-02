@@ -590,6 +590,83 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
   });
 });
 
+test("friends walking into the Karaoke Loft can start and finish a duet", async ({
+  browser,
+}) => {
+  test.setTimeout(1_800_000);
+  const { a, b } = await friends(browser);
+  const moveTo = async (
+    page: Page,
+    [x, z]: readonly [number, number],
+    from: string,
+  ) => {
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-spot", from, {
+      timeout: 240_000,
+    });
+    const since = await page.evaluate(() => performance.now());
+    await page.waitForFunction((t) => performance.now() - t > 2_000, since);
+    await placeInCity(page, [x, z]);
+  };
+  // Both enter the city transport room and hop within the server's speed budget
+  // to the sidewalk outside the Karaoke Loft ([128, 66]).
+  for (const page of [a, b]) {
+    await page.goto("/?online=1&quality=low&room=city&debug=1");
+    await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+      timeout: 480_000,
+    });
+    await moveTo(page, [80, 48], "8.0,12.0");
+    await moveTo(page, [128, 66], "80.0,48.0");
+    await expect(page.locator("canvas")).toHaveAttribute(
+      "data-spot",
+      "128.0,66.0",
+      { timeout: 240_000 },
+    );
+    const settled = await page.evaluate(() => performance.now());
+    await page.waitForFunction((t) => performance.now() - t > 2_000, settled);
+  }
+  const tagOnA = a.locator(".peer-tag .nametag");
+  await expect(tagOnA).toHaveCount(1, { timeout: 120_000 });
+
+  // Only A steps inside the Karaoke Loft; B stays on the sidewalk.
+  await placeInCity(a, [124.1, 66]);
+  await expect(a.locator("canvas")).toHaveAttribute("data-walk-in", "karaoke", {
+    timeout: 240_000,
+  });
+  await expect(a.locator("canvas")).toHaveAttribute("data-spot", "124.1,66.0", {
+    timeout: 240_000,
+  });
+  await tagOnA.dispatchEvent("click");
+  await expect(a.getByRole("button", { name: "Sing a duet" })).toHaveCount(0);
+  await expect(a.getByRole("button", { name: "Offer a ride" })).toHaveCount(0);
+  await a.getByRole("button", { name: "Close" }).click();
+
+  // Now B steps inside too; both stay in the city transport room.
+  await placeInCity(b, [124.1, 66]);
+  await expect(b.locator("canvas")).toHaveAttribute("data-walk-in", "karaoke", {
+    timeout: 240_000,
+  });
+  await expect(b.locator("canvas")).toHaveAttribute("data-spot", "124.1,66.0", {
+    timeout: 240_000,
+  });
+  await tagOnA.dispatchEvent("click");
+  await expect(a.getByRole("button", { name: "Sing a duet" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await a.getByRole("button", { name: "Sing a duet" }).click();
+  await b
+    .getByRole("group", { name: "Duet invite" })
+    .getByRole("button", { name: "Sing!" })
+    .click({ timeout: 120_000 });
+  for (const page of [a, b]) {
+    const mic = page.getByRole("region", { name: "Karaoke" });
+    await expect(mic).toContainText("duet with", { timeout: 120_000 });
+    await expect(mic.getByRole("status")).toContainText("together", {
+      timeout: 300_000,
+    });
+  }
+});
+
 test("an invite link brings a friend into the same room copy", async ({
   browser,
 }) => {

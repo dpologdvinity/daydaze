@@ -59,7 +59,7 @@ import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/water/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/social/reactions.ts";
-import { walkInVenueAt } from "../../game/city/buildings/walkIns.ts";
+import { peerVenueAt } from "../../game/city/buildings/walkIns.ts";
 import { fighting } from "../fight/state.ts";
 import { coldDesk } from "../world/cold.ts";
 import { reactingNow } from "../world/reaction.ts";
@@ -252,6 +252,7 @@ function PeerDoll({
   const buzz = shownBuzz(doing.buzz, activeTier());
   const under = shownUnder(doing.under, activeTier());
   const peerNext = session.remotePlayers.get(peer.id)?.next;
+  const sessionRoom = session.room()?.roomId;
   return (
     <group
       ref={group}
@@ -282,8 +283,8 @@ function PeerDoll({
           dance={doing.dance}
           boxing={Boolean(
             peerNext &&
-            (session.room()?.roomId === "boxing-gym" ||
-              walkInVenueAt(peerNext.x, peerNext.z) === "boxing-gym") &&
+            sessionRoom &&
+            peerVenueAt(sessionRoom, peerNext) === "boxing-gym" &&
             (doing.dance === "fight-stance" ||
               doing.react?.startsWith("fight-")),
           )}

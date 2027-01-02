@@ -20,6 +20,7 @@ The online UI and its client-side stores: React hooks and glue over [`OnlineSess
 | `FriendsPanel.tsx`                     | Account controls, room copies, the strict chat setting and friend lists                                    |
 | `chatPrefs.ts`                         | The chat filter setting and the one function that applies it to others' lines                              |
 | `peerCard.ts`                          | Store for the open player card and your persisted mute list (validated on load)                            |
+| `peerVenue.ts`                         | Local and server-accepted peer physical venue helpers (walk-in interior vs transport room)                 |
 | `PeerCard.tsx`                         | The card for a tapped player: friend, party, ride, race, duet, cards, dance, cook-off, mute, block, report |
 | `RoomCopies.tsx`                       | Lists the copies of the current room with head counts and switches between them                            |
 | `InviteButton.tsx`                     | "Copy invite link" on the room card                                                                        |

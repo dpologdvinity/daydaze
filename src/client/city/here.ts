@@ -81,6 +81,11 @@ export function setWalkInVenue(next: RoomId | null): void {
   venueListeners.forEach((l) => l());
 }
 
+/** Non-reactive reader for the walk-in venue she stands in (null on the street). */
+export function getWalkInVenue(): RoomId | null {
+  return venueNow;
+}
+
 /** React hook: the walk-in venue she is inside, or null. */
 export function useWalkInVenue(): RoomId | null {
   return useSyncExternalStore(

@@ -20,6 +20,7 @@ import {
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
+import { bothInVenue } from "./peerVenue.ts";
 
 /** The other singer (network id and display name). */
 type Who = { id: string; name: string };
@@ -45,9 +46,13 @@ const send = (to: string, m: DuetMessage) =>
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
+/** Whether both singers physically occupy the Karaoke Loft (walk-in or standalone). */
+const canDuetWith = (id: string) => bothInVenue(onlineSession(), id, "karaoke");
+
 /** Starts listening for duets; returns the unsubscribe (which also removes
- * the score hook). Asks while you are mid-song, or from a muted player, are
- * declined. */
+ * the score hook and clears pending invites when leaving the Loft). Asks while
+ * you are mid-song, from a muted player, or when either singer is outside
+ * Karaoke Loft are declined. */
 export function listenForDuets(): () => void {
   const session = onlineSession();
   if (!session) return () => {};
@@ -64,7 +69,7 @@ export function listenForDuets(): () => void {
       if (m.k === "duet-ask") {
         const busy =
           karaoke.get().phase !== "off" && karaoke.get().phase !== "over";
-        if (peerCard.get().mutes.includes(from) || busy) {
+        if (peerCard.get().mutes.includes(from) || busy || !canDuetWith(from)) {
           send(from, { k: "duet-no" });
           return;
         }
@@ -73,7 +78,7 @@ export function listenForDuets(): () => void {
         const busy =
           karaoke.get().phase !== "off" && karaoke.get().phase !== "over";
         duetAsk.set({ asked: null, note: "" });
-        if (busy) {
+        if (busy || !canDuetWith(from)) {
           send(from, { k: "duet-no" });
           return;
         }
@@ -85,6 +90,16 @@ export function listenForDuets(): () => void {
       } else if (m.k === "duet-done" && karaoke.get().duet?.partner.id === from)
         partnerScored(m.score);
     }),
+    session.on("delta", ({ id }) => {
+      const s = duetAsk.get();
+      if ((s.ask?.id === id || s.asked?.id === id) && !canDuetWith(id)) {
+        send(id, { k: "duet-no" });
+        duetAsk.set({
+          ...(s.ask?.id === id ? { ask: null } : {}),
+          ...(s.asked?.id === id ? { asked: null } : {}),
+        });
+      }
+    }),
     session.on("leave", (id) => {
       const s = duetAsk.get();
       if (s.ask?.id === id) duetAsk.set({ ask: null });
@@ -94,11 +109,18 @@ export function listenForDuets(): () => void {
   return () => {
     duetHooks.done = null;
     offs.forEach((off) => off());
+    const s = duetAsk.get();
+    if (s.ask || s.asked) {
+      if (s.ask) send(s.ask.id, { k: "duet-no" });
+      if (s.asked) send(s.asked.id, { k: "duet-no" });
+      duetAsk.set({ ask: null, asked: null });
+    }
   };
 }
 
-/** Asks another singer in the Karaoke Loft to sing a duet. */
+/** Asks another singer physically in the Karaoke Loft to sing a duet. */
 export function askToDuet(id: string, name: string): void {
+  if (!canDuetWith(id)) return;
   const song = songPick.get().id;
   if (send(id, { k: "duet-ask", song }))
     duetAsk.set({ asked: { id, name, song }, note: "" });
@@ -109,7 +131,7 @@ export function answerDuet(yes: boolean): void {
   const ask = duetAsk.get().ask;
   if (!ask) return;
   duetAsk.set({ ask: null });
-  if (!yes) {
+  if (!yes || !canDuetWith(ask.id)) {
     send(ask.id, { k: "duet-no" });
     return;
   }

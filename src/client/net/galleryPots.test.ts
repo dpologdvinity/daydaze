@@ -230,4 +230,49 @@ describe("galleryPots listener", () => {
       peerCard.set({ mutes: [] });
     }
   });
+
+  it("syncs consigned pots in walk-in Gallery 44 while ignoring peers outside", async () => {
+    const { setWalkInVenue } = await import("../city/here.ts");
+    const { WALK_INS } = await import("../../game/city/buildings/walkIns.ts");
+    const galleryWalkIn = WALK_INS.find((w) => w.venue === "gallery");
+    assert.ok(galleryWalkIn);
+    const [gx, gz] = galleryWalkIn.aperture.center;
+    const [gnx, gnz] = galleryWalkIn.aperture.normal;
+    const galleryInside = { x: gx - gnx * 2, z: gz - gnz * 2 };
+    const galleryOutside = { x: gx + gnx * 2, z: gz + gnz * 2 };
+
+    const fake = createFakeSession("city");
+    const piece = makePiece(88);
+    const encoded = encodeGalleryPot({ k: "gp", s: 0, piece });
+    assert.ok(encoded !== null);
+    fake.remotePlayers.set("peer-1", { next: galleryInside });
+    fake.remotePlayers.set("peer-2", { next: galleryOutside });
+
+    setWalkInVenue("gallery");
+    const stop = listenForGalleryPots({
+      session: fake.session,
+      getPieces: () => [piece],
+      getMutes: () => [],
+    });
+    try {
+      // sends only to the peer inside Gallery 44
+      assert.equal(fake.sent.length, 1);
+      assert.equal(fake.sent[0]?.to, "peer-1");
+
+      // accepts pot from peer inside Gallery 44, drops pot from sidewalk peer
+      fake.emitGame("peer-1", encoded);
+      fake.emitGame("peer-2", encoded);
+      assert.equal(galleryPots.get().peers.get("peer-1")?.[0]?.price, 88);
+      assert.equal(galleryPots.get().peers.has("peer-2"), false);
+
+      // leaving Gallery 44 stops broadcasts
+      fake.sent.length = 0;
+      setWalkInVenue(null);
+      broadcastGalleryPots([piece], fake.session);
+      assert.equal(fake.sent.length, 0);
+    } finally {
+      setWalkInVenue(null);
+      stop();
+    }
+  });
 });

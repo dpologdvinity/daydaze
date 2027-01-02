@@ -17,8 +17,21 @@ if (IN_ONLINE_CHILD) {
   const { onlineSession } = await import("./session.ts");
   const { peerCard } = await import("./peerCard.ts");
   const { fightPosition } = await import("../fight/state.ts");
+  const { setWalkInVenue } = await import("../city/here.ts");
+  const { WALK_INS } = await import("../../game/city/buildings/walkIns.ts");
   const session = onlineSession();
   assert.ok(session);
+  const karaokeWalkIn = WALK_INS.find((w) => w.venue === "karaoke");
+  const gymWalkIn = WALK_INS.find((w) => w.venue === "boxing-gym");
+  assert.ok(karaokeWalkIn && gymWalkIn);
+  const [kx, kz] = karaokeWalkIn.aperture.center;
+  const [knx, knz] = karaokeWalkIn.aperture.normal;
+  const karaokeInside = { x: kx - knx * 2, z: kz - knz * 2 };
+  const karaokeOutside = { x: kx + knx * 2, z: kz + knz * 2 };
+  const [gx, gz] = gymWalkIn.aperture.center;
+  const [gnx, gnz] = gymWalkIn.aperture.normal;
+  const gymInside = { x: gx - gnx * 2, z: gz - gnz * 2 };
+  const gymOutside = { x: gx + gnx * 2, z: gz + gnz * 2 };
 
   describe("PeerCard", () => {
     let restoreDom: () => void;
@@ -248,6 +261,10 @@ if (IN_ONLINE_CHILD) {
     });
 
     test("reactively shows and hides the fight button when fightPosition.venue changes", async () => {
+      setWalkInVenue("boxing-gym");
+      stub({
+        remotePlayers: new Map([["a", { name: "Alice", next: gymInside }]]),
+      });
       fightPosition.venue = "city";
       peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
       render(createElement(PeerCard));
@@ -263,13 +280,86 @@ if (IN_ONLINE_CHILD) {
       // the plain reader sees the same venue the hook does
       assert.equal(fightPosition.venue, "boxing-gym");
 
+      // peer outside the boxing gym hides the fight button
+      stub({
+        remotePlayers: new Map([["a", { name: "Alice", next: gymOutside }]]),
+      });
       await act(async () => {
-        fightPosition.venue = "city";
+        peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
       });
       assert.equal(
         screen.queryByRole("button", { name: "Challenge to a fight" }),
         null,
       );
+
+      await act(async () => {
+        fightPosition.venue = "city";
+        setWalkInVenue(null);
+      });
+      assert.equal(
+        screen.queryByRole("button", { name: "Challenge to a fight" }),
+        null,
+      );
+      cleanup();
+    });
+
+    test("shows duet in walk-in Karaoke Loft only when both players are inside, and hides city ride", async () => {
+      const friendList = { friends: [{ id: "a", name: "Alice", room: null }] };
+      setWalkInVenue("karaoke");
+      stub(
+        {
+          room: () => ({ roomId: "city", copy: 1 }),
+          remotePlayers: new Map([
+            ["a", { name: "Alice", next: karaokeInside }],
+          ]),
+        },
+        friendList,
+      );
+      await act(async () => {
+        open("a", "Alice");
+        await (await import("./friends.ts")).refreshFriends();
+      });
+      render(createElement(PeerCard));
+      assert.ok(screen.getByRole("button", { name: "Sing a duet" }));
+      assert.equal(
+        screen.queryByRole("button", { name: "Offer a ride" }),
+        null,
+      );
+
+      // peer on sidewalk outside Karaoke Loft cannot be invited to duet
+      stub(
+        {
+          room: () => ({ roomId: "city", copy: 1 }),
+          remotePlayers: new Map([
+            ["a", { name: "Alice", next: karaokeOutside }],
+          ]),
+        },
+        friendList,
+      );
+      await act(async () => {
+        open("a", "Alice");
+      });
+      assert.equal(screen.queryByRole("button", { name: "Sing a duet" }), null);
+
+      // local player leaves to the city street: duet hides, ride returns
+      await act(async () => {
+        setWalkInVenue(null);
+      });
+      assert.equal(screen.queryByRole("button", { name: "Sing a duet" }), null);
+      assert.ok(screen.getByRole("button", { name: "Offer a ride" }));
+
+      // standalone karaoke room still offers duet without city coords
+      stub(
+        {
+          room: () => ({ roomId: "karaoke", copy: 1 }),
+          remotePlayers: new Map([["a", { name: "Alice" }]]),
+        },
+        friendList,
+      );
+      await act(async () => {
+        open("a", "Alice");
+      });
+      assert.ok(screen.getByRole("button", { name: "Sing a duet" }));
       cleanup();
     });
 

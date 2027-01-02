@@ -20,3 +20,5 @@ imports; unit tests sit beside each module as `*.test.ts`.
 - `party.ts`: party invite, join, leave and go messages over the game relay.
 - `peerAction.ts`: the 24-character action string that tells other players what
   a doll is doing (mood, dance, seat, car, buzz, reaction).
+- `sharedVenue.ts`: required physical venue for venue-gated `game`-relay
+  invites and accepts (used by the server to reject out-of-venue relays).

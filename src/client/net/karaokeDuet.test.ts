@@ -22,14 +22,31 @@ if (IN_ONLINE_CHILD) {
   const { duetAsk, listenForDuets, askToDuet, answerDuet } =
     await import("./karaokeDuet.ts");
   const { peerCard } = await import("./peerCard.ts");
+  const { setWalkInVenue } = await import("../city/here.ts");
+  const { WALK_INS } = await import("../../game/city/buildings/walkIns.ts");
   const { duetHooks, leave } =
     await import("../rooms/nightlife/karaoke/session.ts");
+  const karaokeWalkIn = WALK_INS.find((w) => w.venue === "karaoke");
+  assert.ok(karaokeWalkIn);
+  const [kx, kz] = karaokeWalkIn.aperture.center;
+  const [knx, knz] = karaokeWalkIn.aperture.normal;
+  const inside = { x: kx - knx * 2, z: kz - knz * 2 };
+  const outside = { x: kx + knx * 2, z: kz + knz * 2 };
 
   const session = onlineSession();
   assert.ok(session);
   const handlers = new Map<string, (p: never) => void>();
   const sent: { to: string; m: DuetMessage }[] = [];
+  let currentRoom: { roomId: string; copy: number } = {
+    roomId: "karaoke",
+    copy: 1,
+  };
+  const remotePlayers = new Map<
+    string,
+    { name: string; next?: { x: number; z: number } }
+  >([["pal", { name: "Pal", next: inside }]]);
   Object.assign(session, {
+    room: () => currentRoom,
     sendGame: (to: string, data: string) => {
       const m = parseDuetMessage(data);
       assert.ok(m);
@@ -40,7 +57,7 @@ if (IN_ONLINE_CHILD) {
       handlers.set(ev, fn);
       return () => handlers.delete(ev);
     },
-    remotePlayers: new Map([["pal", { name: "Pal" }]]),
+    remotePlayers,
   });
   const fire = (ev: string, p: unknown) => {
     const fn = handlers.get(ev);
@@ -85,6 +102,9 @@ if (IN_ONLINE_CHILD) {
   });
 
   const reset = () => {
+    currentRoom = { roomId: "karaoke", copy: 1 };
+    setWalkInVenue(null);
+    remotePlayers.set("pal", { name: "Pal", next: inside });
     duetAsk.set({ ask: null, asked: null, note: "" });
     karaoke.set({ phase: "off", duet: null });
     peerCard.set({ mutes: [] });
@@ -166,6 +186,71 @@ if (IN_ONLINE_CHILD) {
     assert.equal(duetAsk.get().asked, null);
     // an unparseable message is ignored
     fire("game", { from: "pal", data: "nope" });
+    off();
+  });
+
+  test("walk-in karaoke allows duets when both are inside and declines outside/leaving/stale invites", () => {
+    reset();
+    currentRoom = { roomId: "city", copy: 1 };
+    setWalkInVenue("karaoke");
+    const off = listenForDuets();
+
+    // both inside walk-in Karaoke Loft: full handshake succeeds
+    askToDuet("pal", "Pal");
+    assert.equal(duetAsk.get().asked?.id, "pal");
+    msg("pal", { k: "duet-yes" });
+    assert.equal(karaoke.get().duet?.partner.id, "pal");
+    leave();
+
+    // peer on sidewalk: cannot initiate, incoming ask/accept declined
+    remotePlayers.set("pal", { name: "Pal", next: outside });
+    sent.length = 0;
+    askToDuet("pal", "Pal");
+    assert.equal(duetAsk.get().asked, null);
+    assert.equal(sent.length, 0);
+
+    msg("pal", { k: "duet-ask", song: "saints" });
+    assert.equal(duetAsk.get().ask, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
+
+    duetAsk.set({ asked: { id: "pal", name: "Pal", song: "saints" } });
+    msg("pal", { k: "duet-yes" });
+    assert.equal(duetAsk.get().asked, null);
+    assert.equal(karaoke.get().duet, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
+
+    // peer walks out while an ask is open: stale invite cleared on delta
+    remotePlayers.set("pal", { name: "Pal", next: inside });
+    msg("pal", { k: "duet-ask", song: "saints" });
+    assert.equal(duetAsk.get().ask?.id, "pal");
+    remotePlayers.set("pal", { name: "Pal", next: outside });
+    fire("delta", { id: "pal" });
+    assert.equal(duetAsk.get().ask, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
+
+    // local player leaves walk-in (unmount): pending ask clears
+    remotePlayers.set("pal", { name: "Pal", next: inside });
+    msg("pal", { k: "duet-ask", song: "saints" });
+    assert.equal(duetAsk.get().ask?.id, "pal");
+    off();
+    assert.equal(duetAsk.get().ask, null);
+  });
+
+  test("local player outside walk-in cannot ask or accept even if peer is inside", () => {
+    reset();
+    currentRoom = { roomId: "city", copy: 1 };
+    setWalkInVenue(null);
+    remotePlayers.set("pal", { name: "Pal", next: inside });
+    const off = listenForDuets();
+
+    askToDuet("pal", "Pal");
+    assert.equal(duetAsk.get().asked, null);
+    assert.equal(sent.length, 0);
+
+    duetAsk.set({ ask: { id: "pal", name: "Pal", song: "saints" } });
+    answerDuet(true);
+    assert.equal(karaoke.get().duet, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
     off();
   });
 }

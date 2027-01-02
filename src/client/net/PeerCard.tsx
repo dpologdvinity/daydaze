@@ -9,6 +9,7 @@
 import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useRef, useState, type JSX } from "react";
+import { useWalkInVenue } from "../city/here.ts";
 import { activeTier } from "../../game/core/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
@@ -22,6 +23,7 @@ import { askToRace } from "./raceFriend.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";
 import { mute, peerCard } from "./peerCard.ts";
+import { localVenue, peerVenue } from "./peerVenue.ts";
 
 /** The report and ban reasons offered, sent to the server as plain text. */
 const REASONS = [
@@ -40,8 +42,10 @@ const REASONS = [
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
+  const walkInVenue = useWalkInVenue();
   const fightVenue = useFightVenue();
   const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
+  const [, setPeerTick] = useState(0);
   const [reporting, setReporting] = useState(false);
   const [banning, setBanning] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -54,12 +58,28 @@ export function PeerCard(): JSX.Element | null {
     setBanning(false);
     setBlocking(false);
     setNote("");
-    if (open?.id) void refreshFriends();
+    if (!open?.id) return undefined;
+    void refreshFriends();
+    const s = onlineSession();
+    if (!s) return undefined;
+    const bump = () => setPeerTick((n) => n + 1);
+    const offs = [
+      s.on("delta", (p) => {
+        if (p.id === open.id) bump();
+      }),
+      s.on("leave", (id) => {
+        if (id === open.id) bump();
+      }),
+      s.on("snapshot", bump),
+    ];
+    return () => offs.forEach((off) => off());
   }, [open]);
   if (!open) return null;
   const targetId = open.id;
   const targetName = open.name;
   const session = onlineSession();
+  const here = localVenue(session, walkInVenue);
+  const targetVenue = peerVenue(session, open.id);
   const close = () => peerCard.set({ open: null });
   // click handlers can't await: a rejected call shows the same note as a refused one
   // `isCurrent` is fixed when the click starts (not at render, when the effect
@@ -113,7 +133,8 @@ export function PeerCard(): JSX.Element | null {
         </button>
       )}
       {friendship(list, open.id) === "friend" &&
-        session?.room()?.roomId === "city" && (
+        here === "city" &&
+        targetVenue === "city" && (
           <button
             type="button"
             onClick={() => {
@@ -125,7 +146,8 @@ export function PeerCard(): JSX.Element | null {
           </button>
         )}
       {friendship(list, open.id) === "friend" &&
-        session?.room()?.roomId === "speedway" && (
+        here === "speedway" &&
+        targetVenue === "speedway" && (
           <div className="game-row" role="group" aria-label="Race them">
             <button
               type="button"
@@ -147,7 +169,7 @@ export function PeerCard(): JSX.Element | null {
             </button>
           </div>
         )}
-      {session?.room()?.roomId === "karaoke" && (
+      {here === "karaoke" && targetVenue === "karaoke" && (
         <button
           type="button"
           onClick={() => {
@@ -181,21 +203,24 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
-      {fightVenue === "boxing-gym" && !muted && (
-        <button
-          type="button"
-          onClick={() => {
-            askFight(open.id);
-            close();
-          }}
-        >
-          Challenge to a fight
-        </button>
-      )}
+      {fightVenue === "boxing-gym" &&
+        targetVenue === "boxing-gym" &&
+        !muted && (
+          <button
+            type="button"
+            onClick={() => {
+              askFight(open.id);
+              close();
+            }}
+          >
+            Challenge to a fight
+          </button>
+        )}
       {cookClosed && <p>Kamayan Hall: {cookClosed}</p>}
       <div className="game-row" role="group" aria-label="Do something together">
-        {availableTogether(activeTier(), session?.room()?.roomId ?? "city").map(
-          (e) => (
+        {availableTogether(activeTier(), here ?? "city")
+          .filter((e) => !("adult" in e) || targetVenue === "green-haze")
+          .map((e) => (
             <button
               key={e.id}
               type="button"
@@ -206,8 +231,7 @@ export function PeerCard(): JSX.Element | null {
             >
               {e.label}
             </button>
-          ),
-        )}
+          ))}
       </div>
       <button type="button" aria-pressed={muted} onClick={() => mute(open.id)}>
         {muted ? "Unmute their chat" : "Mute their chat"}
