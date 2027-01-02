@@ -227,6 +227,14 @@ export function ApartmentPanel({
       >
         Photo album
       </button>
+      {save.pet && (
+        <button
+          type="button"
+          onClick={() => collectionsBook.set({ open: true, tab: "Pets" })}
+        >
+          Pet portrait album
+        </button>
+      )}
       {ADULT_OK && (
         <button type="button" onClick={() => setGrowing(true)}>
           Grow garden

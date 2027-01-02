@@ -1,88 +1,190 @@
-// A free, five-cue solo pet show; the saved skill determines the score for
-// each correct command, and the ordinary game prize path pays Fame XP.
-// The panel only runs the show; `./usePetShowCompletion.ts` commits the result
-// and prize through the `complete` handler it installs in `./petDesk.ts`.
-// Rules (cues, scoring, ribbons) are in `src/game/hobbies/petTraining.ts`.
+// A free five-cue solo pet show with selectable routines and a three-lane
+// agility course. Scored runs reuse the existing pet show receipt and Fame XP;
+// practice is a safe rehearsal without a prize or persistent completion.
 import { useRef, useState, type JSX } from "react";
 import {
-  answerShowCue,
-  beginPetShow,
   petRibbon,
   TRICKS,
   TRICK_LABEL,
-  type PetShow,
   type Trick,
 } from "../../../../game/hobbies/petTraining.ts";
+import {
+  gateFor,
+  LANES,
+  LANE_LABEL,
+  performPetRoutineCue,
+  ROUTINE_IDS,
+  ROUTINE_LABEL,
+  startPetRoutine,
+  steerPetRoutine,
+  type PetRoutine,
+  type PetRoutineId,
+} from "../../../../game/hobbies/petAgility.ts";
+import type { PetSave } from "../../../../game/venues/outdoors/pet.ts";
+import type { PetAccessory } from "../../../../game/hobbies/petAccessories.ts";
 import { historyFull } from "../../../../game/progression/hobbyHistory.ts";
 import { account } from "../../../net/account.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
-import { cuePet, petDesk, type ShowEntry } from "./petDesk.ts";
+import {
+  choosePetAccessory,
+  cuePet,
+  petDesk,
+  type ShowEntry,
+} from "./petDesk.ts";
 
-/** The solo show: the judge calls five tricks and the player answers each. */
+type Entry = { run: PetRoutine; owner: ShowEntry; practice: boolean };
+
+/** A hidden or stale entry never becomes another player/adoption's result. */
+function entryMatches(
+  entry: Entry,
+  pet: PetSave | null,
+  name: string,
+  accountId: string | undefined,
+): boolean {
+  return (
+    pet !== null &&
+    entry.owner.name === name &&
+    entry.owner.accountId === accountId &&
+    entry.owner.kind === pet.kind &&
+    entry.owner.adoptedAt === pet.adoptedAt
+  );
+}
+
+/** The entry ref rejects stale cues and changes of player or adoption. */
 export function PetShowPanel(): JSX.Element {
-  const { pet, name, complete, accountBound } = petDesk.use();
-  // The saved show history is at capacity and cannot take another until the
-  // account sync catches up (guests are capped locally).
+  const { pet, name, complete, accountBound, act } = petDesk.use();
+  const accountId = account.use().me?.id;
   const full = historyFull(pet?.training.showHistory, accountBound);
-  const [show, setShow] = useState<PetShow | null>(null);
-  // The entry being played, kept out of render state: it snapshots who and
-  // which adoption started the show so a mid-show change can void it.
-  const current = useRef<ShowEntry | null>(null);
-  const start = () => {
-    if (!pet || !complete || full) return;
-    const next = beginPetShow(pet.training, Date.now(), crypto.randomUUID());
-    current.current = {
-      show: next,
-      name,
-      accountId: account.get().me?.id,
-      kind: pet.kind,
-      adoptedAt: pet.adoptedAt,
-    };
-    setShow(next);
+  const [mode, setMode] = useState<PetRoutineId>("classic");
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const current = useRef<Entry | null>(null);
+  const display = (next: Entry | null) => {
+    current.current = next;
+    setEntry(next);
   };
-  // `seen` is the step the clicked button was rendered for; a stale click
-  // (another step already scored) is ignored.
-  const answer = (command: Trick, seen: number) => {
+  const start = (practice: boolean) => {
+    if (!pet || (!practice && (!complete || full))) return;
+    const run = startPetRoutine(
+      pet.training,
+      mode,
+      Date.now(),
+      crypto.randomUUID(),
+    );
+    display({
+      run,
+      practice,
+      owner: {
+        show: run.show,
+        name,
+        accountId: account.get().me?.id,
+        kind: pet.kind,
+        adoptedAt: pet.adoptedAt,
+      },
+    });
+  };
+  /** Scored and practice entries both stop before touching another player's pet. */
+  const activeAt = (seen: number): Entry | null => {
     const active = current.current;
-    if (!active || !pet || !complete || active.show.step !== seen) return;
-    // Name, account or adoption changed since entry: abandon the show rather
-    // than award it to a different pet or player.
-    if (
-      active.name !== name ||
-      active.accountId !== account.get().me?.id ||
-      active.kind !== pet.kind ||
-      active.adoptedAt !== pet.adoptedAt
-    ) {
-      current.current = null;
-      setShow(null);
-      return;
+    if (!active || active.run.show.step !== seen) return null;
+    const latest = petDesk.get();
+    if (!entryMatches(active, latest.pet, latest.name, account.get().me?.id)) {
+      display(null);
+      return null;
     }
-    const next = answerShowCue(active.show, command);
-    // a wrong command leaves the show unchanged (answerShowCue returns it)
-    if (next === active.show) return;
-    cuePet(command);
-    current.current = { ...active, show: next };
-    setShow(next);
-    // the last cue answered: hand the finished show to the App to commit
-    if (next.step === next.cues.length) complete(current.current);
+    return active;
   };
+  const steer = (direction: -1 | 1, seen: number) => {
+    const active = activeAt(seen);
+    if (!active) return;
+    const run = steerPetRoutine(active.run, direction);
+    if (run !== active.run) display({ ...active, run });
+  };
+  const answer = (command: Trick, seen: number) => {
+    const active = activeAt(seen);
+    if (!active || (!active.practice && !complete)) return;
+    const run = performPetRoutineCue(active.run, command);
+    if (run === active.run) return;
+    cuePet(command);
+    const owner = { ...active.owner, show: run.show };
+    display({ ...active, run, owner });
+    if (!active.practice && run.show.step === run.show.cues.length)
+      complete?.(owner);
+  };
+  const shownEntry =
+    entry && entryMatches(entry, pet, name, accountId) ? entry : null;
+  const run = shownEntry?.run;
+  const show = run?.show;
   const cue = show?.cues[show.step];
+  const gate = run ? gateFor(run) : undefined;
   return (
     <Panel title="Pet show" className="game-panel" aria-label="Pet show">
       {pet ? (
         <>
           <p className="game-call">
-            {pet.name} · Follow the judge's five cues.
+            {pet.name} ·{" "}
+            {run && cue
+              ? ROUTINE_LABEL[run.mode]
+              : "Choose a routine or guide a garden course."}
           </p>
-          {show && cue ? (
+          {run && show && cue ? (
             <>
               <p className="game-score">
                 <span>
-                  Trick {show.step + 1} of {show.cues.length}
+                  {gate ? "Gate" : "Trick"} {show.step + 1} of{" "}
+                  {show.cues.length}
                 </span>
                 <span>{show.score} / 100</span>
               </p>
+              {gate && (
+                <>
+                  <p className="game-call">
+                    {gate.label} · {LANE_LABEL[gate.lane]} lane
+                  </p>
+                  <div
+                    className="pet-agility-lanes"
+                    role="group"
+                    aria-label="Agility lanes"
+                  >
+                    {LANES.map((lane) => (
+                      <div
+                        key={lane}
+                        data-gate={gate.lane === lane}
+                        data-pet={run.lane === lane}
+                        className="pet-agility-lane"
+                      >
+                        <strong>{LANE_LABEL[lane]}</strong>
+                        <span>
+                          {gate.lane === lane ? gate.label : "Clear lane"}
+                        </span>
+                        <span className="pet-agility-marker">
+                          {run.lane === lane ? pet.name : "·"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="game-row" role="group" aria-label="Steer pet">
+                    <button
+                      type="button"
+                      disabled={run.lane === 0}
+                      onClick={() => steer(-1, show.step)}
+                    >
+                      Move left
+                    </button>
+                    <button
+                      type="button"
+                      disabled={run.lane === 2}
+                      onClick={() => steer(1, show.step)}
+                    >
+                      Move right
+                    </button>
+                  </div>
+                  <p className="game-call">
+                    Guide to the gate lane, then give the cue. A missed gate is
+                    a safe pass.
+                  </p>
+                </>
+              )}
               <p className="game-call">Judge's cue: {TRICK_LABEL[cue]}</p>
               <div className="game-row" role="group" aria-label="Give a cue">
                 {TRICKS.map((trick) => (
@@ -95,13 +197,7 @@ export function PetShowPanel(): JSX.Element {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  current.current = null;
-                  setShow(null);
-                }}
-              >
+              <button type="button" onClick={() => display(null)}>
                 Leave show
               </button>
             </>
@@ -109,10 +205,39 @@ export function PetShowPanel(): JSX.Element {
             <>
               {show && (
                 <p className="game-score" role="status">
-                  {petRibbon(show.score)} ribbon · {show.score} / 100
+                  {shownEntry?.practice
+                    ? "Practice complete"
+                    : `${petRibbon(show.score)} ribbon`}{" "}
+                  · {show.score} / 100
                 </p>
               )}
-              <PetTrainingRecord pet={pet} />
+              <div
+                className="pet-routine-picker"
+                role="group"
+                aria-label="Choose a routine"
+              >
+                {ROUTINE_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={mode === id}
+                    onClick={() => setMode(id)}
+                  >
+                    {ROUTINE_LABEL[id]}
+                  </button>
+                ))}
+              </div>
+              {mode === "agility" && (
+                <p className="game-call">
+                  Five garden gates. Steer and cue your pet at your own pace, or
+                  enter for a ribbon.
+                </p>
+              )}
+              {mode === "agility" && (
+                <button type="button" onClick={() => start(true)}>
+                  Practice course
+                </button>
+              )}
               {full && (
                 <p role="status">
                   Reconnect to save your completed shows before entering
@@ -122,11 +247,20 @@ export function PetShowPanel(): JSX.Element {
               <button
                 className="game-main"
                 type="button"
-                onClick={start}
+                onClick={() => start(false)}
                 disabled={!complete || full}
               >
                 {show ? "Enter again" : "Enter free show"}
               </button>
+              <PetTrainingRecord
+                pet={pet}
+                {...(act
+                  ? {
+                      onEquip: (id: PetAccessory | null) =>
+                        choosePetAccessory(pet, id),
+                    }
+                  : {})}
+              />
             </>
           )}
         </>

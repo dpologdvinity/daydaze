@@ -15,7 +15,9 @@ Pure hobby, craft, harvest, journal and collection rules. No React or three.js i
 | `museumDonations.ts` | The museum's donation catalog (city finds, rare catches, rare harvests) and who may donate what.                    |
 | `secretChains.ts`    | Year-round physical clue chains: ordered inspections, saved keepsakes and one-time shared hobby milestones.         |
 | `museumTrails.ts`    | Museum field trails: ordered visits to city venues with a fame reward for finishing.                                |
-| `petTraining.ts`     | Pet bond, trick practice and solo shows with ribbons.                                                               |
+| `petTraining.ts`     | Pet bond, trick practice and solo show receipts with ribbons.                                                       |
+| `petAgility.ts`      | Selectable five-cue shows and three-lane agility course.                                                            |
+| `petAccessories.ts`  | Earned portrait and cosmetic accessory eligibility.                                                                 |
 | `restoration.ts`     | Thrift Temple restoration: buy, clean, sand and finish an antique, with provenance and a one-time furniture reward. |
 
 The asset tests (`cookingDishAssets.test.ts`, `farmCropAssets.test.ts`, `hobbyAssets.test.ts`) check that every dish, crop and hobby item has its model or icon.

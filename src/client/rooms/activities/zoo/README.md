@@ -11,6 +11,6 @@ The Daydaze Zoo. Pet adoption, feeding, safari photo hunt and pet show. Rules an
 | `FeedingPanel.tsx`        | Feeding-time order game panel                        |
 | `PetPanel.tsx`            | Pet adoption corner                                  |
 | `petDesk.ts`              | Bridge to the saved pet                              |
-| `PetShowPanel.tsx`        | Solo five-cue pet show                               |
+| `PetShowPanel.tsx`        | Solo five-cue routines and garden agility course     |
 | `usePetShowCompletion.ts` | Prize claim tied to the entering player and adoption |
 | `SafariPanel.tsx`         | Safari photo hunt panel                              |

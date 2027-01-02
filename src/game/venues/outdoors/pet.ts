@@ -10,6 +10,10 @@ import {
   EMPTY_TRAINING,
   type PetTraining,
 } from "../../hobbies/petTraining.ts";
+import {
+  cleanPetAccessory,
+  type PetAccessory,
+} from "../../hobbies/petAccessories.ts";
 import type { Vec2 } from "../../core/walk.ts";
 import { isOneOf, isRecord } from "../../core/typed.ts";
 
@@ -41,6 +45,8 @@ export type PetSave = {
   adoptedAt: number;
   fedAt: number;
   training: PetTraining;
+  /** Earned portrait accessory, or null when explicitly unequipped. */
+  accessory?: PetAccessory | null;
 };
 
 /** Type guard for a known pet kind. */
@@ -62,12 +68,15 @@ export function validatePet(value: unknown): PetSave | null {
   if (!isRecord(value)) return null;
   const { kind, name, adoptedAt, fedAt, training } = value;
   if (!isKind(kind) || !isValidPetName(name) || !isTime(adoptedAt)) return null;
+  const cleanTraining = cleanPetTraining(training);
+  const accessory = cleanPetAccessory(value.accessory, cleanTraining);
   return {
     kind,
     name,
     adoptedAt,
     fedAt: isTime(fedAt) ? fedAt : adoptedAt,
-    training: cleanPetTraining(training),
+    training: cleanTraining,
+    ...(accessory !== undefined ? { accessory } : {}),
   };
 }
 

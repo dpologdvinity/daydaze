@@ -922,3 +922,15 @@ test("plaza pop-up scene and schedule map to each actual live occurrence", () =>
   const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
   for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });
+
+test("pet agility and portrait components request their actual open states", () => {
+  const known = ["zoo-pet-agility", "zoo-pet-show", "apartment-pet-portrait"];
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/zoo/PetShowPanel.tsx"], known),
+    known,
+  );
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/PetPortraitCard.tsx"], known),
+    ["apartment-pet-portrait"],
+  );
+});

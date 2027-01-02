@@ -38,6 +38,13 @@ import {
   beginCraft,
   finishCraft,
 } from "../../src/game/hobbies/crafting.ts";
+import {
+  gateFor,
+  performPetRoutineCue,
+  startPetRoutine,
+  steerPetRoutine,
+} from "../../src/game/hobbies/petAgility.ts";
+import { equipPetAccessory } from "../../src/game/hobbies/petAccessories.ts";
 import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
@@ -2969,4 +2976,76 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("concurrent agility receipts settle once and preserve the earned portrait accessory", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_agility", "Mango");
+  const base = createDefaultSave("Mango");
+  const adoption = adopt("rabbit", "Clover", 1);
+  assert.ok(adoption);
+  base.pet = adoption;
+  assert.notEqual(
+    await persistAccountSave(db, "u_agility", base.name, base, NOW),
+    "busy",
+  );
+  const finish = (id: string, seed: number) => {
+    let run = startPetRoutine(adoption.training, "agility", seed, id);
+    for (let i = 0; i < 5; i++) {
+      const gate = gateFor(run);
+      assert.ok(gate);
+      while (run.lane !== gate.lane)
+        run = steerPetRoutine(run, gate.lane > run.lane ? 1 : -1);
+      run = performPetRoutineCue(run, gate.trick);
+    }
+    assert.equal(run.show.score, 60);
+    const trained = {
+      ...adoption,
+      training: recordPetShow(adoption.training, {
+        ...run.show,
+        accountPending: true,
+      }),
+    };
+    return { ...base, pet: equipPetAccessory(trained, "rose-bow") };
+  };
+  const a = finish("agility-one", 1);
+  const b = finish("agility-two", 2);
+  const [left, right] = await Promise.all([
+    persistAccountSave(db, "u_agility", base.name, a, NOW + 1),
+    persistAccountSave(db, "u_agility", base.name, b, NOW + 2),
+  ]);
+  assert.ok(left !== "busy" && right !== "busy");
+  const settled = await persistAccountSave(
+    db,
+    "u_agility",
+    base.name,
+    b,
+    NOW + 3,
+    true,
+  );
+  assert.ok(settled !== "busy");
+  assert.equal(settled.pet?.training.shows, 2);
+  assert.equal(settled.pet?.training.bestShow, 60);
+  assert.equal(settled.pet?.accessory, "rose-bow");
+  assert.equal(
+    settled.pet?.training.showHistory?.filter((entry) => entry.confirmed)
+      .length,
+    2,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u_agility",
+    base.name,
+    a,
+    NOW + 4,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.pet?.training.shows, 2);
+  assert.equal(retry.coins, settled.coins);
+  assert.equal(retry.progression.xp.fame, settled.progression.xp.fame);
+  assert.equal(
+    loadSave(serializeSave(retry), base.name).pet?.accessory,
+    "rose-bow",
+  );
+  sqlite.close();
 });
