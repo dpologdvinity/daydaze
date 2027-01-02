@@ -359,8 +359,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
   paintball:
     "Splat City. Gear up for sixty seconds of speedball: mark rivals when they lean out of their bunkers, and stay behind yours.",
   market: byTier(
-    "Skyline Supply. Wander the aisles, then grab a snack or a water at Rosa's till: either takes the edge off a buzz.",
-    "Skyline Supply. Wander the aisles, then grab a snack or a water at Rosa's till.",
+    "Skyline Supply. Wander the aisles, sell your produce, then grab a snack or a water at Rosa's till: either takes the edge off a buzz.",
+    "Skyline Supply. Wander the aisles, sell your produce, then grab a snack or a water at Rosa's till.",
   ),
   "laser-tag":
     "Photon Zone. Suit up for a 60-second round: tag rivals when they pop out of cover, and keep cover between you when they fire.",
