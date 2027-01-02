@@ -430,6 +430,20 @@ test("on-demand UI panels map to their respective shots", () => {
   );
 });
 
+test("festival markers and phone select their visible annual festival previews", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/FestivalMapMarkers.tsx"], known),
+    ["festival-map-preview"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/ui/phone/FestivalPhone.tsx"], known),
+    ["festival-phone-preview"],
+  );
+});
+
 test("every component under src/client/ui/ has a mapped shot or is explicitly allowlisted", () => {
   const allKnown = knownShots(
     readFileSync("scripts/shots/screenshots.ts", "utf8"),

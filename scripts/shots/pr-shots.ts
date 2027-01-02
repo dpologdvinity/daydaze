@@ -93,6 +93,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "city-blackout",
   ],
   "CityMap.tsx": ["city-map"],
+  "FestivalMapMarkers.tsx": ["festival-map-preview"],
+  "FestivalPhone.tsx": ["festival-phone-preview"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections", "fish-journal"],
   "CropMasteryList.tsx": ["farm-mastery", "garden-mastery"],
