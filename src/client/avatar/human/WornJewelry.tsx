@@ -13,6 +13,14 @@ import { use, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import type { Jewelry } from "../../../game/avatar/jewelry.ts";
+import type { Wear } from "../../../game/avatar/wardrobe.ts";
+import {
+  isJewelryFitProfiles,
+  jewelryFit,
+  type JewelryFitProfiles,
+  type JewelryFitProfile,
+} from "../../../game/avatar/jewelryFit.ts";
+import { applyJewelryFit } from "./jewelryMorph.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { useGraphics, useDetail } from "../../world/quality.ts";
 import {
@@ -94,6 +102,29 @@ function loadHairKit(): Promise<HairKit | null> {
       return null;
     });
   return hairKit;
+}
+
+// All clothing-fit measurements are shared between worn dolls. An unavailable
+// profile leaves jewelry on its existing skin fit, and can be retried later.
+let fitProfiles: Promise<JewelryFitProfiles | null> | null = null;
+function loadFitProfiles() {
+  fitProfiles ??= fetch("/models/doll/jewelry-fit.json")
+    .then((response): Promise<unknown> | null =>
+      response.ok ? response.json() : null,
+    )
+    .then((data) => {
+      if (!isJewelryFitProfiles(data))
+        throw new Error("bad jewelry fit profiles");
+      return data;
+    })
+    .catch((err: unknown) => {
+      console.warn("jewelry fit profiles failed to load", err);
+      setTimeout(() => {
+        fitProfiles = null;
+      }, RETRY_MS);
+      return null;
+    });
+  return fitProfiles;
 }
 
 /** Every model of a set (the URLs, in order), loaded together; the same list is resolved once. */
@@ -184,6 +215,8 @@ function buildJewelry(
   bones: Map<string, THREE.Bone>,
   rich: boolean,
   hair: HairBuild | null,
+  wear: Wear,
+  profile: JewelryFitProfile | null,
 ): THREE.Group {
   const buckets = new Map<JewelryBucket, Piece[]>();
   const group = new THREE.Group();
@@ -195,7 +228,11 @@ function buildJewelry(
   files.forEach((file, i) => {
     const scene = scenes[i];
     if (!scene) return;
+    const fit = profile
+      ? jewelryFit(file.piece, file.slot, wear, profile)
+      : null;
     for (const mesh of rebound(scene, bones)) {
+      applyJewelryFit(mesh, fit);
       const role = Array.isArray(mesh.material) ? "" : mesh.material.name;
       // The lace's holes and detail come from its original UV texture.
       if (
@@ -211,7 +248,11 @@ function buildJewelry(
         continue;
       }
       const tint = partTint(role, file.metal, file.stone);
-      if (!tint) continue;
+      if (!tint) {
+        if (mesh.userData.ownGeometry === true) mesh.geometry.dispose();
+        mesh.skeleton.dispose();
+        continue;
+      }
       const list = buckets.get(tint.bucket) ?? [];
       list.push({ mesh, color: tint.color });
       buckets.set(tint.bucket, list);
@@ -220,6 +261,14 @@ function buildJewelry(
   for (const [bucket, pieces] of buckets) {
     const material = bucketMaterial(bucket, rich);
     const merged = mergeGarments(pieces);
+    if (merged) {
+      // The merge copied each private fit into its own geometry. Release the
+      // intermediate clones, leaving cached model geometry untouched.
+      for (const { mesh } of pieces) {
+        if (mesh.userData.ownGeometry === true) mesh.geometry.dispose();
+        mesh.skeleton.dispose();
+      }
+    }
     const meshes = merged
       ? [merged]
       : pieces.map(({ mesh, color }) => {
@@ -258,6 +307,7 @@ function buildJewelry(
  */
 export function WornJewelry({
   jewelry,
+  wear,
   suffix,
   bones,
   restInverse,
@@ -266,6 +316,8 @@ export function WornJewelry({
   onMeshes,
 }: {
   jewelry: Jewelry;
+  /** Actual worn clothing (empty on the bare body or in swimwear). */
+  wear: Wear;
   suffix: string;
   bones: Map<string, THREE.Bone>;
   /** Each bone's inverse world matrix at rest, for the hair pieces. */
@@ -287,6 +339,17 @@ export function WornJewelry({
   const kitLoad = worn.length && hairKey ? loadHairKit() : NO_KIT;
   const scenes = use(loadSet(files.map((f) => f.url)));
   const kit = use(kitLoad);
+  const needsFit =
+    Boolean(wear.top || wear.dress || wear.outer) &&
+    files.some(
+      ({ slot }) =>
+        slot === "neck" ||
+        slot === "chest" ||
+        slot === "wristL" ||
+        slot === "wristR",
+    );
+  const profiles = use(needsFit ? loadFitProfiles() : NO_KIT);
+  const profile = profiles?.[suffix === "-m" ? "-m" : ""] ?? null;
   const hair = useMemo(
     () =>
       kit && hairKey && worn.length
@@ -297,8 +360,8 @@ export function WornJewelry({
   const rich = useHighDetail;
   const { shadows } = useGraphics();
   const group = useMemo(
-    () => buildJewelry(files, scenes, bones, rich, hair),
-    [files, scenes, bones, rich, hair],
+    () => buildJewelry(files, scenes, bones, rich, hair, wear, profile),
+    [files, scenes, bones, rich, hair, wear, profile],
   );
   useEffect(() => {
     group.traverse((o) => {

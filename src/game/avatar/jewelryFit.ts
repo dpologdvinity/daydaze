@@ -43,3 +43,54 @@ export function jewelryFit(
   if (inner?.neckline != null && drop >= inner.neckline) return "over_top";
   return null;
 }
+
+/** Both shipped body profiles, fetched once by the renderer. */
+export type JewelryFitProfiles = {
+  "": JewelryFitProfile;
+  "-m": JewelryFitProfile;
+};
+
+const finite = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/** Guard the measured data before it can influence a mesh. */
+function isCoverage(value: unknown): value is GarmentCoverage {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "neckline" in value &&
+    (value.neckline === null || finite(value.neckline)) &&
+    "sleeveL" in value &&
+    typeof value.sleeveL === "boolean" &&
+    "sleeveR" in value &&
+    typeof value.sleeveR === "boolean"
+  );
+}
+
+function isProfile(value: unknown): value is JewelryFitProfile {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "garments" in value &&
+    typeof value.garments === "object" &&
+    value.garments !== null &&
+    Object.values(value.garments).every(isCoverage) &&
+    "drops" in value &&
+    typeof value.drops === "object" &&
+    value.drops !== null &&
+    Object.values(value.drops).every(finite)
+  );
+}
+
+export function isJewelryFitProfiles(
+  value: unknown,
+): value is JewelryFitProfiles {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "" in value &&
+    isProfile(value[""]) &&
+    "-m" in value &&
+    isProfile(value["-m"])
+  );
+}

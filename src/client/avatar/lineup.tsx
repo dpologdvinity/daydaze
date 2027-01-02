@@ -43,7 +43,11 @@ import {
   type Metal,
   type Stone,
 } from "../../game/avatar/jewelry.ts";
-import { decodeWear } from "../../game/avatar/wardrobe.ts";
+import {
+  decodeWear,
+  encodeWear,
+  type Wear,
+} from "../../game/avatar/wardrobe.ts";
 import { ToonDoll as Doll } from "./Doll.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";
 import {
@@ -530,6 +534,35 @@ const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
   jewelry,
 }));
 
+/** Same jewelry on five necklines, so the fit can be compared directly. */
+const JEWEL_OVER_LOOKS: Look[] = (
+  [
+    { top: { id: "white-tee", color: "#253d62" } },
+    { top: { id: "velour-hoodie", color: "#253d62" } },
+    {
+      top: { id: "white-tee", color: "#253d62" },
+      outer: { id: "quilted-puffer", color: "#253d62" },
+    },
+    { top: { id: "v-neck-top", color: "#253d62" } },
+    { top: { id: "bandeau", color: "#253d62" } },
+  ] satisfies Wear[]
+).map((wear, i) =>
+  jewelMen({
+    ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+    hairStyle: "buns",
+    wear: encodeWear({
+      bottom: { id: "straight-jeans", color: "#323842" },
+      ...wear,
+    }),
+    jewelry: jewels([
+      ["neck", "velvet-choker", "gold", "diamond"],
+      ["chest", "medallion", "gold"],
+      ["wristL", "watch-classic", "gold"],
+      ["wristR", "bangle-stack", "gold"],
+    ]),
+  }),
+);
+
 /**
  * Every hair piece once: eight hairstyles (a ponytail for the scrunchie, a
  * top knot for the sticks), each in one headband, one back piece and one
@@ -959,6 +992,20 @@ const SHOTS = {
     x: (i: number) => (i - 2) * 0.5,
     cam: [0, 1.38, 2.3] as const,
     target: [0, 1.3, 0] as const,
+    fov: 34,
+  },
+  "jewel-over-neck": {
+    looks: JEWEL_OVER_LOOKS,
+    x: (i: number) => (i - 2) * 0.55,
+    cam: [0, 1.4, 2.55] as const,
+    target: [0, 1.4, 0] as const,
+    fov: 34,
+  },
+  "jewel-over-wrist": {
+    looks: JEWEL_OVER_LOOKS.slice(0, 3),
+    x: (i: number) => (i - 1) * 0.75,
+    cam: [0, 0.9, 2.3] as const,
+    target: [0, 0.95, 0] as const,
     fov: 34,
   },
   "jewel-hands": {

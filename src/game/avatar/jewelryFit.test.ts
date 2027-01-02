@@ -1,8 +1,14 @@
 // Layer selection for jewelry on the actual worn garment's measured coverage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { jewelryFit, type JewelryFitProfile } from "./jewelryFit.ts";
-import type { Wear } from "./wardrobe.ts";
+import { readFileSync } from "node:fs";
+import { JEWELRY } from "./jewelry.ts";
+import {
+  isJewelryFitProfiles,
+  jewelryFit,
+  type JewelryFitProfile,
+} from "./jewelryFit.ts";
+import { GARMENTS, type Wear } from "./wardrobe.ts";
 
 const profile: JewelryFitProfile = {
   garments: {
@@ -60,4 +66,60 @@ test("wrist jewelry follows covered wrists independently and other slots stay on
   );
   assert.equal(jewelryFit("stud", "lobeL", hoodie, profile), null);
   assert.equal(jewelryFit("box-chain", "chest", tee, profile), null);
+});
+
+test("validates the downloaded fit profiles before use", () => {
+  assert.ok(isJewelryFitProfiles({ "": profile, "-m": profile }));
+  assert.equal(isJewelryFitProfiles(null), false);
+  assert.equal(isJewelryFitProfiles({ "": profile }), false);
+  assert.equal(
+    isJewelryFitProfiles({
+      "": { ...profile, drops: { heart: "bad" } },
+      "-m": profile,
+    }),
+    false,
+  );
+  assert.equal(
+    isJewelryFitProfiles({
+      "": {
+        ...profile,
+        garments: { tee: { neckline: NaN, sleeveL: true, sleeveR: true } },
+      },
+      "-m": profile,
+    }),
+    false,
+  );
+  assert.equal(
+    isJewelryFitProfiles({
+      "": {
+        ...profile,
+        garments: { tee: { neckline: null, sleeveL: "true", sleeveR: true } },
+      },
+      "-m": profile,
+    }),
+    false,
+  );
+});
+
+test("both body profiles measure every top, dress, outer and neck piece", () => {
+  const data: unknown = JSON.parse(
+    readFileSync(
+      new URL("../../../public/models/doll/jewelry-fit.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(isJewelryFitProfiles(data));
+  for (const suffix of ["", "-m"] as const) {
+    const profile = data[suffix];
+    for (const garment of GARMENTS)
+      if (
+        garment.slot === "top" ||
+        garment.slot === "dress" ||
+        garment.slot === "outer"
+      )
+        assert.ok(profile.garments[garment.id], garment.id + suffix);
+    for (const piece of JEWELRY)
+      if (piece.kind === "collar" || piece.kind === "necklace")
+        assert.notEqual(profile.drops[piece.id], undefined, piece.id + suffix);
+  }
 });

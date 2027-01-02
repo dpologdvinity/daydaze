@@ -65,18 +65,35 @@ function hit(surfaces: Mesh[], at: Vector3, direction: Vector3, far = 0.5) {
   return ray.intersectObjects(surfaces, false)[0]?.distance;
 }
 
+/** Sample the body's own front surface once per body. Every garment is
+ * measured against an identical set of rays. */
+function frontRows(body: Mesh[], neck: Vector3) {
+  const direction = new Vector3(0, 0, -1);
+  const rows = [];
+  for (let depth = -0.06; depth < 0.4; depth += 0.005) {
+    const samples = [-0.012, 0, 0.012].map((x) => {
+      const at = new Vector3(x, neck.y - depth, neck.z + 0.4);
+      return { at, skin: hit(body, at, direction) };
+    });
+    rows.push({ depth, samples });
+  }
+  return rows;
+}
+
 /** Measure the uppermost continuous center-front cloth below the neck joint.
  * Ignore back-only intersections and sparse drawstrings by requiring coverage
  * on two of three nearby front rays on consecutive 5 mm rows. */
-function neckline(garment: Mesh[], body: Mesh[], neck: Vector3): number | null {
+function neckline(
+  garment: Mesh[],
+  rows: ReturnType<typeof frontRows>,
+): number | null {
+  const direction = new Vector3(0, 0, -1);
   let covered = false;
-  for (let depth = -0.06; depth < 0.4; depth += 0.005) {
-    const hits = [-0.012, 0, 0.012].filter((x) => {
-      const at = new Vector3(x, neck.y - depth, neck.z + 0.4);
-      const direction = new Vector3(0, 0, -1);
-      const skin = hit(body, at, direction);
+  for (const { depth, samples } of rows) {
+    const hits = samples.filter(({ at, skin }) => {
+      if (skin === undefined) return false;
       const cloth = hit(garment, at, direction);
-      return skin !== undefined && cloth !== undefined && cloth <= skin + 0.002;
+      return cloth !== undefined && cloth <= skin + 0.002;
     });
     const row = hits.length >= 2;
     if (covered && row) return Math.round((depth - 0.005) * 1000) / 1000;
@@ -91,17 +108,22 @@ function sleeve(garment: Mesh[], hand: Vector3, fore: Vector3): boolean {
   const axis = hand.clone().sub(fore).normalize();
   const u = new Vector3(0, 0, 1).cross(axis).normalize();
   const v = axis.clone().cross(u);
-  const at = hand.clone().addScaledVector(axis, -0.012);
-  let coverage = 0;
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4;
-    const direction = u
-      .clone()
-      .multiplyScalar(Math.cos(angle))
-      .addScaledVector(v, Math.sin(angle));
-    if (hit(garment, at, direction, 0.085) !== undefined) coverage++;
+  // A watch's strap spans the section 18 mm above the joint; a sleeve
+  // that reaches its upper edge also overlaps the piece.
+  for (const back of [0.012, 0.026]) {
+    const at = hand.clone().addScaledVector(axis, -back);
+    let coverage = 0;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      const direction = u
+        .clone()
+        .multiplyScalar(Math.cos(angle))
+        .addScaledVector(v, Math.sin(angle));
+      if (hit(garment, at, direction, 0.085) !== undefined) coverage++;
+    }
+    if (coverage >= 4) return true;
   }
-  return coverage >= 4;
+  return false;
 }
 
 /** Front-most low point includes pendants, measured below the neck joint. */
@@ -131,6 +153,7 @@ for (const suffix of ["", "-m"]) {
     joint(body.bones, "RightForeArm"),
   ] as const;
   const profile: JewelryFitProfile = { garments: {}, drops: {} };
+  const rows = frontRows(body.surfaces, neck);
   for (const garment of GARMENTS) {
     if (
       garment.slot !== "top" &&
@@ -141,7 +164,7 @@ for (const suffix of ["", "-m"]) {
     const asset = garmentAsset(garment.slot, garment.id);
     const { surfaces } = await readModel(`${asset.model}${suffix}.glb`);
     const coverage: GarmentCoverage = {
-      neckline: neckline(surfaces, body.surfaces, neck),
+      neckline: neckline(surfaces, rows),
       sleeveL: sleeve(surfaces, ...left),
       sleeveR: sleeve(surfaces, ...right),
     };
