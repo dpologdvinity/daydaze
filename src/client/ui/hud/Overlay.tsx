@@ -154,6 +154,16 @@ const CityFindAction = lazy(() =>
     default: m.CityFindAction,
   })),
 );
+const MetalDetectorAction = lazy(() =>
+  import("../../city/events/MetalDetectorAction.tsx").then((m) => ({
+    default: m.MetalDetectorAction,
+  })),
+);
+const MetalDetectorPanel = lazy(() =>
+  import("../../city/events/MetalDetectorPanel.tsx").then((m) => ({
+    default: m.MetalDetectorPanel,
+  })),
+);
 const CarPicker = lazy(() =>
   import("../../city/traffic/CarPicker.tsx").then((m) => ({
     default: m.CarPicker,
@@ -848,6 +858,12 @@ export function Overlay({
             {room === "city" && (
               <LazyPanel>
                 <CityFindAction />
+              </LazyPanel>
+            )}
+            {room === "city" && (
+              <LazyPanel>
+                <MetalDetectorAction />
+                <MetalDetectorPanel />
               </LazyPanel>
             )}
             {/* Ranked actions: `priority` orders them (lower first); the ActionDock

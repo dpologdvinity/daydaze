@@ -76,6 +76,11 @@ export interface SavedGame {
       string
     >
   >;
+  metalDetecting?: {
+    detectorOwned: boolean;
+    journal: string[];
+    totalDigs: number;
+  };
   farm?: {
     groceries: Record<string, number>;
     mastery?: Record<string, { harvests: number; rare: number }>;

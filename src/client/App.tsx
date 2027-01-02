@@ -49,6 +49,8 @@ import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
 import { useMuseumDonations } from "./rooms/activities/museum/useMuseumDonations.ts";
 import { useCityFinds } from "./city/events/useCityFinds.ts";
+import { useMetalDetecting } from "./city/events/useMetalDetecting.ts";
+import "./city/events/metalDetector.css";
 import { useCrafting } from "./rooms/home/crafting/useCrafting.ts";
 import { useCooking } from "./rooms/home/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
@@ -800,6 +802,7 @@ export function App() {
   // a short line about a shut door, such as an 18+ venue's, or a cold event
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
+  useMetalDetecting(save, latest, setSave, setNotice);
   useMuseumDonations(save, latest, setSave);
   useLayoutEffect(
     () => secretDesk.set({ journal: save.secretChains }),

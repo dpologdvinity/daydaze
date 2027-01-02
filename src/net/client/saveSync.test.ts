@@ -434,3 +434,38 @@ test("secret journals keep the furthest step for the same profile and stay priva
     undefined,
   );
 });
+
+test("metal detecting journals merge for the same profile and stay private on switch", () => {
+  const base = { ...createDefaultSave("Mango"), profileId: "same-profile" };
+  const current = {
+    ...base,
+    metalDetecting: {
+      detectorOwned: true,
+      journal: ["brass-trolley-token"] as const,
+      siteCooldowns: { "park-1": 2000 },
+      totalDigs: 1,
+    },
+  };
+  const cloud = {
+    ...base,
+    metalDetecting: {
+      detectorOwned: true,
+      journal: ["harbor-half-dollar"] as const,
+      siteCooldowns: { "beach-1": 1000, "park-1": 500 },
+      totalDigs: 1,
+    },
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(merged.save.metalDetecting?.journal, [
+    "brass-trolley-token",
+    "harbor-half-dollar",
+  ]);
+  assert.equal(merged.save.metalDetecting?.siteCooldowns["park-1"], 2000);
+  assert.equal(merged.save.metalDetecting?.siteCooldowns["beach-1"], 1000);
+  assert.equal(merged.dirty, true);
+  const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
+  assert.equal(
+    mergePlayerCloudSave(base, current, other).save.metalDetecting,
+    undefined,
+  );
+});

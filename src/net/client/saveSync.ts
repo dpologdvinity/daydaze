@@ -7,6 +7,7 @@ import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
 import { mergeSecretJournals } from "../../game/hobbies/secretChains.ts";
+import { mergeMetalDetecting } from "../../game/hobbies/metalDetecting.ts";
 
 /** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
 type Timers = {
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "metalDetecting",
     "coins",
     "courier",
   ]);
@@ -215,6 +217,10 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  const metalDetecting = sameSaveIdentity(current, cloud)
+    ? mergeMetalDetecting(cloud.metalDetecting, current.metalDetecting)
+    : cloud.metalDetecting;
+  const metalDirty = metalDetecting !== cloud.metalDetecting;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -226,7 +232,8 @@ export function mergePlayerCloudSave(
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !metalDirty
   )
     return merged;
   return {
@@ -237,6 +244,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(metalDetecting ? { metalDetecting } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -245,6 +253,7 @@ export function mergePlayerCloudSave(
       strainsDirty,
       meetsDirty,
       secretsDirty,
+      metalDirty,
       photosDirty,
     ].some(Boolean),
   };

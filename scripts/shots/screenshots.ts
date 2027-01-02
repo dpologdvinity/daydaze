@@ -35,6 +35,8 @@ import {
   placeFurniture,
   type Furniture,
 } from "../../src/game/home/decor.ts";
+import { activeSitesForDay } from "../../src/game/hobbies/metalDetecting.ts";
+import { dayOf } from "../../src/game/economy/challenges.ts";
 import { pickableShots } from "./pr-shots.ts";
 import { expandShots, shard, spotIds } from "./shot-plan.ts";
 import { waitForFrames } from "../wait-for-frames.ts";
@@ -3387,6 +3389,23 @@ const SHOTS: {
     act: furnitureReady,
   })),
   { name: "city-overview", query: "room=city" },
+  {
+    name: "metal-detector",
+    query: `room=city&time=12:00&weather=clear&at=${activeSitesForDay(dayOf(Date.now()), "clear")[0].site.position.join(",")}`,
+    act: async (page) => {
+      const { dockAction } = await import("../../e2e/dock.ts");
+      await (await dockAction(page, "Get detector")).click();
+      const detector = page.getByRole("region", { name: "Metal detector" });
+      await detector
+        .getByRole("button", { name: "Claim free detector" })
+        .click();
+      await expect(detector.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "100",
+        { timeout: 120_000 },
+      );
+    },
+  },
   {
     name: "city-find-low",
     query:
