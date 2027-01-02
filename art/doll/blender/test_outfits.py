@@ -173,6 +173,11 @@ def round_the_jeans(key, swell):
 
 assert (hem_after[:, 2] == hem_before[:, 2]).all() and (np.linalg.norm(hem_after[:, :2], axis=1) >= np.linalg.norm(hem_before[:, :2], axis=1) - 1e-6).all(), "a hem moved up, down or in"
 assert round_the_jeans(None, 1).min() > outfits.HEM_OVER - 0.001, f"the hem sits {round_the_jeans(None, 1).min():.3f} m off the jeans, inside them"
+# below the crotch (CROTCH under the hip joint) nothing moves: the legs part there
+low_hem = ball("Top_low_hem", 0.16)
+low_jeans = ball("Bottom_low", 0.17)
+outfits.layer(ball("Body_low", 0.15), [low_hem, low_jeans], hip=1.4 + outfits.CROTCH, waist=2.0)  # the crotch at 1.4: the whole ball is below it
+assert np.allclose(off_skin(low_hem), 0.01, atol=0.002), "a hem below the crotch was pushed"
 assert round_the_jeans("plus", 1.12).min() > outfits.HEM_OVER - 0.001, f"in plus the hem sits {round_the_jeans('plus', 1.12).min():.3f} m off the swollen jeans"
 assert np.allclose(off_skin(loose_top), 0.05, atol=0.002), "a hem already outside the jeans moved"
 assert np.allclose(off_skin(hem_top, "under_outer"), off_skin(hem_top), atol=0.002), "under a coat the pushed hem moved again"

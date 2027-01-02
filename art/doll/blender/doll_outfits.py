@@ -1034,6 +1034,7 @@ HEM_OVER = 0.006
 # a bottom wide only above the waist still threw hems 11 cm out there.
 HEM_CAP = 0.03
 HEM_KEEP = 0.04  # meters: the most basis slack a hem carries into a body shape (hem_over)
+CROTCH = 0.06  # meters below the hip joint the legs part: hem_over stops there
 # meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
 # joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
 # over BELT_EASE, lie at most BELT off the skin in every body shape, so any
@@ -1295,17 +1296,22 @@ def over_cloth(co, ramp, union, gap, faces=()):
     return co, clearance
 
 
-def hem_over(ob, union, waist):
+def hem_over(ob, union, waist, low):
     """A top's hem below the waistband (from HEM_FREE above `waist` down,
-    easing in over HEM_EASE above that; sleeves left out) stands HEM_OVER
-    outside the trousers (`union`, from trouser_union) at its height: in the
-    basis against them as built, and in each of BODY_SHAPES against them in
-    that shape, since a fuller body moves the top and the jeans by different
-    amounts (#651). Every other key keeps its offset from the basis."""
+    easing in over HEM_EASE above that, to `low`; sleeves left out) stands
+    HEM_OVER outside the trousers (`union`, from trouser_union) at its
+    height: in the basis against them as built, and in each of BODY_SHAPES
+    against them in that shape, since a fuller body moves the top and the
+    jeans by different amounts (#651). Every other key keeps its offset
+    from the basis. shortcut: `low` is just above the crotch; below it the
+    legs part and a level ray from the body's axis crosses a leg, which
+    threw a corset's garter rings out flat around the thighs. Cloth there
+    (garter straps, a long tail) keeps its own fit; give it per-leg axes
+    (leg_rays) when a long shirt tail shows the jeans."""
     keys = ob.data.shape_keys.key_blocks
     count = len(ob.data.vertices)
     basis = read_key(keys["Basis"], count)
-    ramp = np.clip((waist + HEM_FREE + HEM_EASE - basis[:, 2]) / HEM_EASE, 0, 1) * (arm_weight(ob) < 0.05)
+    ramp = np.clip((waist + HEM_FREE + HEM_EASE - basis[:, 2]) / HEM_EASE, 0, 1) * (arm_weight(ob) < 0.05) * (basis[:, 2] > low)
     if not ramp.any():
         return
     faces = [tuple(p.vertices) for p in ob.data.polygons]
@@ -1391,7 +1397,7 @@ def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
         if kind not in ("Top", "Dress") and ob.name not in skirts:
             continue
         if kind == "Top" and trousers:
-            hem_over(ob, union, waist)
+            hem_over(ob, union, waist, hip - CROTCH)
         co = np.array([v.co[:] for v in ob.data.vertices])
         normals, offsets = skin_offsets(skin, co)
         # 0 well above the waistband, 1 from HEM_FREE above the waist down
