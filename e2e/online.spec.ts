@@ -535,15 +535,21 @@ async function waitForCityMoveCredit(page: Page) {
     () => {
       const frames: unknown = Reflect.get(window, "__ddNet");
       if (!Array.isArray(frames)) return false;
-      const last = frames.findLast(
-        (frame: unknown): frame is { at: number } =>
-          typeof frame === "object" &&
-          frame !== null &&
-          Reflect.get(frame, "dir") === "out" &&
-          Reflect.get(frame, "type") === "update" &&
-          typeof Reflect.get(frame, "at") === "number",
-      );
-      return last !== undefined && Date.now() - last.at > 2_000;
+      // Inspect the existing development frame ring without requiring a
+      // newer array API than the browser test's TypeScript target.
+      let last: number | null = null;
+      for (const frame of frames) {
+        const value: unknown = frame;
+        if (typeof value !== "object" || value === null) continue;
+        const at: unknown = Reflect.get(value, "at");
+        if (
+          Reflect.get(value, "dir") === "out" &&
+          Reflect.get(value, "type") === "update" &&
+          typeof at === "number"
+        )
+          last = at;
+      }
+      return last !== null && Date.now() - last > 2_000;
     },
     null,
     { timeout: 120_000 },
