@@ -168,7 +168,6 @@ export const HAIR_STYLES = [
   { id: "low-bun", label: "Low bun" },
   { id: "textured-low-bun", sourceColor: true, label: "Messy low bun" },
   { id: "ray-ponytail", sourceColor: true, label: "Layered ponytail" },
-  { id: "reddish-waves", sourceColor: true, label: "Long flowing waves" },
   { id: "slick-pony", sourceColor: true, label: "Slick-back pony" },
   { id: "half-up-pony", sourceColor: true, label: "Half-up pony" },
   { id: "two-braids", label: "Boxer braids" },

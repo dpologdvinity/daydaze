@@ -75,8 +75,6 @@ SKIP = {
     "spiral-curls",
     "mid-curly",
     "curly-bob",
-    # The source wig has its own scalp shell.
-    "reddish-waves",
     *hair_built.STYLE_IDS,
 }
 

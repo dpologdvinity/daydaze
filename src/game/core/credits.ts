@@ -4347,14 +4347,6 @@ export const CREDITS: readonly {
           "Layered ponytail on both doll bodies, fitted from the source mannequin with all 82,436 hair triangles and original diffuse and metallic-roughness maps (art/doll/blender/refit_hair.py).",
       },
       {
-        title: "Long reddish hair for game",
-        author: "CarlosTorresVFX",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/0664c544ecd149d48067e3c54a90a638",
-        usedFor:
-          "Long flowing waves on both doll bodies with all 43,956 source card and wig triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
-      },
-      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",

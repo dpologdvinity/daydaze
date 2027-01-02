@@ -159,7 +159,7 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
-    # Three individually licensed full-detail textured sources (#1138).
+    # Individually licensed full-detail textured sources (#1138).
     "textured-low-bun": {
         "src": "hair-sketchfab-cliffunderside-messy-low-bun-female-hairstyle-db7a6",
         "head": "geo_Head_M_Head_0", "keep": ["geo_Hair_M_Hair_0"],
@@ -171,12 +171,6 @@ STYLES: dict[str, dict] = {
         "head": "human_female_base_Head_0", "keep": ["Hair_grid_mesh", "FrontHair.001_grid_mesh", "PonyTail_grid_mesh"],
         "textures": True, "original_maps": True, "authored_normals": True,
         "crown_ease": 0.06, "lift": 0.003, "swing": (0.0, 0.07, 0.06),
-    },
-    "reddish-waves": {
-        "src": "hair-sketchfab-carlostorresvfx-long-reddish-hair-for-game-0664c",
-        "ref": ["Object_2"], "cap": ["Wig_GEO"], "underlay_cap": True,
-        "textures": True, "original_maps": True, "authored_normals": True,
-        "crown_ease": 0.06, "lift": 0.003,
     },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
