@@ -2970,3 +2970,37 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
 });
+
+test("the cosmetic hidden entrance journal merges without paying account XP", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_night", "Kai");
+  const base = createDefaultSave("Kai");
+  await persistAccountSave(
+    db,
+    "u_night",
+    base.name,
+    { ...base, afterHoursVisits: ["amber-door"] },
+    NOW,
+  );
+  const next = await persistAccountSave(
+    db,
+    "u_night",
+    base.name,
+    { ...base, afterHoursVisits: ["steel-door"] },
+    NOW + 1,
+  );
+  assert.ok(next !== "busy");
+  assert.deepEqual(next.afterHoursVisits, ["amber-door", "steel-door"]);
+  assert.deepEqual(next.progression.xp, base.progression.xp);
+  const again = await persistAccountSave(
+    db,
+    "u_night",
+    base.name,
+    { ...base, afterHoursVisits: ["amber-door"] },
+    NOW + 2,
+  );
+  assert.ok(again !== "busy");
+  assert.deepEqual(again.afterHoursVisits, next.afterHoursVisits);
+  assert.equal(weeklyXp(sqlite, "u_night"), 0);
+  sqlite.close();
+});

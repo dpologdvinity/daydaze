@@ -17,5 +17,6 @@ city coordinates, furniture constants, a walkable floor polygon and solid
   `pulseDecor` (Pulse's portal footings), `arcadeBar` (Player 2),
   `clubFloors` (floors shared by Velvet Room, Pulse, Clay Day, Aquarium).
 - `musicRooms`: rooms whose track gets the high-audio lift.
+- `afterHours`: nightly hidden entrance windows, rotating colors, physical approach checks and cosmetic route discovery receipts. The Back Room and Bassline retain their existing public entrances.
 - `nightLook`: the weekly club nights' lighting looks, laser and confetti
   motion math, and decor bounds for walk-in storefronts.

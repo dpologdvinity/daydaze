@@ -12,6 +12,7 @@ The city's timed and one-off events as seen from the client: the park band, the 
 
 | File                    | What it does                                                                                                |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `AfterHoursDoors.tsx`   | The out-of-the-way entrance markers at the Back Room and Bassline; normal click-to-walk targets             |
 | `BandShell.tsx`         | The park band shell: instanced shell, chairs and instruments, the band and audience dolls, the band's music |
 | `FarmersMarket.tsx`     | The Uptown farmers market: stalls all week, produce, bunting, signs and vendors on weekends                 |
 | `NightMarket.tsx`       | The Chinatown/Koreatown night market: stalls, lanterns, steam, sounds and the nearest vendors as dolls      |

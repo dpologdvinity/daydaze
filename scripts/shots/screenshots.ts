@@ -3487,6 +3487,44 @@ const SHOTS: {
     query: "room=city&time=22:00",
     act: furnitureReady,
   },
+  {
+    name: "after-hours-amber",
+    query:
+      "room=city&time=20:00&at=151,-62&view=room&cam=153,2.2,-65,151,1.2,-60",
+    act: async (page) => {
+      await expect(
+        page.getByRole("button", { name: "Enter hidden door" }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  {
+    name: "after-hours-cobalt",
+    query:
+      "room=city&time=22:30&at=133.5,76&view=room&cam=130,2.2,78,136,1.2,76",
+    act: async (page) => {
+      await expect(
+        page.getByRole("button", { name: "Enter hidden door" }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  {
+    name: "after-hours-amber-room",
+    query: "room=back-room&time=21:30",
+    act: async (page) => {
+      await expect(
+        page.getByText("Violet card lounge", { exact: false }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  {
+    name: "after-hours-cobalt-room",
+    query: "room=warehouse&time=00:30",
+    act: async (page) => {
+      await expect(
+        page.getByText("Magenta deck session", { exact: false }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
   // the far city (feat/far-city): elevated views over the blocks past the
   // near load, and the avenue under the El
   ...[

@@ -6,6 +6,7 @@
 // layout and rules come from src/game/city/; the layers mounted at the bottom
 // (traffic/, crowd/, park/, events/, street/, buildings/) draw the rest. World
 // mounts it for the "city" room.
+import { AfterHoursDoors } from "./events/AfterHoursDoors.tsx";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   lazy,
@@ -867,6 +868,7 @@ export function CityScene({
       <Ocean />
       <Fishing player={player} spot="boardwalk" />
       {/* the horizon's ships, far twins, riding the swell past the surf */}
+      {!indoorLow && <AfterHoursDoors onPick={onPick} />}
       {/* indoorLow: inside a walk-in on the low tier, far detail is hidden */}
       <group visible={!indoorLow}>
         <Suspense fallback={null}>

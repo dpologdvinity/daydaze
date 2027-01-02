@@ -7,6 +7,7 @@
 // saves (see server/migrations/). Every write is optimistic: it succeeds only
 // if the row is still at the revision (`rev`) it was read at.
 
+import { mergeAfterHoursVisits } from "../../src/game/venues/nightlife/afterHours.ts";
 import {
   COURIER_DURATION,
   validCourierRoute,
@@ -609,6 +610,10 @@ export async function persistAccountSaveWithRev(
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
     const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
+    const afterHoursVisits = mergeAfterHoursVisits(
+      stored?.afterHoursVisits ?? [],
+      save.afterHoursVisits ?? [],
+    );
     const photoAssignments = mergePhotoAssignments(
       stored?.photoAssignments ?? [],
       save.photoAssignments ?? [],
@@ -627,6 +632,7 @@ export async function persistAccountSaveWithRev(
       ),
       ...(carMeets ? { carMeets } : {}),
       ...(photoAssignments.length ? { photoAssignments } : {}),
+      ...(afterHoursVisits.length ? { afterHoursVisits } : {}),
       progression: progressionOf(scored.state),
     };
     const hobbyXp = {

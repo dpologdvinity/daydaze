@@ -4,6 +4,11 @@
 // display-name rules and random guest names.
 
 import {
+  cleanAfterHoursVisits,
+  mergeAfterHoursVisits,
+  type AfterHoursId,
+} from "./venues/nightlife/afterHours.ts";
+import {
   cleanCourier,
   NO_COURIER,
   type CourierSave,
@@ -227,6 +232,8 @@ export type SaveV1 = {
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
+  /** Discovered alternate nightlife entrances, cosmetic only. */
+  afterHoursVisits?: readonly AfterHoursId[];
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -395,6 +402,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
+  const afterHoursVisits = cleanAfterHoursVisits(save.get("afterHoursVisits"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
@@ -497,6 +505,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
+    ...(afterHoursVisits.length ? { afterHoursVisits } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),
@@ -561,6 +570,11 @@ export function adoptStoredSave(
   );
   if (photoAssignments !== storedPhotos)
     merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
+  const afterHoursVisits = mergeAfterHoursVisits(
+    stored.afterHoursVisits ?? [],
+    current.afterHoursVisits ?? [],
+  );
+  if (afterHoursVisits.length) merged = { ...merged, afterHoursVisits };
   return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 

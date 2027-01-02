@@ -434,3 +434,22 @@ test("secret journals keep the furthest step for the same profile and stay priva
     undefined,
   );
 });
+
+test("hidden door discoveries merge for one player and remain private across account switches", () => {
+  const cloud = {
+    ...createDefaultSave("Kai"),
+    afterHoursVisits: ["amber-door"] as const,
+  };
+  const current = {
+    ...createDefaultSave("Kai"),
+    afterHoursVisits: ["steel-door"] as const,
+  };
+  const merged = mergePlayerCloudSave(current, current, cloud);
+  assert.deepEqual(merged.save.afterHoursVisits, ["amber-door", "steel-door"]);
+  assert.equal(merged.dirty, true);
+  const other = createDefaultSave("Other");
+  assert.equal(
+    mergePlayerCloudSave(current, current, other).save.afterHoursVisits,
+    undefined,
+  );
+});

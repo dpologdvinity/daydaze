@@ -5,6 +5,16 @@
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
 import {
+  AFTER_HOURS,
+  canEnterAfterHours,
+  discoverAfterHours,
+  type AfterHoursId,
+} from "../game/venues/nightlife/afterHours.ts";
+import {
+  AfterHoursPanel,
+  afterHoursOnFoot,
+} from "./ui/panels/AfterHoursPanel.tsx";
+import {
   lazy,
   useCallback,
   useEffect,
@@ -1329,6 +1339,30 @@ export function App() {
     [here.room],
   );
 
+  // A hidden alternate door is only usable from its actual alley approach.
+  // Existing room travel still enforces jail and age rules and plays door audio.
+  const enterAfterHours = (id: AfterHoursId) => {
+    if (
+      !canEnterAfterHours(
+        id,
+        here.room,
+        venue,
+        playerSpot,
+        cityHour(),
+        afterHoursOnFoot(),
+      )
+    )
+      return;
+    const route = AFTER_HOURS[id];
+    if (travel(route.room, route.spawn)) {
+      if (!latest.current.afterHoursVisits?.includes(id)) {
+        setNotice("Hidden entrance discovered.");
+        void playSoundFile("find-discovery", 0.5);
+      }
+      setSave((s) => discoverAfterHours(s, id));
+    }
+  };
+
   // following a party leader through a door; a sentence in the cells
   // can't be walked out of that way
   const goWithParty = useCallback(
@@ -1990,6 +2024,18 @@ export function App() {
           </LazyPanel>
         )}
         <BoothHost room={here.room} look={save.look} body={save.body} />
+        {((here.room === "city" &&
+          venue === "city" &&
+          photoDistrict === "nightlife-row") ||
+          venue === "back-room" ||
+          venue === "warehouse") && (
+          <AfterHoursPanel
+            room={here.room}
+            venue={venue}
+            visited={save.afterHoursVisits ?? []}
+            onEnter={enterAfterHours}
+          />
+        )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}
