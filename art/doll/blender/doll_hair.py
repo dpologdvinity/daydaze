@@ -884,8 +884,8 @@ def _taper_distance_twin(ctx, ob):
     return twin
 
 
-def _hair_layer(ob, cap):
-    """Copy either the scalp cap or the other materials for a distant mesh."""
+def _spiral_layer(ob, cap):
+    """Copy just one transparent layer of Spiral Curls for its distant mesh."""
     twin = _hair_copy_without_morphs(ob)
     mesh = bmesh.new()
     mesh.from_mesh(twin.data)
@@ -899,8 +899,8 @@ def _hair_layer(ob, cap):
 
 def _high_pony_distance_twin(ob):
     """Keep the complete scalp under the lower-detail ponytail and tie."""
-    cap = _hair_layer(ob, True)
-    strands = _hair_layer(ob, False)
+    cap = _spiral_layer(ob, True)
+    strands = _spiral_layer(ob, False)
     _decimate_hair(strands, 0.035)
     twin = hair_built._join(strands, cap)
     twin.name = twin.data.name = "Hair_high-pony@lo"
@@ -909,8 +909,8 @@ def _high_pony_distance_twin(ob):
 
 def _spiral_distance_twin(ob):
     """Keep the 1,242 scalp triangles and simplify only the detached curls."""
-    cap = _hair_layer(ob, cap=True)
-    strands = _hair_layer(ob, cap=False)
+    cap = _spiral_layer(ob, cap=True)
+    strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
     _decimate_hair(strands, 0.02)
     twin = hair_built._join(strands, cap)
