@@ -1,0 +1,23 @@
+# Gemini Code Assist for GitHub: an automatic AI reviewer on every pull request
+# (free for public repos once the owner installs the app; see STEPS-FOR-OWNER.md).
+# It reviews against .gemini/styleguide.md, which mirrors "Code Review Rules" in
+# AGENTS.md. Formatting and lint belong to CI and autofix.ci, so only medium and
+# higher findings are posted. Agents answer its comments like any review and
+# resolve the thread (AGENTS.md, Issues and pull requests).
+have_fun: false
+code_review:
+  disable: false
+  comment_severity_threshold: MEDIUM
+  max_review_comments: -1
+  pull_request_opened:
+    help: false
+    summary: true
+    code_review: true
+    include_drafts: false
+ignore_patterns:
+  - "**/*.glb"
+  - "**/*.png"
+  - "**/*.jpg"
+  - "**/*.webp"
+  - "package-lock.json"
+  - "server/worker-configuration.d.ts"

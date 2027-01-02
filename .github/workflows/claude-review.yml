@@ -1,0 +1,66 @@
+name: Claude review
+# An automatic AI code review, since CodeRabbit and Sourcery are suspended. It
+# runs once when a same-repository pull request is opened or marked ready (not
+# on every push: each review spends the owner's Claude subscription, so ask for
+# a re-review with an `@claude review` comment, which claude.yml handles).
+# It reviews the diff against "Code Review Rules" in AGENTS.md and posts inline
+# comments plus one summary comment. Findings are ordinary review comments:
+# answer and resolve them like any other thread (AGENTS.md, Issues and pull requests).
+#
+# Required check: no. Auto-merge does not wait for it (automerge.yml only waits
+#   for unresolved threads), so a review that lands after the merge is a follow-up.
+# Trust: the event is `pull_request`, never `pull_request_target`, so a fork PR
+#   gets no secrets and is skipped anyway; the action also needs write access.
+#   The PR's title and body reach the model only through the action's own
+#   context, never a shell command here. Read-only checkout; the job can comment
+#   but cannot push (contents: read).
+# Secrets: CLAUDE_CODE_OAUTH_TOKEN (shared with claude.yml).
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  id-token: write
+  actions: read
+jobs:
+  review:
+    # Skip drafts, forks, and the bots whose PRs are not ours to review.
+    if: |
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' && github.actor != 'autofix-ci[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # One review per PR; a newer event replaces a run still in progress.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      # Full history is not needed: `gh pr diff` reads the diff from the API.
+      # The checkout gives the model AGENTS.md and the files around the diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allow_fork_prs: "false"
+          # Automation mode: the prompt is the whole task, with no @claude trigger.
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Read AGENTS.md and review the diff (`gh pr diff ${{ github.event.pull_request.number }}`)
+            against its "Code Review Rules", most serious first: age gating, trust boundaries,
+            types, render cost, content rules, the new-room checklist, missing tests for
+            pure logic or bug fixes, and sparse or stale comments and docs. Do not comment
+            on formatting or lint: CI does that. Read the surrounding code before you flag
+            something, and only report problems you can point to in the diff.
+            Post each finding as an inline comment on the exact line, saying what is wrong,
+            a concrete failing case, and the fix. Then post one short summary comment with
+            `gh pr comment`: the verdict in one line and a count of findings. If you found
+            nothing, say so in that one comment. Do not push commits, edit files or approve.
+          # Comment-only tools: read the PR, post comments, read files. No Bash beyond gh.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Read,Grep,Glob"
