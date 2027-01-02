@@ -57,7 +57,6 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
-#   rear_clear: shift loose hair lengths back smoothly without shortening them
 #   rigid_head: bind a sculpt to the head bone and fade skin morphs away
 #           from the scalp so loose locks keep their shape when the head turns
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
@@ -381,16 +380,15 @@ STYLES: dict[str, dict] = {
     # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
-    # Miccall authored the styles on a common head and translated them along X.
-    # Straight bangs provides a centered scalp frame, unlike the high pony's
-    # crown sample, which also contains its high rear locks. Zero crown ease
-    # avoids projecting the source triangles against the skin.
-    "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
+    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
+    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
+    # The source high pony's crown includes its high rear locks. Fit by the
+    # shared Straight bangs head frame (the source row is spaced along X).
+    # Zero crown ease keeps the original triangles in their authored shape.
     "high-bun-pony": {"src": MICCALL, "head": "Object_8", "shift": (-50.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rigid_head": True, "offset": (0.0, 0.0, 0.012), "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
     # This model uses the original rotated diffuse atlas and face-framing strands.
@@ -896,15 +894,6 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def ease_rear_fall(ctx, co, amount):
-    """Move long locks behind the shoulders without rotating or shortening them."""
-    jaw = ctx.JB["lEye"][2] - 0.055
-    depth = np.clip((jaw - co[:, 2]) / 0.07, 0, 1)
-    out = co.copy()
-    out[:, 1] += amount * depth * depth * (3 - 2 * depth)
-    return out
-
-
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
@@ -1059,8 +1048,6 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
-    if "rear_clear" in opts:
-        co = ease_rear_fall(ctx, co, opts["rear_clear"])
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
