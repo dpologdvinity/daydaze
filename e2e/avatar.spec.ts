@@ -596,7 +596,7 @@ test("the closet mixes garments slot by slot, and a one-piece replaces top and b
     timeout: 120_000,
   });
   // a one-piece takes the top and bottom off; the jacket stays, then comes off
-  await pick("One-piece", "Overalls");
+  await pick("One-piece", "Bib overalls");
   await expect
     .poll(wear)
     .toMatch(new RegExp(`^overalls${hex}\\+puffer${hex}$`));
