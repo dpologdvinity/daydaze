@@ -162,10 +162,10 @@ def vpm2(mesh, x, y):
 STYLES: dict[str, dict] = {
     # Collection 02 contains untextured sculpts in a shared hair mesh.
     # Keep the source geometry and material rather than replacing the surface.
-    "big-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "wavy-low-pony": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "short-side-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "half-up-braid": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "big-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "wavy-low-pony": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "short-side-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "half-up-braid": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
