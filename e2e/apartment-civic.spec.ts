@@ -503,6 +503,7 @@ test.describe("Clay Day studio", () => {
     await expect(canvasOf(page)).toHaveAttribute("data-pottery-piece", "bowl", {
       timeout: 150_000,
     });
+    await expect(canvasOf(page)).toHaveAttribute("data-shelf-pots", "1");
     expect(errors).toEqual([]);
   });
 });

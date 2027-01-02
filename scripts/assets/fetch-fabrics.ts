@@ -1,8 +1,9 @@
-// Downloads the ambientCG (CC0) cloth sets behind the closet's fabrics into
+// Converts the CC0 ambientCG and archived 3DTextures sets behind the closet's fabrics into
 // public/textures/fabrics/<id>.webp (a grey color map, so the garment's dye
-// sets the hue) and <id>_n.webp (its normal map), 512 px each.
+// sets the hue), <id>_n.webp (its normal map), and newer <id>_rm.webp
+// (packed roughness/metalness), 512 px for legacy sets and 1024 px for newer sets.
 //   node --experimental-strip-types scripts/assets/fetch-fabrics.ts
-// Sources and credits: docs/assets.md, src/game/credits.ts. The fabric ids
+// Sources and credits: docs/assets.md, src/game/core/credits.ts. The fabric ids
 // are src/game/avatar/fabrics.ts's; the patterns it draws itself need no file.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,6 +15,9 @@ const ROOT = join(import.meta.dirname, "../..");
 const CACHE = join(ROOT, "art", "textures", ".cache", "fabrics");
 const OUT = join(ROOT, "public", "textures", "fabrics");
 const SIZE = 512;
+// The original 1K maps for the newer materials stay at their source resolution.
+const SOURCE_SIZE = new Set(["satin", "fur", "wool", "mesh", "sequin"]);
+const selection = process.argv.slice(2);
 
 /** Fabric id here, and the ambientCG set it comes from. */
 const SETS: readonly (readonly [string, string])[] = [
@@ -23,7 +27,27 @@ const SETS: readonly (readonly [string, string])[] = [
   ["tweed", "Fabric031"],
   ["terry", "Fabric020"],
   ["leather", "Leather011"],
+  ["satin", "Fabric036"],
+  ["fur", "Fabric084"],
+  ["wool", "Fabric085"],
+  ["mesh", "Fabric070"],
+  ["sequin", "Fabric_Sequin_001"],
 ];
+
+/** Read the individual sequin maps directly from the verified original
+ * source archive. Fetch origin/original-assets first in a shallow clone. */
+function sequinMap(
+  name: "basecolor" | "normal" | "roughness" | "metallic",
+): Buffer {
+  return execFileSync(
+    "git",
+    [
+      "show",
+      `origin/original-assets:textures/3dtextures-sequin/Fabric_Sequin_001_${name}.jpg`,
+    ],
+    { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 },
+  );
+}
 
 // Per fabric: download and unzip its set once (cached), then write a
 // greyscale color map `<id>.webp` and a normal map `<id>_n.webp`. The color map
@@ -33,8 +57,11 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [id, src] of SETS) {
+  if (selection.length && !selection.includes(id)) continue;
   const dir = join(CACHE, src);
-  if (!existsSync(dir)) {
+  // The CC0 sequin source ships individual maps instead of an ambientCG ZIP.
+  const sequin = id === "sequin";
+  if (!sequin && !existsSync(dir)) {
     const zip = join(CACHE, `${src}.zip`);
     const res = await fetch(`https://ambientcg.com/get?file=${src}_1K-JPG.zip`);
     if (!res.ok) throw new Error(`${res.status} ${src}`);
@@ -53,7 +80,9 @@ for (const [id, src] of SETS) {
     ["Color", `${id}.webp`, true],
     ["NormalGL", `${id}_n.webp`, false],
   ] as const) {
-    const jpg = readFileSync(join(dir, `${src}_1K-JPG_${suffix}.jpg`));
+    const jpg = sequin
+      ? sequinMap(grey ? "basecolor" : "normal")
+      : readFileSync(join(dir, `${src}_1K-JPG_${suffix}.jpg`));
     const webp = await page.evaluate(
       async ({ data, size, grey }) => {
         const img = new Image();
@@ -93,10 +122,56 @@ for (const [id, src] of SETS) {
         }
         return c.toDataURL("image/webp", 0.85);
       },
-      { data: jpg.toString("base64"), size: SIZE, grey },
+      {
+        data: jpg.toString("base64"),
+        size: SOURCE_SIZE.has(id) ? 1024 : SIZE,
+        grey,
+      },
     );
     writeFileSync(
       join(OUT, name),
+      Buffer.from(webp.split(",")[1] ?? "", "base64"),
+    );
+  }
+  // One linear texture serves both standard-material data slots: roughness
+  // in G and metalness in B. Nonmetallic weaves have a zero metalness channel.
+  if (SOURCE_SIZE.has(id)) {
+    const roughness = sequin
+      ? sequinMap("roughness")
+      : readFileSync(join(dir, `${src}_1K-JPG_Roughness.jpg`));
+    const metallic = sequin ? sequinMap("metallic") : null;
+    const webp = await page.evaluate(
+      async ({ rough, metal }) => {
+        const size = 1024;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("no 2d context");
+        async function pixels(data: string) {
+          const img = new Image();
+          img.src = `data:image/jpeg;base64,${data}`;
+          await img.decode();
+          if (!ctx) throw new Error("no 2d context");
+          ctx.drawImage(img, 0, 0, size, size);
+          return ctx.getImageData(0, 0, size, size);
+        }
+        const r = await pixels(rough);
+        const m = metal ? await pixels(metal) : null;
+        for (let i = 0; i < r.data.length; i += 4) {
+          r.data[i + 1] = r.data[i] ?? 0;
+          r.data[i] = 0;
+          r.data[i + 2] = m?.data[i] ?? 0;
+        }
+        ctx.putImageData(r, 0, 0);
+        return canvas.toDataURL("image/webp", 0.95);
+      },
+      {
+        rough: roughness.toString("base64"),
+        metal: metallic?.toString("base64") ?? null,
+      },
+    );
+    writeFileSync(
+      join(OUT, `${id}_rm.webp`),
       Buffer.from(webp.split(",")[1] ?? "", "base64"),
     );
   }
