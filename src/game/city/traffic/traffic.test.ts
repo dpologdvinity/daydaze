@@ -15,6 +15,7 @@ import {
   createTraffic,
   haltCar,
   signalAt,
+  signalledJunctions,
   stepTraffic,
   syncClock,
   type Traffic,
@@ -398,4 +399,41 @@ test("haltCar stops a car as the one that hit someone, less the time since", () 
   slow.speed = 0.1;
   haltCar(slow, 10, 0);
   assert.equal(slow.speed, 0.1);
+});
+
+test("signalledJunctions returns the world positions of junctions with lights", () => {
+  const junctions = signalledJunctions();
+  assert.ok(junctions.length > 0);
+  for (const [x, z] of junctions) {
+    assert.ok(Number.isFinite(x) && Number.isFinite(z));
+  }
+});
+
+test("a driver passing behind a held crash clears it once bypass climbs", () => {
+  const t = createTraffic(2, 1);
+  const lead = t.cars[0];
+  const follower = t.cars[1];
+  follower.lane = { ...lead.lane };
+  follower.next = null;
+  lead.next = null;
+  lead.s = 25;
+  follower.s = 17;
+  lead.speed = 0;
+  follower.speed = 2;
+  assert.ok(lead.crash && follower.crash);
+  lead.crash.damage = 0.4;
+  lead.crash.hold = 10;
+  lead.crash.bypass = 0;
+  follower.crash.damage = 0.2;
+  follower.crash.hold = 0;
+  follower.crash.bypass = 0;
+  for (let i = 0; i < 100; i++) stepTraffic(t, 0.02, null);
+  assert.ok(follower.crash.bypass > 0);
+  // jump bypass past the 2.65 threshold so the follower ignores the wreck
+  follower.crash.bypass = 2.7;
+  follower.s = 17;
+  follower.speed = 2;
+  lead.crash.hold = 10;
+  stepTraffic(t, 0.02, null);
+  assert.ok(follower.speed > 0);
 });
