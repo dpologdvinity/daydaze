@@ -18,6 +18,7 @@ import {
   activityOffer,
   admitFestivalRun,
   type FestivalEntry,
+  type FestivalRun,
 } from "../../../../game/events/festivals/activities.ts";
 import {
   readCityDateSnapshot,
@@ -60,6 +61,43 @@ function enterFestival(definitions: readonly FestivalDefinition[]) {
     definitions,
   );
   if (run) startFestival(performance.now(), run);
+}
+
+/** Challenge feedback is independent of the normal game meters and score. */
+function FestivalRoundFeedback({
+  run,
+  now,
+}: {
+  run: FestivalRun | null;
+  now: number;
+}) {
+  if (!run) return null;
+  if (run.state === "aborted") {
+    return (
+      <p role="status">
+        {run.reason === "expired"
+          ? "Festival challenge time expired."
+          : "Festival challenge ended."}{" "}
+        Start a new round when available.
+      </p>
+    );
+  }
+  if (run.state === "completed") {
+    return (
+      <p>
+        {run.context.mode === "preview"
+          ? "Preview result · "
+          : "Festival result · "}
+        {run.receipt.qualified ? "Target reached!" : "Target missed."}
+      </p>
+    );
+  }
+  return (
+    <p aria-live="off">
+      {run.context.mode === "preview" ? "Preview · " : "Festival challenge · "}
+      {Math.ceil(festivalRemainingMs(now) / 1000)} seconds left
+    </p>
+  );
 }
 
 // Button label per phase while a game is running ("over" has its own button).
@@ -129,14 +167,7 @@ export function SkeePanel({
           Play Skee-Ball
         </button>
         {challenge}
-        {s.festival?.state === "aborted" && (
-          <p role="status">
-            {s.festival.reason === "expired"
-              ? "Festival challenge time expired."
-              : "Festival challenge ended."}{" "}
-            Start a new round when available.
-          </p>
-        )}
+        <FestivalRoundFeedback run={s.festival} now={now} />
       </Panel>
     );
   const aim = s.phase === "aim" ? aimNow(now) : s.aim;
@@ -168,22 +199,7 @@ export function SkeePanel({
               ? "Stop the arrow where you want it."
               : "Now the power."}
       </p>
-      {s.festival?.state === "running" && (
-        <p aria-live="off">
-          {s.festival.context.mode === "preview"
-            ? "Preview · "
-            : "Festival challenge · "}
-          {Math.ceil(festivalRemainingMs(now) / 1000)} seconds left
-        </p>
-      )}
-      {s.festival?.state === "completed" && (
-        <p>
-          {s.festival.context.mode === "preview"
-            ? "Preview result · "
-            : "Festival result · "}
-          {s.festival.receipt.qualified ? "Target reached!" : "Target missed."}
-        </p>
-      )}
+      <FestivalRoundFeedback run={s.festival} now={now} />
       <label className="game-meter">
         Aim
         <meter
