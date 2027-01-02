@@ -4979,6 +4979,61 @@ const SHOTS: {
     },
   },
   {
+    // the walkthrough's last step: the three nights out
+    name: "onboarding-night",
+    query: "room=city",
+    before: firstVisit,
+    act: async (page) => {
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      const next = welcome.getByRole("button", { name: "Next" });
+      await next.click({ timeout: 120_000 });
+      await next.click();
+      await expect(
+        welcome.getByRole("group", { name: "Pick a night out" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    // after picking Fame: the Tonight card with its route, on a phone
+    name: "first-night-plan-phone",
+    query: "room=city",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    before: firstVisit,
+    act: async (page) => {
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      const next = welcome.getByRole("button", { name: "Next" });
+      await next.click({ timeout: 120_000 });
+      await next.click();
+      await welcome.getByRole("button", { name: /Fame: Karaoke Loft/ }).click();
+      await expect(
+        page.getByRole("region", { name: "Tonight's plan" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    // a saved Hustle plan, inside the Espresso Lab: the start button and controls
+    name: "first-night-arrival",
+    query: "room=espresso-lab",
+    before: async (page) => {
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            name: "Dana",
+            onboarded: true,
+            firstNight: { path: "hustle", done: false },
+          }),
+        );
+      });
+    },
+    act: async (page) => {
+      await expect(
+        page.getByRole("region", { name: "Tonight's plan" }),
+      ).toContainText("Start a shift", { timeout: 120_000 });
+    },
+  },
+  {
     // The city ticker on a phone, with a real-shaped weekly board response.
     name: "city-news-mobile",
     query: "room=city&view=full&online=1",
