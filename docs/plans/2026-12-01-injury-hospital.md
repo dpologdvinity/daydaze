@@ -1,5 +1,7 @@
 # Injury and hospital implementation
 
+Status: done (PR #683, issue #222).
+
 1. Add tested injury state, severity thresholds, deadline validation and treatment.
 2. Persist injury and connect serious impact events to the player state.
 3. Apply recovery movement and a visible indication, including reload and expiry.

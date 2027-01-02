@@ -1,5 +1,7 @@
 # Weed munchies and thirst implementation plan
 
+Status: done (PR #315, issue #274). The last checkbox (PR and CI) was never ticked.
+
 **Goal:** Close #274 by connecting weed's hunger and dry mouth to the existing
 food, water, street vendors, and courier loop.
 
