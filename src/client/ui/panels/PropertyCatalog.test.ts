@@ -42,10 +42,10 @@ describe("PropertyCatalog", () => {
       view.getByRole("img", { name: /Apartment decorating floor plan/ }),
     );
     assert.ok(view.getByText("400 coins to go"));
-    const buy = view.getByRole<HTMLButtonElement>("button", {
+    const buy = view.getByRole("button", {
       name: "Buy apartment",
     });
-    assert.equal(buy.disabled, true);
+    assert.equal(buy.hasAttribute("disabled"), true);
     rtl.fireEvent.click(buy);
     assert.equal(purchases, 0);
   });
@@ -131,18 +131,17 @@ describe("PropertyCatalog", () => {
     const details = view.container.querySelector("details");
     assert.ok(details);
     details.open = true;
-    const button = () =>
-      view.getByRole<HTMLButtonElement>("button", { name: "Buy apartment" });
-    assert.equal(button().disabled, true);
+    const button = () => view.getByRole("button", { name: "Buy apartment" });
+    assert.equal(button().hasAttribute("disabled"), true);
     view.rerender(
       h(catalog.PropertyCatalog, { save, ready: true, onPurchase }),
     );
-    assert.equal(button().disabled, false);
+    assert.equal(button().hasAttribute("disabled"), false);
     rtl.fireEvent.click(button());
     view.rerender(
       h(catalog.PropertyCatalog, { save, ready: false, onPurchase }),
     );
-    assert.equal(button().disabled, true);
+    assert.equal(button().hasAttribute("disabled"), true);
     assert.equal(view.queryByRole("button", { name: /Confirm/ }), null);
     view.rerender(
       h(catalog.PropertyCatalog, {
@@ -151,7 +150,7 @@ describe("PropertyCatalog", () => {
         onPurchase,
       }),
     );
-    assert.equal(button().disabled, true);
+    assert.equal(button().hasAttribute("disabled"), true);
     assert.equal(view.queryByRole("button", { name: /Confirm/ }), null);
   });
 });

@@ -82,6 +82,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "apartment-cooking-high",
     "apartment-cooking-low",
   ],
+  "PropertyCatalog.tsx": ["apartment-property-catalog"],
   "RecipeRecords.tsx": ["apartment-cooking-high"],
   "CardTable.tsx": ["card-table"],
   "kit/Card.tsx": ["prize-card"],
