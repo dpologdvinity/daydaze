@@ -25,10 +25,3 @@ def root_colour(materials, fallback):
         linear = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
         return (*linear, 1.0)
     return fallback
-
-
-def explicit_styles(styles):
-    """Require unique safe IDs when rendering an explicit list of trial hair."""
-    if not styles or any(not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", style) for style in styles) or len(styles) != len(set(styles)):
-        raise ValueError("expected explicit unique lowercase hair IDs")
-    return styles

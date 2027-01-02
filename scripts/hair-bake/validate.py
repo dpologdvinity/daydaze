@@ -57,21 +57,14 @@ def stage(archive, destination, folders):
         shutil.copytree(source, destination / folder)
 
 
-def tile_source_run(value, body):
-    """Optional positive workflow-run ID for a feminine chooser-only retry."""
-    if value and (not re.fullmatch(r"[1-9][0-9]{0,19}", value) or body == "male"):
-        raise ValueError("expected a successful bake run ID and a feminine body for chooser tiles")
-    return value
-
-
 def main():
+    """Validate the workflow inputs from the environment, then stage the sources."""
     """Validate the workflow inputs from the environment, then stage the sources."""
     names(os.environ["HAIR_STYLES"])
     folders = names(os.environ["HAIR_SOURCES"], re.compile(r"[a-z0-9][a-z0-9-]*\Z"))
     if os.environ["HAIR_SEX"] not in ("female", "male", "both"):
         raise ValueError("invalid body selection")
-    run = tile_source_run(os.environ.get("HAIR_TILES_FROM_RUN", ""), os.environ["HAIR_SEX"])
-    if "--inputs-only" not in sys.argv and not run:
+    if "--inputs-only" not in sys.argv:
         stage(os.environ["SOURCE_ARCHIVE"], os.environ["HAIR_DOWNLOADS"], folders)
 
 
