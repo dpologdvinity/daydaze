@@ -40,6 +40,20 @@ export {
   decodeHair,
 } from "./hairCode.ts";
 
+/** The source color and chooser label of the styles with separately dyed ties. */
+const HAIR_TIES: Partial<Record<HairStyle, { label: string; color: string }>> =
+  {
+    "bow-braids": { label: "Bow color", color: "#d15463" },
+    "high-pony": { label: "Hair tie color", color: "#963f74" },
+    "polybit-pony": { label: "Bow color", color: "#2e2e2e" },
+  };
+
+/** Older looks without a saved dye keep the authored accessory color. */
+export function hairTiePicker(look: Pick<Look, "hairStyle" | "tieColor">) {
+  const tie = HAIR_TIES[look.hairStyle];
+  return tie && { label: tie.label, color: look.tieColor ?? tie.color };
+}
+
 /** A doll's whole hair: the style, its dimensions and its color work. */
 export type HairLook = {
   style: HairStyle;

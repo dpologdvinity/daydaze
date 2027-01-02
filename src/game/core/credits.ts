@@ -2086,7 +2086,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/none-06a783e91c194e12a296402453476824",
         usedFor:
-          "Hair-card styles high ponytail and messy shag, refitted to our heads (art/doll/blender/pack_hair.py).",
+          "Hair-card style messy shag, refitted to our heads (art/doll/blender/pack_hair.py).",
       },
       {
         title: "Toigo shoes and boots",
@@ -4401,6 +4401,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Ponytail Hair for Character",
+        author: "Marc Sawyer (whitewashstudio)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ponytail-hair-for-character-8ddc5c1c6cda49bc80c9f3a675b0a6c4",
+        usedFor:
+          "High ponytail fitted to both bodies, with all 53,746 authored hair triangles, the separate 900-triangle colorable tie and the original diffuse PNG (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Long Wavy Hair",

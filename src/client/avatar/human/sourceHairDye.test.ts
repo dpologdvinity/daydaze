@@ -8,7 +8,11 @@ import {
   ShaderLib,
   Texture,
 } from "three";
-import { cloneSourceHairMaterial, dyeSourceHair } from "./sourceHairDye.ts";
+import {
+  cloneSourceHairMaterial,
+  sourceHairColor,
+  dyeSourceHair,
+} from "./sourceHairDye.ts";
 
 test("original hair keeps its base color, normal map and authored alpha mode", () => {
   const map = new Texture();
@@ -139,4 +143,21 @@ test("a bow is tinted independently without replacing its authored material", ()
   const dyed = cloneSourceHairMaterial(hair, "#112233", "#12ab34");
   assert.ok(dyed instanceof MeshStandardMaterial);
   assert.equal(dyed.color.getHexString(), "112233");
+});
+
+test("generated roots sample the authored hair, never the independently dyed tie", () => {
+  const tie = new MeshStandardMaterial({
+    name: "hair_original_high-pony_0_tie",
+  });
+  tie.userData.hair_source_color = "#963f74";
+  const hair = new MeshStandardMaterial({ name: "hair_original_high-pony_1" });
+  hair.userData.hair_source_color = "#312c27";
+  const invalid = new MeshBasicMaterial({ name: "hair_original_invalid" });
+  invalid.userData.hair_source_color = "oops";
+  const generated = new MeshStandardMaterial({
+    name: "hair_high-pony_roots_cap",
+  });
+  generated.userData.hair_source_color = "#123abc";
+  assert.equal(sourceHairColor([tie, generated, invalid, hair]), "#312c27");
+  assert.equal(sourceHairColor([tie, generated, invalid, [hair]]), undefined);
 });

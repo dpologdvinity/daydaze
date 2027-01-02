@@ -10,6 +10,25 @@ import {
 } from "three";
 import { hairDye } from "./hairDye.ts";
 
+/** The source hair's metadata color also tints generated root coverage.
+ * Independent ties and bows must never supply the roots' color. */
+export function sourceHairColor(materials: readonly (Material | Material[])[]) {
+  for (const material of materials) {
+    if (
+      !(
+        material instanceof MeshStandardMaterial ||
+        material instanceof MeshBasicMaterial
+      ) ||
+      !material.name.startsWith("hair_original_") ||
+      material.name.endsWith("_tie")
+    )
+      continue;
+    const color: unknown = material.userData.hair_source_color;
+    if (typeof color === "string" && /^#[0-9a-f]{6}$/.test(color)) return color;
+  }
+  return undefined;
+}
+
 /** Clone a source-backed glTF hair material (a standard or unlit basic one named
  * `hair_original_*`) and dye the clone to `color`. Returns null for any other
  * material, or an array, so the caller keeps its own handling. A `_tie`
@@ -28,7 +47,7 @@ export function cloneSourceHairMaterial(
   )
     return null;
   const clone = material.clone();
-  // The bow retains its own source finish and ignores the hair dye.
+  // The accessory retains its own source finish and ignores the hair dye.
   if (material.name.endsWith("_tie")) {
     if (tieColor) clone.color.set(tieColor);
   } else {

@@ -142,8 +142,11 @@ const reviewFar =
   hairReviewPair && new URLSearchParams(location.search).get("lod") === "far";
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
-// shots whose dolls walk in place, side on (the dolls are turned a quarter turn)
-const walksInPlace = ["walk", "limbswalk", "trackwalk"].includes(shot);
+// Shots whose dolls walk in place, side on. Hair review can also exercise
+// the ponytail rig with its authored style and color.
+const walksInPlace =
+  ["walk", "limbswalk", "trackwalk"].includes(shot) ||
+  (shot === "hairs" && query.get("walk") === "1");
 // ?still=1 draws 8 frames on demand and stops: SwiftShader queues GPU work,
 // so a live loop leaves a capture minutes behind
 const still =

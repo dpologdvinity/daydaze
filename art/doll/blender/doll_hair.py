@@ -123,17 +123,20 @@ def diffuse(path):
     return os.path.join(folder, named[0])
 
 
-def swing(ctx, ob, start):
+def swing(ctx, ob, start, fixed=(), reach=0.05):
     """Moves weight onto the pony bone for strands hanging behind and below
     `start` (Blender space), so tails sway: a share t of the vertex's whole
     weight, every other bone's (the head's, and the neck's a fitted proxy
     can carry) scaled down to make room, so the tail rides the pony bone
-    fully, not only its head share."""
+    fully, not only its head share. Fixed vertices (such as an authored tie)
+    keep their skin weights; reach sets the horizontal blend distance."""
     pony = ob.vertex_groups["pony"]
     for v in ob.data.vertices:
+        if v.index in fixed:
+            continue
         behind = v.co.y - start[1]
         below = start[2] - v.co.z
-        t = float(np.clip(min(behind / 0.05, 1) * np.clip(below / 0.08 + 0.5, 0, 1), 0, 1))
+        t = float(np.clip(min(behind / reach, 1) * np.clip(below / 0.08 + 0.5, 0, 1), 0, 1))
         if t > 0:
             had = 0.0
             for g in v.groups:
@@ -894,7 +897,7 @@ def _spiral_layer(ob, cap):
 
 
 def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
-    """Keep the authored scalp and simplify only the detached curls."""
+    """Keep the authored scalp and simplify only the hair above it."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
@@ -953,6 +956,8 @@ def _finish(ctx, parts, scalp):
             out.append(joined)
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "high-pony":
+            out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "messy-quiff":
             out.append(_spiral_distance_twin(ob, sid, 0.04))
         if sid == "coils":

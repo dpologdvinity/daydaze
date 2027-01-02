@@ -52,6 +52,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   shift:  source-scene units added to the reference head points before fitting
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
+#   ref_back: source-space rear cutoff for the fitting reference when no
+#             mannequin is provided (the trailing hair stays in the mesh)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
 #   lift:   meters of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
@@ -90,6 +92,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           (ribbons.py), its kept rows `widen` times as wide, a tube every
 #           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
+#   swing_tie: derive the blend from a separately modeled tie, which stays
+#              fixed to the head instead of riding the moving tail
 #   bend:   (meters below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
 #           slimmer body fall behind our shoulders instead of through them
@@ -171,6 +175,21 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Marc Sawyer, CC-BY: gathered ponytail with its original cards and tie.
+    "high-pony": {
+        "src": "hair-sketchfab-whitewashstudio-ponytail-hair-for-character-8ddc5",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        # Fit the crown and gathered hair, excluding the tail behind its tie.
+        # The original scene is centimeter-scaled and has no mannequin.
+        "ref_back": 16.0,
+        "grow": 1.06,
+        "crown_ease": 0.08,
+        "smooth_body": True,
+        "lift": 0.003,
+        "swing_tie": True,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
@@ -1063,7 +1082,10 @@ def build_style(ctx, sid, opts):
     and the option list above STYLES)."""
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
-    co_all = fit(ctx, hair, head if head is not None else hair, opts)
+    ref = head if head is not None else hair
+    if "ref_back" in opts:
+        ref = ref[ref[:, 1] < opts["ref_back"]]
+    co_all = fit(ctx, hair, ref, opts)
     materials, mat_of = [], {}
     verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
@@ -1096,9 +1118,10 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
-                # Keep a source bow identifiable for independent accessory tinting.
-                # Polybit's black bow uses the untextured Material.004 slot.
-                if ((sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor")
+                # Keep source accessories identifiable for independent tinting.
+                material_name = original_material.name.split(".", 1)[0]
+                if ((sid == "bow-braids" and material_name == "NoColor")
+                        or (sid == "high-pony" and material_name == "Metal")
                         or (sid == "polybit-pony" and original_material.name.startswith("Material.004"))):
                     m.name += "_tie"
             elif px is not None:
@@ -1257,7 +1280,22 @@ def build_style(ctx, sid, opts):
         adapt = adapt * adapt * (3 - 2 * adapt)
         keys = {key: delta * adapt[:, None] for key, delta in keys.items()}
     proxies.attach(ctx, ob, weights, keys)
-    if "swing" in opts:
+    if opts.get("swing_tie"):
+        import doll_hair
+
+        # The separately modeled tie sits at the tail's actual root. Keep it
+        # head-bound and fade the pony weight in behind and below the tie.
+        tie = {
+            i for face in ob.data.polygons
+            if ob.data.materials[face.material_index].name.endswith("_tie")
+            for i in face.vertices
+        }
+        if not tie:
+            raise ValueError(f"hair {sid}: no authored tie for tail weights")
+        points = np.array([ob.data.vertices[i].co[:] for i in tie])
+        start = (points.min(axis=0) + points.max(axis=0)) / 2
+        doll_hair.swing(ctx, ob, start, fixed=tie, reach=0.035)
+    elif "swing" in opts:
         import doll_hair
 
         doll_hair.swing(ctx, ob, ctx.JB["head"] + np.array(opts["swing"]))
