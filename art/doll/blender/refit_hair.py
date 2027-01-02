@@ -172,6 +172,14 @@ def vpm2(mesh, x, y):
 
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
+    # A new loosely curled variation based on summer66's licensed Twintail.
+    # The existing straight twin tails retain their own fitted source model.
+    "curl-tails": {
+        "src": "hair-sketchfab-summer66-twintail-19984", "head": "retopo",
+        "keep": ["hair_l", "hair_tail"], "textures": True,
+        "original_maps": True, "tris": FULL, "lift": 0.003,
+        "bend": (0.10, 20), "tail_curl": (0.022, 0.26),
+    },
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
         "head": "retopo",
@@ -745,7 +753,7 @@ def load(src, opts):
 
     Each piece is (verts, faces, per-loop uvs or None, base-color texels or
     None, is_cap, is_ref, normal-map texels or None, original material or None,
-    authored per-loop normals or None); the import is removed again afterwards."""
+    authored per-loop normals or None, whether it is a tail sculpt); the import is removed again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Hair source missing: {path}; run fetch_hair.sh and build_doll.py")
@@ -822,20 +830,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals, _matches(ob.name, ("hair_tail",))))
     images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal)
-        for co, f, uv, img, cap, whole, nrm, material, normal in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal, tail)
+        for co, f, uv, img, cap, whole, nrm, material, normal, tail in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal)
-        for co, f, uv, px, cap, whole, nrm, material, normal in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal, tail)
+        for co, f, uv, px, cap, whole, nrm, material, normal, tail in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -915,6 +923,28 @@ def ease_front_locks(ctx, co, amount):
     side = np.clip(co[:, 0] / max(abs(eye[0]), 0.001), -1, 1)
     out = co.copy()
     out[:, 0] += amount * side * influence
+    return out
+
+
+def curl_twin_tail_lengths(ctx, co, amplitude, wavelength):
+    """Bend the original two long tails into mirrored, loose curls.
+
+    Start the curve below the tying area and ease it smoothly into the long
+    lengths. The inner scalp and the source's individual strand surfaces keep
+    their geometry, while each tail follows its own broad helical path.
+    """
+    eye = ctx.JB["lEye"]
+    depth = np.maximum(0, eye[2] + 0.035 - co[:, 2])
+    ease = np.clip(depth / 0.075, 0, 1)
+    outer = np.clip((np.abs(co[:, 0]) - 0.045) / 0.035, 0, 1)
+    influence = ease * ease * (3 - 2 * ease) * outer
+    phase = depth * (2 * np.pi / wavelength)
+    out = co.copy()
+    out[:, 0] += np.sign(co[:, 0]) * amplitude * np.sin(phase) * influence
+    out[:, 1] += amplitude * (1 - np.cos(phase)) * 0.65 * influence
+    # Lengthen the lower curl loops so their silhouette is relaxed instead
+    # of bunching at the ends. No vertex, UV or source face is removed.
+    out[:, 2] -= 0.28 * np.maximum(0, depth - 0.19) * influence
     return out
 
 
@@ -1067,9 +1097,11 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals, tail) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
+        if "tail_curl" in opts and tail:
+            fitted = curl_twin_tail_lengths(ctx, fitted, *opts["tail_curl"])
         offset += count
         key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
         if opts.get("source_blend_layers"):
