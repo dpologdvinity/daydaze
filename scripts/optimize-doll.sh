@@ -146,9 +146,6 @@ for src in "${files[@]}"; do
       case "$name" in
         hair-faux-hawk | hair-faux-hawk-m | hair-wavy-side-part | hair-wavy-side-part-m | hair-middle-part-flow | hair-middle-part-flow-m | hair-undercut-swoop | hair-undercut-swoop-m | hair-fade-quiff | hair-fade-quiff-m | hair-textured-fade | hair-textured-fade-m | hair-tousled-fringe | hair-tousled-fringe-m | hair-curly-top | hair-curly-top-m) ratio=0.05; err=1 ;;
       esac
-      # Spiral curls use the full 77,242-triangle source near the camera.
-      # Only the crowd twin drops FiberMesh ribbon detail.
-      case "$name" in hair-spiral-curls | hair-spiral-curls-m) ratio=0.035; err=1 ;; esac
       "$GLTF_TRANSFORM" simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
       lo_opts=("${OPTS[@]}")
       # far hair: no head-shape keys, a 128 px atlas

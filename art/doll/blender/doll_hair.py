@@ -870,6 +870,16 @@ def _taper_distance_twin(ctx, ob):
     return twin
 
 
+def _spiral_distance_twin(ctx, ob):
+    """Simplify the curl ribbons, then clear skin showing through the scalp."""
+    twin = _decimated_hair_copy(ob, 0.035)
+    # Limit radial pushes around the temples so the shell stays under the
+    # strands. The original close-up fit uses the finer source shell.
+    refit_hair.lift_cap(ctx, twin, clearance=0.002, rounds=5, index=1)
+    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    return twin
+
+
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
     shading every style gets but one that keeps its source's textures
@@ -886,6 +896,8 @@ def _finish(ctx, parts, scalp):
             out.append(_pigtail_distance_twin(ctx, ob, scalp))
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
+        if sid == "spiral-curls":
+            out.append(_spiral_distance_twin(ctx, ob))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
