@@ -142,6 +142,8 @@ for src in "${files[@]}"; do
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
         # Keep Wavy Fringe curls readable on distant dolls.
         hair-wavy-fringe | hair-wavy-fringe-m) ratio=0.29 ;;
+        # Keep the authored high pony silhouette readable on distant dolls.
+        hair-high-bun-pony | hair-high-bun-pony-m) ratio=0.57 ;;
         # The slightly fuller crowd twin keeps the braid loops and nape.
         hair-bow-braids | hair-bow-braids-m) ratio=0.32 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac

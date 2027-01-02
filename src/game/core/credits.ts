@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",
@@ -4425,6 +4425,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
         usedFor:
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
+      },
+      {
+        title: "Brown Kink Hairs 08",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/0a77bd1b218249f6a423e877a4d7fc90",
+        usedFor:
+          "Kinky Puff on both bodies, preserving all 181,544 source triangles and original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Small Brown Curly Hairs 05",
