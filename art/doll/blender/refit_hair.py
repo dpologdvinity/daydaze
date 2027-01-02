@@ -310,6 +310,8 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
+    # ComfDespL's short coily shell uses an unlit alpha-cut source map.
+    "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
