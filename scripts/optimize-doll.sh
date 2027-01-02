@@ -140,6 +140,8 @@ for src in "${files[@]}"; do
         # Keep enough of the small front locks to cover the distant hairline.
         hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
+        # The slightly fuller crowd twin keeps the braid loops and nape.
+        hair-bow-braids | hair-bow-braids-m) ratio=0.32 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac
       # Dense separated sculpts need a looser far-only simplification to fit
       # the crowd budget; the near asset above retains the full source.
