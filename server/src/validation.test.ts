@@ -380,7 +380,14 @@ test("a city event join names a kind and a whole slot", () => {
     kind: "celebrity",
     slot: 3,
   });
-  for (const kind of ["storm", "blackout", "car-meet"])
+  for (const kind of [
+    "storm",
+    "blackout",
+    "car-meet",
+    "street-performer",
+    "traveling-merchant",
+    "popup-party",
+  ])
     assert.deepEqual(parseCityEvent({ kind, slot: 3 }), { kind, slot: 3 });
   for (const bad of [
     null,

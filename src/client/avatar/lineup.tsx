@@ -36,6 +36,7 @@ import { IRIS_PATTERNS } from "../../game/avatar/irisPatterns.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
 import {
   NO_JEWELRY,
+  JEWELRY,
   encodeJewelry,
   wearPiece,
   type JewelryPiece,
@@ -43,7 +44,11 @@ import {
   type Metal,
   type Stone,
 } from "../../game/avatar/jewelry.ts";
-import { decodeWear } from "../../game/avatar/wardrobe.ts";
+import {
+  decodeWear,
+  encodeWear,
+  type Wear,
+} from "../../game/avatar/wardrobe.ts";
 import { ToonDoll as Doll } from "./Doll.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";
 import {
@@ -535,6 +540,73 @@ const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
   jewelry,
 }));
 
+/** Same jewelry on five necklines, so the fit can be compared directly. */
+const JEWEL_OVER_LOOKS: Look[] = (
+  [
+    { top: { id: "white-tee", color: "#253d62" } },
+    { top: { id: "velour-hoodie", color: "#253d62" } },
+    {
+      top: { id: "white-tee", color: "#253d62" },
+      outer: { id: "quilted-puffer", color: "#253d62" },
+    },
+    { top: { id: "v-neck-top", color: "#253d62" } },
+    { top: { id: "bandeau", color: "#253d62" } },
+  ] satisfies Wear[]
+).map((wear, i) =>
+  jewelMen({
+    ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+    hairStyle: "buns",
+    wear: encodeWear({
+      bottom: { id: "straight-jeans", color: "#323842" },
+      ...wear,
+    }),
+    jewelry: jewels([
+      ["neck", "velvet-choker", "gold", "diamond"],
+      ["chest", "medallion", "gold"],
+      ["wristL", "watch-classic", "gold"],
+      ["wristR", "bangle-stack", "gold"],
+    ]),
+  }),
+);
+
+/** Six distinct fit pieces per page, on the same garment and body, for
+ * visual auditing every source model while the fit changes. */
+function jewelryFitCatalog(wrist: boolean) {
+  const page = Math.max(
+    1,
+    Number(new URLSearchParams(location.search).get("page")) || 1,
+  );
+  const pieces = JEWELRY.filter(({ kind }) =>
+    wrist ? kind === "wrist" : kind === "collar" || kind === "necklace",
+  ).slice((page - 1) * 6, page * 6);
+  const looks = pieces.map(({ id, kind }, i) =>
+    jewelMen({
+      ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+      hairStyle: "bald",
+      wear: encodeWear({
+        top: { id: "velour-hoodie", color: "#253d62" },
+        bottom: { id: "straight-jeans", color: "#323842" },
+        ...(wrist ? { outer: { id: "quilted-puffer", color: "#253d62" } } : {}),
+      }),
+      jewelry: jewels(
+        wrist
+          ? [
+              ["wristL", id, "gold", "diamond"],
+              ["wristR", id, "gold", "diamond"],
+            ]
+          : [[kind === "collar" ? "neck" : "chest", id, "gold", "diamond"]],
+      ),
+    }),
+  );
+  return {
+    looks,
+    x: (i: number) => (i - (looks.length - 1) / 2) * 0.55,
+    cam: [0, wrist ? 0.93 : 1.43, 3.75] as const,
+    target: [0, wrist ? 0.93 : 1.43, 0] as const,
+    fov: 34,
+  };
+}
+
 /**
  * Every hair piece once: eight hairstyles (a ponytail for the scrunchie, a
  * top knot for the sticks), each in one headband, one back piece and one
@@ -963,6 +1035,22 @@ const SHOTS = {
     x: (i: number) => (i - 2) * 0.5,
     cam: [0, 1.38, 2.3] as const,
     target: [0, 1.3, 0] as const,
+    fov: 34,
+  },
+  "jewel-fit-neck": jewelryFitCatalog(false),
+  "jewel-fit-wrist": jewelryFitCatalog(true),
+  "jewel-over-neck": {
+    looks: JEWEL_OVER_LOOKS,
+    x: (i: number) => (i - 2) * 0.55,
+    cam: [0, 1.4, 2.55] as const,
+    target: [0, 1.4, 0] as const,
+    fov: 34,
+  },
+  "jewel-over-wrist": {
+    looks: JEWEL_OVER_LOOKS.slice(0, 3),
+    x: (i: number) => (i - 1) * 0.75,
+    cam: [0, 0.9, 2.3] as const,
+    target: [0, 0.95, 0] as const,
     fov: 34,
   },
   "jewel-hands": {
@@ -1472,7 +1560,7 @@ function Lab() {
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
-                still={hairReviewPair}
+                still={hairReviewPair || shot.startsWith("jewel-fit-")}
                 walk={
                   appearanceWalk ??
                   (walksInPlace ? WALKING[i % WALKING.length] : undefined)

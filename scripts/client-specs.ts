@@ -13,6 +13,7 @@ export const CLIENT_SPECS = [
   "festival-decor.spec.ts",
   "hud-a11y.spec.ts",
   "real-city.spec.ts",
+  "secret-journal.spec.ts",
   "venues.spec.ts",
 ] as const;
 

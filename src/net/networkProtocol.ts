@@ -6,6 +6,12 @@
 // Frames are JSON text of at most MAX_PACKET_BYTES; entities travel as compact
 // tuples [id, x, z, yaw, action, timestamp].
 import {
+  decodeActivityCommand,
+  decodeActivityState,
+  type ActivityCommand,
+  type ActivityState,
+} from "./activityProtocol.ts";
+import {
   copySharedBouquet,
   validateBouquet,
   type Bouquet,
@@ -149,6 +155,7 @@ export type BattleEndMessage = {
 };
 /** Every message a client may send. */
 export type ClientMessage =
+  | { type: "activity"; command: ActivityCommand }
   | JoinRoomMessage
   | LeaveRoomMessage
   | EntityUpdateMessage
@@ -279,6 +286,7 @@ export type PiecesBroadcast = {
 };
 /** Every message the server may send. */
 export type ServerMessage =
+  | ({ type: "activity-state"; roomId: string } & ActivityState)
   | HomeBroadcast
   | PiecesBroadcast
   | RoomSnapshotMessage
@@ -534,6 +542,10 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
         const emote = value.emote;
         return text(emote, 24) ? { type: "emote", emote } : null;
       }
+      case "activity": {
+        const command = decodeActivityCommand(value.command);
+        return command ? { type: "activity", command } : null;
+      }
       case "game": {
         const { to, data } = value;
         return isNetworkId(to) && text(data, MAX_GAME_DATA)
@@ -648,6 +660,10 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
         return isNetworkId(id) && text(emote, 24)
           ? { type: "emote", roomId, id, emote }
           : null;
+      }
+      case "activity-state": {
+        const state = decodeActivityState(value);
+        return state ? { type: "activity-state", roomId, ...state } : null;
       }
       case "game": {
         const { from, data } = value;
