@@ -78,6 +78,7 @@ export const MESHY_PROPS = {
   "lagoon-links-shell-cup": "lagoon-links",
   "copper-leaf-canopy": "vesper-hotel",
   "catalpa-roof-planter": "vesper-hotel",
+  "city-trust-medallion": "city-trust",
   "fairground-pride-celestial-float": "pride-parade-float",
   "sugar-rush-twisted-ribbon-tree": "sugar-rush",
   "sugar-rush-candy-moon": "sugar-rush",
@@ -131,6 +132,7 @@ export const MESHY_PROPS = {
   | "beachside"
   | "lagoon-links"
   | "vesper-hotel"
+  | "city-trust"
   | "skydeck"
   | "pride-parade-float"
   | "sugar-rush"

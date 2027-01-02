@@ -7,9 +7,12 @@ it:
 
 - "slot": "Top", "Bottom", "Dress" (a dress or a one-piece) or "Outer", the
   object name's prefix (<Slot>_<id>, GARMENTS in src/game/avatar/wardrobe.ts).
+- "swim": fitted swimwear (doll_outfits.fit_swim); its waistband stays
+  outside the skin when worn alone in the swim slot.
 - "skirt": the garment hangs loose below the hips (a skirt, a dress): its
   hem swings between the thighs (doll_outfits.ease_skirt).
 - "ratio": decimate a proxy denser than a worn garment needs (1 keeps all).
+- "drop_clogs": remove the separate clogs bundled with the bathrobe.
 - "split": the proxy is a whole suit; keep only its top (doll_outfits.split).
 - "material": the Blender material's name before its "_<id>": the client
   gives "satin", "sequin", "knit" and "leather" their sheen (FEEL in

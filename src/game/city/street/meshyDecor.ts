@@ -18,6 +18,7 @@ import { PLAZA_Y } from "../events/littleManilaPlaza.ts";
 /** The models drawn here, and each one's native bounding box in meters
  * (width, height, depth: `qa_glb.mjs` on the shipped file). Its front is +z. */
 const NATIVE = {
+  "city-trust-medallion": [2, 1.108, 0.167],
   "little-manila-tagpi-market-canopy": [3, 1.219, 0.542],
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
   "little-manila-plaza-capiz-luminaire": [1.035, 2.8, 0.882],
@@ -419,6 +420,19 @@ const HOTEL_PLANTERS = [HOTEL.x0 + 4, HOTEL.x1 - 4].map((x, i) =>
   ),
 );
 
+// City Trust's round medallion sits above the door and heist strobe.
+const TRUST_MEDALLION: DecorPiece = (() => {
+  const base = {
+    id: "city-trust-medallion",
+    model: "city-trust-medallion",
+    scale: 4,
+    blockers: [],
+    reach: FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return { ...base, ...onWall([-165, -16], [0, 1], depth, 5.8) };
+})();
+
 // Skydeck (x 18 to 46, z 104 to 132, 30 m), front on z 104 facing south. The
 // roof's front margin is only 5.6 m, so the pavilion stands on top of the
 // mechanical crown (x 23.6 to 40.4, z 109.6 to 126.4) like a roof terrace,
@@ -505,6 +519,7 @@ export const DECOR: readonly DecorPiece[] = [
   MUSEO_SUNDIAL,
   HOTEL_CANOPY,
   ...HOTEL_PLANTERS,
+  TRUST_MEDALLION,
   DECK_PAVILION,
   DECK_STONE,
   PLAZA_LUMINAIRE,

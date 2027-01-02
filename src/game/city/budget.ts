@@ -34,6 +34,7 @@ import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./events/bandShell.ts";
 import { SQUARE_FOLK, squareFolkNear } from "../social/venueFolk.ts";
 import { PEDESTRIANS } from "./crowd/pedestrians.ts";
 import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./crowd/streetLook.ts";
+import { FAR_EYE_CALLS } from "../avatar/farEyes.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./crowd/chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./park/parkWildlife.ts";
 import { PARK_FLOCKS, flockNear } from "../venues/outdoors/butterflies.ts";
@@ -666,12 +667,11 @@ export function seasonalCost(at: Vec2): {
  * shipped `hair-*-lo` file to it). */
 export const FAR_HAIR_TRIS = 2_844;
 /** A far NPC's doll on the low tier: the far body (3,168) in the dearest
- * far twins of hair (FAR_HAIR_TRIS), outfit (837) and shoes (1,286), which
- * any doll past 4.6 m wears. Its eyes hide with the far body (HumanDoll).
- * About six draw calls a doll. */
+ * far twins of hair (FAR_HAIR_TRIS), outfit (837) and shoes (1,286), plus
+ * the 160-triangle paired eye proxy. About seven draw calls a doll. */
 export const NPC_DOLL_TRIS = 8_300;
 /** Draw calls per far NPC doll (body, hair, outfit, shoes, ...). */
-const NPC_DOLL_CALLS = 6;
+const NPC_DOLL_CALLS = 6 + FAR_EYE_CALLS;
 /** A crowd figure: a far-tier baked walker's ceiling (src/game/social/crowd.ts). */
 export const CROWD_FIGURE_TRIS = CROWD_TRIS.far;
 
