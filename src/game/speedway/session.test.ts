@@ -109,3 +109,18 @@ test("a head-to-head race gives the opponent their own car", () => {
   assert.equal(session.race.cars[0].spec.id, KART.id);
   assert.equal(session.race.cars[1].spec.id, rival.id);
 });
+
+test("city session applies valid steerScale to roadSpec.turnRate and ignores invalid values", () => {
+  const session = startCity(KART, "#ff2f9a", [0, 0], 0);
+  session.steerScale = 1.35;
+  stepSession(session, GAS);
+  assert.ok(Math.abs(session.roadSpec.turnRate - KART.turnRate * 1.35) < 1e-9);
+
+  session.steerScale = Number.NaN;
+  stepSession(session, GAS);
+  assert.equal(session.roadSpec.turnRate, KART.turnRate);
+
+  session.steerScale = -1;
+  stepSession(session, GAS);
+  assert.equal(session.roadSpec.turnRate, KART.turnRate);
+});
