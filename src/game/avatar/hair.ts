@@ -82,6 +82,10 @@ type Family = "loose" | "tied" | "bun" | "set" | "crop" | "shaved" | "covered";
  * not compile until it has a row.
  */
 const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
+  "half-up-braid": ["2b", "mid-back", "middle", "none", "tied"],
+  "short-side-waves": ["2b", "short", "left", "none", "loose"],
+  "wavy-low-pony": ["2b", "mid-back", "middle", "none", "tied"],
+  "big-waves": ["2c", "mid-back", "middle", "none", "loose"],
   waves: ["2b", "mid-back", "middle", "none", "loose"],
   ponytail: ["1", "mid-back", "none", "none", "tied"],
   buns: ["1", "shoulder", "middle", "none", "bun"],
