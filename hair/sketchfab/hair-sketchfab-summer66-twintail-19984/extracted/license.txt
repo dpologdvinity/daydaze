@@ -1,0 +1,11 @@
+Model Information:
+* title:	Twintail
+* source:	https://sketchfab.com/3d-models/twintail-199844b5b2d94e0fb75b0a9e11f2a7b4
+* author:	summer66 (https://sketchfab.com/summer66)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Twintail" (https://sketchfab.com/3d-models/twintail-199844b5b2d94e0fb75b0a9e11f2a7b4) by summer66 (https://sketchfab.com/summer66) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
