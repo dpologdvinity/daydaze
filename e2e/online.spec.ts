@@ -616,7 +616,11 @@ test("friends walking into the Karaoke Loft can start and finish a duet", async 
       timeout: 480_000,
     });
     await moveTo(page, [80, 48], "8.0,12.0");
-    await moveTo(page, [128, 66], "80.0,48.0");
+    // Follow the clear streets around the Loft, rather than jumping
+    // diagonally through its wall (the server rejects that move).
+    await moveTo(page, [80, 44], "80.0,48.0");
+    await moveTo(page, [128, 44], "80.0,44.0");
+    await moveTo(page, [128, 66], "128.0,44.0");
     await expect(page.locator("canvas")).toHaveAttribute(
       "data-spot",
       "128.0,66.0",
@@ -637,6 +641,7 @@ test("friends walking into the Karaoke Loft can start and finish a duet", async 
     timeout: 240_000,
   });
   await tagOnA.dispatchEvent("click");
+  await expect(a.getByRole("region", { name: /'s card$/ })).toBeVisible();
   await expect(a.getByRole("button", { name: "Sing a duet" })).toHaveCount(0);
   await expect(a.getByRole("button", { name: "Offer a ride" })).toHaveCount(0);
   await a.getByRole("button", { name: "Close" }).click();

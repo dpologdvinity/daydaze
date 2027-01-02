@@ -50,16 +50,12 @@ const nameOf = (id: string) =>
 
 /** Whether emote `e` is on offer here: at this tier and in this physical
  * venue (the 18+ joint pass requires both players in Green Haze). */
-const offered = (e: TogetherId, peerId?: string) => {
+const offered = (e: TogetherId, peerId: string) => {
   const session = onlineSession();
   const here = localVenue(session) ?? "city";
   if (!availableTogether(activeTier(), here).some((x) => x.id === e))
     return false;
-  if (
-    peerId !== undefined &&
-    "adult" in together(e) &&
-    peerVenue(session, peerId) !== "green-haze"
-  )
+  if ("adult" in together(e) && peerVenue(session, peerId) !== "green-haze")
     return false;
   return true;
 };

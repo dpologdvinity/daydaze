@@ -1000,6 +1000,24 @@ const firstWalkIn = (() => {
   };
 })();
 
+test("the browser route to Karaoke Loft follows clear streets and enters through its doorway", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  const route = [
+    [8, 12],
+    [80, 48],
+    [80, 44],
+    [128, 44],
+    [128, 66],
+    [124.1, 66],
+  ] as const;
+  for (const [x, z] of route) {
+    clock.t += 2_000;
+    room.handle("a", update(entity("a", { x, z, timestamp: clock.t })));
+  }
+  assert.deepEqual(room.venues(), { a: "karaoke" });
+});
+
 test("city room enforces physical walk-in venue on venue-gated game relay invites", () => {
   const karaoke = WALK_INS.find((w) => w.venue === "karaoke");
   assert.ok(karaoke);

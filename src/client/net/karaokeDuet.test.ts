@@ -37,6 +37,7 @@ if (IN_ONLINE_CHILD) {
   assert.ok(session);
   const handlers = new Map<string, (p: never) => void>();
   const sent: { to: string; m: DuetMessage }[] = [];
+  let sends = true;
   let currentRoom: { roomId: string; copy: number } = {
     roomId: "karaoke",
     copy: 1,
@@ -51,7 +52,7 @@ if (IN_ONLINE_CHILD) {
       const m = parseDuetMessage(data);
       assert.ok(m);
       sent.push({ to, m });
-      return true;
+      return sends;
     },
     on: (ev: string, fn: (p: never) => void) => {
       handlers.set(ev, fn);
@@ -109,6 +110,7 @@ if (IN_ONLINE_CHILD) {
     karaoke.set({ phase: "off", duet: null });
     peerCard.set({ mutes: [] });
     sent.length = 0;
+    sends = true;
   };
 
   test("an ask shows, and yes starts the duet as the follow", () => {
@@ -234,6 +236,36 @@ if (IN_ONLINE_CHILD) {
     assert.equal(duetAsk.get().ask?.id, "pal");
     off();
     assert.equal(duetAsk.get().ask, null);
+  });
+
+  test("outgoing invitations survive unrelated updates but cancel on venue exit", () => {
+    reset();
+    currentRoom = { roomId: "city", copy: 1 };
+    setWalkInVenue("karaoke");
+    const off = listenForDuets();
+    sends = false;
+    askToDuet("pal", "Pal");
+    assert.equal(duetAsk.get().asked, null);
+    sends = true;
+    askToDuet("pal", "Pal");
+    fire("delta", { id: "pal" });
+    assert.equal(duetAsk.get().asked?.id, "pal");
+    remotePlayers.set("pal", { name: "Pal", next: outside });
+    fire("delta", { id: "other" });
+    assert.equal(duetAsk.get().asked?.id, "pal");
+    fire("delta", { id: "pal" });
+    assert.equal(duetAsk.get().asked, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
+
+    remotePlayers.set("pal", { name: "Pal", next: inside });
+    askToDuet("pal", "Pal");
+    off();
+    assert.equal(duetAsk.get().asked, null);
+    assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "duet-no" } });
+    const count = sent.length;
+    off();
+    assert.equal(sent.length, count);
+    reset();
   });
 
   test("local player outside walk-in cannot ask or accept even if peer is inside", () => {

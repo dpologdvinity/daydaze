@@ -172,6 +172,30 @@ if (IN_ONLINE_CHILD) {
     assert.equal(pairUp.get().pair, null);
   });
 
+  test("adult emotes require both players in Green Haze", async () => {
+    reset();
+    const { setActiveTier } = await import("../../game/core/age.ts");
+    setActiveTier("adult");
+    setWalkInVenue("green-haze");
+    const off = listenForPairs();
+    try {
+      // A local venue alone does not establish the peer's eligibility.
+      askTogether("pal", "Pal", "pass-joint");
+      assert.equal(pairUp.get().asked, null);
+      assert.equal(sent.length, 0);
+      msg("pal", { k: "pair-invite", e: "pass-joint" });
+      assert.equal(pairUp.get().invite, null);
+      assert.deepEqual(sent.at(-1), { to: "pal", m: { k: "pair-stop" } });
+      roomNow = { roomId: "green-haze", copy: 1 };
+      askTogether("pal", "Pal", "pass-joint");
+      assert.equal(pairUp.get().asked?.e, "pass-joint");
+    } finally {
+      off();
+      setActiveTier("teen");
+      reset();
+    }
+  });
+
   test("asking for an 18+ emote outside its tier/venue sends nothing", () => {
     reset();
     const off = listenForPairs();
