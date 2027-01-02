@@ -110,7 +110,10 @@ function Npc({
   const timer = useRef(0);
   const mounted = useRef(true);
   const key = npcKey(context.venue, name);
-  const say = (when: DialogueSituation) => {
+  const say = (
+    when: DialogueSituation,
+    fallback?: readonly DialogueSituation[],
+  ) => {
     // an NPC that knows the player by now calls them by name
     const { memories, player } = npcDesk.get();
     const known = nameFor(memories[key], dayOf(Date.now()), player);
@@ -125,6 +128,7 @@ function Npc({
       const picked = pickLine({
         role,
         situation: when,
+        fallback,
         context: spoken,
         rng: Math.random,
         recent: recent.current,
@@ -175,11 +179,14 @@ function Npc({
             PRIDE_CLUBS.has(venue) && prideNightOn(prideClock()),
           )
         : null;
-    // a player who is drunk, high or tripping gets the line for it first; the
-    // meters stay 0 at 13+ (the substances are not reachable there), so only
-    // 18+ players ever hear these
+    // a player who is drunk, high, tripping, rolling or wired gets the line
+    // for it first (falling back to any active event night before `tapped`);
+    // the meters stay 0 at 13+ (the substances are not reachable there), so
+    // only 18+ players ever hear these
     const state = stateSituation(getMeters(), getBuzz());
-    say(state ?? (event && Math.random() < 0.7 ? event : situation));
+    const nightLine = event && Math.random() < 0.7 ? event : null;
+    if (state) say(state, nightLine ? [nightLine] : undefined);
+    else say(nightLine ?? situation);
     onTap?.();
   };
   // a standing NPC gestures while her line is up (the social clip pack)

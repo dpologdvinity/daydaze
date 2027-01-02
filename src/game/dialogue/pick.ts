@@ -86,6 +86,8 @@ export function loadDialogue(
 export type PickArgs = {
   role: DialogueRole;
   situation: DialogueSituation;
+  /** Optional situations tried after `situation` (and colder greetings) before `tapped`/`idle`. */
+  fallback?: readonly DialogueSituation[];
   context?: DialogueContext;
   rng: Rng;
   recent?: RecentLines;
@@ -120,6 +122,7 @@ export function seededRng(seed: number): Rng {
 export function pickLine({
   role,
   situation,
+  fallback = [],
   context = {},
   rng,
   recent = [],
@@ -127,7 +130,7 @@ export function pickLine({
   tier = activeTier(),
 }: PickArgs): PickResult {
   if (!bank) return { text: "...", recent };
-  const lines = eligibleLines(bank, situation, context, tier);
+  const lines = eligibleLines(bank, situation, fallback, context, tier);
   if (lines.length === 0) return { text: "...", recent };
 
   const key = (line: Line) => `${role}:${line.text}`;
@@ -159,17 +162,23 @@ export function fillPlaceholders(
 }
 
 // The first non-empty list of lines whose conditions match, trying the asked
-// situation, then its colder greetings, then tapped and idle.
+// situation, its colder greetings, any caller fallback, then tapped and idle.
 function eligibleLines(
   bank: RoleBank,
   situation: DialogueSituation,
+  fallback: readonly DialogueSituation[],
   context: DialogueContext,
   tier: ContentTier,
 ): Line[] {
   const greetings: DialogueSituation[] = [];
   for (let id = COLDER_GREETING[situation]; id; id = COLDER_GREETING[id])
     greetings.push(id);
-  for (const id of [situation, ...greetings, ...FALLBACK_SITUATIONS]) {
+  for (const id of [
+    situation,
+    ...greetings,
+    ...fallback,
+    ...FALLBACK_SITUATIONS,
+  ]) {
     const lines = (bank[id] ?? [])
       .map(normalize)
       .filter((line) => matches(line.when, context, tier));

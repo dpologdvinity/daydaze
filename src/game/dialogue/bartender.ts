@@ -5,8 +5,9 @@
 //
 // Age gating: lines tagged `tier: "adult"` mention alcohol and show only on
 // 18+ servers; `tier: "teen"` lines are the mocktail versions for 13+. The
-// `state-drunk`, `state-high` and `state-tripping` sections play only while
-// the player is in that state, which exists solely behind ADULT_OK.
+// `state-drunk`, `state-high`, `state-tripping`, `state-rolling` and
+// `state-wired` sections play only while the player is in that state, which
+// exists solely behind ADULT_OK.
 
 import type { RoleBank } from "./types.ts";
 import { orbitBartender } from "./orbit.ts";
@@ -564,5 +565,31 @@ export const bartenderBank: RoleBank = {
     "The fireflies on the wall are real, babe. Just kidding. Sit down, okay?",
     "Trippy night, huh? Be gentle with yourself and call a friend.",
     "No drama here. You're safe, the bar's cozy, and I've got you.",
+  ],
+  "state-rolling": [
+    "Glowing like a disco ball, babe. Sip some water, not too fast.",
+    "You look super happy right now. Take a breath by the fan when you get warm.",
+    "Chewing on air, huh? Here's a mint and a cup of cool water.",
+    "Everyone's your best friend tonight and I love it. Stay hydrated, love.",
+    "Big pupils, bigger smile. Let's keep your body cool between songs.",
+    "Tubig time, sweetheart. Little sips every hour while you're dancing.",
+    "You're radiating warmth! Step off the floor for five if you feel overheated.",
+    "I've got ice water right here whenever you need a break from the lights.",
+    "Save some of that love for your feet. Sit for a song and stretch.",
+    "Sweet vibes tonight. Check in with your friends before you wander off.",
+    "Feel the music, sip the water, keep it easy. I've got your back.",
+  ],
+  "state-wired": [
+    "Whoa, slow down a sec, {name}. You're talking faster than the bassline.",
+    "Deep breath, shoulders down. The bar isn't running away, promise.",
+    "Big energy tonight! Grab a water and give your jaw a little break.",
+    "You're pacing like you're late for your own party. Come rest your elbows.",
+    "Easy, rockstar. Let your heart catch up with your mouth for a minute.",
+    "Love the confidence, babe, just don't forget to blink and sip water.",
+    "Okay, one story at a time. I'm listening, no need to sprint through it.",
+    "Feeling unstoppable? Still cool to sit down and breathe for a sec.",
+    "Your eyes are wide open tonight. Want a cold glass of water to level out?",
+    "Let's dial the speed down half a notch, sweetheart. You're safe here.",
+    "High voltage at the bar! Take five and let your shoulders drop.",
   ],
 };

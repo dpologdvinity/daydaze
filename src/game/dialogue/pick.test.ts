@@ -153,6 +153,22 @@ test("a missing situation falls back to tapped, then idle", () => {
   assert.equal(fromIdle.text, "idle line");
 });
 
+test("a caller fallback is tried before tapped and idle", () => {
+  const bank: RoleBank = {
+    "event-rave-night": ["event line"],
+    tapped: ["tapped line"],
+    idle: ["idle line"],
+  };
+  const fromFallback = pickLine({
+    role: "bartender",
+    situation: "state-rolling",
+    fallback: ["event-rave-night"],
+    rng: seededRng(1),
+    bank,
+  });
+  assert.equal(fromFallback.text, "event line");
+});
+
 test("placeholders are filled from the context", () => {
   const bank: RoleBank = {
     idle: ["Love the {item}, {name}! {place} rules with {drink}."],
