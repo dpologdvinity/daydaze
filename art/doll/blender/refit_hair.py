@@ -59,6 +59,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
+#   rear_clear: shift loose hair lengths back smoothly without shortening them
+#   affine_fit: (x, depth, height scales; x, back, up offsets in meters)
+#           applies one per-axis adjustment to the entire source sculpt
 #   rigid_head: bind a sculpt to the head bone and fade skin morphs away
 #           from the scalp so loose locks keep their shape when the head turns
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
@@ -114,6 +117,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           materials at full resolution and encoding (no graying, no 1024 px
 #           shrink); its base color is recorded as hair_source_color/_luminance
 #           for the client's runtime dye
+#   source_blend_layers: keep each original transparent object separately
+#           drawable so the renderer can sort overlapping locks as authored
+#   body_clearance: lower hair clearance from the body (meters, default 0.004)
 #   smooth_body: skip clear_of_body (hair that may rest in the shoulders)
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
@@ -416,7 +422,9 @@ STYLES: dict[str, dict] = {
     # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
-    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
+    # The source styles share a head frame, with row translations along X.
+    # Zero crown ease and the affine skull fit preserve the source triangles.
+    "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "affine_fit": (1.04, 1.18, 1.0, 0.0, -0.003, 0.004), "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
@@ -431,6 +439,10 @@ STYLES: dict[str, dict] = {
     "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
     # ComfDespL's short coily shell uses an unlit alpha-cut source map.
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
+    # _polybit_ (formerly Digital 3D Vision): fit to its mannequin, then discard it.
+    # Keep every source hair triangle, authored normals, and original material maps.
+    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "source_blend_layers": True, "lift": 0.003, "crown_ease": 0.12, "body_clearance": 0.016},
+    "polybit-pony": {"src": "hair-sketchfab-polybit-elegant-ponytail-b2d82", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "source_blend_layers": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "swing": (0.0, 0.07, -0.05)},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
@@ -930,6 +942,15 @@ def bend(ctx, co, below, degrees):
     return out
 
 
+def ease_rear_fall(ctx, co, amount):
+    """Move long locks behind the shoulders without rotating or shortening them."""
+    jaw = ctx.JB["lEye"][2] - 0.055
+    depth = np.clip((jaw - co[:, 2]) / 0.07, 0, 1)
+    out = co.copy()
+    out[:, 1] += amount * depth * depth * (3 - 2 * depth)
+    return out
+
+
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
@@ -1025,11 +1046,16 @@ def build_style(ctx, sid, opts):
         fitted = co_all[offset : offset + count]
         offset += count
         key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
+        if opts.get("source_blend_layers"):
+            key += (n,)
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if opts.get("source_blend_layers"):
+                    # Preserve distinct transparent draw groups through GLB deduplication.
+                    m["hair_source_layer"] = n
                 if cap and opts.get("underlay_cap"):
                     m["hair_source_underlay"] = True
                 if px is not None:
@@ -1046,7 +1072,9 @@ def build_style(ctx, sid, opts):
                             node.image.pack()
                 # Keep source accessories identifiable for independent tinting.
                 material_name = original_material.name.split(".", 1)[0]
-                if (sid == "bow-braids" and material_name == "NoColor") or (sid == "high-pony" and material_name == "Metal"):
+                if ((sid == "bow-braids" and material_name == "NoColor")
+                        or (sid == "high-pony" and material_name == "Metal")
+                        or (sid == "polybit-pony" and original_material.name.startswith("Material.004"))):
                     m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):
@@ -1088,6 +1116,22 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
+    if "rear_clear" in opts:
+        co = ease_rear_fall(ctx, co, opts["rear_clear"])
+    if "affine_fit" in opts:
+        # Adapt the source head's proportions to our skull, preserving a single
+        # affine transform across the whole sculpt rather than pushing corners
+        # independently through the brow or the back of the head.
+        axis_scale = np.array(opts["affine_fit"][:3])
+        offset = np.array(opts["affine_fit"][3:])
+        points = head_points(ctx, weight=0.9)
+        lo, hi = points.min(axis=0), points.max(axis=0)
+        center = (lo + hi) / 2
+        center[2] = hi[2] - 0.32 * (hi[2] - lo[2])
+        co = center + (co - center) * axis_scale + offset
+        for i, n in enumerate(normals):
+            transformed = n / axis_scale
+            normals[i] = transformed / np.maximum(np.linalg.norm(transformed, axis=1, keepdims=True), 1e-12)
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
@@ -1101,7 +1145,7 @@ def build_style(ctx, sid, opts):
     if "crown_ease" not in opts:
         co = clear_of_skin(ctx, co)
     if not opts.get("smooth_body"):
-        co = clear_of_body(ctx, co)
+        co = clear_of_body(ctx, co, opts.get("body_clearance", 0.004))
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)

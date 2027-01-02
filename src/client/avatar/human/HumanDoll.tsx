@@ -78,10 +78,12 @@ import {
   SHOES,
   type Mood,
   type SwimLook,
+  swimAssets,
 } from "../../../game/avatar/look.ts";
 import {
   garmentAsset,
   gripOf,
+  liningOf,
   SLOTS,
   wearOf,
 } from "../../../game/avatar/wardrobe.ts";
@@ -388,18 +390,17 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // in swimwear rooms the swimsuit alone
   const garments =
     swim && !bare
-      ? [
-          {
-            key: "swim",
-            url: `${MODELS}/swim-${swim.style}${m}.glb`,
-            color: swim.color,
-            fabric: undefined,
-            tuck: `tuck_${swim.style}`,
-            finish: "cloth" as const,
-          },
-        ]
+      ? swimAssets(swim.style, bodyOf(look)).map(({ key, model, tuck }) => ({
+          key,
+          url: `${MODELS}/${model}${m}.glb`,
+          color: swim.color,
+          fabric: undefined,
+          tuck,
+          finish: "cloth" as const,
+        }))
       : SLOTS.flatMap((slot) => {
-          const worn = wear[slot];
+          const worn =
+            wear[slot] ?? (slot === "bottom" ? liningOf(wear) : undefined);
           if (!worn || bare) return [];
           const { model, tuck } = garmentAsset(slot, worn.id);
           const finish: "cloth" | "sheer" | "fishnet" =

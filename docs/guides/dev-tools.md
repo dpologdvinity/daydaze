@@ -216,13 +216,13 @@ server (`lineup.tsx`), with its own flags:
 
 | Flag                                 | What it does                                                                                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.                          |
+| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `walk`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.                  |
 | `?emote=kiss&at=1.5`                 | The together shot's paired emote (a `TOGETHER` id, a kiss by default) and the pair clock's pinned second (mid-kiss by default).                         |
 | `?human=1`                           | The Blender-built 3D doll instead of the toon doll.                                                                                                     |
-| `?men=1`                             | Face, portrait and pose shots on the masculine body.                                                                                                    |
+| `?men=1`                             | Face, portrait, walk and pose shots on the masculine body.                                                                                              |
 | `?outfit=suit`                       | With `?men=1`, dresses the pose, sit and dance dolls in that outfit.                                                                                    |
 | `?outfits=a,b,c`                     | Dresses the body shot's three dolls.                                                                                                                    |
-| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, pose, sit and dance shots.                               |
+| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, walk, pose, sit and dance shots.                         |
 | `?styles=a,b,c&colors=1b1014,f1d78f` | Hair styles and colors for the `hairs` shot.                                                                                                            |
 | `?shot=hairs&walk=1`                 | Plays the walking animation in place for the chosen hairstyle, to check ponytail motion from the side.                                                  |
 | `?hair=waves`                        | Swaps the face shot's hair.                                                                                                                             |
@@ -302,7 +302,13 @@ preset colors, and minimum, midpoint, and maximum slider values. Walk styles
 show a fixed pose in the gait cycle. Download the `character-appearance`
 artifact from the run summary within seven days and open `index.html`. The
 artifact also contains a machine-readable `manifest.json` with the look and
-framing for each image.
+framing for each image. The lineup page also accepts explicit body traits on
+a single appearance case (for example, `appearance=feminine-swim-lifeguard&weight=100`)
+so the selected garment can be reviewed at slider extremes with `cam` and
+`target` close-ups.
+The `wardrobe-maxi-feminine`, `wardrobe-gown-feminine` and
+`wardrobe-sundress-feminine` shots (and their `-masculine` counterparts)
+frame the garment in a single seated pose for fit review.
 
 ## Inspecting with the threejs-devtools MCP
 

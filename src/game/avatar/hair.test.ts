@@ -53,6 +53,10 @@ test("a modeled tie has its source color or its saved independent dye", () => {
     label: "Hair tie color",
     color: "#963f74",
   });
+  assert.deepEqual(hairTiePicker({ hairStyle: "polybit-pony" }), {
+    label: "Bow color",
+    color: "#2e2e2e",
+  });
   assert.deepEqual(
     hairTiePicker({ hairStyle: "high-pony", tieColor: "#123abc" }),
     {
