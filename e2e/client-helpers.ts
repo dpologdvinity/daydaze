@@ -80,7 +80,18 @@ export interface SavedGame {
     groceries: Record<string, number>;
     mastery?: Record<string, { harvests: number; rare: number }>;
   };
-  garden?: { mastery?: Record<string, { harvests: number; rare: number }> };
+  garden?: {
+    produce?: Record<string, number>;
+    mastery?: Record<string, { harvests: number; rare: number }>;
+  };
+  antiqueJournal?: {
+    stages: Record<string, string>;
+    display?: string;
+    commissions: string[];
+  };
+  crafts?: {
+    records: Record<string, { crafted: number; owned: number; best: number }>;
+  };
   progression?: { xp?: { hustle: number }; hobbies?: string[] };
   grow?: ({
     strain: string;

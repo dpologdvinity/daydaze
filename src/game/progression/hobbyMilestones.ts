@@ -4,9 +4,16 @@
 // never from stored amounts. The same allowlist determines guest XP and account
 // XP; neither can select a reward amount from saved data. Pure; payment is in
 // hobbyRewards.ts and the upload in src/net/client/progressSync.ts.
+import {
+  ANTIQUE_IDS,
+  mergeAntiqueJournals,
+  type AntiqueJournal,
+} from "../hobbies/antiqueCatalog.ts";
+import { commissionReady } from "../hobbies/antiqueWorkshop.ts";
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
   mergeCraftSave,
+  antiqueCraftsChanged,
   rebaseCraftPots,
   refundCraftRuns,
   subtractCraftRuns,
@@ -85,6 +92,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    antiqueJournal?: AntiqueJournal;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -112,6 +120,7 @@ const knownClaims = new Set(
   ),
 );
 
+for (const id of ANTIQUE_IDS) knownClaims.add(`antique-commission:${id}`);
 knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
@@ -186,6 +195,12 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
           },
         ]
       : []),
+    ...ANTIQUE_IDS.flatMap((id): HobbyMilestone[] =>
+      save.antiqueJournal?.commissions.includes(id) &&
+      commissionReady(save.crafts, id)
+        ? [{ id: `antique-commission:${id}`, xp: 20, ladder: "fame" }]
+        : [],
+    ),
     ...save.finds.flatMap((id): HobbyMilestone[] =>
       knownClaims.has(`find:${id}`)
         ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
@@ -311,7 +326,12 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const antiqueJournal = mergeAntiqueJournals(
+    crops.antiqueJournal,
+    incoming.antiqueJournal,
+  );
   const merged =
+    antiqueJournal === crops.antiqueJournal &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -325,6 +345,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(antiqueJournal ? { antiqueJournal } : {}),
         };
   const cooked = mergeCookingSave(
     merged,
@@ -430,8 +451,28 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
     ? (id: string) => known("home-cooking", id)
     : undefined;
   const knownCraft = known ? (id: string) => known("crafting", id) : undefined;
+  const antiqueChanged = antiqueCraftsChanged(stored.crafts, incoming.crafts);
+  // A same-upload harvest may already have been spent by an antique repair.
+  // Recover its pre-repair stock before the canonical pantry replays receipts.
+  const antiqueSource = antiqueChanged
+    ? refundCraftRuns(
+        refundCookingRuns(
+          incoming,
+          stored.cooking,
+          incoming.cooking,
+          knownCooking,
+        ),
+        stored.crafts,
+        incoming.crafts,
+        knownCraft,
+      )
+    : incoming;
   if (hobbiesOnly)
-    return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
+    return mergeHobbyRecords(
+      { ...stored, pet },
+      { ...antiqueSource, pet },
+      known,
+    );
   const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
   const cookingCheckpoint = historyCheckpoint(
     stored.cooking.sequence,
@@ -460,7 +501,7 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
     };
     return mergeHobbyRecords(
       mergeHobbyRecords(base, { ...stored, pet }),
-      { ...incoming, pet },
+      { ...antiqueSource, pet },
       known,
     );
   }
@@ -475,24 +516,62 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
         (entry) => entry.sequence <= craftCheckpoint && !knownCraft(entry.id),
       ));
   if (
+    !antiqueChanged &&
     !olderNovel &&
     !missingCookingRuns(stored.cooking, merged.cooking) &&
     !missingCraftRuns(stored.crafts, merged.crafts)
   )
     return merged;
-  const refunded = refundCraftRuns(
-    refundCookingRuns(incoming, stored.cooking, incoming.cooking, knownCooking),
-    stored.crafts,
-    incoming.crafts,
-    knownCraft,
-  );
+  const refunded = antiqueChanged
+    ? antiqueSource
+    : refundCraftRuns(
+        refundCookingRuns(
+          incoming,
+          stored.cooking,
+          incoming.cooking,
+          knownCooking,
+        ),
+        stored.crafts,
+        incoming.crafts,
+        knownCraft,
+      );
   const restored = subtractCraftRuns(
     subtractCookingRuns(refunded, stored.cooking, incoming.cooking),
     stored.crafts,
     incoming.crafts,
   );
+  // New antique receipts never spend a stale or inflated stock snapshot. Cap
+  // the reconstructed incoming pantry by the stored pantry plus unseen harvests;
+  // preserve lower incoming balances (ordinary sales/spending) and replay both
+  // cooking and crafting receipts with the actual materials available.
+  const canonical = antiqueChanged ? mergeCropRecords(stored, refunded) : null;
+  const groceries = { ...restored.farm.groceries };
+  const produce = { ...restored.garden.produce };
+  if (canonical) {
+    for (const crop of CROP_IDS)
+      groceries[crop] = Math.min(
+        groceries[crop],
+        canonical.farm.groceries[crop],
+      );
+    for (const crop of GARDEN_CROP_IDS)
+      produce[crop] = Math.min(produce[crop], canonical.garden.produce[crop]);
+  }
   const base = {
     ...restored,
+    ...(canonical
+      ? {
+          farm: {
+            ...restored.farm,
+            groceries,
+            harvests: canonical.farm.harvests,
+          },
+          garden: {
+            ...restored.garden,
+            produce,
+            harvests: canonical.garden.harvests,
+          },
+        }
+      : {}),
     cooking: stored.cooking,
     crafts: stored.crafts,
     pet,

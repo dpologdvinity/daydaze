@@ -2,6 +2,7 @@
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
+import { mergeAntiqueJournals } from "../../game/hobbies/antiqueCatalog.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "antiqueJournal",
     "coins",
     "courier",
   ]);
@@ -215,6 +217,10 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  const antiqueJournal = sameSaveIdentity(current, cloud)
+    ? mergeAntiqueJournals(cloud.antiqueJournal, current.antiqueJournal)
+    : cloud.antiqueJournal;
+  const antiquesDirty = antiqueJournal !== cloud.antiqueJournal;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -222,6 +228,7 @@ export function mergePlayerCloudSave(
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
   if (
+    !antiquesDirty &&
     !walletDirty &&
     !strainsDirty &&
     !meetsDirty &&
@@ -237,10 +244,12 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(antiqueJournal ? { antiqueJournal } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
       merged.dirty,
+      antiquesDirty,
       walletDirty,
       strainsDirty,
       meetsDirty,

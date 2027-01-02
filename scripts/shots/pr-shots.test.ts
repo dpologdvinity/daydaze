@@ -922,3 +922,18 @@ test("plaza pop-up scene and schedule map to each actual live occurrence", () =>
   const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
   for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });
+
+test("antique appraisal and finished shelf map to their actual open states", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  for (const path of [
+    "src/client/rooms/home/antiques/AntiqueWorkshopPanel.tsx",
+    "src/client/rooms/home/antiques/AntiqueDisplay.tsx",
+    "src/game/hobbies/antiqueCatalog.ts",
+  ])
+    assert.deepEqual(pickShots([path], known), [
+      "antique-appraisal",
+      "antique-workshop-display",
+    ]);
+});

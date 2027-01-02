@@ -3,6 +3,8 @@
 // their weekly rows, lost races (a stale write must change nothing, not even
 // the boards), and the weekly boards.
 import { test } from "node:test";
+import { antiqueRecipeFor } from "../../src/game/hobbies/antiqueCatalog.ts";
+import { claimAntiqueCommission } from "../../src/game/hobbies/antiqueWorkshop.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -2969,4 +2971,130 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+function antiqueAccountSave() {
+  const save = createDefaultSave("Collector");
+  return {
+    ...save,
+    antiqueJournal: {
+      stages: { box: "prepared" as const, lamp: "prepared" as const },
+      commissions: [],
+    },
+    farm: { ...save.farm, groceries: { ...save.farm.groceries, wheat: 4 } },
+    garden: { ...save.garden, produce: { ...save.garden.produce, herb: 2 } },
+  };
+}
+
+test("concurrent account antique finishes replay material costs and commission claims once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "antique", "Collector");
+  const save = antiqueAccountSave();
+  const base = await persistAccountSave(db, "antique", save.name, save, NOW);
+  assert.ok(base !== "busy");
+  const box = antiqueRecipeFor("box", "conserve");
+  const lamp = antiqueRecipeFor("lamp", "conserve");
+  const boxRun = beginCraft(base, box, null, 0, "antique-box-1");
+  const lampRun = beginCraft(base, lamp, null, 0, "antique-lamp-1");
+  assert.ok(boxRun && lampRun);
+  const first = finishCraft(base, { ...boxRun, accountPending: true }, 3000);
+  const second = finishCraft(base, { ...lampRun, accountPending: true }, 3000);
+  const accepted = await persistAccountSave(
+    db,
+    "antique",
+    save.name,
+    first,
+    NOW + 1,
+  );
+  assert.ok(accepted !== "busy");
+  assert.equal(accepted.garden.produce.herb, 1);
+  assert.equal(accepted.crafts.records[box]?.crafted, 1);
+  assert.ok(
+    accepted.crafts.history?.some(
+      (entry) => entry.id === boxRun.id && entry.confirmed,
+    ),
+  );
+  await Promise.all([
+    persistAccountSave(db, "antique", save.name, second, NOW + 2),
+    persistAccountSave(db, "antique", save.name, first, NOW + 3, true),
+  ]);
+  const merged = await persistAccountSave(
+    db,
+    "antique",
+    save.name,
+    base,
+    NOW + 4,
+    true,
+  );
+  assert.ok(merged !== "busy");
+  assert.equal(merged.garden.produce.herb, 1);
+  assert.equal(merged.crafts.records[box]?.crafted, 1);
+  assert.equal(merged.crafts.records[lamp], undefined);
+  const claim = claimAntiqueCommission(merged, "box", true);
+  await Promise.all([
+    persistAccountSave(db, "antique", save.name, claim, NOW + 5, true),
+    persistAccountSave(db, "antique", save.name, claim, NOW + 6, true),
+  ]);
+  const final = await persistAccountSave(
+    db,
+    "antique",
+    save.name,
+    base,
+    NOW + 7,
+    true,
+  );
+  assert.ok(final !== "busy");
+  assert.equal(final.progression.xp.fame - merged.progression.xp.fame, 20);
+  assert.equal(
+    final.progression.hobbies.filter((id) => id === "antique-commission:box")
+      .length,
+    1,
+  );
+});
+
+test("ordinary account uploads cannot invent an antique with stale or inflated material stock", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "antique", "Collector");
+  const save = antiqueAccountSave();
+  const initial = {
+    ...save,
+    garden: { ...save.garden, produce: { ...save.garden.produce, herb: 0 } },
+  };
+  const base = await persistAccountSave(db, "antique", save.name, initial, NOW);
+  assert.ok(base !== "busy");
+  const recipe = antiqueRecipeFor("box", "conserve");
+  const fake = {
+    ...base,
+    garden: { ...base.garden, produce: { ...base.garden.produce, herb: 2 } },
+  };
+  const run = beginCraft(fake, recipe, null, 0, "inflated-antique");
+  assert.ok(run);
+  const crafted = finishCraft(fake, { ...run, accountPending: true }, 3000);
+  const refused = await persistAccountSave(
+    db,
+    "antique",
+    save.name,
+    crafted,
+    NOW + 1,
+  );
+  assert.ok(refused !== "busy");
+  assert.equal(refused.crafts.records[recipe], undefined);
+  assert.equal(refused.garden.produce.herb, 0);
+  const aggregate = {
+    ...base,
+    crafts: {
+      ...base.crafts,
+      records: { [recipe]: { crafted: 1, owned: 1, best: 85 } },
+      sequence: 1,
+    },
+  };
+  const refusedAggregate = await persistAccountSave(
+    db,
+    "antique",
+    save.name,
+    aggregate,
+    NOW + 2,
+  );
+  assert.ok(refusedAggregate !== "busy");
+  assert.equal(refusedAggregate.crafts.records[recipe], undefined);
 });

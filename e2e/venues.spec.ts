@@ -959,6 +959,59 @@ const thriftDayFind = () => {
   return { item, label: itemLabel(item) };
 };
 
+test("antique appraisal and restoration preserve a find and display it at home", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    farm: { groceries: { wheat: 4 } },
+    garden: { produce: { herb: 2 } },
+  });
+  await page.goto(`${LOW}&room=thrift-temple&time=12:00&date=2027-01-01`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page
+    .getByRole("button", { name: "Antique appraisal workshop" })
+    .click();
+  const shop = page.getByRole("region", { name: "Antique appraisal" });
+  await shop.getByRole("button", { name: "Marquetry writing box" }).click();
+  await shop.getByRole("button", { name: "Sand through to bare wood" }).click();
+  await expect(shop.getByRole("status")).toContainText("Review the condition");
+  await shop
+    .getByRole("button", { name: "Reattach the veneer and wax lightly" })
+    .click();
+  await shop.getByRole("button", { name: "Claim free salvage" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).antiqueJournal?.stages.box)
+    .toBe("acquired");
+  await page.goto(`${LOW}&room=apartment&time=12:00`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page
+    .getByRole("button", { name: "Antique appraisal workshop" })
+    .click();
+  const bench = page.getByRole("region", { name: "Antique workshop" });
+  await bench.getByRole("button", { name: "Clean the surface" }).click();
+  await bench.getByRole("button", { name: "Prepare the repair" }).click();
+  await bench.getByRole("button", { name: "Begin timed repair" }).click();
+  await bench.getByRole("button", { name: "Keep restored antique" }).click();
+  await bench
+    .getByRole("button", { name: "Display on apartment shelf" })
+    .click();
+  await bench.getByRole("button", { name: "Fulfill commission" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).antiqueJournal?.display)
+    .toBe("antique-box-conserve");
+  const saved = await readSave(page);
+  expect(saved.crafts?.records["antique-box-conserve"]?.crafted).toBe(1);
+  expect(saved.garden?.produce?.herb).toBe(1);
+  expect(saved.farm?.groceries.wheat).toBe(2);
+  expect(saved.progression?.hobbies).toContain("antique-commission:box");
+  await expect(
+    bench.getByRole("button", { name: "Commission completed" }),
+  ).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
 test("Thrift Temple: buy the find of the day and wear it", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
