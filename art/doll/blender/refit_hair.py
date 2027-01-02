@@ -67,6 +67,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
+#   probe_cap: probe scalp faces for intersections after fitting (default true);
+#              skip for authored shells that only need vertex clearance
 #   scale:  multiplies the fitted size; offset: meters (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
@@ -273,6 +275,9 @@ STYLES: dict[str, dict] = {
         # The archive names the object Object_4 and its material Sclup.
         "ref": ["Object_4"],
         "cap": ["Sclup"],
+        # The nape and temples wrap closely around the source skull. Large
+        # radial pushes near the ears can pull the authored shell past the curls.
+        "probe_cap": False,
         "tris": FULL,
         "lift": 0.003,
         "textures": True,
@@ -1036,7 +1041,7 @@ def build_style(ctx, sid, opts):
         mod.ratio = ratio
         bpy.ops.object.modifier_apply(modifier=mod.name)
     caps = [i for i, m in enumerate(materials) if m.name.endswith("_cap")]
-    if caps:
+    if caps and opts.get("probe_cap", True):
         lift_cap(ctx, ob, index=caps[0])
     co = np.array([v.co[:] for v in ob.data.vertices])
     # hair rides the head; cloth draped over the shoulders rides the skin
