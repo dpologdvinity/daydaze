@@ -1358,6 +1358,17 @@ test("metal detector recovers a buried treasure and donates it after reload", as
   await page.goto(`${LOW}&room=city&at=${x},${z}&time=12:00&weather=clear`, {
     timeout: 150_000,
   });
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  // Wait for the city scene's actual player position, not just the HUD.
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-player-x")))
+    .toBeCloseTo(x, 1);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-player-z")))
+    .toBeCloseTo(z, 1);
   await (await dockAction(page, "Get detector")).click();
   const detector = page.getByRole("region", { name: "Metal detector" });
   await detector.getByRole("button", { name: "Claim free detector" }).click();
@@ -1394,6 +1405,9 @@ test("metal detector recovers a buried treasure and donates it after reload", as
     .poll(() => readSave(page).then((save) => save.metalDetecting?.journal))
     .toContain(target.treasure.id);
   await page.reload();
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await (await dockAction(page, "Metal detector")).click();
   await expect(detector).toContainText(target.treasure.title);
   await expect(detector.getByRole("button", { name: "Dig here" })).toHaveCount(

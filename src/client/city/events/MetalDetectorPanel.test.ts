@@ -36,6 +36,31 @@ describe("MetalDetectorPanel", () => {
     restoreDom();
   });
 
+  it("offers the detector only after the city provides a live position reader", async () => {
+    const { ActionDock } = await import("../../ui/hud/ActionDock.tsx");
+    const { MetalDetectorAction } = await import("./MetalDetectorAction.tsx");
+    const first = activeSitesForDay(dayOf(Date.now()), "clear")[0];
+    metalDetectingDesk.set({
+      open: false,
+      state: emptyMetalDetecting(),
+      position: null,
+      readPosition: null,
+    });
+    const view = render(
+      createElement(ActionDock, null, createElement(MetalDetectorAction)),
+    );
+    assert.equal(view.queryByRole("button", { name: "Get detector" }), null);
+    act(() =>
+      metalDetectingDesk.set({ readPosition: () => first.site.position }),
+    );
+    fireEvent.click(view.getByRole("button", { name: "Get detector" }));
+    assert.deepEqual(metalDetectingDesk.get().position, first.site.position);
+    assert.equal(metalDetectingDesk.get().open, true);
+    fireEvent.click(view.getByRole("button", { name: "Close detector" }));
+    assert.equal(metalDetectingDesk.get().open, false);
+    view.unmount();
+  });
+
   it("renders nothing when closed and shows free detector claim when open", () => {
     metalDetectingDesk.set({
       open: false,
