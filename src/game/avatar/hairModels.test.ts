@@ -3,7 +3,7 @@
 // and archived styles wear their replacement's (their own models are in
 // archive/hair/).
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import {
   ARCHIVED_HAIR,
@@ -121,5 +121,38 @@ test("original color is available exactly for source-backed hair assets", () => 
       );
       assert.equal(hairColorForStyle(id, "#f1d78f"), "#f1d78f");
     }
+  }
+});
+
+// Dense full-detail hair can keep compressed geometry in a separate
+// buffer. Every referenced file must ship at the declared size.
+test("barbarian source geometry companions resolve under the deployment limit", () => {
+  const dir = "public/models/doll/";
+  for (const suffix of ["", "-m", "-1k", "-m-1k"]) {
+    const path = `${dir}hair-barbarian-long${suffix}.glb`;
+    const bytes = readFileSync(path);
+    const doc: unknown = JSON.parse(
+      bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString(),
+    );
+    assert.ok(typeof doc === "object" && doc !== null && "buffers" in doc);
+    assert.ok(Array.isArray(doc.buffers));
+    const buffers: unknown[] = doc.buffers;
+    let companions = 0;
+    for (const buffer of buffers) {
+      if (typeof buffer !== "object" || buffer === null || !("uri" in buffer))
+        continue;
+      assert.equal(typeof buffer.uri, "string");
+      assert.match(
+        String(buffer.uri),
+        /^hair-barbarian-long(?:-m)?(?:-1k)?-geometry\.bin$/,
+      );
+      assert.ok("byteLength" in buffer);
+      const size = statSync(dir + String(buffer.uri)).size;
+      assert.equal(size, buffer.byteLength);
+      assert.ok(size < 25 * 1024 * 1024);
+      companions++;
+    }
+    assert.ok(companions >= 1);
+    assert.ok(bytes.length < 25 * 1024 * 1024);
   }
 });
