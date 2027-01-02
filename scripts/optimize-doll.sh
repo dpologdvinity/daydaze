@@ -140,6 +140,10 @@ for src in "${files[@]}"; do
         # Keep enough of the small front locks to cover the distant hairline.
         hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
+        # Preserve the smaller curls and opaque crown shapes on distant Miccall hair.
+        hair-wavy-fringe | hair-wavy-fringe-m) ratio=0.29 ;;
+        hair-face-frame | hair-face-frame-m) ratio=0.44 ;;
+        hair-high-bun-pony | hair-high-bun-pony-m) ratio=0.65 ;;
         # The slightly fuller crowd twin keeps the braid loops and nape.
         hair-bow-braids | hair-bow-braids-m) ratio=0.32 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac

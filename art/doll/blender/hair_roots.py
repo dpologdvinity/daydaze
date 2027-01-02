@@ -50,6 +50,11 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # These Miccall sculpts carry their own crown; a generated cap can cross
+    # their authored locks and conceal the printed strand texture.
+    "wavy-fringe",
+    "face-frame",
+    "high-bun-pony",
     # Bow Braids already have a source hairline around the frontal curls.
     "bow-braids",
     "hijab",
