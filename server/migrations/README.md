@@ -17,6 +17,7 @@ D1 (SQLite) schema migrations for the Worker, applied in filename order by Wrang
 | `0011_progress_shift_receipts.sql`     | `progress_shift_receipts`: account-scoped shift settlement receipts so retried shifts return their original outcome without double pay   |
 | `0012_progress_courier_milestones.sql` | `courier_contracts`: server-observed pickup index, pickup timestamp, and drop completion timestamp for route-verified settlements        |
 | `0013_session_expiry.sql`              | Indexes session expiration timestamps so session creation can purge expired rows                                                         |
+| `0015_progress_achievement_claims.sql` | Server-owned receipts for verified achievement XP                                                                                        |
 
 ## Notes
 

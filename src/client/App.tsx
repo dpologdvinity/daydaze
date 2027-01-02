@@ -1839,11 +1839,13 @@ export function App() {
               <PrizeCard />
             </LazyPanel>
           )}
-          <AchievementMoment
-            progress={save.achievements}
-            muted={save.settings.muted}
-            onDismiss={(id) => setSave((s) => dismissAchievement(s, id))}
-          />
+          {!shown && (
+            <AchievementMoment
+              progress={save.achievements}
+              muted={save.settings.muted}
+              onDismiss={(id) => setSave((s) => dismissAchievement(s, id))}
+            />
+          )}
           <RankMoment
             key={restores}
             progression={save.progression}

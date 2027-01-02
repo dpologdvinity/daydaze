@@ -1,6 +1,6 @@
 // Achievement book and nonblocking celebration; actions are committed by App's
 // save reducer. The current equipped badge also appears on the local nametag.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   achievementRows,
   verifiedAchievementReward,
@@ -8,6 +8,7 @@ import {
 } from "../../../game/economy/achievementProgress.ts";
 import type { Stats } from "../../../game/economy/achievements.ts";
 import { playFanfare } from "../../../audio/worldSounds.ts";
+import { collectionsBook } from "../state/collectionsBook.ts";
 import { Button } from "../kit/index.ts";
 
 type Row = ReturnType<typeof achievementRows>[number];
@@ -121,6 +122,13 @@ export function AchievementMoment({
     (entry) => entry.earned && !entry.seen,
   );
   const next = row?.id;
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+  useEffect(() => {
+    if (!next) return;
+    const timer = window.setTimeout(() => dismiss.current(next), 6500);
+    return () => window.clearTimeout(timer);
+  }, [next]);
   useEffect(() => {
     if (next && !muted) playFanfare(0.6);
   }, [next, muted]);
@@ -135,6 +143,14 @@ export function AchievementMoment({
       <small>
         {row.tier} · {row.description}
       </small>
+      <Button
+        onClick={() => {
+          collectionsBook.set({ open: true, tab: "Achievements" });
+          onDismiss(row.id);
+        }}
+      >
+        View collection
+      </Button>
       <Button onClick={() => onDismiss(row.id)}>Dismiss</Button>
     </aside>
   ) : null;

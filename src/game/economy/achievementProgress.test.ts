@@ -167,3 +167,23 @@ test("server verification and same-player merge keep receipts independent of loc
     ["first-game"],
   );
 });
+
+test("journal records fill real harvest, species, and secret progress without inventing activity counts", () => {
+  const base = createDefaultSave("Kai");
+  const save = refreshAchievements(
+    {
+      ...base,
+      farm: { ...base.farm, mastery: { tomato: { harvests: 25, rare: 1 } } },
+      fishJournal: { boardwalk: { Pompano: 2.1 }, marina: { Sardine: 0.2 } },
+      secretChains: { steps: { lantern: 1 }, keepsakes: [] },
+    },
+    false,
+  );
+  assert.equal(save.achievements?.stats.cropsHarvested, 25);
+  assert.equal(save.achievements?.stats.fishSpecies, 2);
+  assert.equal(save.achievements?.stats.secretsFound, 1);
+  assert.equal(
+    achievementRows(save.achievements).find((r) => r.id === "secret-1")?.title,
+    "Curious",
+  );
+});
