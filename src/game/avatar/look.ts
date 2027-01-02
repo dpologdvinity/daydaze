@@ -83,6 +83,7 @@ export const HAIR_STYLES = [
   { id: "bob", sourceColor: true, label: "Bob with bangs" },
   { id: "braids", label: "Knotless braids" },
   { id: "afro", label: "Afro" },
+  { id: "ringlet-afro", sourceColor: true, label: "Victorian afro" },
   { id: "long-straight", sourceColor: true, label: "Sleek layers with bangs" },
   { id: "choppy-layers", sourceColor: true, label: "Choppy layers" },
   { id: "long-curly", label: "Long curls" },

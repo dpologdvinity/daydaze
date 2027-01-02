@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   CROPS,
   createDefaultFarm,
+  marketSell,
   sellProduce,
   type CropId,
 } from "../../venues/outdoors/farm.ts";
@@ -112,13 +113,27 @@ test("buying takes coins and adds a bunch to the farm's groceries", () => {
   assert.equal(buyProduce(farm, marketPrice("corn") - 1, "corn"), null);
 });
 
-test("the market never pays: a bunch costs more than the farm stand gives", () => {
+test("no arbitrage: marketPrice > marketSell > stand sellPrice for every crop", () => {
+  const now = Date.UTC(2027, 0, 2, 12, 0, 0);
   for (const crop of typedKeys(CROPS)) {
+    assert.ok(
+      marketPrice(crop) > marketSell(crop),
+      `${crop}: buy ${marketPrice(crop)} must exceed market sell ${marketSell(crop)}`,
+    );
+    assert.ok(
+      marketSell(crop) > CROPS[crop].sellPrice,
+      `${crop}: market sell ${marketSell(crop)} must exceed stand sell ${CROPS[crop].sellPrice}`,
+    );
+
     const bought = buyProduce(createDefaultFarm(), 1000, crop);
     assert.ok(bought);
-    const sold = sellProduce(bought.farm, crop, 1);
-    assert.ok(sold);
-    assert.ok(sold.coinsEarned < 1000 - bought.coins, crop);
+    const paid = 1000 - bought.coins;
+    const soldStand = sellProduce(bought.farm, crop, 1, "stand", now);
+    const soldMarket = sellProduce(bought.farm, crop, 1, "market", now);
+    assert.ok(soldStand);
+    assert.ok(soldMarket);
+    assert.ok(soldStand.coinsEarned < paid, `${crop} stand`);
+    assert.ok(soldMarket.coinsEarned < paid, `${crop} market`);
   }
 });
 

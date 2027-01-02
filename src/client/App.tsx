@@ -203,7 +203,6 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
@@ -1356,6 +1355,8 @@ export function App() {
     setSave((s) => ({ ...s, settings: { ...s.settings, effects } }));
   const setHighAudio = (highAudio: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, highAudio } }));
+  const setSoftParanoia = (softParanoia: boolean) =>
+    setSave((s) => ({ ...s, settings: { ...s.settings, softParanoia } }));
   const setGraphics = (graphics: Graphics) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, graphics } }));
   // signed in, every change goes up to the account a few seconds later.
@@ -1442,14 +1443,17 @@ export function App() {
       }),
     [],
   );
-  useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
+  useEffect(
+    () => pottery.set({ pots: save.pots, saved: save.pottery }),
+    [save.pots, save.pottery],
+  );
   useEffect(() => {
     pottery.set({
-      commit: (piece) =>
+      commit: (pots) =>
         setSave((s) => ({
           ...s,
-          pottery: piece,
-          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+          pots,
+          pottery: pots.at(-1) ?? null,
         })),
     });
     return () => pottery.set({ commit: null });
@@ -1846,6 +1850,7 @@ export function App() {
           holds={holds}
           effects={save.settings.effects}
           highAudio={save.settings.highAudio}
+          softParanoia={save.settings.softParanoia}
           // walking ends a dance, so the Dance mood drops back to idle
           onMove={() => setMood((m) => (m === "dance" ? "idle" : m))}
           view={view}
@@ -2192,6 +2197,8 @@ export function App() {
           setEffects={setEffects}
           highAudio={save.settings.highAudio}
           setHighAudio={setHighAudio}
+          softParanoia={save.settings.softParanoia}
+          setSoftParanoia={setSoftParanoia}
           view={view}
           setView={setView}
           panelOpen={save.settings.panelOpen}

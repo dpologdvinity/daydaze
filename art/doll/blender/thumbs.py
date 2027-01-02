@@ -6,6 +6,8 @@ shows options instead of words.
     ... -- hair crop buzz    renders only those hair tiles (the ids come from
     HAIR_STYLES in src/game/avatar/look.ts; DOLL_OUT=public/models/doll reads the
     published GLBs, which have every style, instead of the build cache)
+    ... -- hair-only trial-new    renders explicit raw model IDs, including trial hair
+    not yet registered in the closet; DOLL_THUMBS_OUT sets the output folder
 
 Run after build_doll.py, then convert to WebP (192 px) with sharp, as the
 commit that added it did; the client loads `/closet/<group>-<id>.webp`. Hair tiles are three-quarter views in a warm brown;
@@ -31,9 +33,9 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from carried import BAGS as CARRIED  # noqa: E402
-from thumbnail_hair import original, root_colour  # noqa: E402
+from thumbnail_hair import explicit_styles, original, root_colour  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
-DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
+DEST = os.environ.get("DOLL_THUMBS_OUT", os.path.join(HERE, "..", "..", "..", "public", "closet"))
 
 LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "avatar" / "look.ts"
 
@@ -319,11 +321,23 @@ def garment_tiles(group="garment"):
         bpy.ops.render.render(write_still=True)
 
 
+def hair_tile(style):
+    """Render one chooser portrait with the same scene for local or trial hair."""
+    reset()
+    load("body", *([] if style == "bald" else [f"hair-{WORN_AS.get(style, style)}"]))
+    camera((0.55, -0.95, 1.6), (0, 0, 1.47), 34)
+    render(f"hair-{style}")
+
+
 def main():
     """Runs the groups named after `--` (all but garments when none)."""
     import sys
 
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if only and only[0] == "hair-only":
+        for style in explicit_styles(only[1:]):
+            hair_tile(style)
+        return
     if "garments" in only:
         garment_tiles()
     if "shoes" in only:
@@ -357,10 +371,7 @@ def main():
     if not only or "hair" in only:
         # `-- hair crop buzz` renders just those ids; plain `-- hair` all of them
         for style in [a for a in only if a in HAIR] or HAIR:
-            reset()
-            load("body", *([] if style == "bald" else [f"hair-{WORN_AS.get(style, style)}"]))
-            camera((0.55, -0.95, 1.6), (0, 0, 1.47), 34)
-            render(f"hair-{style}")
+            hair_tile(style)
     if only and "figures" not in only:
         return
     for group, options in {} if only else PRESETS.items():

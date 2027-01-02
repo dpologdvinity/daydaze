@@ -2,11 +2,13 @@ name: merge-train
 # The merge train (docs/specs/2026-12-01-merge-train-design.md): releases
 # auto-merged PRs in the largest groups that cannot affect each other, checking
 # each group's combination once, by posting the required `merge-train` check
-# (scripts/merge-train/tick.ts). One tick runs every 5 minutes and whenever
-# ci, Tests or PR screenshots finishes.
+# (scripts/merge-train/tick.ts). One tick runs every 5 minutes (plus manual
+# dispatch). It intentionally omits `workflow_run` because GitHub keeps only
+# one pending run per concurrency group, so frequent workflow completions
+# repeatedly cancel queued ticks (#2366).
 #
 # Dry run unless explicitly live: a manual run follows its `dry_run` input
-# (default true); schedule and workflow_run runs are live only when the
+# (default true); scheduled runs are live only when the
 # repository variable MERGE_TRAIN_LIVE is 'true' (Settings > Variables), so the
 # owner can switch the train on or off without a PR. A dry run logs every
 # decision and posts nothing.
@@ -45,14 +47,11 @@ name: merge-train
 #   through checking a group when the next trigger fires (later ticks wait).
 # Secrets: LANDER_TOKEN, used only by `plan` to ask stale PRs to update. Permissions
 #   are per job (below); the workflow default is contents read.
-# Cost: while MERGE_TRAIN_LIVE is not 'true', scheduled and workflow_run ticks skip at
+# Cost: while MERGE_TRAIN_LIVE is not 'true', scheduled ticks skip at
 #   the `plan` `if:` without taking a runner (they only add an empty run to the list).
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_run:
-    workflows: [ci, Tests, PR screenshots]
-    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -77,8 +76,8 @@ env:
   REQUIRED_CHECKS: lint,test,build,screenshot-review,gitleaks
 jobs:
   plan:
-    # Off until the train is live: the tick and the runs after ci, Tests and PR
-    # screenshots skip without a runner. A manual dispatch still dry-runs.
+    # Off until the train is live: scheduled ticks skip without a runner. A
+    # manual dispatch still dry-runs.
     if: github.event_name == 'workflow_dispatch' || vars.MERGE_TRAIN_LIVE == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

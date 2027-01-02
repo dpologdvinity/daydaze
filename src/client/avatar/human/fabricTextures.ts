@@ -1,5 +1,5 @@
 // The closet's fabrics as three.js textures (catalog: src/game/avatar/fabrics.ts).
-// File fabrics load their grey color map and normal map from
+// File fabrics load their grey color map, normal and packed surface maps from
 // public/textures/fabrics/; the rest are painted here on a canvas, in greys
 // so the garment's dye sets the hue. Each fabric is built once and shared by
 // every doll; materials never dispose them. Used by `HumanDoll.tsx` for the
@@ -13,6 +13,8 @@ export interface FabricMaps {
   readonly map: THREE.Texture;
   /** The weave's normal map; null for the painted fabrics. */
   readonly normalMap: THREE.Texture | null;
+  /** Packed linear roughness/metalness for PBR fabrics, shared by both slots. */
+  readonly surfaceMap: THREE.Texture | null;
   /** Roughness and metalness the fabric asks of the material, or null to keep the garment's. */
   readonly feel: { roughness: number; metalness?: number } | null;
 }
@@ -57,17 +59,6 @@ function paint(id: string, ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 0, n, n);
   const rand = rng(id.length * 7919 + id.charCodeAt(0));
   switch (id) {
-    case "satin":
-      // a fine diagonal twill
-      ctx.strokeStyle = grey(222);
-      ctx.lineWidth = 1;
-      for (let i = -n; i < n * 2; i += 3) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i + n, n);
-        ctx.stroke();
-      }
-      break;
     case "corduroy":
       for (let x = 0; x < n; x += 16) {
         ctx.fillStyle = grey(250);
@@ -265,16 +256,17 @@ const fitted = new Map<string, FabricMaps>();
 /**
  * The fabric's textures tiled for one garment, so a check or a weave is the
  * same size on a dress as on a tee (metersPerUv). The clones share the base
- * image; one set per fabric and garment geometry.
+ * image; one set per fabric, detail tier and garment geometry.
  */
 export function fabricMapsFor(
   id: string | undefined,
   geometry: THREE.BufferGeometry,
+  rich = true,
 ): FabricMaps | null {
-  const base = fabricMaps(id);
+  const base = fabricMaps(id, rich);
   const entry = fabric(id);
   if (!base || !entry) return null;
-  const key = `${entry.id}:${geometry.uuid}`;
+  const key = `${entry.id}:${geometry.uuid}:${rich}`;
   const hit = fitted.get(key);
   if (hit) return hit;
   const repeat = (entry.repeat * metersPerUv(geometry)) / REFERENCE_SCALE;
@@ -287,6 +279,7 @@ export function fabricMapsFor(
   const made = {
     map: fit(base.map),
     normalMap: base.normalMap ? fit(base.normalMap) : null,
+    surfaceMap: base.surfaceMap ? fit(base.surfaceMap) : null,
     feel: base.feel,
   };
   fitted.set(key, made);
@@ -295,6 +288,7 @@ export function fabricMapsFor(
     fitted.delete(key);
     made.map.dispose();
     made.normalMap?.dispose();
+    made.surfaceMap?.dispose();
   };
   geometry.addEventListener("dispose", evict);
   return made;
@@ -302,17 +296,38 @@ export function fabricMapsFor(
 
 /** The textures for a fabric id, or null for an unknown id. File fabrics load
  * asynchronously (the texture fills in when its image arrives). Shared: do not dispose. */
-export function fabricMaps(id: string | undefined): FabricMaps | null {
+export function fabricMaps(
+  id: string | undefined,
+  rich = true,
+): FabricMaps | null {
   const entry = fabric(id);
   if (!entry) return null;
-  const hit = cache.get(entry.id);
+  const key = `${entry.id}:${rich}`;
+  const hit = cache.get(key);
   if (hit) return hit;
+  // Satin and silk use the same fine weave images with separate tile sizes
+  // and finishes; do not load or upload copies of the shared source.
+  if (entry.fileId) {
+    const shared = fabricMaps(entry.fileId, rich);
+    if (!shared) return null;
+    const made = { ...shared, feel: entry.feel ?? null };
+    cache.set(key, made);
+    return made;
+  }
   let map: THREE.Texture;
   let normalMap: THREE.Texture | null = null;
+  let surfaceMap: THREE.Texture | null = null;
+  const other = cache.get(`${entry.id}:${!rich}`);
   if (entry.kind === "file") {
     const base = `/textures/fabrics/${entry.id}`;
-    map = tiled(loader.load(`${base}.webp`), entry.repeat, true);
-    normalMap = tiled(loader.load(`${base}_n.webp`), entry.repeat, false);
+    map = other?.map ?? tiled(loader.load(`${base}.webp`), entry.repeat, true);
+    if (rich) {
+      normalMap = tiled(loader.load(`${base}_n.webp`), entry.repeat, false);
+      if (entry.surface)
+        surfaceMap = tiled(loader.load(`${base}_rm.webp`), entry.repeat, false);
+    }
+  } else if (other) {
+    map = other.map;
   } else {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIZE;
@@ -320,7 +335,7 @@ export function fabricMaps(id: string | undefined): FabricMaps | null {
     if (ctx) paint(entry.id, ctx);
     map = tiled(new THREE.CanvasTexture(canvas), entry.repeat, true);
   }
-  const made = { map, normalMap, feel: entry.feel ?? null };
-  cache.set(entry.id, made);
+  const made = { map, normalMap, surfaceMap, feel: entry.feel ?? null };
+  cache.set(key, made);
   return made;
 }
