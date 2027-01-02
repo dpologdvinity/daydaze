@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
         usedFor:
-          "Four hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk keeps its original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
+          "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
         title: "12 Real-time woman Hairstyles collection 09",

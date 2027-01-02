@@ -65,6 +65,8 @@ SKIP = {
     "swept-curls",
     # The VP08 mohawk source deliberately shows the shaved sides of the scalp.
     "braided-mohawk",
+    # The VP08 taper already includes a scalp layer.
+    "curly-taper",
     *hair_built.STYLE_IDS,
 }
 
