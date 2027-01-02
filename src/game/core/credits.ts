@@ -4371,6 +4371,14 @@ export const CREDITS: readonly {
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
+        title: "Free Curly Hairs 01",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b075e229ad2a45dbbaf0c4e80fa692a1",
+        usedFor:
+          "Curl Shag on both bodies, retaining all 85,266 source triangles, original diffuse, normal and specular maps, and exact occlusion and gloss values in packed channels (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Small Brown Curly Hairs 05",
         author: "MotionStudioArts",
         license: "CC-BY 4.0",
