@@ -20,6 +20,7 @@ export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "ivy-league",
   "kinky-puff",
   "lob",
+  "long-locs",
   "mid-curly",
   "messy-bun",
   "messy-french-braid",

@@ -171,6 +171,15 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Pitchayut Kho's sculpted locs, retaining all eight original mesh chunks.
+    # Fit the crown smoothly and bind the long locks as one head piece. Per-
+    # vertex skin projection and neck weights crease the dense sculpted rows.
+    "long-locs": {
+        "src": "hair-sketchfab-pitchayut-kho-dreadlock-hair-wig-03a29",
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "grow": 1.0, "lift": 0.003, "smooth_body": True,
+        "crown_ease": 0.10, "rigid_head": True,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
@@ -1056,6 +1065,38 @@ def decimation_ratio(tris, opts):
     return min(1.0, budget / tris)
 
 
+def long_locs_distance_mesh(ob):
+    """Build a connected distant envelope of the dense separate loc surfaces.
+
+    The near sculpt is retained in its own Blender invocation. Project the
+    original UVs onto this crowd-only copy after simplifying its envelope.
+    """
+    source = ob.copy()
+    source.data = ob.data.copy()
+    bpy.context.collection.objects.link(source)
+    bpy.context.view_layer.objects.active = ob
+    ob.data.remesh_voxel_size = 0.004
+    bpy.ops.object.voxel_remesh()
+    if not ob.data.polygons:
+        raise ValueError("long locs distance envelope is empty")
+    ob.data.calc_loop_triangles()
+    ratio = min(1.0, 2050 / len(ob.data.loop_triangles))
+    decimate = ob.modifiers.new("distance envelope", "DECIMATE")
+    decimate.ratio = ratio
+    bpy.ops.object.modifier_apply(modifier=decimate.name)
+    if not ob.data.uv_layers:
+        ob.data.uv_layers.new(name=source.data.uv_layers.active.name)
+    transfer = ob.modifiers.new("original loc UV", "DATA_TRANSFER")
+    transfer.object = source
+    transfer.use_loop_data = True
+    transfer.data_types_loops = {"UV"}
+    transfer.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.ops.object.modifier_apply(modifier=transfer.name)
+    bpy.data.objects.remove(source, do_unlink=True)
+    for polygon in ob.data.polygons:
+        polygon.use_smooth = True
+
+
 def build_style(ctx, sid, opts):
     """One STYLES entry as an object Hair_<sid>: load the model, fit it to our
     head, make its materials, clear it of skin and body, decimate if a budget
@@ -1213,7 +1254,9 @@ def build_style(ctx, sid, opts):
         raise ValueError(f"hair {sid}: thinning left no faces")
     ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
-    if ratio < 1.0:
+    if sid == "long-locs" and ratio < 1.0:
+        long_locs_distance_mesh(ob)
+    elif ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")
         mod.ratio = ratio
         bpy.ops.object.modifier_apply(modifier=mod.name)
