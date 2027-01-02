@@ -166,7 +166,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "messy-top-bun": ["1", "shoulder", "none", "wispy", "bun"],
   "low-bun": ["1", "shoulder", "middle", "none", "bun"],
   "textured-low-bun": ["1", "shoulder", "right", "wispy", "bun"],
-  "ray-ponytail": ["1", "mid-back", "none", "side-swept", "tied"],
+  "ray-ponytail": ["1", "mid-back", "none", "blunt", "tied"],
   "slick-pony": ["1", "mid-back", "none", "none", "tied"],
   "half-up-pony": ["1", "mid-back", "middle", "none", "tied"],
   "two-braids": ["4c", "mid-back", "middle", "none", "set"],
