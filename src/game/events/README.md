@@ -40,3 +40,13 @@ can display planned entries. Preview metadata never authorizes a claim.
 `stage.ts` resolves eligible resource reservations against the independently
 running UTC weekly nights. Real stage audio and decor are wired by content
 slices as their sessions ship.
+
+`festivals/activityRegistry.ts` registers actual game entry points, validated
+terminal scores, score targets, round durations and first-completion reward
+policy. `festivals/activities.ts` admits an immutable run against its matching
+occurrence, physical room and tier. A run has a stable ID and version, with an
+exclusive completion deadline bounded by both its own maximum duration and
+three minutes of cutoff grace. Reserved sessions use their own cutoff.
+The terminal receipt is a candidate for the future passport transaction
+(#2373). Preview results stay transient, and a late or abandoned round cannot
+produce a new receipt.
