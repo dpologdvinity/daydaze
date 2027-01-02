@@ -836,16 +836,27 @@ def builders():
     return make
 
 
-def _decimated_hair_copy(ob, ratio):
-    """Copy a fitted hairstyle and simplify its distance mesh without morphs."""
+def _hair_copy_without_morphs(ob):
+    """Copy the fitted mesh, keeping the authored materials and bone weights."""
     twin = ob.copy()
     twin.data = ob.data.copy()
     bpy.context.collection.objects.link(twin)
     twin.shape_key_clear()
-    bpy.context.view_layer.objects.active = twin
-    modifier = twin.modifiers.new("Distant strand cards", "DECIMATE")
+    return twin
+
+
+def _decimate_hair(ob, ratio):
+    """Simplify a distance mesh without touching its full-detail source."""
+    bpy.context.view_layer.objects.active = ob
+    modifier = ob.modifiers.new("Distant strand cards", "DECIMATE")
     modifier.ratio = ratio
     bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
+def _decimated_hair_copy(ob, ratio):
+    """Copy a fitted hairstyle and simplify its distance mesh without morphs."""
+    twin = _hair_copy_without_morphs(ob)
+    _decimate_hair(twin, ratio)
     return twin
 
 
@@ -870,12 +881,26 @@ def _taper_distance_twin(ctx, ob):
     return twin
 
 
-def _spiral_distance_twin(ctx, ob):
-    """Simplify the curl ribbons, then clear skin showing through the scalp."""
-    twin = _decimated_hair_copy(ob, 0.035)
-    # Limit radial pushes around the temples so the shell stays under the
-    # strands. The original close-up fit uses the finer source shell.
-    refit_hair.lift_cap(ctx, twin, clearance=0.002, rounds=5, index=1, max_lift=0.008)
+def _spiral_layer(ob, cap):
+    """Copy just one transparent layer of Spiral Curls for its distant mesh."""
+    twin = _hair_copy_without_morphs(ob)
+    mesh = bmesh.new()
+    mesh.from_mesh(twin.data)
+    slots = [material.name.endswith("_cap") for material in twin.data.materials]
+    discard = [face for face in mesh.faces if slots[face.material_index] != cap]
+    bmesh.ops.delete(mesh, geom=discard, context="FACES")
+    mesh.to_mesh(twin.data)
+    mesh.free()
+    return twin
+
+
+def _spiral_distance_twin(ob):
+    """Keep the 1,242 scalp triangles and simplify only the detached curls."""
+    cap = _spiral_layer(ob, cap=True)
+    strands = _spiral_layer(ob, cap=False)
+    # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
+    _decimate_hair(strands, 0.02)
+    twin = hair_built._join(strands, cap)
     twin.name = twin.data.name = "Hair_spiral-curls@lo"
     return twin
 
@@ -897,7 +922,7 @@ def _finish(ctx, parts, scalp):
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
-            out.append(_spiral_distance_twin(ctx, ob))
+            out.append(_spiral_distance_twin(ob))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
