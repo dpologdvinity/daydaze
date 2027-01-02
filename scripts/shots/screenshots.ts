@@ -35,6 +35,7 @@ import {
   placeFurniture,
   type Furniture,
 } from "../../src/game/home/decor.ts";
+import { aimFor } from "../../src/game/hobbies/celestial.ts";
 import { pickableShots } from "./pr-shots.ts";
 import { expandShots, shard, spotIds } from "./shot-plan.ts";
 import { waitForFrames } from "../wait-for-frames.ts";
@@ -1916,6 +1917,33 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.getByLabel("Song").selectOption("la-cumparsita");
+    },
+  },
+  {
+    name: "telescope-eyepiece",
+    query:
+      "room=hotel-rooftop&at=-3.2,5.2&time=23:00&date=2027-07-03&weather=clear",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Use telescope" })
+        .click({ timeout: 150_000 });
+      const journal = page.getByRole("dialog", { name: "Sky journal" });
+      const aim = aimFor("orion", {
+        hour: 23,
+        rain: 0,
+        day: 3,
+        month: 7,
+        cycle: Math.floor(Date.UTC(2027, 6, 3) / 86_400_000),
+      });
+      await journal
+        .getByRole("slider", { name: /Azimuth/ })
+        .fill(String(aim.azimuth));
+      await journal
+        .getByRole("slider", { name: /Elevation/ })
+        .fill(String(aim.elevation));
+      await expect(
+        journal.getByRole("button", { name: "Photograph Orion" }),
+      ).toBeEnabled();
     },
   },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):

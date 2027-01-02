@@ -4,6 +4,11 @@
 // never from stored amounts. The same allowlist determines guest XP and account
 // XP; neither can select a reward amount from saved data. Pure; payment is in
 // hobbyRewards.ts and the upload in src/net/client/progressSync.ts.
+import {
+  constellationComplete,
+  mergeCelestialJournals,
+  type CelestialJournal,
+} from "../hobbies/celestial.ts";
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
   mergeCraftSave,
@@ -85,6 +90,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    celestial?: CelestialJournal;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -116,6 +122,8 @@ knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
+knownClaims.add("celestial:constellations");
+knownClaims.add("celestial:photos");
 for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
@@ -163,6 +171,12 @@ function cropMilestones<T extends CropId | GardenCropId>(
 export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
   const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
   return [
+    ...(save.celestial && constellationComplete(save.celestial)
+      ? [{ id: "celestial:constellations", xp: 40, ladder: "fame" as const }]
+      : []),
+    ...(save.celestial && save.celestial.photos.length >= 3
+      ? [{ id: "celestial:photos", xp: 30, ladder: "fame" as const }]
+      : []),
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
     ...(save.garden.arrangedBouquet
@@ -311,7 +325,9 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const celestial = mergeCelestialJournals(crops.celestial, incoming.celestial);
   const merged =
+    celestial === crops.celestial &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -325,6 +341,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(celestial ? { celestial } : {}),
         };
   const cooked = mergeCookingSave(
     merged,

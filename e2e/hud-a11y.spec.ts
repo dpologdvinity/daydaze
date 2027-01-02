@@ -15,7 +15,12 @@
 // Tests tagged `@net` (in their title) belong to the smoke set that
 // scripts/select-tests.ts prefers for broad networking changes.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+import {
+  aimFor,
+  CELESTIAL_TARGETS,
+  type CelestialTarget,
+} from "../src/game/hobbies/celestial.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { DEFAULT_LOOK } from "../src/game/avatar/look.ts";
@@ -225,20 +230,48 @@ test("photography assignments and apartment framing survive reload", async ({
   await expect(frame).toHaveAttribute("aria-pressed", "true");
 });
 
+/** Use the same keyboard/touch sliders shown at the eyepiece. The fixed city
+ * preview date keeps the guide's rotating coordinates reproducible. */
+async function aimAtSky(journal: Locator, id: CelestialTarget, hour: number) {
+  const target = CELESTIAL_TARGETS.find((object) => object.id === id);
+  if (!target) throw new Error("Unknown telescope target");
+  await journal
+    .getByRole("button", { name: new RegExp(`^${target.title}`) })
+    .click();
+  const aim = aimFor(id, {
+    hour,
+    rain: 0,
+    day: 3,
+    month: 7,
+    cycle: Math.floor(Date.UTC(2027, 6, 3) / 86_400_000),
+  });
+  await journal
+    .getByRole("slider", { name: /Azimuth/ })
+    .fill(String(aim.azimuth));
+  await journal
+    .getByRole("slider", { name: /Elevation/ })
+    .fill(String(aim.elevation));
+  await expect(journal.getByRole("status")).toHaveText("Focused");
+}
+
 test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
   page,
 }) => {
   test.setTimeout(420_000);
   await page.goto(
-    `${STILL}&room=hotel-rooftop&at=-3.2,5.2&time=23:00&weather=clear`,
+    `${STILL}&room=hotel-rooftop&at=-3.2,5.2&time=23:00&date=2027-07-03&weather=clear`,
   );
   await page
     .getByRole("button", { name: "Use telescope" })
     .click({ timeout: 150_000 });
   const journal = page.getByRole("dialog", { name: "Sky journal" });
+  await aimAtSky(journal, "orion", 23);
   await journal.getByRole("button", { name: "Observe Orion" }).click();
   await expect(journal).toContainText("Orion recorded in your sky journal.");
   await expect(journal).toContainText("1/8");
+  await expect
+    .poll(() => readSave(page).then((save) => save.celestial?.observed))
+    .toContain("orion");
   await page.reload();
   await page
     .getByRole("button", { name: "Use telescope" })
@@ -247,6 +280,70 @@ test("rooftop stargazing records a clear-night sighting in the sky journal", asy
   await expect(
     journal.getByRole("button", { name: "Observe Orion" }),
   ).toBeDisabled();
+});
+
+test("rooftop telescope focuses, photographs three objects and completes the constellation set", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  const rooftop = `${STILL}&room=hotel-rooftop&at=-3.2,5.2&date=2027-07-03&weather=clear`;
+  const journal = page.getByRole("dialog", { name: "Sky journal" });
+  await page.goto(`${rooftop}&time=23:00`);
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  await journal.getByRole("slider", { name: /Azimuth/ }).fill("0");
+  await expect(
+    journal.getByRole("button", { name: "Photograph Orion" }),
+  ).toBeDisabled();
+  for (const id of ["orion", "cassiopeia", "taurus"] as const) {
+    await aimAtSky(journal, id, 23);
+    const target = CELESTIAL_TARGETS.find((object) => object.id === id);
+    if (!target) throw new Error("Unknown telescope target");
+    const downloaded = page.waitForEvent("download");
+    await journal
+      .getByRole("button", { name: `Photograph ${target.title}` })
+      .click();
+    expect((await downloaded).suggestedFilename()).toMatch(/\.png$/);
+    await expect
+      .poll(() => readSave(page).then((save) => save.celestial?.photos))
+      .toContain(id);
+  }
+  await aimAtSky(journal, "ursa", 23);
+  await journal.getByRole("button", { name: "Observe Ursa Major" }).click();
+  await expect
+    .poll(() => readSave(page).then((save) => save.celestial?.observed))
+    .toContain("ursa");
+  await aimAtSky(journal, "venus", 23);
+  await journal.getByRole("button", { name: "Observe Venus" }).click();
+  await expect
+    .poll(() => readSave(page).then((save) => save.celestial?.observed))
+    .toContain("venus");
+  await page.goto(`${rooftop}&time=01:00`);
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  await aimAtSky(journal, "lyra", 1);
+  await journal.getByRole("button", { name: "Observe Lyra" }).click();
+  await aimAtSky(journal, "cygnus", 1);
+  await journal.getByRole("button", { name: "Observe Cygnus" }).click();
+  await expect(journal).toContainText("Your constellation chart is ready");
+  await expect
+    .poll(() => readSave(page).then((save) => save.progression?.hobbies))
+    .toEqual(
+      expect.arrayContaining(["celestial:photos", "celestial:constellations"]),
+    );
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("daydaze-album-v1") ?? ""),
+    )
+    .toContain("Telescope - Orion");
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  await expect(journal).toContainText("Your constellation chart is ready");
+  await expect(journal).toContainText("Photos 3/3");
 });
 
 test("the photo booth saves a solo polaroid to the apartment gallery", async ({

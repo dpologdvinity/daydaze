@@ -1,103 +1,133 @@
-// The telescope's sky journal in the room's HUD, part of `activities/stargazing`
-// and mounted over the canvas by `../../../ui/panels/RoomPanels.tsx` for the
-// Marquise rooftop. Closed it is a "Use telescope" button that asks the scene
-// (`Telescope.tsx`, through `./session.ts`) to walk the player over; open it
-// shows an eyepiece with the chosen target's star dots, the eight targets
-// with their viewing windows, and an Observe button that records a sighting
-// into the device-local journal (`./journal.ts`). Rules (targets, windows,
-// weather gate) live in `src/game/events/stargazing.ts`.
-import { useEffect, useState } from "react";
-import { cityTime } from "../../../../game/city/weather/cityClock.ts";
-import { parseDateFlag } from "../../../../game/city/weather/season.ts";
+// A player reaches the physical rooftop telescope, aims in the stylized sky,
+// records discoveries and files a real eyepiece print in the existing album.
+import { useEffect, useRef, useState } from "react";
 import {
-  SKY_TARGETS,
-  skyAvailable,
-  skyComplete,
-} from "../../../../game/events/stargazing.ts";
-import {
-  cityDate,
-  cityHour,
-  readWeather,
-  useCityHour,
-  useCityWeather,
-} from "../../../city/weather/daylight.ts";
-import { locationSearch } from "../../../flags.ts";
+  CELESTIAL_TARGETS,
+  FOCUSED,
+  availableCelestial,
+  aimFor,
+  aimQuality,
+  constellationComplete,
+  moonPhase,
+  type Aim,
+  type CelestialTarget,
+} from "../../../../game/hobbies/celestial.ts";
+import { SKY_TARGETS } from "../../../../game/events/stargazing.ts";
+import { useCityHour, useCityWeather } from "../../../city/weather/daylight.ts";
 import { account } from "../../../net/account.ts";
 import { Panel } from "../../../ui/kit/index.ts";
-import { keepSkySighting, readSkyJournal, skyProfileKey } from "./journal.ts";
+import { playSoundFile } from "../../../../audio/soundFiles.ts";
+import { downloadPhoto, filePhoto } from "../../../world/Photo.tsx";
+import { celestialMoment } from "./celestialMoment.ts";
+import { drawEyepiece } from "./eyepiece.ts";
+import { readSkyJournal, skyProfileKey } from "./journal.ts";
 import { telescopeDesk } from "./session.ts";
-import "./stargazing.css";
 
-/**
- * The sky "moment" the rules judge a sighting against: the city hour (0-24),
- * the rain amount (0..1) and the city day number (honoring a `?date=` flag),
- * where the meteor trail shows every third day.
- */
-function journalMoment(hour: number, rain: number) {
-  return {
-    hour,
-    rain,
-    day: cityTime(parseDateFlag(locationSearch()) ?? cityDate()).day,
-  };
-}
+const WINDOWS = {
+  early: "7 PM–midnight",
+  late: "Midnight–6 AM",
+  any: "7 PM–6 AM",
+  meteor: "Every third city day, 10 PM–2 AM",
+  seasonal: "Late spring/summer nights; 8 PM–midnight in fall/winter",
+  recurring: "Every fourth city date, 9 PM–midnight and following dawn",
+} as const;
+const DEFAULT_AIM: Aim = { azimuth: 50, elevation: 50 };
 
-/**
- * The telescope panel. Account guard: a signed-in (non-guest) player whose
- * cloud save has not loaded yet cannot observe (`waitingForAccount`), so a
- * sighting is never written under a profile that is about to change. `observe`
- * re-reads the clock, weather and profile at click time rather than trusting
- * what was rendered, then saves through `keepSkySighting`.
- */
 export function SkyPanel() {
-  const { open, requested } = telescopeDesk.use();
+  const { open, requested, journal, record, setLens } = telescopeDesk.use();
   const { me, cloudReady } = account.use();
-  const waitingForAccount = !!me && !me.isGuest && !cloudReady;
-  // the journal as last read from this device, and the profile key it belongs to
-  const [journal, setJournal] = useState(() => readSkyJournal());
+  const waiting = me?.isGuest === false && !cloudReady;
+  const [selected, setSelected] = useState<CelestialTarget>("orion");
+  const [aim, setAim] = useState(DEFAULT_AIM);
   const [profile, setProfile] = useState(skyProfileKey);
-  const [selected, setSelected] = useState<(typeof SKY_TARGETS)[number]>(
-    SKY_TARGETS[0],
-  );
   const [note, setNote] = useState("");
+  const field = useRef<HTMLCanvasElement | null>(null);
   const hour = useCityHour();
   const { rain } = useCityWeather();
-  const available = skyAvailable(journalMoment(hour, rain));
-  // re-read the profile and journal each time the panel opens (or the account
-  // changes), and clear any stale message
+  const moment = celestialMoment(hour, rain);
+  const target =
+    CELESTIAL_TARGETS.find(({ id }) => id === selected) ?? CELESTIAL_TARGETS[0];
+  const visible = availableCelestial(moment);
+  const available = visible.includes(selected);
+  const guide = aimFor(selected, moment);
+  const quality = available
+    ? aimQuality(aim, selected, moment, journal.lens)
+    : 0;
+  const focused = quality >= FOCUSED;
+  const recorded =
+    journal.observed.includes(selected) &&
+    (selected !== "moon" || journal.phases.includes(moonPhase(moment.cycle)));
+
+  // Adopt the existing profile-scoped classic journal when the real stand
+  // opens. Account loading or switching never lets a stale profile observe.
   useEffect(() => {
-    if (open) {
-      setProfile(skyProfileKey());
-      setJournal(readSkyJournal());
-      setNote("");
-    }
-  }, [open, me?.id, cloudReady]);
-  const observe = () => {
-    if (
-      !telescopeDesk.get().open ||
-      (account.get().me?.isGuest === false && !account.get().cloudReady)
-    )
-      return;
-    const moment = journalMoment(cityHour(), readWeather().rain);
-    if (!skyAvailable(moment).includes(selected.id)) {
-      setNote("This target is out of view right now.");
-      return;
-    }
-    // the account changed under the open panel: refuse, and ask for a re-pick
+    if (!open || waiting) return;
+    setProfile(skyProfileKey());
+    setNote("");
+    telescopeDesk.get().adoptLegacy?.(readSkyJournal());
+  }, [open, me?.id, waiting]); // account readiness, not every new book snapshot
+  useEffect(() => {
+    if (open && field.current)
+      drawEyepiece(
+        field.current,
+        selected,
+        aim,
+        celestialMoment(hour, rain),
+        journal.lens,
+      );
+  }, [open, selected, aim, hour, rain, journal.lens, moment.cycle]);
+
+  function capture(photo: boolean) {
+    const desk = telescopeDesk.get();
+    if (!desk.open || !desk.readReach?.() || waiting || !record) return;
     if (profile !== skyProfileKey()) {
       setProfile(skyProfileKey());
-      setJournal(readSkyJournal());
       setNote("Your profile changed. Choose a target again.");
       return;
     }
-    const result = keepSkySighting(journal, selected.id, moment, profile);
-    setJournal(result.journal);
-    setNote(
-      result.saved
-        ? `${selected.title} recorded in your sky journal.`
-        : "Could not save this sighting. Please try again.",
-    );
-  };
-  if (!open) {
+    const actual = celestialMoment();
+    if (
+      !availableCelestial(actual).includes(selected) ||
+      aimQuality(aim, selected, actual, journal.lens) < FOCUSED
+    ) {
+      setNote(
+        "The target is out of view or not focused. Adjust the telescope.",
+      );
+      return;
+    }
+    if (photo) {
+      const canvas = field.current;
+      if (!canvas || !drawEyepiece(canvas, selected, aim, actual, journal.lens))
+        return;
+      void playSoundFile("camera");
+      const print = filePhoto(
+        canvas,
+        `Telescope - ${target.title}`,
+        new Date(),
+      );
+      if (!print) {
+        setNote("The photograph could not be created. Please try again.");
+        return;
+      }
+      downloadPhoto(print);
+      if (!print.saved) {
+        setNote(
+          "The print downloaded, but the album is full or unavailable. Try again to earn photo credit.",
+        );
+        return;
+      }
+      const credited = record(selected, aim, true);
+      setNote(
+        credited || desk.journal.photos.includes(selected)
+          ? `${target.title} photographed and filed in your album.`
+          : "Image filed, but the observation changed. Re-aim to earn photo credit.",
+      );
+    } else if (record(selected, aim, false)) {
+      setNote(`${target.title} recorded in your sky journal.`);
+    }
+  }
+
+  if (!open)
     return (
       <Panel
         title="Telescope"
@@ -113,7 +143,10 @@ export function SkyPanel() {
         </button>
       </Panel>
     );
-  }
+
+  const classicCount = SKY_TARGETS.filter(({ id }) =>
+    journal.observed.includes(id),
+  ).length;
   return (
     <Panel
       title="Telescope"
@@ -123,7 +156,7 @@ export function SkyPanel() {
     >
       <header>
         <strong>
-          Sky journal · {journal.length}/{SKY_TARGETS.length}
+          Sky journal · {classicCount}/{SKY_TARGETS.length} classic targets
         </strong>
         <button
           type="button"
@@ -133,56 +166,121 @@ export function SkyPanel() {
           ×
         </button>
       </header>
-      {/* star dots are percent positions in the eyepiece; the moon is one big dot */}
-      <div
+      <p>
+        Discoveries {journal.observed.length}/{CELESTIAL_TARGETS.length} ·
+        Photos {journal.photos.length}/3 · Moon phases {journal.phases.length}/4
+      </p>
+      <canvas
+        width={320}
+        height={320}
         className="star-eyepiece"
+        ref={field}
         role="img"
         aria-label={
-          available.includes(selected.id)
-            ? selected.title
+          available
+            ? `${target.title} through telescope`
             : "Clouded or daylight sky"
         }
-      >
-        {available.includes(selected.id) &&
-          selected.points.map(([x, y], index) => (
-            <span
-              key={index}
-              className={selected.id === "moon" ? "moon-dot" : "star-dot"}
-              style={{ left: `${x}%`, top: `${y}%` }}
-            />
-          ))}
-      </div>
+      />
+      <fieldset className="scope-controls">
+        <legend>Optics</legend>
+        <button
+          type="button"
+          aria-pressed={journal.lens === "wide"}
+          onClick={() => setLens?.("wide")}
+        >
+          Wide lens
+        </button>
+        <button
+          type="button"
+          aria-pressed={journal.lens === "zoom"}
+          onClick={() => setLens?.("zoom")}
+        >
+          Zoom lens
+        </button>
+        <label>
+          Azimuth{" "}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={aim.azimuth}
+            onChange={(e) =>
+              setAim({ ...aim, azimuth: Number(e.target.value) })
+            }
+          />
+          <output>{aim.azimuth}</output>
+        </label>
+        <label>
+          Elevation{" "}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={aim.elevation}
+            onChange={(e) =>
+              setAim({ ...aim, elevation: Number(e.target.value) })
+            }
+          />
+          <output>{aim.elevation}</output>
+        </label>
+        {available && (
+          <p>
+            Guide: azimuth {guide.azimuth}, elevation {guide.elevation}
+          </p>
+        )}
+        <p role="status" aria-live="polite">
+          {focused
+            ? "Focused"
+            : available
+              ? `Focus ${quality}%`
+              : "Out of view"}
+        </p>
+        {selected === "moon" && available && (
+          <p>Moon phase: {moonPhase(moment.cycle).replaceAll("-", " ")}</p>
+        )}
+      </fieldset>
       <p aria-live="polite">
         {note ||
-          (available.length
-            ? "Choose a target to see through the telescope."
-            : "The rooftop telescope works on clear nights.")}
+          "Choose a target, adjust both axes, and photograph or record it on a clear night."}
       </p>
+      <div className="scope-actions">
+        <button
+          type="button"
+          className="star-observe"
+          disabled={waiting || !focused || recorded || !record}
+          onClick={() => capture(false)}
+        >
+          Observe {target.title}
+        </button>
+        <button
+          type="button"
+          className="star-observe"
+          disabled={waiting || !focused || !record}
+          onClick={() => capture(true)}
+        >
+          Photograph {target.title}
+        </button>
+      </div>
       <ul aria-label="Sky targets">
-        {SKY_TARGETS.map((target) => (
-          <li key={target.id}>
+        {CELESTIAL_TARGETS.map((object) => (
+          <li key={object.id}>
             <button
               type="button"
-              aria-pressed={selected.id === target.id}
+              aria-pressed={selected === object.id}
               onClick={() => {
-                setSelected(target);
+                setSelected(object.id);
                 setNote("");
               }}
             >
-              {target.title}
+              {object.title}
               <small>
-                {/* the viewing window, as in `skyAvailable` (city hours) */}
-                {target.window === "early"
-                  ? "7 PM–midnight"
-                  : target.window === "late"
-                    ? "Midnight–6 AM"
-                    : target.window === "meteor"
-                      ? "Every third city day, 10 PM–2 AM"
-                      : "7 PM–6 AM"}{" "}
-                ·{" "}
-                {journal.includes(target.id)
+                {WINDOWS[object.window]} ·{" "}
+                {journal.observed.includes(object.id)
                   ? "Recorded"
-                  : available.includes(target.id)
+                  : visible.includes(object.id)
                     ? "Visible"
                     : "Out of view"}
               </small>
@@ -190,20 +288,8 @@ export function SkyPanel() {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className="star-observe"
-        disabled={
-          waitingForAccount ||
-          !available.includes(selected.id) ||
-          journal.includes(selected.id)
-        }
-        onClick={observe}
-      >
-        Observe {selected.title}
-      </button>
-      {skyComplete(journal) && (
-        <p>Your star chart is ready to display in your apartment.</p>
+      {constellationComplete(journal) && (
+        <p>Your constellation chart is ready to display in your apartment.</p>
       )}
     </Panel>
   );

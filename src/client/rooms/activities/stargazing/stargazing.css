@@ -2,7 +2,7 @@
    card, the round eyepiece with its star and moon dots, and the two-column
    target grid. */
 .star-observer {
-  width: min(330px, 86vw);
+  width: min(390px, 90vw);
   max-height: 75vh;
   overflow: auto;
   padding: 14px;
@@ -34,32 +34,17 @@
   opacity: 0.5;
   cursor: default;
 }
-/* The round eyepiece: dots are positioned by percent inside this 136 px circle. */
+/* The rendered field also serves as the actual photograph source. */
 .star-eyepiece {
   position: relative;
-  width: 136px;
-  height: 136px;
+  width: 190px;
+  height: 190px;
+  display: block;
   margin: 12px auto;
   overflow: hidden;
   border: 7px solid #44435e;
   border-radius: 50%;
   background: radial-gradient(circle, #303847, #080b19 70%);
-}
-.star-dot,
-.moon-dot {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #fff8da;
-  box-shadow: 0 0 6px #fff0be;
-  transform: translate(-50%, -50%);
-}
-/* The Moon is one large shaded disc rather than a point of light. */
-.moon-dot {
-  width: 45px;
-  height: 45px;
-  background: radial-gradient(circle at 39% 37%, #fdf3cf, #aa9f9d);
 }
 .star-observer ul {
   display: grid;
@@ -75,4 +60,31 @@
 .star-observer small {
   display: block;
   color: #d3c9e8;
+}
+
+/* Sliders expose both aiming axes to mouse, touch and keyboard users. */
+.scope-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  border: 1px solid #675980;
+  border-radius: 8px;
+}
+.scope-controls label,
+.scope-controls p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.scope-controls label {
+  display: grid;
+  grid-template-columns: 5rem 1fr 2rem;
+  align-items: center;
+  gap: 4px;
+}
+.scope-controls input {
+  width: 100%;
+}
+.scope-actions {
+  display: flex;
+  gap: 6px;
 }
