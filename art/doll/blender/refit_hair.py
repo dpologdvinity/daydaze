@@ -58,7 +58,10 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
 #   lift_head_only: apply the smoothed lift around facial/head skin only,
-#           after a global bend has moved loose lower lengths off the body
+#           without projecting the loose lower curls against the neck
+#   rear_clear: shift the loose fall back smoothly, without changing its length
+#   rigid_head: keep sculpted locks on the head bone and fade skin morphs
+#           away from the head so the lengths cannot crumple when it turns
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
 #           one head of hair out of a mesh that merged several
@@ -354,7 +357,7 @@ STYLES: dict[str, dict] = {
     # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
-    "wavy-fringe": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.18, "lift": 0.005, "lift_head_only": True, "smooth_body": True, "bend": (0.09, 20), "fringe": 0.055, "fringe_clear": 0.024, "keep": ["Object_10"]},
+    "wavy-fringe": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.18, "lift": 0.007, "lift_head_only": True, "smooth_body": True, "rear_clear": 0.065, "rigid_head": True, "fringe": 0.055, "fringe_clear": 0.018, "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
@@ -517,10 +520,12 @@ def lift_off_skin(ctx, co, faces, clearance, rounds=10, head_only=False):
     to head skin so separate curl islands do not fold against the body."""
     body = [tuple(int(i) for i in f) for f in ctx.FACES["body"]]
     if head_only:
-        body = [face for face in body if all(ctx.HEADW[i] > 0.5 for i in face)]
+        body = [face for face in body if all(ctx.HEADW[i] > 0.98 for i in face)]
     bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], body)
     need = np.zeros_like(co)
     for n, v in enumerate(co):
+        if head_only and v[2] < ctx.JB["lEye"][2] - 0.035:
+            continue
         hit = bvh.find_nearest(Vector(v), 0.03)
         if hit[0] is None:
             continue
@@ -869,6 +874,15 @@ def bend(ctx, co, below, degrees):
     return out
 
 
+def ease_rear_fall(ctx, co, amount):
+    """Move long locks behind the shoulders without rotating or shortening them."""
+    jaw = ctx.JB["lEye"][2] - 0.055
+    depth = np.clip((jaw - co[:, 2]) / 0.07, 0, 1)
+    out = co.copy()
+    out[:, 1] += amount * depth * depth * (3 - 2 * depth)
+    return out
+
+
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
@@ -1023,6 +1037,8 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
+    if "rear_clear" in opts:
+        co = ease_rear_fall(ctx, co, opts["rear_clear"])
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
@@ -1087,14 +1103,28 @@ def build_style(ctx, sid, opts):
     co = np.array([v.co[:] for v in ob.data.vertices])
     # hair rides the head; cloth draped over the shoulders rides the skin
     # under it, or the shoulders push through it as the doll moves
-    reach = 0.0 if opts.get("drape") else 0.5
+    rigid = opts.get("rigid_head", False)
+    reach = 0.98 if rigid else (0.0 if opts.get("drape") else 0.5)
     skin = np.unique(np.array([i for f in ctx.FACES["body"] for i in f if ctx.HEADW[i] > reach - 1e-9]))
     tree = KDTree(len(skin))
     for i, p in enumerate(ctx.PB[skin]):
         tree.insert(p, i)
     tree.balance()
-    near = skin[[tree.find(p)[1] for p in co]]
-    proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
+    hits = [tree.find(p) for p in co]
+    near = skin[[hit[1] for hit in hits]]
+    weights = ctx.W[near]
+    keys = {k: d[near] for k, d in ctx.KEYS.items()}
+    if rigid:
+        # A long sculpt is one articulated head piece. Skinning the lengths
+        # to neighboring neck points buckles the layers whenever the head
+        # turns; keep only local shape adaptation around the scalp.
+        weights = np.zeros_like(weights)
+        weights[:, ctx.BONES.index(ctx.HEAD)] = 1.0
+        distance = np.array([hit[2] for hit in hits])
+        adapt = np.clip((0.05 - distance) / 0.04, 0, 1)
+        adapt = adapt * adapt * (3 - 2 * adapt)
+        keys = {key: delta * adapt[:, None] for key, delta in keys.items()}
+    proxies.attach(ctx, ob, weights, keys)
     if "swing" in opts:
         import doll_hair
 
