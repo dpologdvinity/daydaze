@@ -3718,7 +3718,6 @@ const SHOTS: {
   ].map(([name, date, time, room, at, cam, site]) => ({
     name,
     query: `room=${room}&quality=low&time=${time}&at=${at}&cam=${cam}`,
-    live: true,
     act: async (page: Page) => {
       await page.evaluate(
         `import('/src/client/city/weather/season.ts').then(m=>m.setDevDate(${JSON.stringify(date)}))`,
