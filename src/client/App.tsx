@@ -36,6 +36,7 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/hud/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
+import { useOnlineConnection } from "./net/useOnlineConnection.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
 import { booth } from "./net/photoBoothStore.ts";
@@ -139,6 +140,9 @@ import { arrive } from "../game/portals.ts";
 import { DIVE_NOTICE, mayDive, wearsGear } from "../game/minigames/dive.ts";
 import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
+import { pickNightPath, withNightDone } from "../game/firstNight.ts";
+import { VENUE_PLACES } from "../game/city/places.ts";
+import { friends } from "./net/friends.ts";
 import {
   generateGuestName,
   ensureProfileId,
@@ -174,7 +178,10 @@ import {
   preloadColdSounds,
 } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
-import { playFanfare } from "../audio/worldSounds.ts";
+import { isPopupKind } from "../game/city/events/popups.ts";
+import { buyPopupItem } from "../game/city/events/popupMerchant.ts";
+import { popupClocks } from "./city/events/eventClocks.ts";
+import { playCheer, playFanfare } from "../audio/worldSounds.ts";
 import {
   applyPrize,
   finishShift,
@@ -484,6 +491,9 @@ const CourierHud = lazy(() =>
 );
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
+const FirstNight = lazy(() =>
+  import("./ui/panels/FirstNight.tsx").then((m) => ({ default: m.FirstNight })),
+);
 const Onboarding = lazy(() =>
   import("./ui/menus/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
 );
@@ -743,6 +753,9 @@ export function App() {
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
+  // The first-night social option requires a live connection, not just the
+  // online URL flag (which remains set if the server is unreachable).
+  const nightOnline = useOnlineConnection(onlineSession());
   const photoDistrict = useNeighborhood();
   const captureLocation = useRef({ venue, district: photoDistrict });
   captureLocation.current = { venue, district: photoDistrict };
@@ -1815,7 +1828,10 @@ export function App() {
       clearPending();
       return;
     }
-    setSave((s) => applyPrize(s, pending.game, result));
+    // the chosen first-night path finishes with its ordinary prize: no extra pay
+    setSave((s) =>
+      withNightDone(applyPrize(s, pending.game, result), pending.game),
+    );
     const at = postPrize(result.prize, result.daily, result.xp);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
@@ -1939,7 +1955,6 @@ export function App() {
             <Onboarding
               name={save.name}
               look={save.look}
-              inCity={here.room === "city"}
               onName={(name) =>
                 setSave((s) => ({
                   ...s,
@@ -1948,7 +1963,34 @@ export function App() {
               }
               onLook={setLook}
               onCustomize={() => setPanelOpen(true)}
+              onNight={(ladder) =>
+                setSave((s) => ({
+                  ...s,
+                  firstNight: pickNightPath(s.firstNight, ladder),
+                }))
+              }
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
+            />
+          </LazyPanel>
+        )}
+        {save.onboarded && (
+          <LazyPanel>
+            <FirstNight
+              night={save.firstNight}
+              room={venue}
+              online={nightOnline}
+              onPick={(ladder) =>
+                setSave((s) => ({
+                  ...s,
+                  firstNight: pickNightPath(s.firstNight, ladder),
+                }))
+              }
+              // the map's own travel: land on the sidewalk outside the door
+              onGo={(path) => {
+                const place = VENUE_PLACES.find((v) => v.room === path.room);
+                if (place) travel("city", place.spawn);
+              }}
+              onFriends={() => friends.set({ open: true })}
             />
           </LazyPanel>
         )}
@@ -2207,9 +2249,74 @@ export function App() {
               />
             )}
             <CityEventPopup
-              inCity
+              inCity={
+                venue === "city" && !driving.session && !driving.passenger
+              }
               claimed={save.progression.city}
-              onJoin={(event) => {
+              wardrobe={save.wardrobe}
+              coins={save.coins}
+              onBuy={(event, id) => {
+                if (
+                  event.kind !== "traveling-merchant" ||
+                  venue !== "city" ||
+                  account.get().me?.id !== me?.id ||
+                  (me?.isGuest === false && !cloudReady) ||
+                  driving.session ||
+                  driving.passenger
+                )
+                  return;
+                const at: [number, number] = [playerSpot.x, playerSpot.z];
+                const time =
+                  me?.isGuest === false
+                    ? wallSeconds()
+                    : popupClocks[event.kind]();
+                setSave((current) => {
+                  if (!sameSaveIdentity(current, save)) return current;
+                  const result = buyPopupItem(
+                    current,
+                    event.slot,
+                    id,
+                    at,
+                    time,
+                  );
+                  return result.ok
+                    ? {
+                        ...current,
+                        coins: result.state.coins,
+                        wardrobe: [...result.state.wardrobe],
+                      }
+                    : current;
+                });
+              }}
+              onJoin={async (event) => {
+                if (isPopupKind(event.kind)) {
+                  if (
+                    venue !== "city" ||
+                    driving.session ||
+                    driving.passenger ||
+                    account.get().me?.id !== me?.id ||
+                    (me?.isGuest === false && !cloudReady)
+                  )
+                    return;
+                  if (me?.isGuest === false) {
+                    if (!(await reportCityEvent(event, adoptProgress))) {
+                      setNotice(
+                        "Couldn't join yet. Try again while the event is on.",
+                      );
+                      return;
+                    }
+                    if (account.get().me?.id !== me.id) return;
+                  } else {
+                    setSave((current) =>
+                      sameSaveIdentity(current, save)
+                        ? rewardCityEvent(current, event)
+                        : current,
+                    );
+                  }
+                  if (event.kind === "street-performer") playCheer(0.5);
+                  if (event.kind === "popup-party") setMood("dance");
+                  return;
+                }
                 setSave((s) => rewardCityEvent(s, event));
                 void reportCityEvent(event, adoptProgress);
                 // the mob is a dance: join in
