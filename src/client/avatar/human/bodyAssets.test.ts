@@ -6,7 +6,13 @@ import { test } from "node:test";
 import { Vector3 } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { readGlb } from "../../../../scripts/pruneMorphs.ts";
-import { FACE_SLIDERS, SHOES } from "../../../game/avatar/look.ts";
+import {
+  BODIES,
+  FACE_SLIDERS,
+  SHOES,
+  SWIMSUITS,
+  swimAssets,
+} from "../../../game/avatar/look.ts";
 import { garmentAsset, GARMENTS } from "../../../game/avatar/wardrobe.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
@@ -121,6 +127,37 @@ test("every garment ships fitted to both bodies, with its tuck key", () => {
             keys.has(tuck.replace(/^tuck_/, "cover_")),
             `body${m}${lo}: ${tuck}`,
           );
+      }
+    }
+  }
+});
+
+test("all swimwear styles ship both fits and detail levels with coverage masks", () => {
+  for (const { id: body } of BODIES) {
+    const suffix = body === "masculine" ? "-m" : "";
+    for (const lod of ["", "-lo"]) {
+      const root = new URL("../../../../public/models/doll/", import.meta.url);
+      const { json } = readGlb(
+        readFileSync(new URL(`body${suffix}${lod}.glb`, root)),
+      );
+      const keys = new Set(
+        json.meshes.flatMap((mesh) => mesh.extras?.targetNames ?? []),
+      );
+      for (const { id } of SWIMSUITS) {
+        for (const { model, tuck } of swimAssets(id, body)) {
+          assert.ok(
+            existsSync(new URL(`${model}${suffix}${lod}.glb`, root)),
+            model,
+          );
+          assert.ok(
+            tuck && keys.has(tuck.replace(/^tuck_/, "cover_")),
+            `${body}: ${tuck}`,
+          );
+          const entry = GARMENTS.find(
+            (g) => garmentAsset(g.slot, g.id).model === model,
+          );
+          assert.ok(!entry || !("adultOnly" in entry), model);
+        }
       }
     }
   }
