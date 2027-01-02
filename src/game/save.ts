@@ -11,7 +11,11 @@ import {
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
-import { cleanSets, cleanVisited } from "./economy/collections.ts";
+import {
+  cleanSets,
+  cleanVisited,
+  mergeHobbySetClaims,
+} from "./economy/collections.ts";
 import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
 import {
   cleanPhotoAssignments,
@@ -202,7 +206,7 @@ export type SaveV1 = {
   donations: readonly string[];
   /** Photography assignments completed, independent of local print retention. */
   photoAssignments?: PhotoAssignmentId[];
-  /** Closet sets whose reward you've claimed (collections.ts). */
+  /** Collection sets whose reward you've claimed (collections.ts). */
   sets: string[];
   /** The pet adopted at the Zoo, or null (pet.ts). */
   pet: PetSave | null;
@@ -561,6 +565,7 @@ export function adoptStoredSave(
   );
   if (photoAssignments !== storedPhotos)
     merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
+  if (guestPhotoRewards) merged = mergeHobbySetClaims(merged, current);
   return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 

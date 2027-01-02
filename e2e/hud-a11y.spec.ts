@@ -18,6 +18,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
+import { RECORD_IDS } from "../src/game/economy/records.ts";
 import { DEFAULT_LOOK } from "../src/game/avatar/look.ts";
 import {
   LOW,
@@ -569,6 +570,7 @@ test("collections: the album counts places, a full set pays, stickers show grade
       "#ffb3d9",
     ],
     bests: { bowling: 190 },
+    records: [...RECORD_IDS],
     fishJournal: { boardwalk: { Pompano: 2.1 } },
   });
   await page.goto(VELVET);
@@ -600,6 +602,25 @@ test("collections: the album counts places, a full set pays, stickers show grade
   await expect(
     pier.getByRole("listitem").filter({ hasText: "Sea bass" }),
   ).toContainText("Undiscovered");
+  await panel.getByRole("button", { name: "Catalog", exact: true }).click();
+  await panel.getByRole("button", { name: "Browse Records" }).click();
+  const record = panel
+    .getByRole("listitem")
+    .filter({ hasText: "Savanna Nightclub" });
+  await expect(record).toContainText("Owned");
+  await record.locator("summary").click();
+  await expect(record).toContainText("Vinyl Vault");
+  const goal = panel
+    .getByRole("listitem")
+    .filter({ hasText: "Record collection" });
+  await goal.getByRole("button", { name: "Claim" }).click();
+  await expect(goal).toContainText("Claimed");
+  await expect(page.getByText("320 coins")).toBeVisible();
+  await page.reload();
+  await (await fromMenu(page, "Collections")).click();
+  await panel.getByRole("button", { name: "Catalog", exact: true }).click();
+  await expect(goal).toContainText("Claimed");
+  await expect(page.getByText("320 coins")).toBeVisible();
 });
 
 test("a part of the game that fails to load offers a reload, not a blank page", async ({

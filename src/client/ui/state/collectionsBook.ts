@@ -3,6 +3,7 @@ import { createStore } from "../../rooms/shared/store.ts";
 
 // Page names in tab order; the strings are also the visible tab labels.
 export const COLLECTION_TABS = [
+  "Catalog",
   "Album",
   "Sets",
   "Stickers",

@@ -4745,6 +4745,29 @@ const SHOTS: {
     },
   },
   {
+    // Unified discovery and goal catalog, opened on its own collection page.
+    name: "collection-catalog",
+    query: "room=city",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Catalog' }))",
+      );
+      const book = page.getByRole("dialog", { name: "Collections" });
+      await expect(book).toBeVisible({ timeout: 120_000 });
+      await expect(
+        book.getByRole("heading", { name: "Discovery catalog" }),
+      ).toBeVisible();
+      await expect(
+        book.getByRole("list", { name: "City finds catalog" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "fish-journal",
     query: "room=city",
     act: async (page) => {

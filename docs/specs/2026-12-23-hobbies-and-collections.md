@@ -86,3 +86,18 @@ rate, since the timing of the player's strike determines whether a fish lands.
 
 Design choices for later issues will be specified in their implementation
 plans, within the above approved direction.
+
+## Unified discovery catalog
+
+The Collections book has a Catalog page with category filters, missing-item
+hints, inspectable acquisition details and earned provenance. The catalog reads
+the existing save journals as evidence, without a separate owned-items list.
+Vinyl records and restored antiques are included alongside city finds,
+wardrobe sets, visits, prizes, museum certificates, photographs, recipes and
+crafts. Donated city finds remain in their original discovery entry.
+
+The original closet rewards retain their identifiers and amounts. Four personal
+goals reuse the existing claimed-set receipt field for complete craft, recipe,
+vinyl and antique collections. Guests can claim the new coin rewards once.
+Account holders see completion badges. Authoritative account item ownership and
+reward settlement are tracked separately in #2508.

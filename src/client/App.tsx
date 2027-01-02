@@ -201,7 +201,11 @@ import {
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/panels/Progression.tsx";
 import { collectionsBook } from "./ui/state/collectionsBook.ts";
-import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
+import {
+  ALBUM_PLACES,
+  claimHobbySet,
+  claimSet,
+} from "../game/economy/collections.ts";
 import { ownLook } from "./ui/state/ownLook.ts";
 import { clearPending, postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
 import { shiftDesk } from "./ui/state/shiftDesk.ts";
@@ -1935,7 +1939,19 @@ export function App() {
           garden={save.garden}
           fishJournal={save.fishJournal}
           photoAssignments={save.photoAssignments ?? []}
+          records={save.records}
+          restoration={save.restoration}
+          cabinetRestoration={save.cabinetRestoration}
           guestPhotoRewards={me?.isGuest !== false}
+          onHobbyClaim={(id) => {
+            if (account.get().me?.isGuest === false) return;
+            setSave((s) => {
+              const claim = claimHobbySet(s, id);
+              return claim.ok
+                ? { ...s, coins: claim.coins, sets: claim.sets }
+                : s;
+            });
+          }}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
