@@ -957,6 +957,8 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob, sid, 0.052))
         if sid == "sleek-back-crop":
             out.append(_spiral_distance_twin(ob, sid, 0.13))
+        if sid == "soft-swept-bob":
+            out.append(_spiral_distance_twin(ob, sid, 0.09))
         if sid == "coils":
             out.append(_spiral_distance_twin(ob, sid, 0.0065))
         if sid == "kinky-puff":
