@@ -1,6 +1,6 @@
 // A one-bit request from the world (the bus stop's map board) for the city
 // map. The overlay (`../hud/Overlay.tsx`) opens it and clears the request, and
-// `menus/Onboarding.tsx` uses `requestCityMap` for its "Open the city map" button.
+// `panels/FirstNight.tsx` uses `requestCityMap` for its "City map" button.
 // A hand-rolled external store (module state plus listeners) read through
 // useSyncExternalStore, rather than a `createStore`.
 import { useSyncExternalStore } from "react";

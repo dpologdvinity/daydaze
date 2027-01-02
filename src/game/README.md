@@ -18,18 +18,19 @@ Pure, tested game logic: rooms and their layouts, the rules of every minigame, t
 
 ### Rooms, walking and seats
 
-| File                                                                       | What it does                                                                                               |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `rooms.ts` (+ `rooms.test.ts`), `roomWaypoints.ts`                         | Every room: the `RoomId` union, walkable floor, blockers, spawn, portals and the `ROOMS` table, in meters. |
-| `area.ts` (+ `area.test.ts`)                                               | Walk areas: surfaces, solid blockers and portals, with clamping and wall-sliding movement.                 |
-| `walker.ts` (+ `walker.test.ts`), `walker3d.ts`, `walkRoute.ts`            | The player's walking state, 3D step, routing and fixed-rate step.                                          |
-| `portals.ts` (+ `portals.test.ts`), `reachFill.ts` (+ `reachFill.test.ts`) | Which portal a point stands in, where a traveler lands, and reachability fills.                            |
-| `hotspots.ts`                                                              | Floor spots in a room that open a 2D minigame.                                                             |
-| `seats.ts` (+ `seats.test.ts`), `seatMove.ts` (+ `seatMove.test.ts`)       | Every seat, and the sit-down and stand-up move of the doll's root.                                         |
-| `seatSolids.ts`                                                            | Solid volumes generated for seats.                                                                         |
-| `chatSpots.ts` (+ `chatSpots.test.ts`)                                     | Where standing conversations form inside venues.                                                           |
-| `graphics.ts` (+ `graphics.test.ts`)                                       | Graphics quality presets.                                                                                  |
-| `save.ts` (+ `save.test.ts`, `save.property.test.ts`)                      | The local save: shape, localStorage key and a loader that salvages every valid field.                      |
+| File                                                                       | What it does                                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `rooms.ts` (+ `rooms.test.ts`), `roomWaypoints.ts`                         | Every room: the `RoomId` union, walkable floor, blockers, spawn, portals and the `ROOMS` table, in meters.   |
+| `area.ts` (+ `area.test.ts`)                                               | Walk areas: surfaces, solid blockers and portals, with clamping and wall-sliding movement.                   |
+| `walker.ts` (+ `walker.test.ts`), `walker3d.ts`, `walkRoute.ts`            | The player's walking state, 3D step, routing and fixed-rate step.                                            |
+| `portals.ts` (+ `portals.test.ts`), `reachFill.ts` (+ `reachFill.test.ts`) | Which portal a point stands in, where a traveler lands, and reachability fills.                              |
+| `firstNight.ts` (+ test)                                                   | The first session's night out: three short Street/Fame/Hustle paths, the saved pick and one-time completion. |
+| `hotspots.ts`                                                              | Floor spots in a room that open a 2D minigame.                                                               |
+| `seats.ts` (+ `seats.test.ts`), `seatMove.ts` (+ `seatMove.test.ts`)       | Every seat, and the sit-down and stand-up move of the doll's root.                                           |
+| `seatSolids.ts`                                                            | Solid volumes generated for seats.                                                                           |
+| `chatSpots.ts` (+ `chatSpots.test.ts`)                                     | Where standing conversations form inside venues.                                                             |
+| `graphics.ts` (+ `graphics.test.ts`)                                       | Graphics quality presets.                                                                                    |
+| `save.ts` (+ `save.test.ts`, `save.property.test.ts`)                      | The local save: shape, localStorage key and a loader that salvages every valid field.                        |
 
 ### Venue layouts
 
