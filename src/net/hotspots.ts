@@ -134,7 +134,9 @@ export function pickUpcomingSessions({
       },
     ];
   });
-  const contests = contestSchedule(contestMs).map((r) => ({
+  const contests = contestSchedule(contestMs).map<
+    UpcomingSession & { wait: number }
+  >((r) => ({
     key: `contest:${r.id}`,
     label: r.label,
     where: r.where,
