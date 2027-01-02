@@ -4,8 +4,7 @@
 // current room, time of day and the player's record or car-radio pick.
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../game/core/age.ts";
-import { eventTrack } from "../game/events/events.ts";
-import { nightClock } from "./city/events/eventClocks.ts";
+import { useNight } from "./rooms/nightlife/useNight.ts";
 import { getSharedAudioBus } from "../audio/audioBus.ts";
 import type { TrackId } from "../audio/proceduralJukebox.ts";
 import {
@@ -186,17 +185,8 @@ export function RoomAudio({
     getSharedAudioBus().setMasterMuted(muted);
   }, [muted]);
 
-  // a club night on here plays its own music; check each minute, so a
-  // night starting (or ending) while you're in the club switches the track
-  const [nightTrack, setNightTrack] = useState(() =>
-    eventTrack(room, nightClock()),
-  );
-  useEffect(() => {
-    const check = () => setNightTrack(eventTrack(room, nightClock()));
-    check();
-    const id = window.setInterval(check, 60_000);
-    return () => window.clearInterval(id);
-  }, [room]);
+  // All stage presentation, including the annual gala, uses the same clock.
+  const nightTrack = useNight(room)?.track ?? null;
 
   // underwater (open water, dives): the ambience mix muffles to a submerged bed
   const submerged = submergedView.use().on;

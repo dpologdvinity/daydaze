@@ -2804,6 +2804,34 @@ test("event nights with a signature look render clean: lasers, blacklight, indig
   expect(errors).toEqual([]);
 });
 
+test("Halloween gala owns the Velvet Room stage and restores Goth night", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  const url = `${LOW}&room=velvet-room&night=goth-night&time=20:00`;
+  await page.clock.setFixedTime(new Date("2027-10-31T23:00:00Z"));
+  await page.goto(url);
+  await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await expect(page.locator(".venue-event[data-night]")).toHaveAttribute(
+    "data-night",
+    "halloween-night",
+  );
+  await testInfo.attach("Halloween gala", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.clock.setFixedTime(new Date("2027-11-01T03:00:00Z"));
+  await page.reload();
+  await expect(page.locator(".venue-event[data-night]")).toHaveAttribute(
+    "data-night",
+    "goth-night",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("museum donations preserve the city find and pay once", async ({
   page,
 }) => {

@@ -59,14 +59,25 @@ describe("EventCalendar", () => {
   });
   test("ordinary live play still shows weekly and quick rows without unreleased festivals", () => {
     const view = rtl.render(h(cal.EventCalendar));
-    assert.equal(
-      view.queryByRole("region", { name: "Annual festivals" }),
-      null,
-    );
+    assert.ok(view.getByRole("region", { name: "Annual festivals" }));
+    assert.ok(view.getByText("Halloween night"));
+    assert.equal(view.queryByText("Haunted October"), null);
     assert.ok(view.getByText("Events this week"));
     assert.ok(view.getByText("Y2K night"));
     assert.ok(view.getByText("Pride night"));
     assert.ok(view.getByText("Fireworks"));
+  });
+
+  test("the Velvet Room card shows the costume gala only during the reserved session", () => {
+    mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 9, 31, 23) });
+    const view = rtl.render(h(cal.ClubNightTicker, { room: "velvet-room" }));
+    assert.equal(
+      view.container.querySelector("[data-night]")?.getAttribute("data-night"),
+      "halloween-night",
+    );
+    assert.ok(view.getByText("Halloween costume gala is on!"));
+    view.rerender(h(cal.ClubNightTicker, { room: "back-room" }));
+    assert.equal(view.queryByText("Halloween costume gala is on!"), null);
   });
 
   test("annual rows show dates, location, accessible countdown and explicit preview state", () => {

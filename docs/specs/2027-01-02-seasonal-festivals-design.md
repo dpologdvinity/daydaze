@@ -499,6 +499,17 @@ gallerist, harbormaster, captain, lifeguard and pit-crew banks. Reuse the
 haunt's authored material, existing joining/city-event reactions and current
 night dialogue wherever contexts match.
 
+The dedicated Halloween gala implementation (#412) reserves the Velvet Room
+stage on October 31 from 19:00 to 23:00 New York time. It reuses the room's
+existing dance floor, routes and ordinary age-filtered venue dialogue, amber
+lantern decor and the existing procedural club track. Before the draft can
+ship, the owner or designated human author must supply a dedicated Halloween
+host situation with at least ten handwritten 13+ lines from a costume gala
+host (the existing club-dancer role); the final content slice must mount a
+talking host at the Velvet Room and register this situation.
+Suitable lines should support the costume gala, dance floor and welcoming
+players without alcohol references.
+
 New NPC situations require at least ten handwritten lines each. The owner
 or designated human author supplies new Halloween host lines, new festival
 hosts/vendors where current banks cannot fit, culturally specific
