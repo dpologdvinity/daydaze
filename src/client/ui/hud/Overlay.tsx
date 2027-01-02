@@ -632,13 +632,23 @@ export function Overlay({
       before.current = null;
     }
   }, [panelOpen, tab, setView]);
+  const venueName =
+    room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName;
   return (
     <>
       {/* The top-left venue card; in the city it names the neighborhood. */}
-      <LazyPanel>
+      <LazyPanel
+        fallback={
+          <header className="venue" data-expanded={false}>
+            <div aria-live="polite" aria-atomic="true">
+              <h1 className="venue-name">{venueName}</h1>
+            </div>
+          </header>
+        }
+      >
         <VenueCard
           room={room}
-          name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
+          name={venueName}
           hint={ROOM_HINTS[room]}
           coins={coins}
           progression={progression}
