@@ -136,3 +136,27 @@ test("a separately dyeable bow has an authored tie material on both bodies and d
     }
   }
 });
+
+test("Polybit near hair preserves every original blend layer and merges layers for crowds", () => {
+  for (const [style, nearLayers, farLayers] of [
+    ["polybit-waves", 3, 1],
+    ["polybit-pony", 10, 2],
+  ] as const) {
+    for (const body of ["", "-m"]) {
+      for (const [suffix, layers] of [
+        ["", nearLayers],
+        ["-1k", nearLayers],
+        ["-lo", farLayers],
+      ] as const) {
+        const file = `public/models/doll/hair-${style}${body}${suffix}.glb`;
+        const bytes = readFileSync(file);
+        const gltf = bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString();
+        assert.equal(
+          [...gltf.matchAll(/"hair_source_layer"\s*:/g)].length,
+          layers,
+          file,
+        );
+      }
+    }
+  }
+});

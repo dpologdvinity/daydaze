@@ -25,8 +25,9 @@ The archived files match `hair/SHA256SUMS` on `original-assets`. Run the
 manual `hair-bake.yml` workflow with `polybit-waves,polybit-pony`, both package
 names above, and `body=both`. The archived originals retain every PNG byte.
 
-Release bake 53281078791 retained all authored triangles and normals for
-each body. The near models use their source hairlines directly. The 680
+Release bake 53283698056 retained all authored triangles and normals for
+each body. The near models use their source hairlines directly, and preserve
+each original alpha-blended mesh's draw group for transparent-layer sorting. The 680
 root-cap triangles are added only to distant variants. The source maps total
 30.56 MiB, exceeding the 25 MiB per-file hosting limit even before geometry.
 Near models retain
@@ -37,10 +38,10 @@ geometry to their full-size counterparts.
 
 | Style                | Near triangles | Distant triangles (F/M) | Near size (F/M, MiB) |
 | -------------------- | -------------: | ----------------------: | -------------------: |
-| Waist-length waves   |         81,727 |           2,780 / 2,780 |        19.70 / 19.66 |
-| Elegant low ponytail |        308,236 |           2,780 / 2,780 |        22.40 / 22.58 |
+| Waist-length waves   |         81,727 |           2,780 / 2,780 |        19.20 / 19.30 |
+| Elegant low ponytail |        308,236 |           2,780 / 2,780 |        22.43 / 22.64 |
 
 The distant versions are simplified independently, with a 680-triangle root
 cap added for coverage. The ponytail's separate black bow keeps its source
 material and can be dyed independently. The chooser tiles were generated in
-run 53281078791.
+run 53283698056.
