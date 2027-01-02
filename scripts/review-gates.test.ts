@@ -62,7 +62,7 @@ test("automerge.yml arms with LANDER_TOKEN, then GITHUB_TOKEN", () => {
   ).replace(/^ {10}/gm, "");
   const fn = source.match(/arm_reviewed\(\) \{[\s\S]*?^\}/m)?.[0];
   assert.ok(fn);
-  const warning = "::warning::Armed auto-merge with GITHUB_TOKEN";
+  const warning = "::warning::Armed auto-merge for #42 with GITHUB_TOKEN";
   for (const [lander, app, calls, rc, warns] of [
     ["lander", "app", "lander", 0, false],
     ["bad-lander", "app", "bad-lander app", 0, true],
@@ -75,8 +75,8 @@ test("automerge.yml arms with LANDER_TOKEN, then GITHUB_TOKEN", () => {
         "-c",
         `${fn}
 calls=()
-gh() { [[ $* == *"--match-head-commit abc u" ]] || return 2; calls+=("$GH_TOKEN"); [[ $GH_TOKEN != bad* ]]; }
-arm_reviewed abc; echo "rc=$? calls=\${calls[*]}"`,
+gh() { [[ $* == "pr merge --repo owner/repo --auto --merge --match-head-commit abc 42" ]] || return 2; calls+=("$GH_TOKEN"); [[ $GH_TOKEN != bad* ]]; }
+arm_reviewed 42 abc; echo "rc=$? calls=\${calls[*]}"`,
       ],
       {
         env: {
@@ -84,7 +84,7 @@ arm_reviewed abc; echo "rc=$? calls=\${calls[*]}"`,
           BASH_ENV: "/dev/null",
           GH_TOKEN: app,
           LANDER_TOKEN: lander,
-          PR_URL: "u",
+          REPO: "owner/repo",
         },
         encoding: "utf8",
       },
