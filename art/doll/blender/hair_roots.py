@@ -73,6 +73,7 @@ SKIP = {
     "curly-taper",
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
+    "kinky-puff",
     "mid-curly",
     "curly-bob",
     *hair_built.STYLE_IDS,
@@ -96,6 +97,8 @@ SKIP = {
 ROOTS = {
     # Fill source scalp openings without compressing the original side locks.
     "face-frame": dict(settle=False, babies=0, tone=1.0, front_hairline=0.006),
+    # Fill the source scalp opening without pulling the authored high pony locks.
+    "high-bun-pony": dict(settle=False, babies=0, tone=1.0, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
     "ponytail": dict(tie=(0.085, 0.045)),
     "low-pony": dict(part="center", tie=(0.07, -0.05)),
