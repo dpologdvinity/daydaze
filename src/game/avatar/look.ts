@@ -115,7 +115,7 @@ export const HAIR_STYLES = [
   // createaccess's sculpt (art/doll/blender/refit_hair.py)
   { id: "braided-tieback", label: "Braided tie-back" },
   // head coverings: the hair color tints the cloth
-  { id: "hijab", label: "Hijab" },
+  { id: "hijab", sourceColor: true, label: "Hijab" },
   { id: "head-wrap", label: "Head wrap" },
   { id: "turban", label: "Turban" },
   // short cuts

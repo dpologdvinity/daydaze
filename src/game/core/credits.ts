@@ -4304,7 +4304,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6e176f7f54e2429d939db26e90d03396",
         usedFor:
-          "The closet's hijab, refitted to our heads; the hair color tints the cloth (art/doll/blender/refit_hair.py).",
+          "The closet's hijab, refitted to both heads with all 95,768 source triangles and original cloth texture; the hair color tints the cloth (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Sikh Turban",
