@@ -152,6 +152,8 @@ for src in "${files[@]}"; do
         hair-swept-spikes | hair-swept-spikes-m) ratio=0.06 ;;
         hair-sleek-back-crop | hair-sleek-back-crop-m) ratio=0.15 ;;
         hair-soft-swept-bob | hair-soft-swept-bob-m) ratio=0.11 ;;
+        # Keep the long original face-framing loops readable on distant dolls.
+        hair-face-frame | hair-face-frame-m) ratio=0.40 ;;
         # Keep Wavy Fringe curls readable on distant dolls.
         hair-wavy-fringe | hair-wavy-fringe-m) ratio=0.29 ;;
         # Keep the authored high pony silhouette readable on distant dolls.
