@@ -137,6 +137,8 @@ for src in "${files[@]}"; do
         hair-choppy-half-bun | hair-choppy-half-bun-m) ratio=0.12 ;;
         hair-slick-pony | hair-slick-pony-m) ratio=0.16 ;;
         hair-crown-braid-curls | hair-crown-braid-curls-m) ratio=0.19 ;;
+        # Preserve more individual wavy curls at distance without changing near geometry.
+        hair-wavy-fringe | hair-wavy-fringe-m) ratio=0.29 ;;
         # Keep enough of the small front locks to cover the distant hairline.
         hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;

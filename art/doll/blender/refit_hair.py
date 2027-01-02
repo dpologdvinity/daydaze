@@ -57,6 +57,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
+#   lift_head_only: apply the smoothed lift around facial/head skin only,
+#           after a global bend has moved loose lower lengths off the body
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
 #           one head of hair out of a mesh that merged several
@@ -98,6 +100,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   authored_normals: preserve the source's split corner normals after fitting
 #   crown_ease: local expansion of the crown before smoothed skin clearance
 #   fringe: height above the eyes where front locks start to shorten
+#   fringe_clear: clearance above the eye center for the shortened fringe (meters)
 #   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
 #   textures: keep the source's look: its base color grayed for the tint
 #           (grey_atlas; a second color or a mask can be painted over the
@@ -351,7 +354,7 @@ STYLES: dict[str, dict] = {
     # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
-    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
+    "wavy-fringe": {"src": MICCALL, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "crown_ease": 0.18, "lift": 0.005, "lift_head_only": True, "smooth_body": True, "bend": (0.09, 20), "fringe": 0.055, "fringe_clear": 0.024, "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
@@ -505,12 +508,16 @@ def clear_of_body(ctx, co, clearance=0.004):
     return out
 
 
-def lift_off_skin(ctx, co, faces, clearance, rounds=10):
+def lift_off_skin(ctx, co, faces, clearance, rounds=10, head_only=False):
     """Moves hair that sits closer than `clearance` to the skin (or under it)
     out along the skin's normal, and eases the move into the vertices
     around it over `rounds` rings, so a fringe lifts off the brow as one
-    piece instead of crumpling where only its inner side was pushed."""
+    piece instead of crumpling where only its inner side was pushed. When the
+    lower strands are already bent away from the shoulders, restrict the lift
+    to head skin so separate curl islands do not fold against the body."""
     body = [tuple(int(i) for i in f) for f in ctx.FACES["body"]]
+    if head_only:
+        body = [face for face in body if all(ctx.HEADW[i] > 0.5 for i in face)]
     bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], body)
     need = np.zeros_like(co)
     for n, v in enumerate(co):
@@ -1019,7 +1026,7 @@ def build_style(ctx, sid, opts):
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
-        co = shorten_fringe(ctx, co, opts["fringe"])
+        co = shorten_fringe(ctx, co, opts["fringe"], clear=opts.get("fringe_clear", 0.016))
     if "front_ease" in opts:
         co = ease_front_locks(ctx, co, opts["front_ease"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
@@ -1031,7 +1038,7 @@ def build_style(ctx, sid, opts):
     if not opts.get("smooth_body"):
         co = clear_of_body(ctx, co)
     if "lift" in opts:
-        co = lift_off_skin(ctx, co, faces, opts["lift"])
+        co = lift_off_skin(ctx, co, faces, opts["lift"], head_only=opts.get("lift_head_only", False))
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
     for m in materials:
         ob.data.materials.append(m)
