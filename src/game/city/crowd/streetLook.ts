@@ -675,7 +675,7 @@ export const LO_COST: Readonly<
   "hair:jumbo-box": { tris: 766, parts: 2 },
   "hair:goddess": { tris: 1490, parts: 2 },
   "hair:braid-pony": { tris: 1502, parts: 2 },
-  "hair:hijab": { tris: 2399, parts: 1 },
+  "hair:hijab": { tris: 2680, parts: 1 },
   "hair:head-wrap": { tris: 1603, parts: 1 },
   "hair:crop": { tris: 804, parts: 2 },
   "hair:textured": { tris: 871, parts: 2 },

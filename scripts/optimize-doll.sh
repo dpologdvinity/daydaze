@@ -161,6 +161,7 @@ for src in "${files[@]}"; do
       # Dense separated sculpts need a looser far-only simplification to fit
       # the crowd budget; the near asset above retains the full source.
       case "$name" in
+        hair-hijab | hair-hijab-m) ratio=0.028; err=1 ;;
         hair-faux-hawk | hair-faux-hawk-m | hair-wavy-side-part | hair-wavy-side-part-m | hair-middle-part-flow | hair-middle-part-flow-m | hair-undercut-swoop | hair-undercut-swoop-m | hair-fade-quiff | hair-fade-quiff-m | hair-textured-fade | hair-textured-fade-m | hair-tousled-fringe | hair-tousled-fringe-m | hair-curly-top | hair-curly-top-m) ratio=0.05; err=1 ;;
       esac
       "$GLTF_TRANSFORM" simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"

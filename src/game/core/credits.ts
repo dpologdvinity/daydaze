@@ -4300,11 +4300,11 @@ export const CREDITS: readonly {
       },
       {
         title: "Hijab 1",
-        author: "witmerad",
+        author: "JMUHIST (witmerad)",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6e176f7f54e2429d939db26e90d03396",
         usedFor:
-          "The closet's hijab, refitted to our heads; the hair color tints the cloth (art/doll/blender/refit_hair.py).",
+          "The closet's hijab, refitted to both bodies with all 95,768 source triangles and the original 4096 px cloth texture. The face opening and shoulder drape are fitted independently; the hair color tints the cloth (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Sikh Turban",

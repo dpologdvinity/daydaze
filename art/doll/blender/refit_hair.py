@@ -183,8 +183,13 @@ STYLES: dict[str, dict] = {
     "buns": {"src": "hair-sketchfab-greedyengine-hair-double-buns-f77fc", "head": "Mesh_Mannequin", "keep": ["Hair"]},
     # marvibun, CC-BY
     "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
-    # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
-    "hijab": {"src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.34, "flat": True, "tris": 12000, "drape": True},
+    # witmerad, CC-BY: the photographed cloth and its separate face opening
+    "hijab": {
+        "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.14,
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "drape": True, "crown_ease": 0.20,
+        "front_ease": 0.012, "hijab_opening": 0.045, "smooth_body": True,
+    },
     # harsh4756, CC-BY
     "turban": {"src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.32, "flat": True, "offset": (0.0, 0.012, 0.01)},
     # DLM96, CC-BY: an untextured sculpt, combed with the strand image
@@ -918,6 +923,45 @@ def ease_front_locks(ctx, co, amount):
     return out
 
 
+def ease_hijab_opening(ctx, co, drop):
+    """Lower the cloth immediately under the jaw, leaving the crown and drape.
+
+    The effect fades across the cheeks and down into the chest, so the face
+    opening follows the doll's own eye and jaw proportions instead of scaling
+    the entire cloth up around the chin.
+    """
+    eye = ctx.JB["lEye"]
+    ahead = np.clip((eye[1] + 0.035 - co[:, 1]) / 0.045, 0, 1)
+    across = np.clip((0.085 - np.abs(co[:, 0])) / 0.04, 0, 1)
+    below = np.clip((eye[2] - 0.02 - co[:, 2]) / 0.035, 0, 1)
+    above_chest = np.clip((co[:, 2] - (eye[2] - 0.15)) / 0.04, 0, 1)
+    influence = ahead * across * below * above_chest
+    out = co.copy()
+    out[:, 2] -= drop * influence * influence * (3 - 2 * influence)
+    # The scanned crown is shallow at the back, and its drape ends close
+    # to the shoulders. Expand the actual cloth as coherent bands, keeping
+    # the photographed inner lining inside instead of projecting it outward.
+    head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+    high = np.clip((out[:, 2] - head_height + 0.08) / 0.08, 0, 1)
+    back = np.clip((out[:, 1] + 0.01) / 0.06, 0, 1)
+    # The masculine body's broader upper torso needs the lower front cloth
+    # to tuck under its collar instead of floating out from the jacket.
+    masculine = ctx.SEX == "male"
+    low = np.clip((head_height + (0.05 if masculine else 0.015) - out[:, 2]) / (0.12 if masculine else 0.095), 0, 1)
+    front = np.clip((-out[:, 1] - 0.035) / 0.09, 0, 1)
+    hem = np.clip((head_height - 0.035 - out[:, 2]) / 0.065, 0, 1)
+    high = high * high * (3 - 2 * high)
+    back = back * back * (3 - 2 * back)
+    low = low * low * (3 - 2 * low)
+    front = front * front * (3 - 2 * front)
+    hem = hem * hem * (3 - 2 * hem)
+    front_clearance = 0.012 * front * hem if masculine else -0.045 * front * low
+    out[:, 1] += 0.045 * back * high + 0.020 * back * low + front_clearance
+    out[:, 0] *= 1 + (0.04 if masculine else 0.16) * low
+    out[:, 2] -= (0.008 if masculine else 0.028) * low
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` meters under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -1165,6 +1209,8 @@ def build_style(ctx, sid, opts):
         co = shorten_fringe(ctx, co, opts["fringe"])
     if "front_ease" in opts:
         co = ease_front_locks(ctx, co, opts["front_ease"])
+    if "hijab_opening" in opts:
+        co = ease_hijab_opening(ctx, co, opts["hijab_opening"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
     # Avoid projecting separate crown vertices onto the skull, which folds
     # and flattens the sculpted locks, but still run body clearance so lower
@@ -1234,7 +1280,27 @@ def build_style(ctx, sid, opts):
     near = skin[[hit[1] for hit in hits]]
     weights = ctx.W[near]
     keys = {k: d[near] for k, d in ctx.KEYS.items()}
-    if rigid:
+    if sid == "hijab":
+        # Use nearby skin for smooth local body-shape adaptation, while
+        # a continuous rig gradient lets the cloth follow the shoulders.
+        hits = [tree.find_n(p, 3) for p in co]
+        ids = skin[np.array([[hit[1] for hit in row] for row in hits])]
+        mix = 1 / np.maximum(np.array([[hit[2] for hit in row] for row in hits]), 0.001)
+        mix /= mix.sum(axis=1, keepdims=True)
+        # Keep the photographed inner lining inside the crown, and let the
+        # lower drape gradually follow the upper torso as the head tilts.
+        head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+        drape = np.clip((head_height - 0.035 - co[:, 2]) / 0.14, 0, 1)
+        drape = drape * drape * (3 - 2 * drape)
+        weights = np.zeros_like(ctx.W[near])
+        weights[:, ctx.BONES.index(ctx.HEAD)] = 1 - drape
+        weights[:, ctx.BONES.index("mixamorig:Spine2")] = drape
+        keys = {k: np.einsum("ij,ijk->ik", mix, d[ids]) for k, d in ctx.KEYS.items()}
+        # Cloth must not follow the face's blinking or mouth expressions.
+        for k in ("blink", "smile", "gurn"):
+            if k in keys:
+                keys[k] = np.zeros_like(keys[k])
+    elif rigid:
         # A long sculpt is one articulated head piece. Skinning the lengths
         # to neighboring neck points buckles the layers whenever the head
         # turns; keep only local shape adaptation around the scalp.
