@@ -13,7 +13,6 @@ import type { RoomId } from "../../game/core/roomTypes.ts";
 import { WALK_INS, cityPoint } from "../../game/city/buildings/walkIns.ts";
 import type { RelayConnection, RelayEvents } from "./MuseumRelayPanel.tsx";
 import {
-  museumRelay,
   openMuseumRelay,
   closeMuseumRelay,
   relayScene,
@@ -279,5 +278,58 @@ describe("Museum Relay lobby", () => {
     assert.deepEqual(c.sent.at(-1), { ...ref, action: "decline" });
     await rtl.act(async () => m.rerender("city"));
     assert.equal(m.q.queryByRole("dialog"), null);
+  });
+  test("a late-mounted lobby can recover an unanswered command and close by keyboard", async (t) => {
+    const c = new Connection();
+    c.current = state(lobby());
+    const m = mount(c);
+    t.after(m.dispose);
+    const button = (name: string) =>
+      m.q.getByRole("button", { name, exact: true });
+    assert.ok(m.q.getByText("Round 1 · Lobby"));
+    c.remotePlayers = new Map();
+    c.current = state(lobby());
+    await rtl.act(async () => c.snapshot());
+    assert.ok(m.q.getByText(/No eligible visitors nearby/));
+    const visitor = new Connection().remotePlayers.get("g_peer");
+    assert.ok(visitor);
+    c.remotePlayers = new Map([
+      ["g_peer", visitor],
+      ["g_second", { ...visitor, id: "g_second", name: "Ada" }],
+    ]);
+    await rtl.act(async () => openMuseumRelay("g_peer"));
+    const choices = m.q.getAllByRole("button", { name: /^Invite / });
+    assert.equal(choices[0].textContent, "Invite Sam");
+    t.mock.timers.enable({
+      apis: ["setTimeout", "setInterval", "Date"],
+      now: Date.now(),
+    });
+    rtl.fireEvent.click(button("Refresh lobby"));
+    assert.deepEqual(c.sent.at(-1), { action: "sync" });
+    assert.ok(m.q.getByText("Waiting for server…"));
+    await rtl.act(async () => t.mock.timers.tick(5001));
+    assert.ok(m.q.getByText(/No reply yet/));
+    rtl.fireEvent.click(button("East gallery"));
+    assert.ok(c.current);
+    await publish(c, c.current);
+    assert.ok(m.q.getByText(/request was not accepted/));
+    const selected = {
+      ...lobby(),
+      members: [
+        { ...lobby().members[0], role: "east-gallery" as const, ready: true },
+      ],
+    };
+    await publish(c, state(selected));
+    rtl.fireEvent.click(button("Not ready"));
+    assert.deepEqual(c.sent.at(-1), { ...ref, action: "ready", ready: false });
+    await publish(c, state({ ...selected, deadline: Date.now() - 1000 }));
+    assert.ok(m.q.getByText(/Lobby expired/));
+    rtl.fireEvent.keyDown(m.q.getByRole("dialog"), { key: "Escape" });
+    assert.deepEqual(c.sent.at(-1), { ...ref, action: "cancel" });
+    await publish(c, state(null));
+    assert.ok(button("Open lobby"));
+    rtl.fireEvent.keyDown(m.q.getByRole("dialog"), { key: "Escape" });
+    assert.equal(m.q.queryByRole("dialog"), null);
+    t.mock.timers.reset();
   });
 });

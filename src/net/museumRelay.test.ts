@@ -119,6 +119,7 @@ test("host invites one eligible peer, unique roles, readiness and start are guar
   );
   assert.equal(relayCommand(lobby, { action: "ready", ready: true }, []), null);
   assert.equal(relayCommand(lobby, { action: "start" }, []), null);
+  assert.equal(relayCommand(lobby, { action: "rematch" }, []), null);
   const full = view(state(pair));
   assert.equal(
     relayCommand(full, { action: "invite", to: "g_other" }, ["g_other"]),

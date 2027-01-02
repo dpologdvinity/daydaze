@@ -43,8 +43,9 @@ test("the embedded marker walks to its real checkpoint and releases on completio
   if (typeof click !== "function") throw Error("No marker click handler");
   let stopped = 0;
   const stopPropagation = () => stopped++;
-  const pick = (delta: number) =>
+  const pick = (delta: number) => {
     Reflect.apply(click, undefined, [{ delta, stopPropagation }]);
+  };
   look(2);
   pick(10);
   assert.equal(clicks.length, 0);
@@ -62,7 +63,7 @@ test("the embedded marker walks to its real checkpoint and releases on completio
   await act(async () => relayScene.set({ completed: true }));
   assert.equal(relayScene.get().walk, null);
   assert.ok(group.children[0] instanceof Mesh);
-  const material = group.children[0].material;
+  const material: unknown = group.children[0].material;
   assert.ok(material instanceof MeshBasicMaterial);
   assert.ok(material.color.equals(new Color("#5cde96")));
   await act(async () =>
