@@ -186,4 +186,12 @@ if [ "$matched" -eq 0 ]; then
   exit 1
 fi
 
+
+# The gray source scalp has an authored alpha map and must use the same
+# root color as its brown fibers. This changes only material factors.
+for afro in "$OUT"/hair-long-wavy-afro*.glb; do
+  [[ -f "$afro" ]] || continue
+  python3 "$(dirname "$0")/../art/doll/match-afro-scalp.py" "$afro"
+done
+
 ls -la "$OUT"

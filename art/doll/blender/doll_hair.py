@@ -963,6 +963,8 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "curly-bob":
             out.append(_spiral_distance_twin(ob, sid, 0.075))
+        if sid == "long-wavy-afro":
+            out.append(_spiral_distance_twin(ob, sid, 0.004))
         if sid in ("polybit-waves", "polybit-pony"):
             out.append(_polybit_distance_twin(ctx, ob, scalp, sid))
     for ob in out:

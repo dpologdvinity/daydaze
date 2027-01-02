@@ -337,6 +337,14 @@ STYLES: dict[str, dict] = {
     },
     # MotionStudioArts, CC-BY: the source Sclup mesh fits the curls and stays
     # under them. Keep both original materials and every FiberMesh strand.
+    # MotionStudioArts original high-density coils and long curls.
+    "long-wavy-afro": {
+        "src": "hair-sketchfab-motionstudioarts-long-wavy-afro-hairs-015-3e920",
+        "ref": ["Object_8"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12, "drape": True,
+    },
     "spiral-curls": {
         "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
         "crown_ease": 0.12,
