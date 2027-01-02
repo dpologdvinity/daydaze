@@ -1,6 +1,6 @@
 # Footstep Surfaces and Synthesis: Material Realism Underfoot
 
-Status: implemented 2026-11-19, addressing issue #225.
+Status: implemented 2026-11-19, addressing issue #225 (PR #325; synthesis in `src/audio/`, `roomSurface` now in `src/game/core/surface.ts`). Recorded footsteps by surface and footwear were added later in PR #1470.
 
 ## Context and intent
 
@@ -30,7 +30,7 @@ This spec adds distinct procedural Web Audio synthesis for:
    - Park paths, sidewalks, streets -> `pavement` (maps to `hard`)
 
 2. **Room Floors:**
-   - Underfoot room surfaces are mapped via `roomSurface(roomId)` in `src/game/surface.ts` (`wood`, `tile`, `metal`, `gravel`, `soft`, `hard`, `puddle`), defaulting to `hard` pavement/flooring when unspecified.
+   - Underfoot room surfaces are mapped via `roomSurface(roomId)` in `src/game/core/surface.ts` (`wood`, `tile`, `metal`, `gravel`, `soft`, `hard`, `puddle`), defaulting to `hard` pavement/flooring when unspecified.
    - Beach areas such as `open-water` map to `soft` (dry sand), while submerged water venues (e.g. `mermaid-cove`) map to `puddle`.
 
 3. **Water Wading:**

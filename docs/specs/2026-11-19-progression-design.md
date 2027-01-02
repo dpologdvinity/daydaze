@@ -1,6 +1,6 @@
 # Progression, Goals and Status: Why You Come Back
 
-Status: proposed 2026-11-19, waiting on the owner's approval.
+Status: partly implemented (XP, level and the three ladders in `src/game/progression/`, PR #339; careers, contracts, streaks and achievements in `src/game/economy/`; cop career PR #953; seasons, crews, dating, weddings, businesses and online titles or leaderboards are not done). The owner chose "some of everything" on 2026-11-19.
 
 ## Context and intent
 
@@ -15,8 +15,8 @@ doesn't hold back to `docs/VISION.md`'s scope; it keeps only two hard lines
 
 Daydaze has breadth: 100+ activities, minigames graded S to C (`prizes.ts`),
 coins (`wallet.ts`), three daily challenges (`challenges.ts`), collections (a
-place album, closet sets and a sticker book, `collections.ts`) and 35 weekly
-event nights (`events.ts`). What it lacks is the loop that turns breadth into
+place album, closet sets and a sticker book, `collections.ts`; all four now in `src/game/economy/`) and 35 weekly
+event nights (`events.ts`, now `src/game/events/events.ts`). What it lacks is the loop that turns breadth into
 "one more": a long climb, a clear next thing to do, status other people can
 see, chaos with consequences, and other players. This design adds those as
 one system, so every activity feeds the same climb.
@@ -138,7 +138,7 @@ progress. Each is its own issue (see the tracking issue).
 - **Relationships:** friendship levels with players and NPCs, dating
   (consent-based, 13+-appropriate), becoming partners, a wedding at the chapel
   or beach, moving in together; break-ups too.
-- **Social media and fame:** an in-game feed for photos (`src/game/photo.ts`),
+- **Social media and fame:** an in-game feed for photos (`src/game/photo/photo.ts`),
   likes and followers that feed the Fame ladder, trending looks, influencer
   sponsorships with clothing brands (made up).
 - **Fashion:** runway contests and best-dressed votes at event nights, a

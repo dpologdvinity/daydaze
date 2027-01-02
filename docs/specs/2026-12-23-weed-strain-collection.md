@@ -1,5 +1,7 @@
 # Fictional strain collection
 
+Status: implemented (PR #1381 / lives in `src/client/inventory/pouchDesk.ts`, `src/game/save.ts`); adult-tier only.
+
 The collection gives Green Haze and the street dealer collectible stock.
 These invented varieties use the existing game styles and small fictional
 effect differences. See [substance research](../research/substances.md#2-cannabis-smoked-joint-vs-edible)

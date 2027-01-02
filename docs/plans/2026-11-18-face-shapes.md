@@ -1,5 +1,7 @@
 # More face shapes — issue #42
 
+Status: done (PR #108, merged 2026-11-18; issue #42 closed).
+
 Use the existing CC0 MakeHuman body and targets to broaden likeness choices.
 Keep makeup optional and preserve all legacy save indices and brow curves.
 Work sequentially in `feat/more-face-shapes`; merge only after green checks.

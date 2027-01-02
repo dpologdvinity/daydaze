@@ -111,3 +111,32 @@ test("unlit source hair retains its material and texture in original and dyed co
     null,
   );
 });
+
+test("a bow is tinted independently without replacing its authored material", () => {
+  const normalMap = new Texture();
+  const map = new Texture();
+  const bow = new MeshStandardMaterial({
+    name: "hair_original_bow-braids_0_tie",
+    color: "#d15463",
+    map,
+    normalMap,
+    roughness: 0.37,
+    metalness: 0.2,
+  });
+  const original = cloneSourceHairMaterial(bow, "#111111");
+  assert.ok(original instanceof MeshStandardMaterial);
+  assert.equal(original.color.getHexString(), "d15463");
+  const colored = cloneSourceHairMaterial(bow, "#111111", "#12ab34");
+  assert.ok(colored instanceof MeshStandardMaterial);
+  assert.notEqual(colored, bow);
+  assert.equal(colored.color.getHexString(), "12ab34");
+  assert.equal(colored.map, map);
+  assert.equal(colored.normalMap, normalMap);
+  assert.equal(colored.roughness, 0.37);
+  assert.equal(colored.metalness, 0.2);
+  assert.equal(bow.color.getHexString(), "d15463");
+  const hair = new MeshStandardMaterial({ name: "hair_original_bow-braids_1" });
+  const dyed = cloneSourceHairMaterial(hair, "#112233", "#12ab34");
+  assert.ok(dyed instanceof MeshStandardMaterial);
+  assert.equal(dyed.color.getHexString(), "112233");
+});

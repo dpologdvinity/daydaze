@@ -192,6 +192,8 @@ STYLES: dict[str, dict] = {
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
     # Keep the painted hair and fit by the bundled mannequin, then drop the mannequin.
     "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.006},
+    # teacherap123: the bow and normal-mapped hair are separate source meshes.
+    "bow-braids": {"src": "hair-sketchfab-teacherap123-braids-5f4e4", "keep": ["Object_34", "Object_37"], "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
@@ -971,6 +973,9 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
+                # Keep the bow identifiable for independent accessory tinting.
+                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                    m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):
                     height, width = px.shape[:2]

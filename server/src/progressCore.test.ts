@@ -743,6 +743,21 @@ test("fit-check accepts plausible scores, records the best, and pays no Fame XP"
   assert.equal(r.state.xp.fame, 0);
 });
 
+test("dance-battle and dance-duet record bests without paying Fame XP", () => {
+  for (const game of ["dance-battle", "dance-duet"] as const) {
+    assert.equal(isPlausibleScore(game, 100), true);
+    assert.equal(isPlausibleScore(game, 1e4), false);
+    const r = applyScore(freshState(), game, 100, NOW);
+    assert.ok(r);
+    assert.equal(r.grade, "S");
+    assert.equal(r.ladder, "fame");
+    assert.equal(r.xp, 0);
+    assert.equal(r.best, true);
+    assert.equal(r.state.bests[game], 100);
+    assert.equal(r.state.xp.fame, 0);
+  }
+});
+
 test("craft results pay Hustle XP and reject impossible scores", () => {
   const result = applyScore(freshState(), "crafting", 95, NOW);
   assert.ok(result);

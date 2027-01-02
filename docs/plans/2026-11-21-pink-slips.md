@@ -1,5 +1,7 @@
 # Pink-slip races implementation plan
 
+Status: done (PR #507).
+
 **Goal:** Add an NPC pink-slip race to the Speedway, with durable car stakes.
 
 **Architecture:** Keep wager validation in pure game logic. The App owns the

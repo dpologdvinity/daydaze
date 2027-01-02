@@ -296,4 +296,54 @@ export const clubDancerBank: RoleBank = {
     "You're so fun to dance with, so please take a water break.",
     "Okay, one more song, then water and a cab, promise?",
   ],
+  "dance-battle": [
+    {
+      text: "Clear the middle! Two challengers, three rounds, Pulse decides.",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Ooh, that combo just lit up the whole LED floor!",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Switch it up before the beat drops — the crowd loves fresh footwork.",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Warm-up's over, now bring out your signature move!",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Finale round! Both spotlights on, give the room everything you got.",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Hold up, the bass just shook the whole row. Encore!",
+      when: { venue: "pulse" },
+    },
+    {
+      text: "Lace up tight, the maple oval is turning into a battle circle!",
+      when: { venue: "roller-rink" },
+    },
+    {
+      text: "Glide in smooth and hit that spin right on the snare!",
+      when: { venue: "roller-rink" },
+    },
+    {
+      text: "No repeating steps — the Starlite crowd knows every trick in the book.",
+      when: { venue: "roller-rink" },
+    },
+    {
+      text: "That footwork on wheels? Pure disco magic, friend.",
+      when: { venue: "roller-rink" },
+    },
+    {
+      text: "Duet sync or head-to-head, the disco ball is shining on you tonight.",
+      when: { venue: "roller-rink" },
+    },
+    {
+      text: "Final buzzer coming up! Show the bleachers why you own this rink.",
+      when: { venue: "roller-rink" },
+    },
+  ],
 };

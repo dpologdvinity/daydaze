@@ -26,6 +26,8 @@ export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
   skate: "street",
   gymnastics: "fame",
   "dance-off": "fame",
+  "dance-battle": "fame",
+  "dance-duet": "fame",
   fishing: "hustle",
   tennis: "street",
   "siren-song": "fame",

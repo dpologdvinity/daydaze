@@ -83,16 +83,19 @@ describe("select-tests behavior fingerprint", () => {
     );
   });
 
-  test("behaviorChangedSince reads base from git and head from disk", () => {
+  test("behaviorChangedSince reads base from git and head from disk", async () => {
     const cwd = process.cwd();
     process.chdir(repo);
     try {
       writeFileSync(join(repo, "src/game/speed.ts"), `// note\n${CODE}`);
       assert.deepEqual(
-        behaviorChangedSince(["src/game/speed.ts", "src/game/new.ts"], "HEAD"),
+        await behaviorChangedSince(
+          ["src/game/speed.ts", "src/game/new.ts"],
+          "HEAD",
+        ),
         ["src/game/new.ts"], // not in HEAD, not on disk: unreadable, kept
       );
-      assert.deepEqual(behaviorChangedSince(["src/x.ts"], undefined), [
+      assert.deepEqual(await behaviorChangedSince(["src/x.ts"], undefined), [
         "src/x.ts",
       ]);
     } finally {
@@ -100,9 +103,9 @@ describe("select-tests behavior fingerprint", () => {
     }
   });
 
-  test("an unreadable base revision keeps every file", () => {
+  test("an unreadable base revision keeps every file", async () => {
     assert.deepEqual(
-      behaviorChangedSince(["a.ts", " ", "b.ts "], "no-such-rev"),
+      await behaviorChangedSince(["a.ts", " ", "b.ts "], "no-such-rev"),
       ["a.ts", "b.ts"],
     );
   });

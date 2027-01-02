@@ -264,6 +264,7 @@ SOCIAL = {
     "pat-back": ("gestures/Patting_Patting-On-The-Back", "emote", "Pat on the back"),
     "scheme": ("gestures/Plotting_Evil-Plotting", "emote", "Scheming"),
     "rub-arm": ("gestures/Shoulder-Rubbing_Rubbing-A-Shoulder", "emote", "Rubbing arm"),
+    "shiver": ("local:local-assets/animations/Cosindra_idle_cold_take2.fbx", "emote", "Shivering"),
 }
 
 # -------------------------------------------------------------------- seated
@@ -428,6 +429,8 @@ MOVES = {
     "react-sneezed-on": ("reactions/Spit-Reaction", "trans", "Sneezed on"),
     "lay-cough-mild": ("coughing/Laying-Mild-Cough", "emote", "Coughing (mild)"),
     "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),
+    # heist busts (#38): standing hands-up surrender (Cosindra MotionSmith)
+    "hands-up": ("local:local-assets/animations/Cosindra_surrender_standing_take3.fbx", "emote", "Hands up"),
 }
 
 # --------------------------------------------------------------------- fight

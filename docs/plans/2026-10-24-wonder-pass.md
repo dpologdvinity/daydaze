@@ -1,5 +1,7 @@
 # Plan: the wonder pass (2026-10-24)
 
+Status: mostly done. Tasks 36-43 are confirmed done by [the 2026-11-11 handoff](2026-11-11-handoff.md); the owner-gated tasks (21-24, 34-35: landing page, age gate, deploy, online by default, server economy, leaderboards) were still open then. Status unknown for the rest: check `git log`.
+
 **Spec:** [docs/specs/2026-10-24-wonder-pass.md](../specs/2026-10-24-wonder-pass.md)
 (the binding authority; this plan argues from it).
 
@@ -110,13 +112,13 @@ pinned to a fixed moment in tests so a slow load never misses the window.
 The Pulse dance-off test failed under load because the shifted clock was
 read early and the short window passed.
 
-**Files.** `src/client/rooms/pulse/danceOffClock.ts`,
-`src/client/city/events/eventClocks.ts`, `tests/client.spec.ts` (Pulse dance-off
-test), a new pure helper in `src/game/clock.ts` (+ test).
+**Files.** `src/client/rooms/pulse/danceOffClock.ts` (now `src/client/rooms/nightlife/pulse/danceOffClock.ts`),
+`src/client/city/events/eventClocks.ts`, `tests/client.spec.ts` (now `e2e/`, split by domain) (Pulse dance-off
+test), a new pure helper in `src/game/clock.ts` (now `src/game/core/clock.ts`) (+ test).
 
 **Steps.**
 
-1. Write `src/game/clock.test.ts`: a `heldClock(every, intoSeconds)` stays
+1. Write `src/game/clock.test.ts` (now `src/game/core/clock.test.ts`): a `heldClock(every, intoSeconds)` stays
    at the same value however much real time passes; a `shiftedClock`
    (current behavior) advances. RED.
 2. Implement `src/game/clock.ts` with both, header comment, docstrings.
@@ -219,10 +221,10 @@ show only score and controls.
 on the big screen in time with the backing track; hits light the stage and
 play the melody; NPCs cheer on streaks.
 
-**Files.** `src/game/karaokeGame.ts` (chart from a tempo), tests;
+**Files.** `src/game/karaokeGame.ts` (now `src/game/karaoke/karaokeGame.ts`) (chart from a tempo), tests;
 `src/client/rooms/karaoke/` (new `Stage.tsx` scene, `session.ts`,
 `KaraokePanel.tsx`); `src/audio/proceduralJukebox.ts` (expose the current
-track's BPM and start time); `src/client/rooms/Karaoke.tsx`.
+track's BPM and start time); `src/client/rooms/Karaoke.tsx` (now `src/client/rooms/nightlife/Karaoke.tsx`).
 
 **Steps.**
 
@@ -232,7 +234,7 @@ track's BPM and start time); `src/client/rooms/Karaoke.tsx`.
    track started); test the pure part.
 3. Session uses the audio clock (`AudioContext.currentTime`) for both the
    chart and grading, so sound and notes never drift.
-4. Scene: the doll walks to `MIC` (`src/game/karaoke.ts`) and plays the
+4. Scene: the doll walks to `MIC` (`src/game/karaoke.ts` (now `src/game/karaoke/karaoke.ts`)) and plays the
    `sing` clip; the big screen draws the three lanes and falling notes
    (instanced quads on a canvas texture or meshes); stage light strips pulse
    on hits (emissive intensity); booth NPCs play a cheer emote after 4 hits
@@ -250,7 +252,7 @@ budgets held; verify green.
 **Goal.** A real rally at the city beach net: the ball arcs over, two NPC
 opponents move to it, your doll digs and spikes, sand puffs on landings.
 
-**Files.** `src/game/volleyball.ts` (add ball targets per touch, tested),
+**Files.** `src/game/volleyball.ts` (now `src/game/minigames/volleyball.ts`) (add ball targets per touch, tested),
 `src/client/city/park/VolleyCourt.tsx` (new scene piece in the city), the kit
 from Task 3, `src/client/city/park/VolleyStop.tsx` (panel shows score only).
 
@@ -272,7 +274,7 @@ from Task 3, `src/client/city/park/VolleyStop.tsx` (panel shows score only).
 
 **Goal.** The beach court reused in the pool, waist deep, with splashes.
 
-**Files.** `src/client/rooms/waterpark/PoolCourt.tsx`, reuse Task 6 pieces.
+**Files.** `src/client/rooms/waterpark/PoolCourt.tsx` (now `src/client/rooms/water/waterpark/PoolCourt.tsx`), reuse Task 6 pieces.
 
 **Acceptance.** As Task 6, in the Water Park; splash instead of sand.
 
@@ -282,8 +284,8 @@ from Task 3, `src/client/city/park/VolleyStop.tsx` (panel shows score only).
 trick), and enters the water with a splash sized by the entry grade; a judge
 NPC holds up the score.
 
-**Files.** `src/game/cliffDive.ts` (trick rotation curves, tested),
-`src/client/rooms/waterpark/DiveScene.tsx`, kit pieces, `DivePanel.tsx`.
+**Files.** `src/game/cliffDive.ts` (now `src/game/minigames/cliffDive.ts`) (trick rotation curves, tested),
+`src/client/rooms/waterpark/DiveScene.tsx` (now `src/client/rooms/water/waterpark/DiveScene.tsx`), kit pieces, `DivePanel.tsx`.
 
 **Steps.** Test the rotation curve per trick (ends upright, total rotation
 matches the trick); animate along the tower (`TOWER` in `waterPark.ts`);
@@ -296,8 +298,8 @@ splash size from `entryOf`; judge card via `ScoreCard`.
 **Goal.** The player rides the slide (existing `startRide`) and tucks at
 bends; a rival NPC rides the twin; bend markers flash on time.
 
-**Files.** `src/game/speedSlide.ts` (bend positions along the slide path),
-`src/client/rooms/waterpark/SlideRace.tsx`, `slideSession.ts`.
+**Files.** `src/game/speedSlide.ts` (now `src/game/minigames/speedSlide.ts`) (bend positions along the slide path),
+`src/client/rooms/waterpark/SlideRace.tsx` (now `src/client/rooms/water/waterpark/SlideRace.tsx`), `slideSession.ts`.
 
 **Acceptance.** Bends flash in sync with the ride; finish splash; prize;
 screenshot.
@@ -307,8 +309,8 @@ screenshot.
 **Goal.** Replace the Gallery dialog: floaties bob in the pool, the doll
 aims a water gun (hand-keyed pose), hits make floaties spin and splash.
 
-**Files.** `src/game/waterGuns.ts` (targets, hits; reuse Midway gallery math
-where it fits), `src/client/rooms/waterpark/WaterGuns.tsx`,
+**Files.** `src/game/waterGuns.ts` (now `src/game/minigames/waterGuns.ts`) (targets, hits; reuse Midway gallery math
+where it fits), `src/client/rooms/waterpark/WaterGuns.tsx` (now `src/client/rooms/water/waterpark/WaterGuns.tsx`),
 `WaterGunPanel.tsx`.
 
 **Acceptance.** Playable with mouse, keyboard and touch; prize; screenshot.
@@ -319,7 +321,7 @@ where it fits), `src/client/rooms/waterpark/WaterGuns.tsx`,
 ingredient; ingredients appear in the wok; steam; a rival cook at the next
 stove (NPC, or the online rival's doll in a match).
 
-**Files.** `src/client/rooms/kamayan/Stove.tsx`, `CookOffPanel.tsx`,
+**Files.** `src/client/rooms/kamayan/Stove.tsx` (now `src/client/rooms/activities/kamayan/Stove.tsx`), `CookOffPanel.tsx`,
 ingredient props (low-poly, instanced).
 
 **Acceptance.** Screenshot of a plate being built; prize; online cook-off
@@ -331,7 +333,7 @@ step still green.
 light pistol or rifle (hand-keyed aim poses), sliding glowing targets, light
 bursts on hits.
 
-**Files.** `src/client/rooms/lasertag/Range.tsx`, `RangePanel.tsx`.
+**Files.** `src/client/rooms/lasertag/Range.tsx` (now `src/client/rooms/activities/lasertag/Range.tsx`), `RangePanel.tsx`.
 
 **Acceptance.** Playable, prizes `range-pistol` / `range-rifle` kept;
 screenshot.
@@ -343,7 +345,7 @@ Haunted House; wrong doors trigger an in-world scare (a doll head turns,
 candles out, a sheet slides) with a sound stinger.
 
 **Files.** `src/client/rooms/haunted/` (room sets, scares),
-`src/game/hauntedRun.ts` (unchanged engine), `EscapePanel.tsx`.
+`src/game/hauntedRun.ts` (now `src/game/events/hauntedRun.ts`) (unchanged engine), `EscapePanel.tsx`.
 
 **Acceptance.** Screenshots of two depths and one scare; reduced motion
 softens scares; no gore.
@@ -354,7 +356,7 @@ softens scares; no gore.
 
 **Goal.** Compile common materials during the loading veil so the first
 frames don't stall. **Files.** `src/client/world/World.tsx`,
-`src/client/ui/LoadingVeil.tsx`. **Steps.** Call `gl.compile(scene,
+`src/client/ui/LoadingVeil.tsx` (now `src/client/ui/hud/LoadingVeil.tsx`). **Steps.** Call `gl.compile(scene,
 camera)` once the room's scene is mounted but before the veil lifts;
 measure long-task total with `art/textures/.cache/perf.mjs` before and
 after (3 runs each). **Acceptance.** Lower long-task total; no visual
@@ -400,7 +402,7 @@ CI step added.
 **Goal.** `/?join=<room>.<copy>` opens straight into that room copy online;
 a "Copy invite link" button on the room card. **Files.**
 `src/client/flags.ts`, `src/client/net/online.ts` (`joinCopy`),
-`src/client/ui/Overlay.tsx`. **Tests.** Parse/validate the param (unit);
+`src/client/ui/Overlay.tsx` (now `src/client/ui/hud/Overlay.tsx`). **Tests.** Parse/validate the param (unit);
 online spec step: A copies a link, B opens it and lands in A's copy.
 
 ### Task 20: First-visit onboarding
@@ -422,7 +424,7 @@ config. **Acceptance.** Lighthouse-style lab numbers good; links work.
 **Goal.** Birthdate at signup, stored and locked server-side; under 16 can't
 sign up; 18+ unlocks automatically; guests never see 18+ rooms; the server
 checks every 18+ room join. **Files.** `server/migrations/0003_birthdate.sql`,
-`server/src/worker/index.ts`, `server/src/roomCore.ts`, `src/game/age.ts`,
+`server/src/worker/index.ts`, `server/src/roomCore.ts`, `src/game/age.ts` (now `src/game/core/age.ts`),
 signup UI. **Tests.** Server unit tests and smoke checks for each rule.
 
 ### Task 23: Deploy [OWNER-GATED: D1, billing, secrets]
@@ -442,13 +444,13 @@ the owner approves in writing.
 
 **Goal.** Invite friends to a party; the party moves together through doors
 (followers join the leader's room copy). **Files.** relay messages in
-`src/game/party.ts` (+ tests), `src/client/net/party.ts`, a panel.
+`src/game/party.ts` (now `src/game/social/party.ts`) (+ tests), `src/client/net/party.ts`, a panel.
 **Tests.** Unit codec tests; online spec step.
 
 ### Task 26: Passengers
 
 **Goal.** A friend rides in your car: a passenger seat on the car; the
-driver's moves carry the passenger. **Files.** `src/game/peerAction.ts`
+driver's moves carry the passenger. **Files.** `src/game/peerAction.ts` (now `src/game/social/peerAction.ts`)
 (passenger code), `src/client/city/traffic/PlayerCar.tsx`, relay invite.
 **Tests.** Codec tests; online spec step.
 
@@ -480,14 +482,14 @@ the owner's answer); hits relayed.
 
 **Goal.** A weekly schedule of club nights (Pride, Y2K, Latin, chiptune) and
 city events, on the city map with countdowns; themed music, lights and NPC
-lines (`when: { event: ... }` in dialogue). **Files.** `src/game/events.ts`
+lines (`when: { event: ... }` in dialogue). **Files.** `src/game/events.ts` (now `src/game/events/events.ts`)
 (+ tests), `CityMap.tsx`, club scenes, dialogue role files (handwritten
 lines, 10+ per event).
 
 ### Task 32: Collections
 
 **Goal.** A photo album (places visited, snapshots), closet sets with a
-reward, a sticker book for game grades. **Files.** `src/game/collections.ts`
+reward, a sticker book for game grades. **Files.** `src/game/collections.ts` (now `src/game/economy/collections.ts`)
 (+ tests), save fields, a panel.
 
 ### Task 33: Apartment visits online

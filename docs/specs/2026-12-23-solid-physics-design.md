@@ -1,6 +1,10 @@
 # Solid Physics, Climbing, and Auto-Sit Design
 
+Status: partly implemented (phases 1-5 in PR #1416 / lives in `src/game/core/solids.ts`, `src/game/city/citySolids.ts`; phase 6 online `y` sync tracked in #2338)
+
 Real-world movement rules for Daydaze: players cannot walk through cars or solid objects, can climb onto and stand on climbable-height surfaces, and automatically sit when walking into a chair, bench, or seat instead of passing through it. Walkable outdoor ground (grass, medians, shoreline) is handled separately by PR #1358.
+
+Paths: `src/game/solids.ts` is now `src/game/core/solids.ts`; `CITY_SOLIDS` lives in `src/game/city/citySolids.ts`. PRs #1356 and #1358 have merged.
 
 ## Intent and the Why
 

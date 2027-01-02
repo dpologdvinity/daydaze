@@ -220,6 +220,7 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "pat-back": "Mixamo Patting_Patting-On-The-Back",
   scheme: "Mixamo Plotting_Evil-Plotting",
   "rub-arm": "Mixamo Shoulder-Rubbing_Rubbing-A-Shoulder",
+  shiver: "Local Cosindra_idle_cold_take2.fbx",
   "sit-down": "Mixamo Stand-To-Sit_Standing-To-Sitting-Transition",
   "sit-down-ual": "UAL Sitting_Enter",
   "stand-up-ual": "UAL Sitting_Exit",
@@ -374,4 +375,5 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "react-sneezed-on": "Mixamo Spit-Reaction",
   "lay-cough-mild": "Mixamo Laying-Mild-Cough",
   "lay-cough-severe": "Mixamo Laying-Severe-Cough",
+  "hands-up": "Local Cosindra_surrender_standing_take3.fbx",
 };

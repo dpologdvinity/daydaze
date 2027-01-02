@@ -1,5 +1,7 @@
 # Open City Design
 
+Status: partly implemented (city layout in `src/game/city/`, walk-in interiors shipped; joining the gated grounds to the city map is open as [#673](https://github.com/dpologdvinity/daydaze/issues/673)).
+
 Approved by the user on 2026-10-14. The walk-in design and the outdoor grounds decision supersede the original door and gate routing. [Walk-in Interiors Design](2026-12-04-walk-in-interiors-design.md)
 
 ## Intent
@@ -30,7 +32,7 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 
 - The city is split into 64 m square cells. The client renders the cells within about 160 m of the camera (a 5 by 5 block) and drops the rest.
 - Buildings are built from a small kit of modular facade pieces. Each piece is drawn once per cell as an `InstancedMesh`. Neon signs and windows use emissive textures, not real lights.
-- Far cells use flat impostor boxes with the same silhouette and colour. Fog hides the edge of the map.
+- Far cells use flat impostor boxes with the same silhouette and color. Fog hides the edge of the map.
 - **Budgets on the low quality tier:**
   - 30 fps on a mid-range phone
   - under 250 draw calls
@@ -43,7 +45,7 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 
 ## Moving around
 
-- **Walking.** Tap or click to walk. WASD or arrow keys and an on-screen joystick also move the player. Collision uses the same polygon rules as `src/game/walk.ts`, extended to building footprints.
+- **Walking.** Tap or click to walk. WASD or arrow keys and an on-screen joystick also move the player. Collision uses the same polygon rules as `src/game/core/walk.ts`, extended to building footprints.
 - **Cars.** An arcade kinematic model with a bicycle steering model, acceleration, braking, drift and a top speed per car class. It is pure TypeScript in `src/game/` and Node-tested, with no physics engine. Cars collide with footprints, other cars and the curb. Each class's handling numbers come from the car roster in the world content spec.
 - **Camera.**
   - On foot: the current orbit camera.
@@ -62,7 +64,7 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 Online play currently uses numbered copies of the whole city with distance-based player visibility. Public walk-in venues stay on the same city connection. Regional handoffs are a future scaling option:
 
 - Each city region is a group of cells with its own Durable Object, its own cap and its own numbered copies, exactly like rooms.
-- Players crossing into a new region hand over to that region's object, and players near a border also receive the neighbouring region's players (interest management).
+- Players crossing into a new region hand over to that region's object, and players near a border also receive the neighboring region's players (interest management).
 - Movement messages gain a vehicle state: on foot, or driving a given car at a given speed.
 
 The cell layout leaves room for this regional split. Walk-in venues build on the current city copies.

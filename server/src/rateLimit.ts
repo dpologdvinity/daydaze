@@ -150,3 +150,15 @@ export const USE_LIMIT: RateLimit = { capacity: 8, refillPerSecond: 2 };
 export const WALK_LIMIT: RateLimit = { capacity: 2, refillPerSecond: 1 / 20 };
 /** Voting on runway walks: a burst of 4, then one every 2 seconds. */
 export const VOTE_LIMIT: RateLimit = { capacity: 4, refillPerSecond: 1 / 2 };
+/** Starting dance battles: a burst of 2, then one every 30 seconds. */
+export const BATTLE_LIMIT: RateLimit = { capacity: 2, refillPerSecond: 1 / 30 };
+/** Voting on dance battles: a burst of 4, then one every 2 seconds. */
+export const BATTLE_VOTE_LIMIT: RateLimit = {
+  capacity: 4,
+  refillPerSecond: 1 / 2,
+};
+/** Crowd reaction pops during a dance battle: a burst of 6, then one a second. */
+export const BATTLE_REACT_LIMIT: RateLimit = {
+  capacity: 6,
+  refillPerSecond: 1,
+};

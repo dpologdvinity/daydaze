@@ -1,5 +1,9 @@
 # Rooms: real and part of the city (2026-12-12)
 
+Status: in progress. Track A issues #665 to #667, #669 to #671 are closed; #668, #672, #673 and #674 are open. Track B waves 1 to 4 (most rooms) landed with PR #768.
+
+`src/game/credits.ts` is now `src/game/core/credits.ts`.
+
 The owner's ask: redesign every room so it is part of the world and looks
 and feels like real life, from online references. This plan splits that into
 the walk-in program (the structure) and a per-room realism pass (the look),

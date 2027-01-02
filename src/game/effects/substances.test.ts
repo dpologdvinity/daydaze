@@ -253,6 +253,8 @@ test("a pill's timeline sits in the research ranges and the tab outlasts it", ()
 test("molly is for dancing, with a tic to start", () => {
   assert.ok(BODY.molly.peak.rate > 1);
   assert.ok(BODY.molly.comeup.tics.length > 0);
+  assert.ok(BODY.molly.comeup.tics.includes("rub-arm"));
+  assert.ok(BODY.molly.comeup.tics.includes("shiver"));
 });
 
 test("a pill raises molly, leaves acid and the trip alone, and two add up", () => {
