@@ -58,7 +58,7 @@ export function ConsignPanel(): JSX.Element {
         context: { venue: "gallery" },
         rng: Math.random,
       });
-      if (picked) setLine(picked);
+      if (picked) setLine(picked.text);
     });
   };
 
@@ -77,7 +77,7 @@ export function ConsignPanel(): JSX.Element {
         context: { venue: "gallery" },
         rng: Math.random,
       });
-      if (picked) setLine(picked);
+      if (picked) setLine(picked.text);
     });
     return () => {
       active = false;
@@ -120,7 +120,7 @@ export function ConsignPanel(): JSX.Element {
       data-consigned-sold={sold}
     >
       {line && <p className="game-call">{line}</p>}
-      <Card>
+      <Card title="On consignment">
         <p>
           Plinths: {consigned.pieces.length}/{CONSIGN_SLOTS} · Full pay left
           today: {fullLeft}
@@ -147,7 +147,7 @@ export function ConsignPanel(): JSX.Element {
         )}
       </Card>
 
-      <Card>
+      <Card title="Your shelf">
         <p>Your shelf ({pots.length})</p>
         {pots.length === 0 ? (
           <p className="game-call">
