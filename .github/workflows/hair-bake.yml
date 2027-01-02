@@ -129,16 +129,6 @@ jobs:
         timeout-minutes: 15
         run: |
           bash art/doll/blender/fetch_makehuman.sh --base-only
-      - name: Render untouched textured source references
-        if: ${{ inputs.tiles_from_run == '' }}
-        timeout-minutes: 25
-        run: |
-          review="$RUNNER_TEMP/hair-bake/review"
-          mkdir -p "$review"
-          IFS=, read -r -a folders <<< "$HAIR_SOURCES"
-          for folder in "${folders[@]}"; do
-            blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/textured-source-review.py -- "$HAIR_DOWNLOADS/$folder/extracted/scene.gltf" "$review/$folder" render
-          done
       - name: Build and inspect models
         if: ${{ inputs.tiles_from_run == '' }}
         timeout-minutes: 120
