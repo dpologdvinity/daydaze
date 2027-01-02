@@ -91,6 +91,11 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
       "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
+    hair-whitewash-mid | hair-whitewash-mid-m)
+      # The source includes constant 4K normal and metallic-roughness images.
+      # Meshopt alone preserves these authored maps alongside the diffuse images.
+      "$GLTF_TRANSFORM" meshopt "$f" "$OUT/$name.glb" --quantize-position 16
+      ;;
     hair-coily-crop | hair-coily-crop-m)
       # The authored 4096×8192 cutout PNG exceeds the 25 MiB worker limit.
       # WebP quality 90 keeps its pixel dimensions and lossless alpha.

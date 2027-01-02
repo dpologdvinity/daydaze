@@ -34,6 +34,7 @@ export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "swept",
   "textured",
   "top-knot",
+  "whitewash-mid",
 ]);
 
 /** The hair file to load: the 1024 px twin (`-1k.glb`) on low model detail when
