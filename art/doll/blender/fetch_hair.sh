@@ -31,6 +31,7 @@ MODELS=(
   "hair-sketchfab-continuumreed-curly-hair-2-angel-character-h-a0f33 a0f33a6307934f789cfc6d9e831e5852"
   "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1 9d4f1ac5464f49ba880ee4c8c7f55c15"
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
+  "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--cdcc0 cdcc0d801e01485fa918738199f3ebd4"
   "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
   "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007 a60076ccce524d30867ac88fe994870c"
