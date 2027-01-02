@@ -18,7 +18,10 @@ type Doc = {
   materials?: { name?: string }[];
   skins?: unknown[];
   nodes?: { mesh?: number; skin?: number }[];
-  meshes?: { primitives: { material?: number }[] }[];
+  meshes?: {
+    primitives: { material?: number }[];
+    extras?: { targetNames?: string[] };
+  }[];
 };
 
 const isDoc = (v: unknown): v is Doc => typeof v === "object" && v !== null;
@@ -62,6 +65,36 @@ test("every piece has a skinned model per side for both dolls, all parts colorab
             }
           }
         }
+});
+
+test("every fitted neck and wrist model carries its clothing clearance targets", () => {
+  const urls = new Set<string>();
+  for (const slot of JEWELRY_SLOTS) {
+    if (
+      slot.kind !== "necklace" &&
+      slot.kind !== "collar" &&
+      slot.kind !== "wrist"
+    )
+      continue;
+    const keys =
+      slot.kind === "wrist" ? ["over_sleeve"] : ["over_top", "over_outer"];
+    for (const piece of piecesFor(slot.kind))
+      for (const suffix of ["", "-m"])
+        for (const realistic of [false, true]) {
+          const url = jewelryUrl(piece.id, slot.id, suffix, realistic);
+          if (urls.has(url)) continue;
+          urls.add(url);
+          const doc = readDoc(
+            new URL(`../../../../public${url}`, import.meta.url),
+          );
+          for (const mesh of doc.meshes ?? [])
+            for (const key of keys)
+              assert.ok(
+                mesh.extras?.targetNames?.includes(key),
+                `${url}: no ${key} morph`,
+              );
+        }
+  }
 });
 
 test("every part of the hair piece library has a role the client colors", () => {

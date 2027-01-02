@@ -15,6 +15,7 @@ import {
   type Dose,
   type HighLook,
   type Meters,
+  type SoftParanoia,
   type Strain,
   type Taken,
 } from "../../game/effects/substances.ts";
@@ -44,6 +45,13 @@ export const liveHigh: HighLook = {
   geometry: 0,
   tracer: 0,
   wiggle: 0,
+};
+
+/** This frame's opt-in soft paranoia state, rewritten by DrunkState and read by useWander. */
+export const liveParanoia: SoftParanoia = {
+  intensity: 0,
+  ambientGain: 1,
+  glanceChance: 0,
 };
 
 /** The live meters, refreshed once a frame by `ageHigh`. Read only: the doll

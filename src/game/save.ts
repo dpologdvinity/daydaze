@@ -28,6 +28,10 @@ import {
   cleanTrailJournal,
   type TrailJournal,
 } from "./hobbies/museumTrails.ts";
+import {
+  cleanSecretJournal,
+  type SecretJournal,
+} from "./hobbies/secretChains.ts";
 import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -158,6 +162,8 @@ export type SaveV1 = {
     strictChat: boolean;
     /** Subtle reverb bloom and low-pass filter on music while high in music venues. */
     highAudio: boolean;
+    /** Opt-in soft paranoia at strong weed doses: quieter ambient sound and NPC glances. */
+    softParanoia: boolean;
   };
   // Added after v1 shipped: older saves load with these defaults.
   home: HomeSave;
@@ -216,6 +222,7 @@ export type SaveV1 = {
   bouquet: Bouquet | null;
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
+  secretChains?: SecretJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -311,6 +318,7 @@ export function createDefaultSave(name: string): SaveV1 {
       strictChat: false,
       panelOpen: false,
       highAudio: true,
+      softParanoia: false,
     },
     home: { ...DEFAULT_HOME, furniture: [] },
     stash: { ...STARTER_STASH },
@@ -382,6 +390,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   // so absent stays absent and a save round-trips byte for byte.
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
+  const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
@@ -398,6 +407,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const panelOpen = settings.get("panelOpen");
   const strictChat = settings.get("strictChat");
   const highAudio = settings.get("highAudio");
+  const softParanoia = settings.get("softParanoia");
   const defaults = createDefaultSave(
     isValidDisplayName(name) ? name : fallbackName,
   );
@@ -436,6 +446,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         typeof highAudio === "boolean"
           ? highAudio
           : defaults.settings.highAudio,
+      softParanoia:
+        typeof softParanoia === "boolean"
+          ? softParanoia
+          : defaults.settings.softParanoia,
     },
     home,
     stash: validateStash(save.get("stash"), home.furniture),
@@ -476,6 +490,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
+    ...(secretChains ? { secretChains } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),

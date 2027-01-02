@@ -6,7 +6,10 @@ import { after, afterEach, before, describe, test } from "node:test";
 import {
   createDefaultFarm,
   CROPS,
+  plotGrowth,
 } from "../../../../game/venues/outdoors/farm.ts";
+import { dayOf } from "../../../../game/economy/challenges.ts";
+import { getFoodState, resetFood, tickNeeds } from "../../../food/store.ts";
 import { installDom } from "../../../test-dom.ts";
 
 type Rtl = typeof import("@testing-library/react");
@@ -69,7 +72,52 @@ describe("farmSession actions read live desk state", () => {
     assert.equal(first, expected);
     assert.equal(second, null);
     assert.equal(session.farmDesk.get().coins, 10 + expected);
+    assert.equal(session.farmDesk.get().farm.produce.day, dayOf(Date.now()));
+    assert.equal(session.farmDesk.get().farm.produce.sold, 2);
     assert.deepEqual(deltas, [expected]);
+  });
+
+  test("eat consumes one bunch and relieves hunger via the food store", () => {
+    resetFood();
+    tickNeeds(1800); // hunger = 1
+    const hungryBefore = getFoodState().needs.hunger;
+    assert.equal(hungryBefore, 1);
+
+    const farm = createDefaultFarm();
+    farm.groceries.carrot = 1;
+    session.farmDesk.set({ farm, coins: 10, commit: null });
+
+    const hook = rtl.renderHook(() => session.useFarmState());
+    let first = false;
+    let second = false;
+    rtl.act(() => {
+      first = hook.result.current.eat("carrot");
+      second = hook.result.current.eat("carrot");
+    });
+
+    assert.equal(first, true);
+    assert.equal(second, false);
+    assert.equal(session.farmDesk.get().farm.groceries.carrot, 0);
+    assert.ok(getFoodState().needs.hunger < hungryBefore);
+    resetFood();
+  });
+
+  test("ripen fast-forwards even the longest crop (corn) to ready", () => {
+    session.farmDesk.set({
+      farm: createDefaultFarm(),
+      coins: 100,
+      commit: null,
+    });
+
+    const hook = rtl.renderHook(() => session.useFarmState());
+    rtl.act(() => {
+      assert.equal(hook.result.current.plant(0, "corn"), true);
+      assert.equal(hook.result.current.water(0), true);
+      hook.result.current.ripen();
+    });
+
+    const plot = session.farmDesk.get().farm.plots[0];
+    assert.equal(plotGrowth(plot, Date.now()).ready, true);
   });
 
   test("water, feed, and skipTime read latest desk state", () => {
