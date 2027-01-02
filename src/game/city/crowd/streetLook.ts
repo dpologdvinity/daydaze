@@ -692,6 +692,7 @@ export const LO_COST: Readonly<
   "hair:spiky-pony": { tris: 2585, parts: 2 },
   "hair:sleek-side": { tris: 2012, parts: 2 },
   "hair:high-pony": { tris: 1434, parts: 3 },
+  "hair:reddish-waves": { tris: 2674, parts: 2 },
   "hair:lob": { tris: 706, parts: 2 },
   "hair:blunt-bob": { tris: 707, parts: 2 },
   "hair:sidebob": { tris: 707, parts: 2 },

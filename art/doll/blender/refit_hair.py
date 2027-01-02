@@ -171,6 +171,13 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # CarlosTorresVFX, CC-BY: retain all distinct hair cards but use the mannequin only for fitting.
+    "reddish-waves": {
+        "src": "hair-sketchfab-carlostorresvfx-long-reddish-hair-for-game-0664c",
+        "head": "Object_2", "keep": ["Object_3", "Object_4", "Object_5"],
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "crown_ease": 0.06, "lift": 0.003,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",

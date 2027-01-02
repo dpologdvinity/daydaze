@@ -4331,6 +4331,14 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Long reddish hair for game",
+        author: "CarlosTorresVFX",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/0664c544ecd149d48067e3c54a90a638",
+        usedFor:
+          "Long flowing waves on both doll bodies with all 26,597 distinct hair-card triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",
