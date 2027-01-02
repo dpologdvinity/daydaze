@@ -916,6 +916,12 @@ def _finish(ctx, parts, scalp):
         if not sid.endswith("@lo"):
             ob, shift = hair_roots.apply(ctx, ob, sid, scalp)
             print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
+        if sid == "barbarian-long" and ob.data.shape_keys:
+            # The fitted root cap brings its own facial keys. The runtime
+            # already prunes these from all hair meshes.
+            for key in list(ob.data.shape_keys.key_blocks)[1:]:
+                if key.name.startswith(("eye", "nose", "lips", "blink", "smile", "gurn", "cheeks", "jaw", "plus")):
+                    ob.shape_key_remove(key)
         out.append(ob)
         if sid == "braided-pigtails":
             out.append(_pigtail_distance_twin(ctx, ob, scalp))

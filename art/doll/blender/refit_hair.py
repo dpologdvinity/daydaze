@@ -1093,7 +1093,14 @@ def build_style(ctx, sid, opts):
         tree.insert(p, i)
     tree.balance()
     near = skin[[tree.find(p)[1] for p in co]]
-    proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
+    keys = ctx.KEYS
+    if sid == "barbarian-long":
+        # The optimized hair already drops facial-expression morphs. Avoid
+        # materializing their million-vertex arrays for this dense sculpt.
+        keys = {k: d for k, d in keys.items() if not k.startswith(
+            ("eye", "nose", "lips", "blink", "smile", "gurn", "cheeks", "jaw", "plus")
+        )}
+    proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in keys.items()})
     if "swing" in opts:
         import doll_hair
 
