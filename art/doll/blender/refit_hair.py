@@ -312,6 +312,21 @@ STYLES: dict[str, dict] = {
     },
     # MotionStudioArts, CC-BY: the source Sclup mesh fits the curls and stays
     # under them. Keep both original materials and every FiberMesh strand.
+    # MotionStudioArts source FiberMesh layers and their authored scalp shells.
+    "curl-halo": {
+        "src": "hair-sketchfab-motionstudioarts-black-short-curl-hairs-06-0f77a",
+        "ref": ["Object_4"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
+    "frizz-curls": {
+        "src": "hair-sketchfab-motionstudioarts-curly-hairs-brown-04-3b343",
+        "ref": ["Object_5"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
     "spiral-curls": {
         "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
         "crown_ease": 0.12,
