@@ -1,5 +1,9 @@
 # Player pursuits implementation plan
 
+Status: done (PR #407). The boxes below were never ticked after the merge.
+
+`tests/client.spec.ts` is now under `e2e/` (`tests/` was renamed `e2e/`).
+
 **Spec:** [Player pursuits and City Jail](../specs/2026-11-21-wanted-pursuit.md)
 
 **Goal:** Connect crime, pursuit, and jail in one playable city loop.

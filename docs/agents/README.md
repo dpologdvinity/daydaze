@@ -19,15 +19,16 @@ does the heavy lifting. This folder is the playbook.
    symlinked from the main checkout), all briefed with the same rules:
    [`agent-rules.md`](agent-rules.md).
 4. **CI does the heavy work.** Agents push their branch; GitHub Actions runs
-   the merge gate (`verify.yml`), targeted Playwright tests
-   (`browser-test.yml`) and screenshots (`screenshots.yml`), so the owner's
-   machine stays free.
+   the merge gate (`ci.yml`; a push to `ci/**` runs the full `npm run verify`
+   through `verify.yml`), targeted Playwright tests (`browser-test.yml`) and
+   screenshots (`screenshots.yml`), so the owner's machine stays free.
 5. **Review by eye.** For a PR that asked for shots or a recording, inspect
    them for the current head against the owner's quality bar. They never gate
    the merge; fix real problems in a follow-up PR.
-6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) merges in `main`,
-   pushes the branch, enables GitHub auto-merge, and removes the worktree
-   after GitHub merges the PR. To clean up stale `.worktrees/<name>`
+6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) pushes the branch
+   (it stops on a conflict with `main` instead of merging `main` in), opens the
+   PR, enables GitHub auto-merge, and removes the worktree after GitHub merges
+   the PR. To clean up stale `.worktrees/<name>`
    directories and local branches whose PRs have already merged or closed (or
    whose branches are already in `origin/main`), run
    [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh) (dry-run by
@@ -147,15 +148,15 @@ run time, is what delays a merge. The browser suites (`playwright.yml`,
   the `run-browser` label (adding the label starts a run) or touches test
   infrastructure (`e2e/`, the suites' own workflows and the install action, the
   shard and selection scripts: `scripts/ci/browser-infra.ts`). Then
-  `playwright.yml` still asks `scripts/select-tests.ts` (and `docs-only.ts`,
-  `minigames-paths.ts`) which tests the change reaches, and calls
+  `playwright.yml` still asks `scripts/select-tests.ts` (and
+  `scripts/ci/docs-only.ts`) which tests the change reaches, and calls
   `online-test.yml` and `sw-test.yml` (`workflow_call`) only when the change
   touches what they exercise. A PR that skips them gets a sticky comment and a
   `plan` job summary saying so ("browser suites run on main after merge; add
   the `run-browser` label to run them here"), and `main`'s post-merge run
   covers the change. A label other than `run-browser` starts no job. None of
-  these jobs is a required check (main requires `lint`, `test`, `build` and
-  `screenshot-review`), so a red browser run after merge is fixed forward.
+  these jobs is a required check (main requires `lint`, `test`, `build`,
+  `screenshot-review` and `gitleaks`), so a red browser run after merge is fixed forward.
 - **On push to `main`** each suite runs on every merge that reaches it
   (`online-test.yml` and `sw-test.yml` are path-filtered; `playwright.yml`
   runs the full suite and records the test map). Their concurrency group uses
@@ -165,7 +166,7 @@ run time, is what delays a merge. The browser suites (`playwright.yml`,
 
 Cheap gate jobs also avoid taking a runner when they have nothing to do:
 
-- Required checks (`lint`, `test`, `build`, `screenshot-review`) must always report. A job skipped by an `if:` on the
+- Required checks (`lint`, `test`, `build`, `screenshot-review`, `gitleaks`) must always report. A job skipped by an `if:` on the
   event payload takes no runner and counts as passing; a workflow skipped by
   `paths:` reports nothing and would leave a required check pending forever, so
   required checks never sit behind workflow-level `paths:`.

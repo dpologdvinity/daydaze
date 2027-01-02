@@ -1,5 +1,7 @@
 # Room reference pack (2026-12-12)
 
+Status: done (reference pack, shipped with PR #768). It is a reference, not a task list; use it for any new or reworked room.
+
 One block per venue so a build agent can work without searching again. Every photo link was fetched on 2026-12-12 and returned HTTP 200. Photos are for looking, not for copying: Commons licenses vary per file. Some photos come from another city and are noted. Units are meters, color temperatures are Kelvin, `PH` is Poly Haven (CC0), `aCG` is ambientCG (CC0). Model names are Poly Haven asset IDs (`polyhaven.com/a/<name>`) unless marked. Every name below was checked against the Poly Haven and ambientCG catalogs.
 
 ## Ten rules that make interiors read as photoreal

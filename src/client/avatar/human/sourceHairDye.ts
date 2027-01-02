@@ -12,10 +12,12 @@ import { hairDye } from "./hairDye.ts";
 
 /** Clone a source-backed glTF hair material (a standard or unlit basic one named
  * `hair_original_*`) and dye the clone to `color`. Returns null for any other
- * material, or an array, so the caller keeps its own handling. */
+ * material, or an array, so the caller keeps its own handling. A `_tie`
+ * keeps its own material and uses `tieColor` independently of the hair. */
 export function cloneSourceHairMaterial(
   material: Material | Material[],
   color: string,
+  tieColor?: string,
 ) {
   if (
     !(
@@ -26,7 +28,12 @@ export function cloneSourceHairMaterial(
   )
     return null;
   const clone = material.clone();
-  dyeSourceHair(clone, color);
+  // The bow retains its own source finish and ignores the hair dye.
+  if (material.name.endsWith("_tie")) {
+    if (tieColor) clone.color.set(tieColor);
+  } else {
+    dyeSourceHair(clone, color);
+  }
   return clone;
 }
 

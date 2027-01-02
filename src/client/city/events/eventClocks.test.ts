@@ -22,6 +22,8 @@ import { cityEventAt } from "../../../game/city/events/cityEvents.ts";
 import {
   DEV_EVENTS,
   chaseClock,
+  contestClock,
+  contestOffsetFor,
   devStartEvent,
   devStartNight,
   heistClock,
@@ -36,6 +38,11 @@ import {
   stormClock,
   themeFor,
 } from "./eventClocks.ts";
+import {
+  DERBY_LAST_CALL_MS,
+  contestOn,
+  contestSchedule,
+} from "../../../game/events/contests.ts";
 import { schedule } from "../../../game/events/events.ts";
 import { THEMES, themeOfWeek } from "../../../game/events/fashionShow.ts";
 
@@ -201,4 +208,28 @@ test("devStartNight skips an idle night into its run and tells the listeners", (
 
 test("themeNow reads the current week's theme", () => {
   assert.ok(THEMES.includes(themeNow()));
+});
+
+test("contestOffsetFor forces ?contest=marina-derby into an enterable active window", () => {
+  // Friday 2026-12-18 12:00 UTC: derby closed
+  const closed = Date.UTC(2026, 11, 18, 12, 0, 0);
+  assert.equal(contestOffsetFor("", closed), 0);
+  assert.equal(contestOffsetFor("?contest=unknown", closed), 0);
+  const offClosed = contestOffsetFor("?contest=marina-derby", closed);
+  assert.equal(contestOn("marina-derby", closed + offClosed), true);
+  assert.ok(
+    (contestSchedule(closed + offClosed)[0]?.leftMs ?? 0) > DERBY_LAST_CALL_MS,
+  );
+
+  // Already active with plenty of time left: no offset
+  const open = Date.UTC(2026, 11, 19, 16, 20, 0);
+  assert.equal(contestOffsetFor("?contest=marina-derby", open), 0);
+
+  // Inside last 3 minutes: shifts back to 15 minutes into the window
+  const lastCall = Date.UTC(2026, 11, 19, 16, 58, 0);
+  const offLast = contestOffsetFor("?contest=marina-derby", lastCall);
+  assert.equal(contestOn("marina-derby", lastCall + offLast), true);
+  assert.equal(contestSchedule(lastCall + offLast)[0]?.leftMs, 45 * 60_000);
+
+  assert.ok(Number.isFinite(contestClock()));
 });

@@ -4371,6 +4371,14 @@ export const CREDITS: readonly {
           "Victorian Afro on both doll bodies, retaining all 78,836 authored hair triangles, the original untextured finish and source corner normals (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "braids",
+        author: "teacherap123",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5f4e4ae2c6bb40aebfaf509c50b72029",
+        usedFor:
+          "Braids with bows on both doll bodies. The close-up models keep all 7,678 hair and 196 bow triangles and the original normal map. The bow has an independent color (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Male Fashion Hair collection 08 lowpoly haircard",
         author: "Vincent Page",
         license: "CC-BY 4.0",
@@ -9902,6 +9910,24 @@ export const CREDITS: readonly {
         url: "https://cosindra.ai/motionsmith/motions/sneeze",
         usedFor:
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
+      },
+      {
+        title: "MotionSmith standing surrender motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/surrender-standing",
+        usedFor:
+          "Caught-robber `hands-up` emote retargeted to the doll skeleton (`Cosindra_surrender_standing_take3.fbx`, frames 21–42).",
+      },
+      {
+        title: "Cosindra shivering idle motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/idle-cold",
+        usedFor:
+          "Shivering idle motion retargeted to the doll skeleton (`Cosindra_idle_cold_take2.fbx`).",
       },
       {
         title: "Mixamo animations",

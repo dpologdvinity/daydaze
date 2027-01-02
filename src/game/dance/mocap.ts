@@ -1270,6 +1270,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     pack: "social",
   },
   {
+    id: "shiver",
+    kind: "emote",
+    label: "Shivering",
+    period: 5.9667,
+    pack: "social",
+  },
+  {
     id: "sit-down",
     kind: "trans",
     label: "Sit down",
@@ -2181,6 +2188,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     period: 1.7667,
     pack: "moves",
   },
+  {
+    id: "hands-up",
+    kind: "emote",
+    label: "Hands up",
+    period: 0.7,
+    pack: "moves",
+  },
 ];
 
 export const MOCAP_DANCE_IDS = [
@@ -2366,6 +2380,7 @@ export const MOCAP_EMOTE_IDS = [
   "pat-back",
   "scheme",
   "rub-arm",
+  "shiver",
   "farm-harvest",
   "farm-plant",
   "farm-water",
@@ -2384,4 +2399,5 @@ export const MOCAP_EMOTE_IDS = [
   "fight-stance",
   "lay-cough-mild",
   "lay-cough-severe",
+  "hands-up",
 ] as const;

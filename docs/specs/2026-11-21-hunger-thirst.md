@@ -1,5 +1,7 @@
 # Hunger and thirst (#221)
 
+Status: implemented (PR #426; `src/game/food/needs.ts` and the `FoodHud` in `src/client/ui/hud/`)
+
 ## Why
 
 The food rooms, street vendors and vending machines relieve a need that only

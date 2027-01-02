@@ -1,5 +1,9 @@
 # Fishing journal implementation plan
 
+Status: done (PR #1382, issue #1370). The boxes below were never ticked after the merge.
+
+Paths since moved (now ...): `src/game/fishing.ts` is `src/game/minigames/fishing.ts`; `src/game/fishJournal.test.ts` is under `src/game/hobbies/`; `src/client/rooms/marina/` is `src/client/rooms/water/marina/`; `src/client/ui/Collections.tsx` is `src/client/ui/panels/Collections.tsx`.
+
 **Goal:** give every water a species checklist and personal records.
 
 **Architecture:** the pure fishing catalog and journal helper define valid

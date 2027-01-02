@@ -23,6 +23,8 @@ import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { drink } from "../../effects/drunk.ts";
 import { useReducedMotion } from "../../motion.ts";
+import type { Player } from "../../world/PlayerController.tsx";
+import { VenueHeist } from "../shared/GuardCone.tsx";
 import { ArcadeNpcs } from "./arcadebar/Npcs.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { GamePad } from "../shared/GamePad.tsx";
@@ -402,9 +404,11 @@ function Bar() {
 export function ArcadeBar({
   onPick,
   onGame,
+  player,
 }: {
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
+  player: Player;
 }) {
   const shell = useMemo(() => {
     const kit = new Kit();
@@ -464,6 +468,7 @@ export function ArcadeBar({
       <AirHockey />
       <Bar />
       <ArcadeNpcs onDrink={orderCocktail} />
+      <VenueHeist room="arcade-bar" player={player} />
     </>
   );
 }

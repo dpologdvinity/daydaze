@@ -1,5 +1,7 @@
 # Patinated city roofs
 
+Status: done (PR #59, merged 2026-11-17; issue #12 closed). The checklist below was not ticked afterward.
+
 Refs #12. The owner delegated art direction and requested continued small,
 verified scenery batches. This batch enriches existing roof and metal surfaces
 with ambientCG Metal058B (CC0), retaining family colors and the surface flags.

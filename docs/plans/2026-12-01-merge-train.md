@@ -1,5 +1,9 @@
 # Merge train implementation plan
 
+Status: done (PRs #688 cheaper catch-up runs, #697 the train, #718 recovery fix). The train is off until `MERGE_TRAIN_LIVE=true`. Task 4's screenshot carry-over (`scripts/shots/shot-carry-over.ts`) was removed when PR screenshots became non-blocking (#2300).
+
+`tests/` is now `e2e/` (`e2e/test-map.ts`); the PR file helper is `scripts/pr-files.sh`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Land green PRs in the largest groups that can't affect each other,

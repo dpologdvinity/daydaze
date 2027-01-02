@@ -1,5 +1,7 @@
 # Little Manila plaza and performance nook
 
+Status: implemented (Slice 1 PR #1617, Slice 2 PR #1718 / lives in `src/game/city/street/meshyDecor.ts`, `src/game/city/events/littleManilaPlaza.ts`)
+
 Owner decision (2026-12-21, issue #1024, replacing #902): build a small
 Little Manila plaza with a performance nook and place the two archived
 heritage Meshy pieces in it. This spec defines the site, clearances, paving, furniture, festival

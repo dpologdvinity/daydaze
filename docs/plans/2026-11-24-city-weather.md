@@ -1,5 +1,9 @@
 # City weather implementation plan
 
+Status: done (PR #459, plus a daytime-rain readability fix). The two screenshot and comparison boxes were never ticked.
+
+`src/game/city/weather/weather.ts` keeps its path; the city folders were reorganized on 2026-12-28.
+
 See [the approved design](../specs/2026-11-24-city-weather-design.md).
 
 - [ ] Capture the dry low-tier boardwalk and neon street baselines using the existing screenshot viewpoints and canvas renderer counters.

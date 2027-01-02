@@ -38,6 +38,8 @@ const MIN_TOTAL_LINES = 1500;
 const DRUG_SITUATIONS = new Set<DialogueSituation>([
   "state-high",
   "state-tripping",
+  "state-rolling",
+  "state-wired",
 ]);
 
 // Patterns avoid spelling out slurs and brand names in full where a stem works.
@@ -180,7 +182,7 @@ for (const role of ROLE_IDS) {
     }
   });
 
-  test(`${role} avoids banned brands, slurs and drug words outside the high and tripping situations`, () => {
+  test(`${role} avoids banned brands, slurs and drug words outside the drug state situations`, () => {
     for (const [situation, entries] of entriesOf(LINE_BANKS[role])) {
       for (const entry of entries) {
         const text = textOf(entry);

@@ -5,10 +5,10 @@
 
 import type { RoleBank } from "./types.ts";
 
-// Bank for the server role. The `state-drunk`, `state-high` and
-// `state-tripping` lines play only while the player is in that state, which
-// exists solely behind ADULT_OK (src/client/adult.ts). Lines are kind and
-// never mock the guest. {drink} fills from the order.
+// Bank for the server role. The `state-drunk`, `state-high`, `state-tripping`,
+// `state-rolling` and `state-wired` lines play only while the player is in that
+// state, which exists solely behind ADULT_OK (src/client/adult.ts). Lines are
+// kind and never mock the guest. {drink} fills from the order.
 export const serverBank: RoleBank = {
   "greeting-first": [
     "Hi hi, welcome in! Booth or bar?",
@@ -161,6 +161,32 @@ export const serverBank: RoleBank = {
     "Everything's going to feel like a dream for a bit. I got you.",
     "Here, hold this cup of cold water. Feel the glass, nice and grounded.",
     "Glowing vibes all around. Let's get you some chips and a good playlist.",
+  ],
+  "state-rolling": [
+    "You're beaming tonight! I'll bring cool water and keep the booth comfy.",
+    "Soft blanket vibes at this table. Want a cold glass with ice?",
+    "Your smile is lighting up the whole room. Take little sips of water, okay?",
+    "Not hungry right now? Totally fine, I'll leave fruit and water nearby.",
+    "Take a break from the heat and relax right here under the ceiling fan.",
+    "Everyone looks like your favorite person tonight, huh? That's sweet.",
+    "Let me know if you want extra napkins or a fresh cup of cool water.",
+    "Don't chug the water, babe, just easy little sips so you feel good.",
+    "Glad you're here with your friends. Sit back and breathe for a bit.",
+    "Here's a chilled glass. Hold it against your wrists if you feel too warm.",
+    "Unclench that jaw for me, love. You're doing just fine.",
+  ],
+  "state-wired": [
+    "Whoa, you ordered five things in two seconds. Let's take a breath first.",
+    "Easy, speedy. The kitchen's open and nothing is going anywhere.",
+    "Big energy at table four! Let me bring you water and let you catch up.",
+    "Drop those shoulders for me, {name}. You look tense as a bowstring.",
+    "Talk as fast as you want, I'll still write it down nice and slow.",
+    "Restless tonight? Grab a bite if you can, your body will thank you.",
+    "I'll skip the espresso on your table, deal? Cool water instead.",
+    "Take a slow inhale with me. One, two, three. Better?",
+    "You're bouncing right out of the booth. Sit back and let yourself land.",
+    "Love the sparkle, babe, just remember to eat a little something later.",
+    "No rush on the bill or the order. Take five and settle in.",
   ],
   weather: [
     "Rain again? Good, the soup is hotter when it's wet out.",

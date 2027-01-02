@@ -1,8 +1,12 @@
 # Daydaze hair: licensed model catalog
 
+Status: research (a catalog; picks from it are fitted through `art/doll/blender/proxies.py` and credited in `docs/assets.md`; the rendysix pack replacement is tracked in #314, the hair audit in #312)
+
 Compiled 2026-11-19 for the owner decision to drop the procedural hair
 (`art/doll/blender/doll_hair.py`) and the Capcom-ripped Hair Packs (#314) in favor
-of downloaded, licensed hair. Refs #312, #314. Nothing here is fitted into the game yet.
+of downloaded, licensed hair. Refs #312, #314. The catalog is a shopping list: a model is in the game only if `docs/assets.md` lists it.
+
+Takeaway: about 1,200 Sketchfab hits plus MakeHuman and other packs yield about 185 licensed models. The 67 MakeHuman proxies fit our base mesh directly, but no licensed knotless braids, twist-outs, faux locs, silk press, fades or satin bonnets exist, so those must be built.
 
 Downloads live in the git-ignored `local-assets/downloads/hair-<source>-<slug>/`
 (main checkout). Ratings come from each model's preview image, not from a
@@ -425,7 +429,7 @@ site forbids scripted download.
 
 ## Recommended first set (about 20)
 
-Cover every `HAIR_STYLES` id in `src/game/look.ts`. "Look-alike" is the new model
+Cover every `HAIR_STYLES` id in `src/game/avatar/look.ts`. "Look-alike" is the new model
 that replaces the current style. MakeHuman proxies come first because they fit
 the base mesh as-is.
 

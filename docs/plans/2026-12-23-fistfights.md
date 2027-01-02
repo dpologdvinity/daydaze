@@ -1,5 +1,7 @@
 # Fistfights implementation plan
 
+Status: done (PR #1400, issue #227).
+
 Spec: [Fistfights and boxing](../specs/2026-12-23-fistfights-design.md).
 
 1. Test and implement a pure combat clock, move windows, stamina, knockdown,

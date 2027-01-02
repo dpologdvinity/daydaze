@@ -1,5 +1,9 @@
 # Catwalk fashion show implementation plan
 
+Status: in progress. Tasks 1 to 6 and 8 are merged (PRs #1224, #1225, #1680, #1723 and the dialogue commit c89650167); task 7, the online voting UI, is open as PR #2333. Parent issue #211 stays open.
+
+Paths since moved (now ...): `src/game/fashionShow.ts` is `src/game/events/fashionShow.ts`; `src/game/prizes.ts` is `src/game/economy/prizes.ts`; `src/game/challenges.ts` and `src/game/contracts.ts` are under `src/game/economy/`; `src/client/rooms/Catwalk.tsx` is `src/client/rooms/activities/Catwalk.tsx` and `src/client/rooms/catwalk/` is `src/client/rooms/activities/catwalk/`; `src/client/ui/Overlay.tsx` is `src/client/ui/hud/Overlay.tsx`; `src/client/ui/RoomPanels.tsx` is `src/client/ui/panels/RoomPanels.tsx`; `src/client/ui/prizeDesk.ts` is `src/client/ui/state/prizeDesk.ts`; `tests/*.spec.ts` is `e2e/*.spec.ts`. `fashionVote.ts` and `VoteStrip.tsx` arrive with PR #2333.
+
 **Spec:** [Catwalk fashion shows with a "rate my fit" vote](../specs/2026-12-19-catwalk-fashion-show-design.md)
 (issue #211).
 

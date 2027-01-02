@@ -1,5 +1,7 @@
 # Character appearance gallery
 
+Status: implemented (`scripts/appearance/appearance-gallery.ts`, run by `.github/workflows/appearance-gallery.yml`, now manual since PR #1553; see `docs/guides/character-lab.md`)
+
 Capture every selectable character appearance option on PRs that affect character visuals, so reviewers can inspect the result without opening the game and changing each setting.
 
 ## Agreed coverage

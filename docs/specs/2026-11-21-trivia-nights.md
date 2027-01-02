@@ -1,16 +1,19 @@
 # Trivia, game-show and murder-mystery nights (#216)
 
-Scheduled nights run on the event-night system in `src/game/events.ts`, with a
+Status: partly implemented (trivia night PR #427, themes and teams PR #549,
+game-show night PR #862; murder-mystery night not started, tracked by open #216)
+
+Scheduled nights run on the event-night system in `src/game/events/events.ts`, with a
 host NPC and handwritten lines. This spec covers the first slice, trivia night,
 and records what follows.
 
-## Slice 1: trivia night (this PR)
+## Slice 1: trivia night (PR #427)
 
 Trivia night already exists as a weekly night (Tuesdays, Cellar 214 and the
 Skate-Up Diner): the music, glow and the regulars' talk. What it lacked was
 anything to do. Now, while it is on:
 
-- A quiz host stands in each club (`TRIVIA_HOSTS` in `src/game/triviaNight.ts`).
+- A quiz host stands in each club (`TRIVIA_HOSTS` in `src/game/events/triviaNight.ts`).
   Tapping them says a line from the DJ role's `event-trivia-night` bank.
 - A glowing pad in front of the host opens Throwback Trivia as a hosted round
   (`hostedTrivia`). The questions, clock and payout are the cabinet's; the
@@ -23,7 +26,7 @@ No save changes: a hosted round pays through the existing trivia grade payout,
 and the night's attendance already earns fame XP (`rewardVisit`). Nothing here
 touches alcohol; the host and lines are all-ages.
 
-## Slice 2: themes, a double final and teams (#418)
+## Slice 2: themes, a double final and teams (#418, PR #549)
 
 - **Weekly theme.** The bank's questions carry a theme (`music`, `screens`,
   `tech`; `src/minigames/trivia/themes.ts`). A hosted round deals only the
@@ -34,7 +37,7 @@ touches alcohol; the host and lines are all-ages.
   announced by the host (`final` bank, ten lines) and a banner. The cabinet's
   coin payout and the weekly prize board still count right answers (0 to 10);
   only the night's scoreboard uses points (0 to 11).
-- **Teams and scoreboard.** Four teams (`src/game/triviaTeams.ts`); a player's
+- **Teams and scoreboard.** Four teams (`src/game/events/triviaTeams.ts`); a player's
   team is a stable hash of their player id, so every screen agrees without a
   message. A finished hosted round sends its points to everyone in the room
   over the game relay (`src/client/net/triviaNight.ts`); each player's best
