@@ -167,6 +167,19 @@ describe("fashionVote", () => {
     assert.equal(session.sendWalk(false), true);
   });
 
+  test("scheduled expiry timer drops aged walks automatically", async () => {
+    const { session, emitWalk, remotePlayers } = fakeSession("me");
+    remotePlayers.set("nova", { name: "Nova" });
+    let reads = 0;
+    stop = listenForFashionVotes(session, () =>
+      reads++ === 0 ? 0 : WALK_TTL_MS + 10,
+    );
+
+    emitWalk({ id: "nova", on: true, walk: 1 });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(fashionVotes.get().walks.length, 0);
+  });
+
   test("startRemoteWalk and stopRemoteWalk are safe no-ops offline", async () => {
     const { startRemoteWalk, stopRemoteWalk } =
       await import("./fashionVote.ts");
