@@ -159,6 +159,12 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Pitchayut Kho's sculpted locs, retaining all eight original mesh chunks.
+    "long-locs": {
+        "src": "hair-sketchfab-pitchayut-kho-dreadlock-hair-wig-03a29",
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "grow": 1.0, "lift": 0.003, "drape": True,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
