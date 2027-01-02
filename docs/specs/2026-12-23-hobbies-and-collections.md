@@ -1,5 +1,7 @@
 # Hobbies and collections
 
+Status: implemented (child issues #1370-#1376 shipped in PRs #1382, #1401, #1404, #1407, #1408, #1409, #1410; parent #269 still open)
+
 The owner approved the direction for [#269](https://github.com/dpologdvinity/daydaze/issues/269) on 2026-12-23: a connected hobby journal and museum collection, with fishing and crop mastery first, then pets, cooking, crafting and 200 or more permanent city finds.
 
 ## Experience
@@ -11,7 +13,7 @@ accomplishments. The Collections book in the game menu is the place to see
 records and discoveries. The existing Museo ng Little Manila remains a
 heritage museum and becomes a place to display eligible finds.
 
-The progression design (`2026-11-19-progression-design.md`) applies: every
+The progression design ([`2026-11-19-progression-design.md`](2026-11-19-progression-design.md)) applies: every
 hobby feeds overall XP and at least one ladder. All base activities remain
 open, including the present fishing spots, cooking games and pet adoption.
 Finds are earned through play, with known odds where random, no real-money
@@ -61,7 +63,7 @@ milestone's one-time claim must be safe to retry after a lost response.
 
 The farm, market, fishing contest and pottery economy is coordinated with
 [#215](https://github.com/dpologdvinity/daydaze/issues/215) and its
-`2026-12-19-cozy-loops-design.md` spec.
+[`2026-12-19-cozy-loops-design.md`](2026-12-19-cozy-loops-design.md) spec.
 
 ## Fishing (first slice)
 

@@ -1,5 +1,11 @@
 # UI redesign: a night-out phone over a real city
 
+Status: partly implemented (tracking #786: phase 1 PR #804, phase 2 PR #816,
+phase 3 PR #819, phase 4 PR #827 merged; phase 5, phone layout and HUD shots, is
+still open as #791). Since then the `ui/` files moved into `hud/`, `menus/`,
+`panels/`, `phone/` and `wardrobe/` subfolders, so the file names below
+(`ui/Overlay.tsx` and friends) are now `ui/hud/Overlay.tsx` and so on.
+
 Design for the 2D overlay (`src/client/ui/`, `src/client/styles.css`). The
 owner asked for a redesign and left every choice to the agent; every
 decision below is the agent's call unless marked otherwise. Builders plan
@@ -41,7 +47,7 @@ until she needs it. GTA leads, IMVU follows (`docs/VISION.md`).
   display serif, the neon accent and the venue card keep Daydaze's voice.
 - Lower contrast for the sake of glass. Text on glass stays at 4.5:1 or
   better against a white scene behind it.
-- A redesign that renames a button and breaks `tests/client.spec.ts`.
+- A redesign that renames a button and breaks the Playwright specs (then `tests/client.spec.ts`, now `e2e/*.spec.ts`).
 
 ## The look
 
@@ -63,7 +69,7 @@ the old eight variables stay as aliases of the new ones):
 **Fonts.** Two self-hosted OFL webfonts in `public/fonts/`, each one
 variable `woff2`, `font-display: swap`: Inter for `--sans`, Instrument
 Serif (regular and italic) for `--display`. Record both in
-`docs/assets.md` and `src/game/credits.ts` (the credits test). The system
+`docs/assets.md` and `src/game/core/credits.ts` (the credits test). The system
 stacks stay as fallbacks. If the bundle budget (`npm run perf:budget`)
 objects, Inter is subset to Latin.
 
@@ -106,7 +112,7 @@ forward `aria-*`, `type`, `disabled`; focus ring 2 px accent outside.
   up to three actions in a row, the first as `primary`, the rest
   `secondary`, then the "More actions" button with its count badge. More
   opens a popover above the bar (role and `aria-expanded` as today, the
-  list keeps `aria-label="More actions"`), so `tests/dock.ts` works
+  list keeps `aria-label="More actions"`), so `e2e/dock.ts` (then `tests/dock.ts`) works
   unchanged. Long labels truncate at 22 characters with a title tooltip.
 - **Mood** (radiogroup "Mood", Idle, Pose, Dance): an icon-and-label
   segmented control attached to the left end of the chat bar. Dance and
@@ -174,8 +180,8 @@ is what lets the phases run in parallel without conflicts.
 
 | Phase             | Scope (files only this phase edits)                                                                                                                                                                                                      | Notes                                                                        |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1 Kit             | `ui/tokens.css`, `ui/kit/*`, the stylesheet split, `public/fonts`, `index.html` (fonts, `viewport-fit`), `docs/assets.md`, `credits.ts`, `ui/README.md`                                                                                  | No visible change except fonts and tokenized colors. Lands first.            |
-| 2 HUD top         | `ui/Overlay.tsx` (venue card and top-right only), `ui/Progression.tsx`, `ui/GameMenu.tsx`, `ui/icons.tsx` (new icons), `styles/hud.css`, `styles/menu.css`                                                                               | Menu moves top-right; tile grid; City map button.                            |
+| 1 Kit             | `ui/tokens.css`, `ui/kit/*`, the stylesheet split, `public/fonts`, `index.html` (fonts, `viewport-fit`), `docs/assets.md`, `src/game/core/credits.ts`, `ui/README.md`                                                                    | No visible change except fonts and tokenized colors. Lands first.            |
+| 2 HUD top         | `ui/Overlay.tsx` (venue card and top-right only), `ui/Progression.tsx`, `ui/GameMenu.tsx` (now under `ui/hud/` and `ui/menus/`), `ui/icons.tsx` (new icons), `styles/hud.css`, `styles/menu.css`                                         | Menu moves top-right; tile grid; City map button.                            |
 | 3 Dock            | `ui/ActionDock.tsx`, `ui/ChatBar.tsx`, `ui/DancePicker.tsx`, `ui/HoldPicker.tsx`, the dock part of `Overlay.tsx`, `styles/dock.css`                                                                                                      | Horizontal bar, More popover and sheet, mood on the chat bar, chat collapse. |
 | 4 Panels          | `ui/PrizeCard.tsx`, `ui/Onboarding.tsx`, `ui/LoadingVeil.tsx`, `ui/UpdatePrompt.tsx`, `ui/RoomPanels.tsx`, the `game-panel` and `home-panel` sections in `src/client/rooms/**` and `src/client/net/**` (frame only), `styles/panels.css` | Everything adopts `Panel`, `Sheet`, `Card`.                                  |
 | 5 Phone and shots | `styles/phone.css` overrides, safe areas, the collapsed venue card and chat, `scripts/shots/screenshots.ts` HUD shots (`hud-el-more`, `hud-mobile`, `city-menu`, `city-map`, plus `hud-panel`, `hud-sheet`), README images               | Runs after 2 to 4 merge.                                                     |

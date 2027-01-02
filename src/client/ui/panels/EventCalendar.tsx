@@ -1,14 +1,16 @@
 // The event calendar on screen: in a club that hosts a weekly night, the room
 // card says when it's on (and glows the night's color while it is); on the
-// city map, the week's club nights plus Pride night, the fireworks and the
-// parade, each with its countdown. Schedules come from src/game/events/events.ts and
-// the quick cycles' own modules, on the shared event clocks
-// (`../../city/events/eventClocks.ts`). `ClubNightTicker` is mounted by
-// `hud/VenueCard.tsx`, `EventCalendar` by `CityMap.tsx`.
+// city map, the week's club nights and fishing contests plus Pride night, the
+// fireworks and the parade, each with its countdown. Schedules come from
+// src/game/events/events.ts, src/game/events/contests.ts and the quick cycles'
+// own modules, on the shared event clocks (`../../city/events/eventClocks.ts`).
+// `ClubNightTicker` is mounted by `hud/VenueCard.tsx`, `EventCalendar` by
+// `CityMap.tsx`.
 
 import { useEffect, useState } from "react";
 import { nextShowIn } from "../../../game/city/events/fireworks.ts";
 import { nextParadeIn } from "../../../game/city/events/parade.ts";
+import { contestSchedule } from "../../../game/events/contests.ts";
 import {
   CLUB_NIGHTS,
   formatWait,
@@ -17,6 +19,7 @@ import {
 import { nextPrideNightIn } from "../../../game/events/prideNight.ts";
 import { ROOMS, type RoomId } from "../../../game/rooms.ts";
 import {
+  contestClock,
   nightClock,
   paradeClock,
   prideClock,
@@ -107,7 +110,15 @@ export function EventCalendar() {
     quick: true,
     wait: q.in * 1000,
   }));
-  const rows = [...quick, ...nights].sort(
+  const contests = contestSchedule(contestClock()).map((r) => ({
+    key: r.id,
+    label: r.label,
+    where: r.where,
+    on: r.on,
+    quick: false,
+    wait: r.on ? r.leftMs : r.inMs,
+  }));
+  const rows = [...quick, ...nights, ...contests].sort(
     (a, b) => Number(b.on) - Number(a.on) || a.wait - b.wait,
   );
   return (

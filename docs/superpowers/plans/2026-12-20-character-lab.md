@@ -47,7 +47,7 @@ tracked JSON configuration, using a revision check.
 - [x] Add Save to code, conflict/error feedback and source diff preview.
 - [x] Add in-app help and a repository usage guide.
 - [x] Run focused browser checks, inspect screenshots, open draft PR.
-- [ ] Address CI/reviews, review current-head screenshots and land the PR.
+- [x] Address CI/reviews, review current-head screenshots and land the PR (merged).
 
 ## Review record
 
@@ -58,6 +58,5 @@ copies for unused/material-only edits. Seventeen focused Node tests pass; the
 focused browser interaction test passes. Studio and imported-hair screenshots
 were inspected. A production build passed without the editor entry.
 
-Remote validation and landing remain pending GitHub's hosted-runner backlog
-(issue #980). Do not merge before required checks and current-head screenshots
-are reviewed. The review also checked file-write ownership, per-build saves, model-space fitting, and LOD visibility.
+Remote validation was delayed by GitHub's hosted-runner backlog (issue #980,
+now closed) and the plan has since landed. The review also checked file-write ownership, per-build saves, model-space fitting, and LOD visibility.

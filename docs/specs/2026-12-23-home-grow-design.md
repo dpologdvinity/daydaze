@@ -1,5 +1,7 @@
 # Private apartment grow hobby
 
+Status: implemented (PR #1387 / lives in `src/game/home/grow.ts`); owner approved the two-plot apartment station.
+
 Issue #280. The owner approved the private apartment station with two plots.
 The hobby is a small fictional gardening game with the community garden's
 plant, water, wait and harvest rhythm.

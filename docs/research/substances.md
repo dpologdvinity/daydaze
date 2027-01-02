@@ -1,5 +1,9 @@
 # Daydaze 18+ tier: substance effects research
 
+Status: research (drives `docs/specs/2026-11-17-substances.md`; effects exist only at the adult tier, see `docs/VISION.md`)
+
+Takeaway: every substance has a researched onset, come-up, peak and comedown; the game compresses those real timelines with one curve and shows only the perceptual effects people actually report, skipping the myths.
+
 Compiled 2026-11-17 for game design (animation, post-processing, mood, hints).
 All dose figures from PsychonautWiki are user-reported ranges, not recommendations;
 they are given only so the game can model "light / common / strong" tiers.

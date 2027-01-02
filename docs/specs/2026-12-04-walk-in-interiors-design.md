@@ -1,5 +1,11 @@
 # Walk-in Interiors Design
 
+Status: partly implemented (parent
+[#663](https://github.com/dpologdvinity/daydaze/issues/663) open; shells,
+streaming, light rig, food pilot and venue conversions #665-#667, #669-#671 are
+closed, the server-side venue lookup #668 and lobbies and elevators #672 are
+still open; placements live in `src/game/city/buildings/walkIns.ts`)
+
 This design sets the target architecture for [#663](https://github.com/dpologdvinity/daydaze/issues/663). A player can walk through a public storefront door, see the street through the windows, and turn around and walk back out with the same camera and city clock. Friends on either side can see each other when the opening and interest range allow it. Door crossings keep the player and the city mounted, with continuous movement and no fade or loading veil.
 
 ## Approach

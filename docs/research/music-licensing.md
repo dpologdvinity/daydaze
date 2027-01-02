@@ -1,7 +1,11 @@
 # Music licensing: how Roblox does it and what a small studio can do
 
+Status: research (no licensed commercial music ships; #614 is closed, and `docs/karaoke-candidates.md` lists the vetted CC tracks)
+
 <!-- cspell:disable -->
 <!-- Company, catalog and artist names are proper names, not prose. -->
+
+Takeaway: Roblox licenses through platform-wide deals a single studio cannot buy, so Daydaze should stay on CC0 and CC BY tracks plus commissioned songs.
 
 Compiled 2026-12-19 for #614 (refs #551, #614). The owner asked how Roblox is able to use existing songs, and what Daydaze could do. Every row cites a page that was opened on 2026-12-19. Where a page returned an error, the row says so and is marked **Partly unverified**. Prices are as quoted by the cited page or by a third-party summary (named) and change often.
 

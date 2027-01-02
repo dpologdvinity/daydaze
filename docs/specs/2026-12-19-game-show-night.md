@@ -1,5 +1,8 @@
 # Game-show night
 
+Status: implemented (PR #862, screenshot test PR #1215; #416 closed; logic in
+`src/game/events/gameShow.ts`)
+
 Issue #416, a child of #216 (weekly nights). Follow-up of
 [trivia nights](2026-11-21-trivia-nights.md).
 
@@ -11,9 +14,9 @@ it is on, a host stands on the open deck with a glowing pad in front; the pad
 opens **Buzzer & Wheel**, a 2D minigame. Off the night there is no host and no
 pad. Nothing here is age-gated: no alcohol, drugs or real brands.
 
-## The round (pure logic: `src/game/gameShow.ts`)
+## The round (pure logic: `src/game/events/gameShow.ts`)
 
-Eight rounds. Each round deals one handwritten prompt (`gameShowClues.ts`, 35
+Eight rounds. Each round deals one handwritten prompt (`src/game/events/gameShowClues.ts`, 35
 across five categories) with three clues, shown one at a time, and four answer
 choices.
 
@@ -28,7 +31,8 @@ choices.
    second free spin pays +100). The landing wedge comes from a seeded hash, so
    a seed and a round fix the result exactly and tests are exact.
 
-The running total is clamped at 0 after each round, so a loss with nothing banked costs nothing. Payout goes through the prize desk
+The running total is clamped at 0 after each round, so a loss with nothing
+banked costs nothing. Payout goes through the prize desk
 (`PRIZE_TABLES["game-show"]`, S/A/B/C by total points, personal-best bonus),
 like Gem Glam and the Trivia cabinet.
 
@@ -38,12 +42,12 @@ handwritten lines.
 
 ## Layout
 
-- `src/game/gameShowNight.ts`: host position and pad spot on open floor
+- `src/game/events/gameShowNight.ts`: host position and pad spot on open floor
   (east of the loungers, clear of the cabanas and the pool).
 - `HOTSPOTS` gets a night-gated pad (`night: "game-show-night"`) so
   `hotspotsIn(room, ms)` lists it only while the night is on.
 - `src/client/rooms/shared/GameShowHost.tsx`: the host doll (`TalkingNpc`, role
-  `dj`) and pad, mounted in `HotelRooftop.tsx`.
+  `dj`) and pad, mounted in `src/client/rooms/activities/HotelRooftop.tsx`.
 - `src/minigames/gameShow/`: `GameShow.tsx`, `GameShow.css`, `host.ts`.
 - `CLUB_NIGHTS` entry `game-show-night`, with handwritten regular and host
   lines under `event-game-show-night` (`dialogue/eventNights2.ts`).
