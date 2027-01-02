@@ -20,11 +20,10 @@ import { dayOf } from "../../../../game/economy/challenges.ts";
 import { readFlags } from "../../../flags.ts";
 import { useFarmState } from "./farmSession.ts";
 
-/** `?debug=1`, read once at load: shows the skip-time buttons. */
-const DEBUG = readFlags().debug;
-
 /** The farm panel: tabs for plots, stand, pastures and mastery, with a status message for the last action. */
 export function FarmPanel(): JSX.Element {
+  // read per render so `?debug=1` toggles cleanly in tests without module re-import
+  const debug = readFlags().debug;
   const {
     farm,
     coins,
@@ -296,7 +295,7 @@ export function FarmPanel(): JSX.Element {
             })}
           </div>
 
-          {DEBUG && (
+          {debug && (
             <div
               style={{
                 marginTop: "12px",

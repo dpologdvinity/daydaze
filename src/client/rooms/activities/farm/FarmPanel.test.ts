@@ -153,4 +153,32 @@ describe("FarmPanel plot aria-labels", () => {
     assert.ok(view.getByText(/Full price for 12 more today/));
     resetFood();
   });
+
+  test("debug buttons skip time and ripen crops when ?debug=1 is set", () => {
+    window.history.replaceState(null, "", "/?debug=1");
+    const now = Date.now();
+    const growing = createDefaultFarm();
+    growing.plots[0] = { crop: "corn", plantedAt: now, wateredAt: now };
+    session.farmDesk.set({ farm: growing, coins: 20, commit: null });
+
+    const view = rtl.render(h(panel.FarmPanel));
+    try {
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Debug: Skip 60s" }),
+      );
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Debug: Skip 120s" }),
+      );
+      const afterSkips = session.farmDesk.get().farm.plots[0].wateredAt ?? 0;
+      assert.equal(afterSkips, now - 180_000);
+
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Debug: Ripen crops" }),
+      );
+      const afterRipen = session.farmDesk.get().farm.plots[0].wateredAt ?? 0;
+      assert.ok(afterRipen <= now - CROPS.corn.growthDurationMs);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
 });
