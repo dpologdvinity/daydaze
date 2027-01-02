@@ -5,6 +5,7 @@
 // include) for the session. Sits above ../progress.ts, ../friends.ts and
 // ../identity.ts (the validators) and below the HUD and OnlineSession.
 
+import type { ContractAction } from "../../game/economy/contractSession.ts";
 import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
@@ -323,11 +324,15 @@ export function createApi({
         parseProgress(parseJson(text)),
       ),
     /** A finished minigame: the server grades the score and pays XP itself. */
-    submitScore: (game: PrizeGame, score: number) =>
+    contractAction: (action: ContractAction) =>
+      call("POST", "/api/progress/contract", JSON.stringify(action), (text) =>
+        parseProgress(parseJson(text)),
+      ),
+    submitScore: (game: PrizeGame, score: number, contractId?: string) =>
       call(
         "POST",
         "/api/progress/score",
-        JSON.stringify({ game, score }),
+        JSON.stringify({ game, score, contractId }),
         (text) => parseScoreOutcome(parseJson(text)),
       ),
     /** Entering a place: its first-visit XP, once. */

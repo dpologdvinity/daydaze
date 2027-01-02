@@ -64,6 +64,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyContractAction,
   applyHobbyMilestones,
   applyShift,
   applyVisit,
@@ -2930,4 +2931,73 @@ test("shift replay reads progress and receipt from one consistent snapshot", asy
   assert.equal(replay.result.gained, 40);
   assert.equal(replay.state.xp.hustle, 40);
   assert.equal(replay.rev, 1);
+});
+
+test("accepted short contract and weekly bonus persist atomically across competing scores", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const opening = await updateProgress(db, "u_a", "Ana", NOW, (state) => {
+    const next = applyContractAction(state, { action: "open" }, NOW);
+    return next && { state: next, effects: {}, result: {} };
+  });
+  assert.ok(opening && opening.state.contracts);
+  const contract = opening.state.contracts.board.contracts.find(
+    (c) => c.goal.kind === "play",
+  );
+  assert.ok(contract);
+  await updateProgress(db, "u_a", "Ana", NOW, (state) => {
+    const next = applyContractAction(
+      state,
+      { action: "accept", id: contract.id },
+      NOW,
+    );
+    return next && { state: next, effects: {}, result: {} };
+  });
+  const saved = await loadProgress(db, "u_a", "Ana");
+  assert.equal(saved.state.contracts?.accepted, contract.id);
+  assert.ok(saved.state.contracts);
+  const forged = {
+    ...createDefaultSave("Ana"),
+    contracts: { ...saved.state.contracts, accepted: null },
+  };
+  const upload = await persistAccountSaveWithRev(db, "u_a", "Ana", forged, NOW);
+  assert.ok(upload !== "busy");
+  assert.equal(upload.save.contracts?.accepted, contract.id);
+  const finish = () =>
+    updateProgress(db, "u_a", "Ana", NOW, (state) => {
+      const r = applyScore(state, contract.game, 0, NOW, contract.id);
+      return (
+        r && {
+          state: r.state,
+          effects: {
+            xp: { ladder: r.ladder, amount: r.xp },
+            ...(r.contract
+              ? {
+                  contractXp: {
+                    ladder: r.contract.ladder,
+                    amount: r.contract.xp,
+                  },
+                }
+              : {}),
+          },
+          result: { base: r.xp, bonus: r.contract?.xp ?? 0 },
+        }
+      );
+    });
+  const first = await finish();
+  const replay = await finish();
+  assert.ok(first && replay);
+  assert.equal(first.result.bonus, contract.xp.amount);
+  assert.equal(replay.result.bonus, 0);
+  assert.equal(
+    weeklyXp(sqlite, "u_a"),
+    Number(first.result.base) +
+      Number(first.result.bonus) +
+      Number(replay.result.base),
+  );
+  assert.equal(
+    (await loadProgress(db, "u_a", "Ana")).state.contracts?.lastCompleted,
+    contract.game,
+  );
+  sqlite.close();
 });

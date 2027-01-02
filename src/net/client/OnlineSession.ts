@@ -290,6 +290,7 @@ export class OnlineSession {
     Api,
     | "progress"
     | "submitScore"
+    | "contractAction"
     | "visit"
     | "joinCityEvent"
     | "joinEventNight"

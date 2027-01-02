@@ -37,6 +37,9 @@ const unavailable = PRIZE_GAMES.filter((game) => !CONTRACT_DESTINATIONS[game]);
 const grades: readonly PayGrade[] = ["C", "B", "A", "S"];
 
 /** The persisted board and its acceptance and activity history. */
+export type ContractAction =
+  { action: "open" } | { action: "accept" | "decline"; id: string };
+
 export type ContractSession = {
   board: Board;
   history: History;
@@ -148,7 +151,7 @@ export function chooseContract(
   state: ContractSession,
   id: string,
 ): ContractSession {
-  return state.board.contracts.some((c) => c.id === id)
+  return state.accepted !== id && state.board.contracts.some((c) => c.id === id)
     ? { ...state, accepted: id }
     : state;
 }
@@ -185,6 +188,7 @@ export function finishContractGame(
   state: ContractSession,
   game: PrizeGame,
   grade: PayGrade,
+  claim: string | null = state.accepted,
 ) {
   const old = state.history[game];
   const best =
@@ -201,7 +205,10 @@ export function finishContractGame(
   const completed =
     state.board.contracts.find(
       (c) =>
-        c.id === state.accepted && c.game === game && meetsGoal(c.goal, grade),
+        c.id === state.accepted &&
+        c.id === claim &&
+        c.game === game &&
+        meetsGoal(c.goal, grade),
     ) ?? null;
   return {
     state: completed

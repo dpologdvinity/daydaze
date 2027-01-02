@@ -465,7 +465,6 @@ export function Overlay({
   progression,
   shifts,
   contracts,
-  accountBound,
   onOpenContracts,
   onAcceptContract,
   onDeclineContract,
@@ -525,10 +524,9 @@ export function Overlay({
   progression: Progression;
   shifts: ShiftsSave;
   contracts: ContractSession | undefined;
-  accountBound: boolean;
-  onOpenContracts: () => void;
-  onAcceptContract: (id: string) => void;
-  onDeclineContract: (id: string) => void;
+  onOpenContracts: () => Promise<boolean>;
+  onAcceptContract: (id: string) => Promise<boolean>;
+  onDeclineContract: (id: string) => Promise<boolean>;
   onTitle: (title: string | null) => void;
   wardrobe: readonly string[];
   onBuy: (id: string, store?: ShopId, day?: number) => PurchaseResult;
@@ -593,6 +591,27 @@ export function Overlay({
   // The Plate Rush delivery app and the city map dialog are open.
   const [phone, setPhone] = useState(false);
   const [contractsOpen, setContractsOpen] = useState(false);
+  const [contractsReady, setContractsReady] = useState(false);
+  const [contractsBusy, setContractsBusy] = useState(false);
+  const [contractNotice, setContractNotice] = useState("");
+  async function updateContracts(
+    action: () => Promise<boolean>,
+    opening = false,
+  ) {
+    if (contractsBusy) return;
+    if (opening) setContractsReady(false);
+    setContractsBusy(true);
+    setContractNotice("");
+    try {
+      const ok = await action();
+      if (opening) setContractsReady(ok);
+      if (!ok) setContractNotice("Couldn't update contracts. Try again.");
+    } catch {
+      setContractNotice("Couldn't update contracts. Try again.");
+    } finally {
+      setContractsBusy(false);
+    }
+  }
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
   const [clusterHost, setClusterHost] = useState<HTMLElement | null>(null);
@@ -678,14 +697,18 @@ export function Overlay({
         <MenuButton />
       </div>
 
-      {contractsOpen && contracts && (
+      {contractsOpen && (
         <LazyPanel onContinue={() => setContractsOpen(false)}>
           <ContractsApp
-            state={contracts}
+            state={contractsReady ? contracts : undefined}
             venue={venue}
-            accountBound={accountBound}
-            onAccept={onAcceptContract}
-            onDecline={onDeclineContract}
+            busy={contractsBusy}
+            notice={contractNotice}
+            onRetry={() => void updateContracts(onOpenContracts, true)}
+            onAccept={(id) => void updateContracts(() => onAcceptContract(id))}
+            onDecline={(id) =>
+              void updateContracts(() => onDeclineContract(id))
+            }
             onGo={onCityTravel}
             onClose={() => setContractsOpen(false)}
           />
@@ -1160,7 +1183,7 @@ export function Overlay({
                 aria-haspopup="dialog"
                 onClick={() => {
                   closeMenu();
-                  onOpenContracts();
+                  void updateContracts(onOpenContracts, true);
                   setContractsOpen(true);
                 }}
               >

@@ -36,6 +36,7 @@ import {
   parseCredentials,
   parseLookParam,
   parseScoreSubmission,
+  parseContractAction,
   parseTitleChoice,
   parseCityEvent,
   parseCourierSettle,
@@ -586,4 +587,33 @@ test("a mature hobby save with full confirmed histories fits the upload limit an
   const raw = serializeSave(save);
   assert.ok(new TextEncoder().encode(raw).length < MAX_SAVE_BYTES);
   assert.deepEqual(parseSave(raw, save.name), save);
+});
+
+test("contract actions and score claims are validated", () => {
+  assert.deepEqual(parseContractAction({ action: "open" }), { action: "open" });
+  for (const action of ["accept", "decline"]) {
+    assert.deepEqual(parseContractAction({ action, id: "bowling#1" }), {
+      action,
+      id: "bowling#1",
+    });
+  }
+  for (const body of [
+    null,
+    { action: "buy" },
+    { action: "accept" },
+    { action: "decline", id: "bad" },
+  ])
+    assert.equal(parseContractAction(body), null);
+  assert.deepEqual(
+    parseScoreSubmission({
+      game: "bowling",
+      score: 150,
+      contractId: "bowling#1",
+    }),
+    { game: "bowling", score: 150, contractId: "bowling#1" },
+  );
+  assert.equal(
+    parseScoreSubmission({ game: "bowling", score: 150, contractId: 123 }),
+    null,
+  );
 });

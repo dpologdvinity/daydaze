@@ -35,7 +35,9 @@ const BUSY_WAIT_MS = 1200;
  */
 export function adoptServerProgress(
   save: SaveV1,
-  server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
+  server: Pick<ServerProgress, "xp" | "title" | "contracts"> & {
+    hobbies?: string[];
+  },
 ): SaveV1 {
   const { progression } = save;
   // Account XP only grows after loading the authoritative save. A progress
@@ -69,7 +71,12 @@ export function adoptServerProgress(
     next.title === progression.title &&
     next.hobbies.length === progression.hobbies.length &&
     next.hobbies.every((claim, index) => claim === progression.hobbies[index]);
-  return same ? save : { ...save, progression: next };
+  const contracts = server.contracts ?? save.contracts;
+  const sameContracts =
+    JSON.stringify(contracts) === JSON.stringify(save.contracts);
+  return same && sameContracts
+    ? save
+    : { ...save, progression: next, ...(contracts ? { contracts } : {}) };
 }
 
 /**
@@ -154,6 +161,7 @@ export type PendingScore = {
   accountId: string;
   game: PrizeGame;
   score: number;
+  contractId?: string;
 };
 
 /** Maximum failed scores kept in memory for retry; oldest are dropped first. */

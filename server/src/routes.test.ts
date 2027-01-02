@@ -147,3 +147,9 @@ test("progress writes need the Origin check", () => {
   assert.ok(score);
   assert.equal(needsOriginCheck("POST", score), true);
 });
+
+test("contract actions match the authenticated progress route", () => {
+  assert.deepEqual(matchRoute("POST", "/api/progress/contract"), {
+    kind: "progress-contract",
+  });
+});

@@ -4,6 +4,15 @@
 // numbers that feed the weekly boards. Pure: the D1 adapter lives in
 // progressStore.ts.
 
+import {
+  chooseContract,
+  cleanContractSession,
+  declineContract,
+  finishContractGame,
+  newContractSession,
+  type ContractAction,
+  type ContractSession,
+} from "../../src/game/economy/contractSession.ts";
 import { mayEnter } from "../../src/game/core/age.ts";
 import {
   cleanChallenges,
@@ -148,6 +157,8 @@ export type ProgressState = {
   hobbies: string[];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
+  /** Server-dealt contract offers, never imported from a client save. */
+  contracts?: ContractSession;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
   day: number;
   /** Score XP paid on `day`, against DAILY_XP_CAP. */
@@ -205,6 +216,8 @@ export type ScoreResult = {
   best: boolean;
   /** The daily cap cut the award short (possibly to nothing). */
   capped: boolean;
+  /** Additional capped XP paid for one server-accepted contract. */
+  contract?: { ladder: Ladder; xp: number };
 };
 
 /**
@@ -242,12 +255,33 @@ function payCapped(
   };
 }
 
+/** Open or change only an offer on this account's authoritative board. */
+export function applyContractAction(
+  state: ProgressState,
+  action: ContractAction,
+  now: number,
+): ProgressState | null {
+  if (action.action === "open")
+    return state.contracts
+      ? state
+      : { ...state, contracts: newContractSession(now) };
+  const board = state.contracts;
+  if (!board || !board.board.contracts.some((c) => c.id === action.id))
+    return null;
+  const contracts =
+    action.action === "accept"
+      ? chooseContract(board, action.id)
+      : declineContract(board, action.id);
+  return contracts === board ? state : { ...state, contracts };
+}
+
 /** Grades a score and pays it, or null when the score is implausible. */
 export function applyScore(
   state: ProgressState,
   game: PrizeGame,
   score: number,
   now: number,
+  contractId?: string,
 ): ScoreResult | null {
   if (!isPlausibleScore(game, score)) return null;
   const prize = prizeFor(game, score, state.bests[game]);
@@ -266,9 +300,17 @@ export function applyScore(
       : prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   const ladder = GAME_LADDERS[game];
   const paid = payCapped(state, ladder, owed, now);
+  const result = state.contracts
+    ? finishContractGame(state.contracts, game, prize.grade, contractId ?? null)
+    : null;
+  const completed = result?.completed;
+  const bonus = completed
+    ? payCapped(paid.state, completed.xp.ladder, completed.xp.amount, now)
+    : null;
   return {
     state: {
-      ...paid.state,
+      ...(bonus?.state ?? paid.state),
+      ...(result ? { contracts: result.state } : {}),
       bests: prize.best ? { ...state.bests, [game]: score } : state.bests,
       challenges: daily.save,
     },
@@ -276,7 +318,11 @@ export function applyScore(
     ladder,
     xp: paid.xp,
     best: prize.best,
-    capped: paid.xp < owed,
+    capped:
+      paid.xp < owed || (!!completed && (bonus?.xp ?? 0) < completed.xp.amount),
+    ...(completed && bonus
+      ? { contract: { ladder: completed.xp.ladder, xp: bonus.xp } }
+      : {}),
   };
 }
 
@@ -1061,6 +1107,7 @@ export function parseProgressRow(
   )
     return null;
   const visited = parseJson(f.get("visited"));
+  const contracts = cleanContractSession(parseJson(f.get("contracts")));
   const state: ProgressState = {
     ...freshState(),
     xp: { street, fame, hustle },
@@ -1073,6 +1120,7 @@ export function parseProgressRow(
     lifted: cleanLifted(parseJson(f.get("lifted"))),
     hobbies: cleanHobbyClaims(parseJson(f.get("hobbies"))),
     bests: cleanBests(parseJson(f.get("bests"))),
+    ...(contracts ? { contracts } : {}),
     day,
     dayXp,
   };

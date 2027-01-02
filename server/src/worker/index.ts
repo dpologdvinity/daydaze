@@ -22,6 +22,7 @@ import type { AuthAction, LimitScope } from "../authLimits.ts";
 import { checkLogin, hashPassword } from "../passwords.ts";
 import {
   applyScore,
+  applyContractAction,
   applyTitle,
   applyCityEvent,
   applyEventNight,
@@ -54,6 +55,7 @@ import {
   parseReport,
   parseSave,
   parseScoreSubmission,
+  parseContractAction,
   parseTarget,
   parseTitleChoice,
   parseCityEvent,
@@ -290,6 +292,7 @@ function progressBody(state: ProgressState, now: number, rev: number) {
     title: state.title,
     dailyXpLeft: Math.max(0, DAILY_XP_CAP - today),
     rev,
+    ...(state.contracts ? { contracts: state.contracts } : {}),
   };
 }
 
@@ -477,6 +480,8 @@ async function handle(
         hobbyCoins: stored.hobbyCoins ?? 0,
         progression: progressionOf(state),
       };
+      if (state.contracts) save.contracts = state.contracts;
+      else delete save.contracts;
       return new Response(serializeSave(save), {
         headers: {
           "Content-Type": "application/json",
@@ -516,6 +521,7 @@ async function handle(
     }
     case "progress":
     case "progress-score":
+    case "progress-contract":
     case "progress-visit":
     case "progress-city-event":
     case "progress-event-night":
@@ -540,6 +546,8 @@ async function handle(
       const body = await readJson(request);
       const score =
         route.kind === "progress-score" && parseScoreSubmission(body);
+      const contract =
+        route.kind === "progress-contract" && parseContractAction(body);
       const visit = route.kind === "progress-visit" && parseVisit(body);
       const cityEvent =
         route.kind === "progress-city-event" && parseCityEvent(body);
@@ -554,6 +562,7 @@ async function handle(
       const title = route.kind === "progress-title" && parseTitleChoice(body);
       if (
         !score &&
+        !contract &&
         !visit &&
         !cityEvent &&
         !eventNight &&
@@ -728,6 +737,10 @@ async function handle(
         session.name,
         now,
         (state) => {
+          if (contract) {
+            const next = applyContractAction(state, contract, now);
+            return next && { state: next, effects: {}, result: {} };
+          }
           if (score) {
             // These games are graded elsewhere (hobby journals, saves), so a bare
             // score from the client never pays here.
@@ -737,18 +750,32 @@ async function handle(
               score.game === "crafting"
             )
               return null;
-            const r = applyScore(state, score.game, score.score, now);
+            const r = applyScore(
+              state,
+              score.game,
+              score.score,
+              now,
+              score.contractId,
+            );
             return (
               r && {
                 state: r.state,
                 effects: {
                   score: { game: score.game, value: score.score },
                   xp: { ladder: r.ladder, amount: r.xp },
+                  ...(r.contract
+                    ? {
+                        contractXp: {
+                          ladder: r.contract.ladder,
+                          amount: r.contract.xp,
+                        },
+                      }
+                    : {}),
                 },
                 result: {
                   grade: r.grade,
                   ladder: r.ladder,
-                  gained: r.xp,
+                  gained: r.xp + (r.contract?.xp ?? 0),
                   best: r.best,
                   capped: r.capped,
                 },

@@ -16,15 +16,19 @@ import {
 export function ContractsApp({
   state,
   venue,
-  accountBound,
+  busy,
+  notice,
+  onRetry,
   onAccept,
   onDecline,
   onGo,
   onClose,
 }: {
-  state: ContractSession;
+  state: ContractSession | undefined;
   venue: RoomId;
-  accountBound: boolean;
+  busy: boolean;
+  notice: string;
+  onRetry: () => void;
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
   onGo: (spawn: Spawn) => void;
@@ -33,14 +37,17 @@ export function ContractsApp({
   return (
     <Dialog title="Contracts" className="phone-app" onClose={onClose}>
       <p>Choose a short challenge for your night out.</p>
-      {state.lastCompleted && (
+      {notice && <p role="alert">{notice}</p>}
+      {busy && <p role="status">Updating contracts…</p>}
+      {!state && !busy && <Button onClick={onRetry}>Retry</Button>}
+      {state?.lastCompleted && (
         <p role="status">
           Completed: {PRIZE_TABLES[state.lastCompleted].label}. Fresh offers are
           ready.
         </p>
       )}
       <ul className="phone-menu">
-        {state.board.contracts.map((contract) => {
+        {state?.board.contracts.map((contract) => {
           const room = CONTRACT_DESTINATIONS[contract.game];
           if (!room) return null;
           const place = VENUE_PLACES.find((p) => p.room === room);
@@ -59,11 +66,7 @@ export function ContractsApp({
                       : "Accepted · travel to the venue."
                     : "Available"}
                 </p>
-                <small>
-                  {accountBound
-                    ? "Normal activity rewards"
-                    : "+" + contract.xp.amount + " contract XP on completion"}
-                </small>
+                <small>+{contract.xp.amount} contract XP on completion</small>
               </div>
               {active ? (
                 place &&
@@ -78,9 +81,13 @@ export function ContractsApp({
                   </Button>
                 )
               ) : (
-                <Button onClick={() => onAccept(contract.id)}>Accept</Button>
+                <Button disabled={busy} onClick={() => onAccept(contract.id)}>
+                  Accept
+                </Button>
               )}
-              <Button onClick={() => onDecline(contract.id)}>Decline</Button>
+              <Button disabled={busy} onClick={() => onDecline(contract.id)}>
+                Decline
+              </Button>
             </li>
           );
         })}

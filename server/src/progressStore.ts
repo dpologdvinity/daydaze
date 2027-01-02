@@ -160,6 +160,8 @@ export type WeeklyEffects = {
   receipts?: string[];
   /** XP from newly paid hobby milestones, added to the weekly XP board. */
   hobbyXp?: Partial<Record<Ladder, number>>;
+  /** Contract reward in addition to a game score. */
+  contractXp?: { ladder: Ladder; amount: number };
   /** XP to add to the weekly board for one ladder. */
   xp?: { ladder: Ladder; amount: number };
   /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
@@ -188,7 +190,7 @@ async function write(
   const applied =
     "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
   const statements: Statement[] = [];
-  const { score, xp, scores, receipts, hobbyXp, save } = effects;
+  const { score, xp, scores, receipts, hobbyXp, contractXp, save } = effects;
   for (const entry of [...(score ? [score] : []), ...(scores ?? [])]) {
     // `better` is one of two fixed operators, never request input
     const better = PRIZE_TABLES[entry.game].lower ? "<" : ">";
@@ -207,6 +209,7 @@ async function write(
   }
   for (const entry of [
     ...(xp ? [xp] : []),
+    ...(contractXp ? [contractXp] : []),
     ...(["street", "hustle", "fame"] as const).map((ladder) => ({
       ladder,
       amount: hobbyXp?.[ladder] ?? 0,
@@ -257,7 +260,7 @@ async function write(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
               visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
-              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, day = ?, day_xp = ?,
+              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, contracts = ?, day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -275,6 +278,7 @@ async function write(
         next.shiftAt,
         JSON.stringify(next.lifted),
         JSON.stringify(next.hobbies),
+        JSON.stringify(next.contracts ?? null),
         next.day,
         next.dayXp,
         now,
@@ -629,6 +633,9 @@ export async function persistAccountSaveWithRev(
       ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
     };
+    // Contract acceptance and settlement are owned by the progress row.
+    if (scored.state.contracts) owned.contracts = scored.state.contracts;
+    else delete owned.contracts;
     const hobbyXp = {
       street: (paid.xp.street ?? 0) + (scored.xp.street ?? 0),
       fame: (paid.xp.fame ?? 0) + (scored.xp.fame ?? 0),

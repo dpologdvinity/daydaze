@@ -61,6 +61,7 @@ import {
   reportEventNights,
   reportLift,
   reportScore,
+  reportContract,
   reportShift,
   reportTitle,
 } from "./net/progress.ts";
@@ -1703,8 +1704,11 @@ export function App() {
       clearPending();
       return;
     }
+    const accountBound = account.get().me?.isGuest === false;
+    const contractId = latest.current.contracts?.accepted ?? undefined;
     setSave((s) => {
       const paid = applyPrize(s, pending.game, result);
+      if (accountBound) return paid;
       const contract = finishContractGame(
         s.contracts ?? newContractSession(now),
         pending.game,
@@ -1712,7 +1716,7 @@ export function App() {
       );
       const next = { ...paid, contracts: contract.state };
       // Accounts receive XP exclusively from the existing server activity settlement.
-      return contract.completed && account.get().me?.isGuest !== false
+      return contract.completed
         ? rewardXp(
             next,
             contract.completed.xp.ladder,
@@ -1725,15 +1729,19 @@ export function App() {
         c.id === latest.current.contracts?.accepted && c.game === pending.game,
     );
     const contractBonus =
-      accepted &&
-      account.get().me?.isGuest !== false &&
-      meetsGoal(accepted.goal, result.prize.grade)
+      accepted && !accountBound && meetsGoal(accepted.goal, result.prize.grade)
         ? accepted.xp.amount
         : 0;
     const at = postPrize(result.prize, result.daily, result.xp + contractBonus);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
-    void reportScore(pending.game, pending.score, at, adoptProgress);
+    void reportScore(
+      pending.game,
+      pending.score,
+      at,
+      adoptProgress,
+      accountBound ? contractId : undefined,
+    );
     if (!latest.current.settings.muted)
       playFanfare(
         result.prize.grade === "S" ? 1 : result.prize.grade === "A" ? 0.6 : 0,
@@ -2182,28 +2190,36 @@ export function App() {
           progression={save.progression}
           shifts={save.shifts}
           contracts={save.contracts}
-          accountBound={me?.isGuest === false}
-          onOpenContracts={() =>
+          onOpenContracts={async () => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "open" }, adoptProgress);
             setSave((s) =>
               s.contracts
                 ? s
                 : { ...s, contracts: newContractSession(Date.now()) },
-            )
-          }
-          onAcceptContract={(id) =>
+            );
+            return true;
+          }}
+          onAcceptContract={async (id) => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "accept", id }, adoptProgress);
             setSave((s) =>
               s.contracts
                 ? { ...s, contracts: chooseContract(s.contracts, id) }
                 : s,
-            )
-          }
-          onDeclineContract={(id) =>
+            );
+            return true;
+          }}
+          onDeclineContract={async (id) => {
+            if (account.get().me?.isGuest === false)
+              return reportContract({ action: "decline", id }, adoptProgress);
             setSave((s) =>
               s.contracts
                 ? { ...s, contracts: declineContract(s.contracts, id) }
                 : s,
-            )
-          }
+            );
+            return true;
+          }}
           onTitle={(title) => {
             setSave((s) => ({
               ...s,

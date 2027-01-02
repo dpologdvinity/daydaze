@@ -19,6 +19,7 @@ import {
 } from "../../game/city/events/courier.ts";
 import { mayEnter } from "../../game/core/age.ts";
 import { schedule } from "../../game/events/events.ts";
+import type { ContractAction } from "../../game/economy/contractSession.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
@@ -62,7 +63,7 @@ import { onlineSession } from "./session.ts";
  * `rev`) into the local save. Every report takes one and calls it with the
  * server's reply, unless the reply is stale or the account changed. */
 export type Adopt = (
-  server: Pick<ServerProgress, "xp" | "title"> & {
+  server: Pick<ServerProgress, "xp" | "title" | "contracts"> & {
     hobbies?: string[];
     rev?: number;
   },
@@ -118,6 +119,23 @@ let pendingScores: PendingScore[] = [];
 /** True while `flushScores` runs, so two flushes never overlap. */
 let flushingScores = false;
 
+/** Account board actions use the same revision gate as paid activities. */
+export async function reportContract(
+  action: ContractAction,
+  adopt: Adopt,
+): Promise<boolean> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return false;
+  const adoptNow = inOrder(id, adopt);
+  const result = await forAccount(id, () =>
+    session.progress.contractAction(action),
+  );
+  if (!result.ok || current() !== id) return false;
+  adoptNow(result.value);
+  return true;
+}
+
 /**
  * A finished game: the server grades the score and pays the XP. The prize
  * card that `at` posted shows the server's XP and a note on the daily cap, or
@@ -129,13 +147,14 @@ export async function reportScore(
   score: number,
   at: number,
   adopt: Adopt,
+  contractId?: string,
 ): Promise<void> {
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
   const adoptNow = inOrder(id, adopt);
   const result = await forAccount(id, () =>
-    session.progress.submitScore(game, score),
+    session.progress.submitScore(game, score, contractId),
   );
   if (current() !== id) return;
   if (result.ok) {
@@ -143,7 +162,12 @@ export async function reportScore(
     notifyScoreLanded();
     if (pendingScores.length > 0) void flushScores(adopt);
   } else if (isTransient(result)) {
-    pendingScores = enqueueScore(pendingScores, { accountId: id, game, score });
+    pendingScores = enqueueScore(pendingScores, {
+      accountId: id,
+      game,
+      score,
+      ...(contractId ? { contractId } : {}),
+    });
   }
   // a newer prize owns the card by now
   if (prizeDesk.get().at !== at) return;
@@ -171,7 +195,7 @@ export async function flushScores(adopt: Adopt): Promise<void> {
       }
       const adoptNow = inOrder(id, adopt);
       const result = await forAccount(id, () =>
-        session.progress.submitScore(next.game, next.score),
+        session.progress.submitScore(next.game, next.score, next.contractId),
       );
       if (current() !== id) return;
       if (result.ok) {

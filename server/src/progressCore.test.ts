@@ -42,6 +42,7 @@ import {
   pickCourierDrop,
 } from "../../src/game/city/events/courier.ts";
 import {
+  applyContractAction,
   applyCityEvent,
   parkedCarMeetReachable,
   applyCourierSettle,
@@ -1352,4 +1353,71 @@ test("accounts settle the first restored antique once across repeated uploads", 
   };
   const imported = importGuestProgress(freshState(), save);
   assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
+});
+
+test("server deals contracts, validates selection, and pays a matching score bonus once", () => {
+  const initial = freshState();
+  assert.equal(
+    applyContractAction(initial, { action: "accept", id: "bowling#1" }, NOW),
+    null,
+  );
+  const opened = applyContractAction(initial, { action: "open" }, NOW);
+  assert.ok(opened?.contracts);
+  assert.equal(opened.contracts.board.contracts.length, 4);
+  assert.strictEqual(
+    applyContractAction(opened, { action: "open" }, NOW + 1),
+    opened,
+  );
+  assert.equal(
+    applyContractAction(opened, { action: "accept", id: "bogus" }, NOW),
+    null,
+  );
+  const offer = opened.contracts.board.contracts[0];
+  assert.ok(offer);
+  const accepted = applyContractAction(
+    opened,
+    { action: "accept", id: offer.id },
+    NOW,
+  );
+  assert.ok(accepted?.contracts);
+  assert.equal(
+    applyContractAction(accepted, { action: "accept", id: offer.id }, NOW),
+    accepted,
+  );
+  const declined = applyContractAction(
+    accepted,
+    { action: "decline", id: offer.id },
+    NOW,
+  );
+  assert.ok(declined?.contracts);
+  assert.equal(declined.contracts.accepted, null);
+  const score = PRIZE_TABLES[offer.game].grades[0];
+  const stale = applyScore(accepted, offer.game, score, NOW, "stale");
+  assert.ok(stale);
+  assert.equal(stale.contract, undefined);
+  assert.equal(stale.state.contracts?.accepted, offer.id);
+  const done = applyScore(stale.state, offer.game, score, NOW, offer.id);
+  assert.ok(done);
+  assert.deepEqual(done.contract, {
+    ladder: offer.ladder,
+    xp: offer.xp.amount,
+  });
+  assert.equal(done.state.contracts?.accepted, null);
+  assert.equal(done.state.contracts?.lastCompleted, offer.game);
+  const replay = applyScore(done.state, offer.game, score, NOW, offer.id);
+  assert.ok(replay);
+  assert.equal(replay.contract, undefined);
+  assert.equal(
+    applyContractAction(done.state, { action: "decline", id: offer.id }, NOW),
+    null,
+  );
+  const cap = applyScore(
+    { ...accepted, day: dayOf(NOW), dayXp: DAILY_XP_CAP },
+    offer.game,
+    score,
+    NOW,
+    offer.id,
+  );
+  assert.ok(cap);
+  assert.deepEqual(cap.contract, { ladder: offer.ladder, xp: 0 });
 });

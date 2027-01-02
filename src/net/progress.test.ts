@@ -2,6 +2,7 @@
 // (a negative XP, an unknown ladder or game, a malformed board) is refused.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { newContractSession } from "../game/economy/contractSession.ts";
 import {
   parseBoard,
   parseCourierClaim,
@@ -120,4 +121,14 @@ test("a board has ranked entries and the caller's own line", () => {
     { ...board, week: 1.5 },
   ])
     assert.equal(parseBoard(bad), null, JSON.stringify(bad));
+});
+
+test("progress replies validate and rebuild the server contract board", () => {
+  const contracts = newContractSession(42);
+  assert.deepEqual(parseProgress({ ...progress, contracts, rev: 3 }), {
+    ...progress,
+    contracts,
+    rev: 3,
+  });
+  assert.equal(parseProgress({ ...progress, contracts: {} }), null);
 });
