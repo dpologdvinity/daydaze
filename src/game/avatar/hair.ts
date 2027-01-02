@@ -109,6 +109,8 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "box-braids": ["4c", "mid-back", "middle", "none", "set"],
   cornrows: ["4c", "short", "none", "none", "set"],
   "bantu-knots": ["4c", "short", "none", "none", "set"],
+  "beaded-cornrows": ["4c", "short", "none", "none", "set"],
+  "bantu-wig": ["4c", "short", "none", "none", "set"],
   "twist-out": ["4b", "shoulder", "none", "none", "loose"],
   puffs: ["4c", "shoulder", "middle", "none", "bun"],
   knotless: ["4c", "mid-back", "middle", "none", "set"],
