@@ -265,6 +265,17 @@ STYLES: dict[str, dict] = {
             ("slicked-flow", "11"),
         )
     },
+    # MotionStudioArts, CC-BY: the source Sclup mesh fits the curls and stays
+    # under them. Keep both original materials and every FiberMesh strand.
+    "spiral-curls": {
+        "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
+        "ref": ["Sclup"],
+        "cap": ["Sclup"],
+        "tris": FULL,
+        "lift": 0.003,
+        "textures": True,
+        "original_maps": True,
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and

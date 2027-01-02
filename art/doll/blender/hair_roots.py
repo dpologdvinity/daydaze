@@ -63,6 +63,8 @@ SKIP = {
     # These source fits already supply their own hairlines at the part and nape.
     "choppy-half-bun",
     "swept-curls",
+    # The MotionStudioArts curls include their own textured scalp shell.
+    "spiral-curls",
     *hair_built.STYLE_IDS,
 }
 
