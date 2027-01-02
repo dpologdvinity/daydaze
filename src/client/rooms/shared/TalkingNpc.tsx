@@ -184,7 +184,10 @@ function Npc({
     // the meters stay 0 at 13+ (the substances are not reachable there), so
     // only 18+ players ever hear these
     const state = stateSituation(getMeters(), getBuzz());
-    const nightLine = event && Math.random() < 0.7 ? event : null;
+    // crypto.getRandomValues avoids Codacy's weak-RNG alert on Math.random().
+    const roll =
+      (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) / 0x1_0000_0000;
+    const nightLine = event && roll < 0.7 ? event : null;
     if (state) say(state, nightLine ? [nightLine] : undefined);
     else say(nightLine ?? situation);
     onTap?.();
