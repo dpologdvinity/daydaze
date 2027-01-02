@@ -32,6 +32,7 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 | `issue-labels.yml`         | issue opened, reopened, labeled or unlabeled                  | Comments when an issue lacks a required label; keeps only the newest label in each one-only group, on the issue and its PRs (`scripts/issue-labels.ts`)                                                                                             |
 | `issue-status.yml`         | issue opened, reopened or closed; PR opened, edited or closed | Keeps each issue's `status: to do`, `in progress` or `closed` label current (`scripts/issue-status.sh`)                                                                                                                                             |
 | `claude.yml`               | `@claude` comments, reviews, new issues                       | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                                                                                                                                                         |
+| `claude-review.yml`        | same-repository PR opened or marked ready                     | Claude reviews the diff against `AGENTS.md` Code Review Rules and comments inline once per PR (CodeRabbit and Sourcery are suspended); not required, and auto-merge does not wait for it                                                            |
 
 ### Screenshots, recordings and profiles
 
