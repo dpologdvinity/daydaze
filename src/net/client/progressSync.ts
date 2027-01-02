@@ -4,6 +4,7 @@
 // rules are tested without a browser or a network. Used by the client's
 // progress loop with the typed calls in ./api.ts and the parsers in ../progress.ts.
 
+import { withAccountAchievementClaims } from "../../game/economy/achievementProgress.ts";
 import {
   PRIZE_GAMES,
   PRIZE_TABLES,
@@ -35,7 +36,9 @@ const BUSY_WAIT_MS = 1200;
  */
 export function adoptServerProgress(
   save: SaveV1,
-  server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
+  server: Pick<ServerProgress, "xp" | "title" | "achievementClaims"> & {
+    hobbies?: string[];
+  },
 ): SaveV1 {
   const { progression } = save;
   // Account XP only grows after loading the authoritative save. A progress
@@ -69,7 +72,10 @@ export function adoptServerProgress(
     next.title === progression.title &&
     next.hobbies.length === progression.hobbies.length &&
     next.hobbies.every((claim, index) => claim === progression.hobbies[index]);
-  return same ? save : { ...save, progression: next };
+  const updated = same ? save : { ...save, progression: next };
+  return server.achievementClaims
+    ? withAccountAchievementClaims(updated, server.achievementClaims)
+    : updated;
 }
 
 /**

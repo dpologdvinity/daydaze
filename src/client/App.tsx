@@ -5,6 +5,15 @@
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
 import {
+  achievementRows,
+  claimAchievement,
+  dismissAchievement,
+  equipAchievement,
+  recordAchievementGame,
+  refreshAchievements,
+} from "../game/economy/achievementProgress.ts";
+import { AchievementMoment } from "./ui/panels/AchievementCollection.tsx";
+import {
   lazy,
   useCallback,
   useEffect,
@@ -61,6 +70,7 @@ import {
   reportEventNights,
   reportLift,
   reportScore,
+  reportAchievementClaim,
   reportShift,
   reportTitle,
 } from "./net/progress.ts";
@@ -520,6 +530,13 @@ type SaveAction =
  * injury or too few coins) returns the state unchanged.
  */
 function reduceSave(current: AppSave, action: SaveAction): AppSave {
+  const next = reduceSaveAction(current, action);
+  if (next.save === current.save) return next;
+  const save = refreshAchievements(next.save, ADULT_OK);
+  return save === next.save ? next : { ...next, save };
+}
+
+function reduceSaveAction(current: AppSave, action: SaveAction): AppSave {
   if (typeof action !== "function" && "growChange" in action) {
     const next = action.growChange(current.save);
     return {
@@ -576,7 +593,7 @@ export function App() {
       void import("./avatar/human/HumanDoll.tsx").then((m) =>
         m.preloadLook(loaded.look),
       );
-      return { save: loaded, growReceipt: null };
+      return { save: refreshAchievements(loaded, ADULT_OK), growReceipt: null };
     });
   // `latest` always holds the newest save for callbacks and other tabs;
   // `saveReplaced` is true when this render's save was another tab's;
@@ -1732,7 +1749,14 @@ export function App() {
       clearPending();
       return;
     }
-    setSave((s) => applyPrize(s, pending.game, result));
+    setSave((s) =>
+      recordAchievementGame(
+        applyPrize(s, pending.game, result),
+        pending.game,
+        result.prize.grade,
+        ADULT_OK,
+      ),
+    );
     const at = postPrize(result.prize, result.daily, result.xp);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
@@ -1815,6 +1839,11 @@ export function App() {
               <PrizeCard />
             </LazyPanel>
           )}
+          <AchievementMoment
+            progress={save.achievements}
+            muted={save.settings.muted}
+            onDismiss={(id) => setSave((s) => dismissAchievement(s, id))}
+          />
           <RankMoment
             key={restores}
             progression={save.progression}
@@ -1842,6 +1871,15 @@ export function App() {
           fishJournal={save.fishJournal}
           photoAssignments={save.photoAssignments ?? []}
           guestPhotoRewards={me?.isGuest !== false}
+          achievements={save.achievements}
+          achievementGuest={me?.isGuest !== false}
+          onAchievementClaim={async (id) => {
+            if (account.get().me?.isGuest === false)
+              return reportAchievementClaim(id, adoptProgress);
+            setSave((s) => claimAchievement(s, id, true));
+            return true;
+          }}
+          onAchievementEquip={(id) => setSave((s) => equipAchievement(s, id))}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1911,6 +1949,14 @@ export function App() {
           )}
           <p className="nametag">
             {save.name} · Lv {levelOf(totalXp(save.progression))}
+            {save.achievements?.equipped && (
+              <small className="player-title achievement-badge">
+                {
+                  achievementRows(save.achievements).find((row) => row.equipped)
+                    ?.title
+                }
+              </small>
+            )}
             {titleLabel(save.progression) && (
               <small className="player-title">
                 {titleLabel(save.progression)}

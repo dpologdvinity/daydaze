@@ -9,6 +9,7 @@
 // by ../progressCore.ts. Pure parts of this logic live in the sibling modules
 // so they can be Node-tested; this file is the thin runtime glue.
 
+import { withAccountAchievementClaims } from "../../../src/game/economy/achievementProgress.ts";
 import { dayOf } from "../../../src/game/economy/challenges.ts";
 import type { RoomId } from "../../../src/game/rooms.ts";
 import {
@@ -22,6 +23,7 @@ import type { AuthAction, LimitScope } from "../authLimits.ts";
 import { checkLogin, hashPassword } from "../passwords.ts";
 import {
   applyScore,
+  applyAchievementClaim,
   applyTitle,
   applyCityEvent,
   applyEventNight,
@@ -54,6 +56,7 @@ import {
   parseReport,
   parseSave,
   parseScoreSubmission,
+  parseAchievementClaim,
   parseTarget,
   parseTitleChoice,
   parseCityEvent,
@@ -290,6 +293,7 @@ function progressBody(state: ProgressState, now: number, rev: number) {
     title: state.title,
     dailyXpLeft: Math.max(0, DAILY_XP_CAP - today),
     rev,
+    achievementClaims: state.achievementClaims ?? [],
   };
 }
 
@@ -477,12 +481,17 @@ async function handle(
         hobbyCoins: stored.hobbyCoins ?? 0,
         progression: progressionOf(state),
       };
-      return new Response(serializeSave(save), {
-        headers: {
-          "Content-Type": "application/json",
-          [PROGRESS_REV_HEADER]: String(rev),
+      return new Response(
+        serializeSave(
+          withAccountAchievementClaims(save, state.achievementClaims ?? []),
+        ),
+        {
+          headers: {
+            "Content-Type": "application/json",
+            [PROGRESS_REV_HEADER]: String(rev),
+          },
         },
-      });
+      );
     }
     case "save-put": {
       if (session.isGuest) return error(403, "guest-saves-are-local");
@@ -516,6 +525,7 @@ async function handle(
     }
     case "progress":
     case "progress-score":
+    case "progress-achievement":
     case "progress-visit":
     case "progress-city-event":
     case "progress-event-night":
@@ -540,6 +550,8 @@ async function handle(
       const body = await readJson(request);
       const score =
         route.kind === "progress-score" && parseScoreSubmission(body);
+      const achievement =
+        route.kind === "progress-achievement" && parseAchievementClaim(body);
       const visit = route.kind === "progress-visit" && parseVisit(body);
       const cityEvent =
         route.kind === "progress-city-event" && parseCityEvent(body);
@@ -554,6 +566,7 @@ async function handle(
       const title = route.kind === "progress-title" && parseTitleChoice(body);
       if (
         !score &&
+        !achievement &&
         !visit &&
         !cityEvent &&
         !eventNight &&
@@ -728,6 +741,16 @@ async function handle(
         session.name,
         now,
         (state) => {
+          if (achievement) {
+            const r = applyAchievementClaim(state, achievement);
+            return (
+              r && {
+                state: r.state,
+                effects: { xp: { ladder: r.ladder, amount: r.xp } },
+                result: { gained: r.xp, ladder: r.ladder },
+              }
+            );
+          }
           if (score) {
             // These games are graded elsewhere (hobby journals, saves), so a bare
             // score from the client never pays here.

@@ -6,6 +6,11 @@
 // live on this device (`../../albumSnaps.ts`). Open state and tab are in
 // `../state/collectionsBook.ts`; `App.tsx` mounts this and supplies the save slices.
 
+import { AchievementCollection } from "./AchievementCollection.tsx";
+import {
+  verifiedAchievementStats,
+  type AchievementProgress,
+} from "../../../game/economy/achievementProgress.ts";
 import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "../kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -73,6 +78,10 @@ export function Collections({
   fishJournal,
   photoAssignments,
   guestPhotoRewards,
+  achievements,
+  achievementGuest,
+  onAchievementClaim,
+  onAchievementEquip,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -90,6 +99,10 @@ export function Collections({
   fishJournal: FishJournal;
   photoAssignments: readonly PhotoAssignmentId[];
   guestPhotoRewards: boolean;
+  achievements: AchievementProgress | undefined;
+  achievementGuest: boolean;
+  onAchievementClaim: (id: string) => Promise<boolean>;
+  onAchievementEquip: (id: string | null) => void;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
@@ -133,6 +146,15 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "Achievements" && (
+            <AchievementCollection
+              progress={achievements}
+              guest={achievementGuest}
+              verified={verifiedAchievementStats(bests, visited)}
+              onClaim={onAchievementClaim}
+              onEquip={onAchievementEquip}
+            />
+          )}
           {tab === "City finds" && (
             <CityFindJournal found={finds} donations={donations} />
           )}

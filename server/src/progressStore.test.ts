@@ -64,6 +64,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyAchievementClaim,
   applyHobbyMilestones,
   applyShift,
   applyVisit,
@@ -2969,4 +2970,42 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("account achievement receipts and weekly XP commit once across retries", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  await play(db, "u_a", "bowling", 300);
+  const before = weeklyXp(sqlite, "u_a");
+  const claim = () =>
+    updateProgress(db, "u_a", "Ana", NOW, (state) => {
+      const r = applyAchievementClaim(state, "first-game");
+      return (
+        r && {
+          state: r.state,
+          effects: { xp: { ladder: r.ladder, amount: r.xp } },
+          result: { gained: r.xp },
+        }
+      );
+    });
+  const first = await claim();
+  assert.ok(first && first !== "busy");
+  assert.equal(first.result.gained, 10);
+  const again = await claim();
+  assert.ok(again && again !== "busy");
+  assert.equal(again.result.gained, 0);
+  assert.equal(weeklyXp(sqlite, "u_a"), before + 10);
+  const loaded = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(loaded.state.achievementClaims, ["first-game"]);
+  const forged = createDefaultSave("Ana");
+  const uploaded = await persistAccountSaveWithRev(
+    db,
+    "u_a",
+    "Ana",
+    forged,
+    NOW,
+  );
+  assert.ok(uploaded !== "busy");
+  assert.deepEqual(uploaded.save.achievements?.accountClaims, ["first-game"]);
+  sqlite.close();
 });

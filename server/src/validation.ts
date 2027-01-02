@@ -5,6 +5,7 @@
 // fresh objects so callers cannot be handed attacker-owned references. The
 // schemas themselves live in src/game and src/net; routes.ts validates paths.
 
+import { cleanAchievementIds } from "../../src/game/economy/achievementProgress.ts";
 import {
   CITY_ATTENDANCE_KINDS,
   type CityAttendanceKind,
@@ -342,4 +343,9 @@ export function parseLookParam(param: string | null): Look {
     // Missing or corrupt: fall back below.
   }
   return { ...DEFAULT_LOOK };
+}
+
+/** An account milestone claim contains a known ID, never client XP. */
+export function parseAchievementClaim(body: unknown): string | null {
+  return cleanAchievementIds([fields(body).get("id")])[0] ?? null;
 }

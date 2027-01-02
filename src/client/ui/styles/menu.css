@@ -1505,3 +1505,31 @@
 .recipe-records li span {
   font-size: 0.85em;
 }
+
+/* Achievement medals use existing collection cards, with tier accents only for earned rows. */
+.achievement-list li > div:first-child {
+  display: grid;
+  gap: var(--s1);
+  flex: 1;
+  min-width: 0;
+}
+.achievement-list li[data-tier="bronze"] {
+  border-inline-start: 3px solid #bc8159;
+}
+.achievement-list li[data-tier="silver"] {
+  border-inline-start: 3px solid #c7d1de;
+}
+.achievement-list li[data-tier="gold"] {
+  border-inline-start: 3px solid #e6bf63;
+}
+.achievement-list li[data-tier="platinum"] {
+  border-inline-start: 3px solid #a6f0e4;
+}
+.achievement-actions {
+  display: grid;
+  gap: var(--s1);
+}
+.achievement-list progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

@@ -2,6 +2,10 @@
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
+import {
+  equipAchievement,
+  mergeAchievementProgress,
+} from "../../game/economy/achievementProgress.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
@@ -137,6 +141,7 @@ export function mergePlayerCloudSave(
 ): { save: SaveV1; dirty: boolean } {
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
+    "achievements",
     "strainCollection",
     ...serverOwned,
     "photoAssignments",
@@ -221,12 +226,27 @@ export function mergePlayerCloudSave(
     : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
+  const sameAchievementPlayer = sameSaveIdentity(current, cloud);
+  const mergedAchievements = sameAchievementPlayer
+    ? mergeAchievementProgress(cloud, current, false)
+    : cloud;
+  const achievementSave =
+    sameAchievementPlayer &&
+    current.achievements?.equipped !== base.achievements?.equipped
+      ? equipAchievement(
+          mergedAchievements,
+          current.achievements?.equipped ?? null,
+        )
+      : mergedAchievements;
+  const achievements = achievementSave.achievements;
+  const achievementsDirty = achievementSave !== cloud;
   if (
     !walletDirty &&
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !achievementsDirty
   )
     return merged;
   return {
@@ -237,6 +257,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(achievements ? { achievements } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -246,6 +267,7 @@ export function mergePlayerCloudSave(
       meetsDirty,
       secretsDirty,
       photosDirty,
+      achievementsDirty,
     ].some(Boolean),
   };
 }

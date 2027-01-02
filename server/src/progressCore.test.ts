@@ -51,6 +51,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyAchievementClaim,
   applyHobbyMilestones,
   applyShift,
   applyTitle,
@@ -1365,4 +1366,20 @@ test("secret chain pays its known Fame milestone exactly once for an account", (
   assert.equal(first.xp.fame, 50);
   assert.ok(first.state.hobbies.includes("secret:lantern"));
   assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+});
+
+test("account achievements pay only verified evidence and repeat claims are idempotent", () => {
+  const base = freshState();
+  assert.equal(applyAchievementClaim(base, "first-game"), null);
+  const played = applyScore(base, "bowling", 300, NOW);
+  assert.ok(played);
+  const claim = applyAchievementClaim(played.state, "first-game");
+  assert.ok(claim);
+  assert.equal(claim.xp, 10);
+  assert.equal(claim.state.xp.hustle, played.state.xp.hustle + 10);
+  const repeat = applyAchievementClaim(claim.state, "first-game");
+  assert.ok(repeat);
+  assert.equal(repeat.state, claim.state);
+  assert.equal(repeat.xp, 0);
+  assert.equal(applyAchievementClaim(played.state, "unknown"), null);
 });
