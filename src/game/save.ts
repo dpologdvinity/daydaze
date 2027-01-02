@@ -28,6 +28,10 @@ import {
   cleanTrailJournal,
   type TrailJournal,
 } from "./hobbies/museumTrails.ts";
+import {
+  cleanSecretJournal,
+  type SecretJournal,
+} from "./hobbies/secretChains.ts";
 import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -224,6 +228,7 @@ export type SaveV1 = {
   bouquet: Bouquet | null;
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
+  secretChains?: SecretJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -392,6 +397,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const bouquet = save.get("bouquet");
   const contracts = cleanContractSession(save.get("contracts"));
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
+  const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
@@ -492,6 +498,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
+    ...(secretChains ? { secretChains } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),

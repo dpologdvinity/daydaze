@@ -87,6 +87,10 @@ describe("ContractsApp", () => {
     rtl.fireEvent.click(view.getByRole("button", { name: "Go there" }));
     assert.deepEqual(destinations, [place.spawn]);
     assert.equal(closed, 1);
+    view.rerender(h(App, { ...props, state: active, busy: true }));
+    assert.ok(
+      view.getByRole("button", { name: "Go there" }).hasAttribute("disabled"),
+    );
     view.rerender(h(App, { ...props, state: active, venue: room }));
     assert.ok(view.getByText("You're here. Finish the activity."));
     view.rerender(
@@ -127,5 +131,32 @@ describe("ContractsApp", () => {
         .getAllByRole("button", { name: "Accept" })
         .every((button) => button.hasAttribute("disabled")),
     );
+  });
+  test("unknown destinations are ignored safely", () => {
+    const session = newContractSession(42);
+    const state = {
+      ...session,
+      board: {
+        ...session.board,
+        contracts: [
+          { ...session.board.contracts[0], game: "hoops" as const },
+          ...session.board.contracts.slice(1),
+        ],
+      },
+    };
+    const view = rtl.render(
+      h(App, {
+        state,
+        venue: "plaza",
+        busy: false,
+        notice: "",
+        onRetry: () => {},
+        onAccept: () => {},
+        onDecline: () => {},
+        onGo: () => {},
+        onClose: () => {},
+      }),
+    );
+    assert.equal(view.getAllByRole("listitem").length, 3);
   });
 });

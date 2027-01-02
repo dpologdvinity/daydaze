@@ -219,6 +219,7 @@ test("the closet lists free options and owned shop items only", () => {
       "white-tee",
       "suit",
       "overalls",
+      "filipiniana-terno",
     ],
   );
 });

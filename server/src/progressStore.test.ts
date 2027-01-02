@@ -2940,7 +2940,7 @@ test("accepted short contract and weekly bonus persist atomically across competi
     const next = applyContractAction(state, { action: "open" }, NOW);
     return next && { state: next, effects: {}, result: {} };
   });
-  assert.ok(opening && opening.state.contracts);
+  assert.ok(opening && opening !== "busy" && opening.state.contracts);
   const contract = opening.state.contracts.board.contracts.find(
     (c) => c.goal.kind === "play",
   );
@@ -2986,7 +2986,7 @@ test("accepted short contract and weekly bonus persist atomically across competi
     });
   const first = await finish();
   const replay = await finish();
-  assert.ok(first && replay);
+  assert.ok(first && first !== "busy" && replay && replay !== "busy");
   assert.equal(first.result.bonus, contract.xp.amount);
   assert.equal(replay.result.bonus, 0);
   assert.equal(
@@ -3000,4 +3000,43 @@ test("accepted short contract and weekly bonus persist atomically across competi
     contract.game,
   );
   sqlite.close();
+});
+
+test("concurrent secret journal uploads preserve completion and pay one Fame reward", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_secret", "Mango");
+  const save = createDefaultSave("Mango");
+  await persistAccountSave(db, "u_secret", save.name, save, NOW);
+  const completed = {
+    ...save,
+    secretChains: {
+      steps: { lantern: 4 },
+      keepsakes: ["Brass lantern keepsake"],
+    },
+  };
+  const partial = {
+    ...save,
+    secretChains: { steps: { lantern: 2 }, keepsakes: [] },
+  };
+  await Promise.all([
+    persistAccountSave(db, "u_secret", save.name, completed, NOW + 1, true),
+    persistAccountSave(db, "u_secret", save.name, partial, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u_secret",
+    save.name,
+    partial,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.secretChains, completed.secretChains);
+  assert.equal(retry.progression.xp.fame, 50);
+  assert.equal(
+    retry.progression.hobbies.filter((id) => id === "secret:lantern").length,
+    1,
+  );
+  const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
+  assert.equal(board.you?.value, 50);
 });

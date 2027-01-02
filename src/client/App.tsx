@@ -177,8 +177,6 @@ import {
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
 import {
-  applyPrize,
-  rewardXp,
   finishShift,
   scorePrize,
   rewardSteal,
@@ -198,11 +196,13 @@ import { RankMoment } from "./ui/panels/Progression.tsx";
 import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { ownLook } from "./ui/state/ownLook.ts";
-import { meetsGoal } from "../game/economy/contracts.ts";
+import {
+  contractBonusFor,
+  settleContractPrize,
+} from "../game/economy/contractRewards.ts";
 import {
   chooseContract,
   declineContract,
-  finishContractGame,
   newContractSession,
 } from "../game/economy/contractSession.ts";
 import { clearPending, postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
@@ -216,6 +216,18 @@ import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/hobbies/museumTrails.ts";
+import {
+  canInspectSecret,
+  inspectSecretSave,
+  nextSecretStop,
+  visibleSecretChains,
+  type SecretChainId,
+} from "../game/hobbies/secretChains.ts";
+import {
+  secretDesk,
+  secretPlayerPosition,
+} from "./rooms/activities/museum/secretJournal.ts";
+import "./rooms/activities/museum/secretJournal.css";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
@@ -391,6 +403,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/panels/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const SecretJournalPanel = lazy(() =>
+  import("./rooms/activities/museum/SecretJournalPanel.tsx").then((m) => ({
+    default: m.SecretJournalPanel,
   })),
 );
 const TrailPanel = lazy(() =>
@@ -772,6 +789,26 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
   useMuseumDonations(save, latest, setSave);
+  useLayoutEffect(
+    () => secretDesk.set({ journal: save.secretChains }),
+    [save.secretChains],
+  );
+  // Play the inspection cue only after a local clue actually lands in the save.
+  const pendingSecret = useRef<{ id: SecretChainId; step: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    const pending = pendingSecret.current;
+    if (!pending || (save.secretChains?.steps[pending.id] ?? 0) <= pending.step)
+      return;
+    pendingSecret.current = null;
+    void playSoundFile(
+      nextSecretStop(save.secretChains, pending.id)
+        ? "craft-paper"
+        : "find-discovery",
+      0.5,
+    );
+  }, [save.secretChains]);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1706,32 +1743,15 @@ export function App() {
     }
     const accountBound = account.get().me?.isGuest === false;
     const contractId = latest.current.contracts?.accepted ?? undefined;
-    setSave((s) => {
-      const paid = applyPrize(s, pending.game, result);
-      if (accountBound) return paid;
-      const contract = finishContractGame(
-        s.contracts ?? newContractSession(now),
-        pending.game,
-        result.prize.grade,
-      );
-      const next = { ...paid, contracts: contract.state };
-      // Accounts receive XP exclusively from the existing server activity settlement.
-      return contract.completed
-        ? rewardXp(
-            next,
-            contract.completed.xp.ladder,
-            contract.completed.xp.amount,
-          )
-        : next;
-    });
-    const accepted = latest.current.contracts?.board.contracts.find(
-      (c) =>
-        c.id === latest.current.contracts?.accepted && c.game === pending.game,
+    setSave((s) =>
+      settleContractPrize(s, pending.game, result, now, accountBound),
     );
-    const contractBonus =
-      accepted && !accountBound && meetsGoal(accepted.goal, result.prize.grade)
-        ? accepted.xp.amount
-        : 0;
+    const contractBonus = contractBonusFor(
+      latest.current.contracts,
+      pending.game,
+      result.prize.grade,
+      accountBound,
+    );
     const at = postPrize(result.prize, result.daily, result.xp + contractBonus);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
@@ -2360,6 +2380,37 @@ export function App() {
                   ),
                 )
               }
+            />
+          </LazyPanel>
+        )}
+        {visibleSecretChains(venue, save.secretChains).length > 0 && (
+          <LazyPanel>
+            <SecretJournalPanel
+              room={here.room}
+              venue={venue}
+              journal={save.secretChains}
+              onInspect={(id) => {
+                const position = secretPlayerPosition(
+                  here.room,
+                  venue,
+                  playerSpot,
+                );
+                const journal = latest.current.secretChains;
+                if (
+                  !position ||
+                  traveling.current ||
+                  !canInspectSecret(journal, id, venue, position)
+                )
+                  return;
+                pendingSecret.current = { id, step: journal?.steps[id] ?? 0 };
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = inspectSecretSave(s, id, venue, position);
+                  return next === s
+                    ? s
+                    : payHobbyMilestones(next, signupPending);
+                });
+              }}
             />
           </LazyPanel>
         )}

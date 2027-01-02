@@ -1420,4 +1420,30 @@ test("server deals contracts, validates selection, and pays a matching score bon
   );
   assert.ok(cap);
   assert.deepEqual(cap.contract, { ladder: offer.ladder, xp: 0 });
+  const base = applyScore(accepted, offer.game, score, NOW);
+  assert.ok(base);
+  const partial = applyScore(
+    { ...accepted, day: dayOf(NOW), dayXp: DAILY_XP_CAP - base.xp - 1 },
+    offer.game,
+    score,
+    NOW,
+    offer.id,
+  );
+  assert.ok(partial);
+  assert.equal(partial.xp, base.xp);
+  assert.deepEqual(partial.contract, { ladder: offer.ladder, xp: 1 });
+  assert.equal(partial.capped, true);
+});
+
+// A finished clue chain uses the ordinary account milestone ledger, not client XP.
+test("secret chain pays its known Fame milestone exactly once for an account", () => {
+  const save = createDefaultSave("Mango");
+  save.secretChains = {
+    steps: { lantern: 4 },
+    keepsakes: ["Brass lantern keepsake"],
+  };
+  const first = applyHobbyMilestones(freshState(), save);
+  assert.equal(first.xp.fame, 50);
+  assert.ok(first.state.hobbies.includes("secret:lantern"));
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
 });

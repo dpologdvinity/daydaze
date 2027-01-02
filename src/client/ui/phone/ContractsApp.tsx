@@ -11,31 +11,89 @@ import {
   CONTRACT_DESTINATIONS,
   type ContractSession,
 } from "../../../game/economy/contractSession.ts";
+import type { Contract } from "../../../game/economy/contracts.ts";
 
-/** Browse, accept, decline and navigate to the next short activity. */
-export function ContractsApp({
-  state,
-  venue,
-  busy,
-  notice,
-  onRetry,
-  onAccept,
-  onDecline,
-  onGo,
-  onClose,
-}: {
-  state: ContractSession | undefined;
+type ContractControls = {
   venue: RoomId;
   busy: boolean;
-  notice: string;
-  onRetry: () => void;
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
   onGo: (spawn: Spawn) => void;
   onClose: () => void;
-}) {
+};
+
+/** A single offer, with its validated destination and actual arrival state. */
+function ContractOffer({
+  contract,
+  active,
+  venue,
+  busy,
+  onAccept,
+  onDecline,
+  onGo,
+  onClose,
+}: ContractControls & { contract: Contract; active: boolean }) {
+  const room = CONTRACT_DESTINATIONS[contract.game];
+  if (!room) return null;
+  const place = VENUE_PLACES.find((p) => p.room === room);
+  const arrived = room === venue;
+  const status = active
+    ? arrived
+      ? "You're here. Finish the activity."
+      : "Accepted · travel to the venue."
+    : "Available";
+  const travel = () => {
+    if (!place) return;
+    onGo(place.spawn);
+    onClose();
+  };
   return (
-    <Dialog title="Contracts" className="phone-app" onClose={onClose}>
+    <li data-active={active}>
+      <div className="contract-info">
+        <strong>{contract.text}</strong>
+        <p>
+          {contract.ladder} · {ROOMS[room].name}
+        </p>
+        <p className="contract-status">{status}</p>
+        <small>+{contract.xp.amount} contract XP on completion</small>
+      </div>
+      <div className="contract-actions">
+        {!active && (
+          <Button disabled={busy} onClick={() => onAccept(contract.id)}>
+            Accept
+          </Button>
+        )}
+        {active && place && !arrived && (
+          <Button disabled={busy} onClick={travel}>
+            Go there
+          </Button>
+        )}
+        <Button disabled={busy} onClick={() => onDecline(contract.id)}>
+          Decline
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** Browse, accept, decline and navigate to the next short activity. */
+export function ContractsApp({
+  state,
+  notice,
+  onRetry,
+  ...controls
+}: ContractControls & {
+  state: ContractSession | undefined;
+  notice: string;
+  onRetry: () => void;
+}) {
+  const { busy, onClose } = controls;
+  return (
+    <Dialog
+      title="Contracts"
+      className="phone-app contracts-app"
+      onClose={onClose}
+    >
       <p>Choose a short challenge for your night out.</p>
       {notice && <p role="alert">{notice}</p>}
       {busy && <p role="status">Updating contracts…</p>}
@@ -46,51 +104,15 @@ export function ContractsApp({
           ready.
         </p>
       )}
-      <ul className="phone-menu">
-        {state?.board.contracts.map((contract) => {
-          const room = CONTRACT_DESTINATIONS[contract.game];
-          if (!room) return null;
-          const place = VENUE_PLACES.find((p) => p.room === room);
-          const active = state.accepted === contract.id;
-          return (
-            <li key={contract.id}>
-              <div>
-                <strong>{contract.text}</strong>
-                <p>
-                  {contract.ladder} · {ROOMS[room].name}
-                </p>
-                <p>
-                  {active
-                    ? venue === room
-                      ? "You're here. Finish the activity."
-                      : "Accepted · travel to the venue."
-                    : "Available"}
-                </p>
-                <small>+{contract.xp.amount} contract XP on completion</small>
-              </div>
-              {active ? (
-                place &&
-                venue !== room && (
-                  <Button
-                    onClick={() => {
-                      onGo(place.spawn);
-                      onClose();
-                    }}
-                  >
-                    Go there
-                  </Button>
-                )
-              ) : (
-                <Button disabled={busy} onClick={() => onAccept(contract.id)}>
-                  Accept
-                </Button>
-              )}
-              <Button disabled={busy} onClick={() => onDecline(contract.id)}>
-                Decline
-              </Button>
-            </li>
-          );
-        })}
+      <ul className="phone-menu" aria-label="Available contracts">
+        {state?.board.contracts.map((contract) => (
+          <ContractOffer
+            key={contract.id}
+            contract={contract}
+            active={state.accepted === contract.id}
+            {...controls}
+          />
+        ))}
       </ul>
     </Dialog>
   );

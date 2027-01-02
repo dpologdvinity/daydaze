@@ -596,6 +596,8 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "crew-neck-bodysuit": ["street", "glam"],
   "tee-and-shorts-set": ["sporty", "casual"],
   "pajama-set": ["casual", "winter"],
+  "pajama-top": ["casual"],
+  bathrobe: ["casual", "winter"],
   tights: ["casual", "glam"],
   "sheer-tights": ["glam", "formal"],
   "fishnet-tights": ["glam", "street"],
