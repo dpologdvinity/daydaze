@@ -57,7 +57,9 @@ describe("ProduceSellPanel", () => {
 
     for (const crop of ["Carrot", "Tomato", "Corn", "Wheat"]) {
       assert.equal(
-        view.getByRole("button", { name: `Sell ${crop}` }).hasAttribute("disabled"),
+        view
+          .getByRole("button", { name: `Sell ${crop}` })
+          .hasAttribute("disabled"),
         true,
       );
     }
@@ -106,10 +108,7 @@ describe("ProduceSellPanel", () => {
       view.getByRole("button", { name: "Decrease Wheat count" }),
     );
     assert.equal(view.getByLabelText("Wheat quantity").textContent, "2");
-    assert.equal(
-      sellWheat.textContent,
-      `Sell 2 (${2 * marketSell("wheat")}c)`,
-    );
+    assert.equal(sellWheat.textContent, `Sell 2 (${2 * marketSell("wheat")}c)`);
 
     // Step up to 3 and sell
     rtl.fireEvent.click(incWheat);

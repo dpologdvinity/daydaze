@@ -143,9 +143,7 @@ export function ProduceSellPanel(): JSX.Element {
       ...prev,
       [crop]: clampQty(qty, res.farm.groceries[crop] || 0),
     }));
-    setMessage(
-      `Sold ${qty} ${CROPS[crop].name} for ${res.coinsEarned} coins!`,
-    );
+    setMessage(`Sold ${qty} ${CROPS[crop].name} for ${res.coinsEarned} coins!`);
     say("action-selling");
   };
 
@@ -168,10 +166,7 @@ export function ProduceSellPanel(): JSX.Element {
         Full price for {fullPayLeft} more today
       </p>
       {message && (
-        <p
-          role="status"
-          style={{ margin: "0 0 8px 0", color: "#52b788" }}
-        >
+        <p role="status" style={{ margin: "0 0 8px 0", color: "#52b788" }}>
           {message}
         </p>
       )}
