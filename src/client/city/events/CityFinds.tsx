@@ -179,6 +179,7 @@ export function CityFinds({ player }: { player: Player }) {
   const near = useRef<string | null>(null);
   const lastDetectorPos = useRef<[number, number]>([NaN, NaN]);
   useEffect(() => {
+    const detectorPosition = lastDetectorPos.current;
     const take = () => {
       const current = cityFindDesk.get();
       if (!canCollect(player, venue) || !current.near) return;
@@ -193,7 +194,7 @@ export function CityFinds({ player }: { player: Player }) {
     });
     return () => {
       cityFindDesk.set({ near: null, take: null });
-      lastDetectorPos.current[0] = NaN;
+      detectorPosition[0] = NaN;
       metalDetectingDesk.set({
         open: false,
         position: null,
