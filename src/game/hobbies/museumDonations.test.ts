@@ -66,11 +66,13 @@ test("a polished gem variety is donated once, paying Fame and Hustle once, and s
   assert.ok(variety);
   const id = seamId("creek-bed", 2, 0);
   const rough = extract(undefined, "creek-bed", 2, 0, 50);
+  assert.ok(rough);
   assert.equal(
     donateItem({ ...save, gems: rough }, `gem:${variety}`).donations.length,
     0,
   );
   const gems = polish(identify(rough, id, variety), id, gritPlan(variety));
+  assert.ok(gems);
   const owned = { ...save, gems };
   const donated = payHobbyMilestones(donateItem(owned, `gem:${variety}`));
   assert.deepEqual(donated.donations, [`gem:${variety}`]);

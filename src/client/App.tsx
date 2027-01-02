@@ -2453,7 +2453,7 @@ export function App() {
               onChange={(edit) =>
                 setSave((s) => {
                   const gems = edit(s.gems);
-                  return gems === s.gems
+                  return !gems || gems === s.gems
                     ? s
                     : payHobbyMilestones(
                         { ...s, gems },

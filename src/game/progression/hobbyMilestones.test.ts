@@ -240,8 +240,12 @@ test("the first finished antique awards Hustle once, including legacy projects",
 test("mergeHobbyRecords unions gem journals from two devices", async () => {
   const { extract } = await import("../hobbies/gemProspecting.ts");
   const base = createDefaultSave("Guest");
-  const a = { ...base, gems: extract(undefined, "creek-bed", 1, 0, 50) };
-  const b = { ...base, gems: extract(undefined, "lookout-scree", 1, 1, 50) };
+  const first = extract(undefined, "creek-bed", 1, 0, 50);
+  const second = extract(undefined, "lookout-scree", 1, 1, 50);
+  assert.ok(first);
+  assert.ok(second);
+  const a = { ...base, gems: first };
+  const b = { ...base, gems: second };
   const merged = mergeHobbyRecords(a, b);
   assert.equal(Object.keys(merged.gems?.specimens ?? {}).length, 2);
   assert.equal(mergeHobbyRecords(merged, merged), merged);
