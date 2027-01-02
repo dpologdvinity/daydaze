@@ -1094,6 +1094,28 @@ def barbarian_distance_mesh(ob):
         polygon.use_smooth = True
 
 
+def clear_barbarian_collar(ob):
+    """Ease the female crowd envelope behind the shirt at its lower rear edge.
+
+    Keep the scalp and the two front locks fixed. The 45 mm rear clearance
+    fades through the neck height and back depth, preserving mesh topology.
+    This runs after root fitting, so the envelope carries its original weights.
+    """
+    me = ob.data
+    co = np.array([v.co[:] for v in me.vertices])
+    height = np.clip((1.43 - co[:, 2]) / 0.15, 0, 1)
+    rear = np.clip((co[:, 1] - 0.025) / 0.055, 0, 1)
+    displacement = np.zeros_like(co)
+    displacement[:, 1] = 0.045 * height**2 * (3 - 2 * height) * rear**2 * (3 - 2 * rear)
+    if me.shape_keys:
+        for key in me.shape_keys.key_blocks:
+            positions = np.empty(co.size)
+            key.data.foreach_get("co", positions)
+            key.data.foreach_set("co", positions + displacement.ravel())
+    me.vertices.foreach_set("co", (co + displacement).ravel())
+    me.update()
+
+
 def build_style(ctx, sid, opts):
     """One STYLES entry as an object Hair_<sid>: load the model, fit it to our
     head, make its materials, clear it of skin and body, decimate if a budget
