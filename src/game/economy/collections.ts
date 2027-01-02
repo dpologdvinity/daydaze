@@ -7,6 +7,14 @@
 import { gradeFor, PRIZE_GAMES, PRIZE_TABLES, type Bests } from "./prizes.ts";
 import type { PrizeGame } from "./prizes.ts";
 import { isRoomId, ROOMS, type RoomId } from "../rooms.ts";
+import { RECORD_IDS, type RecordId } from "./records.ts";
+import {
+  RESTORATION_IDS,
+  RESTORATION_PROJECTS,
+  type RestorationProjects,
+} from "../hobbies/restoration.ts";
+import { CRAFT_IDS, type CraftSave } from "../hobbies/crafting.ts";
+import { RECIPE_IDS, type CookingSave } from "../hobbies/cooking.ts";
 import { earn, type PayGrade } from "./wallet.ts";
 
 /** Every place that gets a page in the album: every room but the jail cells. */
@@ -107,6 +115,93 @@ export function claimSet(
   };
 }
 
+/** New journal goals use the same bounded set receipt list as closet sets.
+ * Fixed ids are durable across save versions and do not overlap closet ids. */
+export const HOBBY_SETS = [
+  { id: "craft-collection", label: "Craft collection", reward: 80 },
+  { id: "recipe-collection", label: "Recipe collection", reward: 80 },
+  { id: "record-collection", label: "Record collection", reward: 100 },
+  { id: "antique-collection", label: "Antique collection", reward: 60 },
+] as const;
+
+type HobbyState = RestorationProjects & {
+  crafts: CraftSave;
+  cooking: CookingSave;
+  records: readonly RecordId[];
+};
+
+/** A crafted item may have been sold. The journal still proves discovery. */
+export function hobbySetProgress(
+  state: HobbyState,
+  id: (typeof HOBBY_SETS)[number]["id"],
+) {
+  let records: boolean[];
+  switch (id) {
+    case "craft-collection":
+      records = CRAFT_IDS.map(
+        (craft) => (state.crafts.records[craft]?.crafted ?? 0) > 0,
+      );
+      break;
+    case "recipe-collection":
+      records = RECIPE_IDS.map(
+        (recipe) => (state.cooking.records[recipe]?.completed ?? 0) > 0,
+      );
+      break;
+    case "record-collection":
+      records = RECORD_IDS.map((record) => state.records.includes(record));
+      break;
+    case "antique-collection":
+      records = RESTORATION_IDS.map(
+        (project) =>
+          state[RESTORATION_PROJECTS[project].key]?.stage === "finished",
+      );
+      break;
+  }
+  const owned = records.filter(Boolean).length;
+  return { owned, total: records.length, complete: owned === records.length };
+}
+
+/** Guests claim these new personal goals through their local save. Account
+ * currency settlement will use authoritative ownership rather than this path. */
+export function claimHobbySet(
+  save: HobbyState & { coins: number; sets: readonly string[] },
+  id: string,
+): ClaimResult {
+  const set = HOBBY_SETS.find((entry) => entry.id === id);
+  if (!set) return { ok: false, reason: "unknown" };
+  if (save.sets.includes(id)) return { ok: false, reason: "claimed" };
+  if (!hobbySetProgress(save, set.id).complete)
+    return { ok: false, reason: "incomplete" };
+  return {
+    ok: true,
+    coins: earn(save.coins, set.reward),
+    sets: [...save.sets, id],
+  };
+}
+
+/** Merge only the new guest goal receipts during local tab adoption.
+ * The incoming journal must prove the claim and the base wallet receives
+ * each missing reward once, even when both tabs claimed the same goal. */
+export function mergeHobbySetClaims<
+  T extends HobbyState & { coins: number; sets: string[] },
+>(base: T, incoming: T): T {
+  let merged = base;
+  for (const set of HOBBY_SETS) {
+    if (
+      !incoming.sets.includes(set.id) ||
+      merged.sets.includes(set.id) ||
+      !hobbySetProgress(incoming, set.id).complete
+    )
+      continue;
+    merged = {
+      ...merged,
+      coins: earn(merged.coins, set.reward),
+      sets: [...merged.sets, set.id],
+    };
+  }
+  return merged;
+}
+
 /** One page of the sticker book: a game and your best grade there, if any. */
 export type Sticker = {
   game: PrizeGame;
@@ -149,12 +244,13 @@ export function cleanSets(value: unknown): string[] {
   for (const v of value) {
     if (
       typeof v === "string" &&
-      CLOSET_SETS.some((s) => s.id === v) &&
+      (CLOSET_SETS.some((s) => s.id === v) ||
+        HOBBY_SETS.some((s) => s.id === v)) &&
       !seen.has(v)
     ) {
       seen.add(v);
       out.push(v);
-      if (out.length >= CLOSET_SETS.length) break;
+      if (out.length >= CLOSET_SETS.length + HOBBY_SETS.length) break;
     }
   }
   return out;

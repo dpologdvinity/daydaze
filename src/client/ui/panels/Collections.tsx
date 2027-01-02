@@ -6,6 +6,7 @@
 // live on this device (`../../albumSnaps.ts`). Open state and tab are in
 // `../state/collectionsBook.ts`; `App.tsx` mounts this and supplies the save slices.
 
+import { CollectionCatalog } from "./CollectionCatalog.tsx";
 import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "../kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -16,6 +17,8 @@ import {
   setProgress,
   stickers,
 } from "../../../game/economy/collections.ts";
+import type { RecordId } from "../../../game/economy/records.ts";
+import type { Restoration } from "../../../game/hobbies/restoration.ts";
 import type { CraftSave } from "../../../game/hobbies/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../../game/hobbies/cooking.ts";
@@ -54,8 +57,8 @@ import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../../albumSnaps.ts";
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 /**
- * Every prop is a slice of the save, shown read-only; the only action is
- * `onClaim(setId)` for a completed closet set. Renders nothing while the book
+ * Every prop is a slice of the save, shown read-only. Claim callbacks settle
+ * completed closet and personal collection goals. Renders nothing while the book
  * is closed.
  */
 export function Collections({
@@ -72,8 +75,12 @@ export function Collections({
   garden,
   fishJournal,
   photoAssignments,
+  records,
+  restoration,
+  cabinetRestoration,
   guestPhotoRewards,
   onClaim,
+  onHobbyClaim,
 }: {
   visited: readonly RoomId[];
   wardrobe: readonly string[];
@@ -89,8 +96,12 @@ export function Collections({
   garden: GardenSave;
   fishJournal: FishJournal;
   photoAssignments: readonly PhotoAssignmentId[];
+  records: readonly RecordId[];
+  restoration: Restoration | undefined;
+  cabinetRestoration: Restoration | undefined;
   guestPhotoRewards: boolean;
   onClaim: (setId: string) => void;
+  onHobbyClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
   // The device-local snapshots, newest first (loaded when the book opens).
@@ -133,6 +144,30 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "Catalog" && (
+            <CollectionCatalog
+              state={{
+                visited,
+                wardrobe,
+                bests,
+                finds,
+                donations,
+                crafts,
+                cooking,
+                farm,
+                garden,
+                fishJournal,
+                photoAssignments,
+                records,
+                ...(restoration ? { restoration } : {}),
+                ...(cabinetRestoration ? { cabinetRestoration } : {}),
+              }}
+              claimed={claimed}
+              guestRewards={guestPhotoRewards}
+              onClaim={onClaim}
+              onHobbyClaim={onHobbyClaim}
+            />
+          )}
           {tab === "City finds" && (
             <CityFindJournal found={finds} donations={donations} />
           )}
