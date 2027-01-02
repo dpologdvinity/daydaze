@@ -893,7 +893,12 @@ def build(ctx, body, body_src, male):
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
     for ob in out:
         if ob.name in skirts:
+            # The client attaches the two-link secondary-motion panels to
+            # the fitted skirt, including future exports from this catalog.
+            ob["clothSpring"] = "skirt"
             ease_skirt(ob, skin, h["hip"])
+        elif ob.name in {"Outer_fur-wrap", "Outer_fur-jacket"}:
+            ob["clothSpring"] = "fur"
     for ob in out:
         if not ob.data.uv_layers:
             cylinder_uv(ob)

@@ -3,7 +3,8 @@
 // (src/client/avatar/human/fabricTextures.ts).
 
 /** One fabric. "file" ones are CC0 maps in public/textures/fabrics/ (a grey
- * color map `<id>.webp` and a normal map `<id>_n.webp`); "drawn" ones are
+ * color map `<id>.webp`, normal map `<id>_n.webp` and optional packed
+ * surface map `<id>_rm.webp`); "drawn" ones are
  * painted on a canvas at runtime and need no file. */
 export interface Fabric {
   /** Also the texture file name for "file" fabrics. */
@@ -11,6 +12,8 @@ export interface Fabric {
   /** The name shown in the closet. */
   readonly label: string;
   readonly kind: "file" | "drawn";
+  /** A packed roughness (green) and metalness (blue) texture is available. */
+  readonly surface?: true;
   /** Tiles across a garment's UVs. */
   readonly repeat: number;
   /** How it catches light; absent means the garment's own feel. */
@@ -52,10 +55,43 @@ export const FABRICS: readonly Fabric[] = [
   },
   {
     id: "satin",
-    label: "Satin",
-    kind: "drawn",
-    repeat: 6,
+    label: "Satin / silk",
+    kind: "file",
+    surface: true,
+    repeat: 12,
     feel: { roughness: 0.3 },
+  },
+  {
+    id: "wool",
+    label: "Wool",
+    kind: "file",
+    surface: true,
+    repeat: 8,
+    feel: { roughness: 0.95 },
+  },
+  {
+    id: "fur",
+    label: "Faux fur",
+    kind: "file",
+    surface: true,
+    repeat: 6,
+    feel: { roughness: 0.95 },
+  },
+  {
+    id: "mesh",
+    label: "Sports mesh",
+    kind: "file",
+    surface: true,
+    repeat: 10,
+    feel: { roughness: 0.85 },
+  },
+  {
+    id: "sequin",
+    label: "Sequin",
+    kind: "file",
+    surface: true,
+    repeat: 6,
+    feel: { roughness: 0.35, metalness: 0.75 },
   },
   {
     id: "corduroy",
@@ -77,3 +113,15 @@ export const FABRICS: readonly Fabric[] = [
 /** The catalog entry for an id, if it is one. */
 export const fabric = (id: unknown): Fabric | undefined =>
   FABRICS.find((f) => f.id === id);
+
+/** The shared weave for a material that has no player-selected fabric.
+ * Source detail maps and any authored normal take precedence. */
+export function defaultFabric(
+  material: string | undefined,
+): string | undefined {
+  const kind = material?.split("_")[0];
+  if (kind === "silk") return "satin";
+  if (kind === "cloth" || kind === "canvas" || kind === "velour")
+    return "cotton";
+  return fabric(kind)?.kind === "file" ? kind : undefined;
+}

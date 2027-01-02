@@ -30,16 +30,36 @@ describe("fabricMapsFor eviction", () => {
     assert.notEqual(fabricMapsFor("denim", geometry()), a);
   });
 
+  it("only loads color on low detail, and shares it with high detail", () => {
+    const g = geometry();
+    const low = fabricMapsFor("fur", g, false);
+    const high = fabricMapsFor("fur", g);
+    assert.ok(low && high);
+    assert.equal(low.normalMap, null);
+    assert.equal(low.surfaceMap, null);
+    assert.ok(high.normalMap && high.surfaceMap);
+    assert.equal(low.map.source, high.map.source);
+    assert.notEqual(low, high);
+    assert.equal(fabricMapsFor("fur", g, false), low);
+  });
+
   it("disposes the clones and rebuilds after the geometry is disposed", () => {
-    for (const id of ["denim", "plaid"]) {
+    for (const id of ["denim", "plaid", "fur"]) {
       const g = geometry();
       const first = fabricMapsFor(id, g);
       assert.ok(first);
       let disposed = 0;
       first.map.addEventListener("dispose", () => disposed++);
       first.normalMap?.addEventListener("dispose", () => disposed++);
+      first.surfaceMap?.addEventListener("dispose", () => disposed++);
       g.dispose();
-      assert.equal(disposed, first.normalMap ? 2 : 1, id);
+      assert.equal(
+        disposed,
+        1 +
+          Number(Boolean(first.normalMap)) +
+          Number(Boolean(first.surfaceMap)),
+        id,
+      );
       assert.notEqual(fabricMapsFor(id, g), first, id);
     }
   });
