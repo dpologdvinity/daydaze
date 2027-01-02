@@ -10,6 +10,7 @@ export const CLIENT_SPECS = [
   "avatar.spec.ts",
   "budgets.spec.ts",
   "city.spec.ts",
+  "festival-decor.spec.ts",
   "hud-a11y.spec.ts",
   "real-city.spec.ts",
   "secret-journal.spec.ts",

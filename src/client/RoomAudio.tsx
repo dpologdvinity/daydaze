@@ -2,9 +2,16 @@
 // venues, an ambience bed in open places, and the click and unlock hooks.
 // Mounted once by App.tsx; it renders nothing and drives src/audio/ from the
 // current room, time of day and the player's record or car-radio pick.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { activeTier } from "../game/core/age.ts";
 import { eventTrack } from "../game/events/events.ts";
+import { useCityDateSnapshot } from "./city/weather/season.ts";
+import {
+  cityFestivalAudio,
+  roomFestivalAudio,
+  roomFestivalCue,
+  festivalRoomMix,
+} from "./city/events/festivalAudio.ts";
 import { nightClock } from "./city/events/eventClocks.ts";
 import { getSharedAudioBus } from "../audio/audioBus.ts";
 import type { TrackId } from "../audio/proceduralJukebox.ts";
@@ -16,7 +23,6 @@ import {
 } from "../audio/worldSounds.ts";
 import {
   AMBIENCE_IDS,
-  ambienceFor,
   filesCover,
   hasMusicBed,
   soundsFor,
@@ -198,6 +204,24 @@ export function RoomAudio({
     return () => window.clearInterval(id);
   }, [room]);
 
+  // An eligible festival locality supplies an optional cue through the same
+  // audio owner, so departure/rollover restores the normal room mix.
+  const clock = useCityDateSnapshot();
+  const cityCue = cityFestivalAudio.use().sound;
+  const roomCue = roomFestivalAudio.use();
+  const tier = activeTier();
+  const cue = useMemo(
+    () =>
+      roomFestivalCue({
+        room,
+        transportRoom,
+        citySound: cityCue,
+        roomCue,
+        clock,
+        tier,
+      }),
+    [clock, cityCue, roomCue, room, tier, transportRoom],
+  );
   // underwater (open water, dives): the ambience mix muffles to a submerged bed
   const submerged = submergedView.use().on;
   // Files that failed to load fall back to the room's synthesized audio.
@@ -205,14 +229,16 @@ export function RoomAudio({
     () => new Set(),
   );
   // per-bed target volumes (0 to 1) for the looped sound files here and now
-  const fileLevels = ambienceFor(
+  const { override, fileLevels } = festivalRoomMix({
     room,
     neighborhood,
     hour,
     inPark,
     submerged,
-    Boolean(pick ?? nightTrack),
-  );
+    pick,
+    nightTrack,
+    cue,
+  });
   // true when a looped file already supplies the room's music
   const hasBed = hasMusicBed(fileLevels, failed);
   // the synthesizer loads with the first unlock, not with the first paint
@@ -226,7 +252,7 @@ export function RoomAudio({
         // music sits under the room, not over it
         jukebox.setMusicVolume(0.35);
         // a file music bed stands in for the room's default track
-        const track = pick ?? nightTrack ?? (hasBed ? undefined : MUSIC[room]);
+        const track = override ?? (hasBed ? undefined : MUSIC[room]);
         if (track) {
           if (jukebox.getCurrentTrack() !== track || !jukebox.isPlaying())
             jukebox.playTrack(track);
@@ -238,7 +264,7 @@ export function RoomAudio({
     return () => {
       live = false;
     };
-  }, [room, unlocked, pick, nightTrack, hasBed]);
+  }, [room, unlocked, override, hasBed]);
 
   // fileLevels is a new object every render; the string key (and the ref it
   // guards) makes the effect below re-run only when a level really changes
