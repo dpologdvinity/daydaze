@@ -93,7 +93,6 @@ Run from the repo root with `node`; they post-process finished GLBs (sharp or gl
 - Dev-only helpers read the raw build in `blender/.cache/out`, not `public/`.
 - Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/core/credits.ts`.
 
-
 ### Dense Barbarian hair
 
 The near sculpt retains all 1,732,431 distinct source triangles. The 25
