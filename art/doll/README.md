@@ -100,8 +100,12 @@ The near sculpt retains all 1,732,431 distinct source triangles. The 25
 extra index triangles in the source are duplicate face records removed
 during import. The fitted scalp cap adds 680 triangles. The distant model
 is built separately, so the crowd simplification never modifies the near
-sculpt. If a trial optimizer converted the source PNGs, restore them using
+sculpt. The female and male distant copies retain 2,716 and 2,720
+triangles respectively with their small texture atlases. If a trial
+optimizer converted the source PNGs, restore them using
 `restore-barbarian-maps.py <source textures directory> <near GLBs>`.
+Run `restore-barbarian-maps.py --color-only <distant GLBs>` to match the
+distant root tint while keeping the smaller texture maps.
 Generate the texture-only 1k twins with `hair-texture-variant.mjs` before
 running `split-large-hair-glb.py` on each near file and each 1k twin.
 The generated `-geometry.bin` companions must ship beside their GLBs;

@@ -8,11 +8,36 @@ import sys
 from pathlib import Path
 
 
+def match_source_color(doc):
+    # The opaque texels are white, with the authored gold tone carried by
+    # baseColorFactor. The root cap uses the combined source color.
+    def srgb(value):
+        encoded = 12.92 * value if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+        return max(0, min(255, round(255 * encoded)))
+    material = next(m for m in doc["materials"] if m["name"] == "hair_original_barbarian-long_0")
+    factor = material["pbrMetallicRoughness"]["baseColorFactor"][:3]
+    material["extras"]["hair_source_color"] = "#" + "".join(f"{srgb(c):02x}" for c in factor)
+
+
+def write_glb(path, doc, binary):
+    encoded = json.dumps(doc, separators=(",", ":")).encode()
+    encoded += b" " * (-len(encoded) % 4)
+    total = 28 + len(encoded) + len(binary)
+    payload = struct.pack("<4sII", b"glTF", 2, total)
+    payload += struct.pack("<I4s", len(encoded), b"JSON") + encoded
+    payload += struct.pack("<I4s", len(binary), b"BIN\0") + binary
+    path.write_bytes(payload)
+
+
 def restore(path, textures):
     original = path.read_bytes()
     length = struct.unpack_from("<I", original, 12)[0]
     doc = json.loads(original[20:20 + length])
     binary = original[28 + length:]
+    match_source_color(doc)
+    if textures is None:
+        write_glb(path, doc, binary)
+        return
     replacements = []
     restored = set()
     for i, image in enumerate(doc["images"]):
@@ -64,26 +89,12 @@ def restore(path, textures):
             del extensions["EXT_texture_webp"]
             if not extensions:
                 texture.pop("extensions")
-    # The source base map's opaque texels are white; its authored gold
-    # pitch comes from baseColorFactor. Root-cap color must include that
-    # factor while dye normalization continues to use the raw map luminance.
-    def srgb(value):
-        encoded = 12.92 * value if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
-        return max(0, min(255, round(255 * encoded)))
-    material = next(m for m in doc["materials"] if m["name"] == "hair_original_barbarian-long_0")
-    factor = material["pbrMetallicRoughness"]["baseColorFactor"][:3]
-    material["extras"]["hair_source_color"] = "#" + "".join(f"{srgb(c):02x}" for c in factor)
     doc["buffers"][0]["byteLength"] = len(out)
-    encoded = json.dumps(doc, separators=(",", ":")).encode()
-    encoded += b" " * (-len(encoded) % 4)
-    total = 28 + len(encoded) + len(out)
-    payload = struct.pack("<4sII", b"glTF", 2, total)
-    payload += struct.pack("<I4s", len(encoded), b"JSON") + encoded
-    payload += struct.pack("<I4s", len(out), b"BIN\0") + out
-    path.write_bytes(payload)
+    write_glb(path, doc, out)
 
 
 if __name__ == "__main__":
-    folder = Path(sys.argv[1])
+    # Distant models retain their small atlases, only adjusting the root tint.
+    folder = None if sys.argv[1] == "--color-only" else Path(sys.argv[1])
     for filename in sys.argv[2:]:
         restore(Path(filename), folder)
