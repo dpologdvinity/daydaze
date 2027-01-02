@@ -175,9 +175,8 @@ STYLES: dict[str, dict] = {
     "hijab": {
         "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.14,
         "textures": True, "original_maps": True, "authored_normals": True,
-        "tris": FULL, "drape": True, "crown_ease": 0.14,
+        "tris": FULL, "drape": True, "crown_ease": 0.20,
         "front_ease": 0.012, "hijab_opening": 0.045, "smooth_body": True,
-        "lift": 0.008,
     },
     # harsh4756, CC-BY
     "turban": {"src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.32, "flat": True, "offset": (0.0, 0.012, 0.01)},
@@ -1147,8 +1146,19 @@ def build_style(ctx, sid, opts):
         ids = skin[np.array([[hit[1] for hit in row] for row in hits])]
         mix = 1 / np.maximum(np.array([[hit[2] for hit in row] for row in hits]), 0.001)
         mix /= mix.sum(axis=1, keepdims=True)
-        weights = np.einsum("ij,ijk->ik", mix, ctx.W[ids])
+        # Keep the photographed inner lining inside the crown, and let the
+        # lower drape gradually follow the upper torso as the head tilts.
+        head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+        drape = np.clip((head_height - 0.035 - co[:, 2]) / 0.14, 0, 1)
+        drape = drape * drape * (3 - 2 * drape)
+        weights = np.zeros_like(ctx.W[near])
+        weights[:, ctx.BONES.index(ctx.HEAD)] = 1 - drape
+        weights[:, ctx.BONES.index("mixamorig:Spine2")] = drape
         keys = {k: np.einsum("ij,ijk->ik", mix, d[ids]) for k, d in ctx.KEYS.items()}
+        # Cloth must not follow the face's blinking or mouth expressions.
+        for k in ("blink", "smile", "gurn"):
+            if k in keys:
+                keys[k] = np.zeros_like(keys[k])
         proxies.attach(ctx, ob, weights, keys)
     else:
         proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
