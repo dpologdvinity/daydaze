@@ -41,3 +41,11 @@ The city's timed and one-off events as seen from the client: the park band, the 
 - Everything here is mounted only near its place or during its event, and uses instancing or merged meshes to stay inside the low-tier budget; frame callbacks reuse scratch objects (a few call collision or schedule helpers that return small arrays).
 - Events that can set off sound use the shared audio helpers in `src/audio/`.
 - New events register a clock in `eventClocks.ts`, a pure schedule in `src/game/city/events/` and, if dev-triggerable, an entry in `DEV_EVENTS`.
+
+Street performances, the Wandering Wardrobe and Plaza Afterglow rotate on
+the shared wall clock, one four-minute pop-up per half-hour. Each returns
+every three slots; the plaza location and stock are deterministic.
+`PopUpEvents.tsx` marks a live site with a host, and the city event popup
+offers a location, countdown and action. Signed-in attendance uses the
+existing city-event progress endpoint. The traveling merchant sells one
+personal, half-price wardrobe find through the current thrift wallet rules.

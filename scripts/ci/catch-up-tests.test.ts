@@ -9,7 +9,7 @@ import {
   chooseBase,
   COMPARE_CAP,
 } from "./catch-up-tests.ts";
-import type { Footprint } from "../merge-train/interact.ts";
+import type { Footprint } from "./interact.ts";
 import type { Selection } from "../select-tests.ts";
 
 const fp = (
