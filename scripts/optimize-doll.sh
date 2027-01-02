@@ -116,7 +116,14 @@ for src in "${files[@]}"; do
   # ones, no head-shape keys and a 128 px atlas, never simplified)
   if [ -f "$IN/$name-lo.glb" ]; then
     if [[ "$name" == hair-* ]]; then
-      node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb" --hair
+      far_source="$IN/$name-lo.glb"
+      # Shoulder curls' global simplification leaves gaps at the rear nape.
+      # Extend the original source-textured cap before compressing the crowd mesh.
+      if [[ "$name" == hair-mid-curly || "$name" == hair-mid-curly-m ]]; then
+        far_source="$LO/$name-lo-nape.glb"
+        python3 "$(dirname "$0")/hair-bake/restore_nape_underlay.py" "$src" "$IN/$name-lo.glb" "$far_source"
+      fi
+      node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$far_source" "$LO/$name-lo-pruned.glb" --hair
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$LO/$name-lo-pruned.glb" "$LO/$name-lo-bare.glb" --bare
       far_texture_size=128
       if [[ "$name" == hair-braided-pigtails || "$name" == hair-braided-pigtails-m ]]; then
