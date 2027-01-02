@@ -177,6 +177,7 @@ import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
 import {
   applyPrize,
+  rewardXp,
   finishShift,
   scorePrize,
   rewardSteal,
@@ -196,6 +197,13 @@ import { RankMoment } from "./ui/panels/Progression.tsx";
 import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { ownLook } from "./ui/state/ownLook.ts";
+import { meetsGoal } from "../game/economy/contracts.ts";
+import {
+  chooseContract,
+  declineContract,
+  finishContractGame,
+  newContractSession,
+} from "../game/economy/contractSession.ts";
 import { clearPending, postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
 import { shiftDesk } from "./ui/state/shiftDesk.ts";
 import { npcDesk } from "./ui/state/npcDesk.ts";
@@ -1695,8 +1703,34 @@ export function App() {
       clearPending();
       return;
     }
-    setSave((s) => applyPrize(s, pending.game, result));
-    const at = postPrize(result.prize, result.daily, result.xp);
+    setSave((s) => {
+      const paid = applyPrize(s, pending.game, result);
+      const contract = finishContractGame(
+        s.contracts ?? newContractSession(now),
+        pending.game,
+        result.prize.grade,
+      );
+      const next = { ...paid, contracts: contract.state };
+      // Accounts receive XP exclusively from the existing server activity settlement.
+      return contract.completed && account.get().me?.isGuest !== false
+        ? rewardXp(
+            next,
+            contract.completed.xp.ladder,
+            contract.completed.xp.amount,
+          )
+        : next;
+    });
+    const accepted = latest.current.contracts?.board.contracts.find(
+      (c) =>
+        c.id === latest.current.contracts?.accepted && c.game === pending.game,
+    );
+    const contractBonus =
+      accepted &&
+      account.get().me?.isGuest !== false &&
+      meetsGoal(accepted.goal, result.prize.grade)
+        ? accepted.xp.amount
+        : 0;
+    const at = postPrize(result.prize, result.daily, result.xp + contractBonus);
     clearPending();
     // an account's score also goes to the server, which pays the real XP
     void reportScore(pending.game, pending.score, at, adoptProgress);
@@ -2147,6 +2181,29 @@ export function App() {
           setCloset={setCloset}
           progression={save.progression}
           shifts={save.shifts}
+          contracts={save.contracts}
+          accountBound={me?.isGuest === false}
+          onOpenContracts={() =>
+            setSave((s) =>
+              s.contracts
+                ? s
+                : { ...s, contracts: newContractSession(Date.now()) },
+            )
+          }
+          onAcceptContract={(id) =>
+            setSave((s) =>
+              s.contracts
+                ? { ...s, contracts: chooseContract(s.contracts, id) }
+                : s,
+            )
+          }
+          onDeclineContract={(id) =>
+            setSave((s) =>
+              s.contracts
+                ? { ...s, contracts: declineContract(s.contracts, id) }
+                : s,
+            )
+          }
           onTitle={(title) => {
             setSave((s) => ({
               ...s,

@@ -14,6 +14,7 @@ validators here (see `../save.ts`).
 | `prizes.ts`                                                       | Minigame prize tiers, personal bests and payouts.                                    |
 | `shifts.ts`                                                       | Paid shifts worked, per job.                                                         |
 | `careers.ts`                                                      | Career ranks derived from lifetime shifts, raises and promotions.                    |
+| `contractSession.ts`                                              | Persistent opt-in offers, activity history and reachable destinations.               |
 | `contracts.ts`                                                    | The contracts board: seeded picks, goals and XP per ladder.                          |
 | `challenges.ts`                                                   | Daily challenges and the day counter.                                                |
 | `shop.ts`                                                         | Shop catalog, prices, purchases and worn-item gating.                                |
