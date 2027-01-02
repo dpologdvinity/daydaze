@@ -203,10 +203,23 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
+import { galleryConsign } from "./rooms/activities/gallery/consignSession.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/hobbies/museumTrails.ts";
+import {
+  canInspectSecret,
+  inspectSecretSave,
+  nextSecretStop,
+  visibleSecretChains,
+  type SecretChainId,
+} from "../game/hobbies/secretChains.ts";
+import {
+  secretDesk,
+  secretPlayerPosition,
+} from "./rooms/activities/museum/secretJournal.ts";
+import "./rooms/activities/museum/secretJournal.css";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
@@ -387,6 +400,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/panels/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const SecretJournalPanel = lazy(() =>
+  import("./rooms/activities/museum/SecretJournalPanel.tsx").then((m) => ({
+    default: m.SecretJournalPanel,
   })),
 );
 const TrailPanel = lazy(() =>
@@ -768,6 +786,26 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
   useMuseumDonations(save, latest, setSave);
+  useLayoutEffect(
+    () => secretDesk.set({ journal: save.secretChains }),
+    [save.secretChains],
+  );
+  // Play the inspection cue only after a local clue actually lands in the save.
+  const pendingSecret = useRef<{ id: SecretChainId; step: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    const pending = pendingSecret.current;
+    if (!pending || (save.secretChains?.steps[pending.id] ?? 0) <= pending.step)
+      return;
+    pendingSecret.current = null;
+    void playSoundFile(
+      nextSecretStop(save.secretChains, pending.id)
+        ? "craft-paper"
+        : "find-discovery",
+      0.5,
+    );
+  }, [save.secretChains]);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1462,6 +1500,30 @@ export function App() {
         })),
     });
     return () => pottery.set({ commit: null });
+  }, []);
+  // Gallery 44 consignment desk reads the saved shelf pots, consigned state,
+  // and coins and writes them back in one save update.
+  useEffect(
+    () =>
+      galleryConsign.set({
+        pots: save.pots,
+        consigned: save.consigned,
+        coins: save.coins,
+      }),
+    [save.pots, save.consigned, save.coins],
+  );
+  useEffect(() => {
+    galleryConsign.set({
+      commit: (next) =>
+        setSave((s) => ({
+          ...s,
+          pots: next.pots,
+          pottery: next.pots.at(-1) ?? null,
+          consigned: next.consigned,
+          coins: next.coins,
+        })),
+    });
+    return () => galleryConsign.set({ commit: null });
   }, []);
   // Petal & Stem's panel reads the saved bouquet and coins and writes them back
   useEffect(
@@ -2301,6 +2363,37 @@ export function App() {
                   ),
                 )
               }
+            />
+          </LazyPanel>
+        )}
+        {visibleSecretChains(venue, save.secretChains).length > 0 && (
+          <LazyPanel>
+            <SecretJournalPanel
+              room={here.room}
+              venue={venue}
+              journal={save.secretChains}
+              onInspect={(id) => {
+                const position = secretPlayerPosition(
+                  here.room,
+                  venue,
+                  playerSpot,
+                );
+                const journal = latest.current.secretChains;
+                if (
+                  !position ||
+                  traveling.current ||
+                  !canInspectSecret(journal, id, venue, position)
+                )
+                  return;
+                pendingSecret.current = { id, step: journal?.steps[id] ?? 0 };
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = inspectSecretSave(s, id, venue, position);
+                  return next === s
+                    ? s
+                    : payHobbyMilestones(next, signupPending);
+                });
+              }}
             />
           </LazyPanel>
         )}

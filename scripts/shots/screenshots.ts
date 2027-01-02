@@ -4680,6 +4680,28 @@ const SHOTS: {
     },
   },
   {
+    // Planned annual calendar in the existing date preview, with weekly events intact.
+    name: "annual-festival-calendar",
+    query: "room=city&date=2027-10-31",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
+      );
+      await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
+        timeout: 120_000,
+      });
+      const cal = page.getByRole("region", { name: "Annual festivals" });
+      await expect(cal).toBeVisible();
+      await expect(cal).toContainText("Haunted October");
+      await cal.scrollIntoViewIfNeeded();
+    },
+  },
+  {
     // Open the discovery panel through the normal game menu.
     name: "happening-now",
     query: "room=plaza&time=12:00",
@@ -6223,6 +6245,10 @@ const SHOTS: {
   lineupShot("jewelry-ears-men", "men=1", "jewel-ears"),
   lineupShot("jewelry-necks-men", "men=1", "jewel-necks"),
   lineupShot("jewelry-necks", "", "jewel-necks"),
+  lineupShot("jewelry-over-neck", "", "jewel-over-neck"),
+  lineupShot("jewelry-over-neck-men", "men=1", "jewel-over-neck"),
+  lineupShot("jewelry-over-wrist", "", "jewel-over-wrist"),
+  lineupShot("jewelry-over-wrist-men", "men=1", "jewel-over-wrist"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
   lineupShot("glasses-1", "", "glasses-1"),
@@ -6402,6 +6428,38 @@ const SHOTS: {
   lineupShot("doll-dresses-pose", `wears=${DRESS_WEARS[0] ?? ""}`, "pose"),
   lineupShot("doll-dresses-sit", `wears=${DRESS_WEARS[3] ?? ""}`, "sit"),
   lineupShot("doll-skirts-dance", `wears=${BOTTOM_WEARS[6] ?? ""}`, "dance"),
+  // Close seated fits for the three lengthened helper skirts (#236).
+  // Single held poses keep the garment large enough to see skin intersections.
+  lineupShot(
+    "wardrobe-maxi-feminine",
+    "holds=sit-crossed&wears=tee~f0e5d6.maxi-skirt~447d9a.fur-jacket~e8e2ff&studio=1&cam=1.8,.85,.75&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-gown-feminine",
+    "holds=sit-crossed&wears=sequin-gown~eab76f&studio=1&cam=.5,.85,2.15&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-sundress-feminine",
+    "holds=sit-hug-knee&wears=sundress~b766d6&weight=100&studio=1&cam=.5,.85,2.2&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-maxi-masculine",
+    "holds=sit-crossed&wears=tee~f0e5d6.maxi-skirt~447d9a.fur-jacket~e8e2ff&studio=1&cam=1.8,.85,.75&target=0,.65,0&men=1",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-gown-masculine",
+    "holds=sit-crossed&wears=sequin-gown~eab76f&studio=1&cam=.5,.85,2.15&target=0,.65,0&men=1",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-sundress-masculine",
+    "holds=sit-hug-knee&wears=sundress~b766d6&weight=100&studio=1&cam=.5,.85,2.2&target=0,.65,0&men=1",
+    "sit",
+  ),
   lineupShot(
     "doll-bottoms-men",
     `men=1&wears=${BOTTOM_WEARS[0] ?? ""}`,

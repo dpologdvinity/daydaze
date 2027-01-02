@@ -332,7 +332,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "surf-shack":
     "Swell Surf Co. Grab a beach chair, or paddle out and ride a wave: lean to stay in the pocket, trick when you're charged.",
   gallery:
-    "Gallery 44. Walk the show, sit on the bench, or paint at the easel: hang your piece and it stays on the open wall.",
+    "Gallery 44. Walk the show, sit on the bench, consign a pot at the desk, or paint at the easel: hang your piece and it stays on the open wall.",
   patisserie:
     "Sucre. Take a table under the chandelier, or build a macaron tower on the marble stand: drop each one dead over the last.",
   florist:
