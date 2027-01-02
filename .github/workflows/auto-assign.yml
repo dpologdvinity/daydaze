@@ -4,6 +4,11 @@ name: auto-assign
 # this assigns the owner to anything opened without an assignee.
 # pull_request_target gives Dependabot's PRs a token that may assign; the job
 # never checks out or runs the PR's code, so that event is safe here.
+# Not a required check, and it uses no secrets: the default GITHUB_TOKEN does
+# the assigning. Called by nothing; GitHub fires it on issue and PR creation.
+# issues: write assigns the issue; pull-requests: write is for the PR case.
+# The per-number concurrency group keeps a burst of edits on one item from
+# running twice (an item opened with an owner assigned skips the job).
 on:
   issues:
     types: [opened]

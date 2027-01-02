@@ -2,6 +2,10 @@ name: PR title
 # The repo asks for Conventional Commit PR titles (AGENTS.md): feat(net): ...
 # This fails a PR whose title does not follow the form. It is not a required
 # check, so it never blocks an auto-merge; it just turns red.
+# No secrets and no write access. The job below takes the title through an env
+# var and a bash regex; the same pattern is documented in AGENTS.md "Commits".
+# Nothing calls this file. The concurrency group is per PR so a fast edit
+# of the title replaces the run for the old title.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -62,6 +66,7 @@ jobs:
       - env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
+          # type, optional lowercase scope, optional `!`, colon, space, text
           re='^(feat|fix|refactor|test|chore|docs|perf|ci|build|revert|style)(\([a-z0-9-]+\))?!?: .+'
           if [[ ! "$TITLE" =~ $re ]]; then
             echo "::error title=PR title::\"$TITLE\" is not a Conventional Commit title, for example: fix(net): stop dropping the first packet"

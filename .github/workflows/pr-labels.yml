@@ -7,6 +7,12 @@ name: pr-labels
 # progress") describe the issue's own progress and stay off PRs.
 # pull_request_target gives the job a token that may label; it never checks
 # out or runs the PR's code, and the body is read only through env.
+# Not a required check, no secrets: the default GITHUB_TOKEN labels. The
+# workflow-level `permissions: {}` drops every scope; each job asks for issues
+# and pull-requests write, because labels on a PR go through the issues API.
+# Jobs: `from-issues` (PR events: copy labels from the linked issues) and
+# `to-prs` (issue label events: push one label to the open PRs that link
+# the issue). Nothing calls this file.
 on:
   pull_request_target:
     types: [opened, reopened, edited, ready_for_review]
