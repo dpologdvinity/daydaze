@@ -1,5 +1,7 @@
 # Dream city implementation plan
 
+Status: done (foundation landed on main as `b32a0477`, the landmark batch as `e0f1c6263`, both 2026-11-17; follow-ups #10, #11 and #12 are closed).
+
 > Execution: use superpowers:executing-plans, with independent asset and pure
 > planner tasks delegated under superpowers:dispatching-parallel-agents.
 
@@ -52,7 +54,7 @@ do not draw their apartment walls under the replacements.
 ## Task 1: Authored architecture library
 
 Files: art/city/build_dream_city.py, public/models/city-dream/architecture.glb,
-src/game/city/dreamCosts.generated.ts.
+src/game/city/dreamCosts.generated.ts (now `src/game/city/buildings/dreamCosts.generated.ts`).
 
 - [x] Build twelve distinct families: observatory, conservatory, palazzo,
       theater, ribbon, pagoda, heritage, shell, sail, storybook, lantern, terrace.
@@ -85,7 +87,7 @@ Files: src/game/city/buildings/dream.ts, dream.test.ts, plan.ts, budget.ts, rele
 
 ## Task 3: Renderer, visual review and handoff
 
-Files: src/client/city/DreamBuildings.tsx, CityScene.tsx,
+Files: src/client/city/DreamBuildings.tsx (now `src/client/city/buildings/dreamMeshes.ts`), CityScene.tsx,
 scripts/shots/screenshots.ts, docs/assets.md, docs/VISION.md.
 
 - [x] Instance each family/LOD with per-instance culling. Texture and weather

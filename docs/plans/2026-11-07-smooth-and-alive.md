@@ -1,5 +1,7 @@
 # Smooth and alive (owner, 2026-11-07)
 
+Status: done (merged 2026-11-07 from `feat/motion`, `perf/smooth`, `feat/hair` and `feat/real-cars-2`; see "Done 2026-11-07" below). Its follow-ups moved into [2026-11-11-handoff.md](2026-11-11-handoff.md).
+
 Starts once the open worktrees (yacht, cove2, motels, park budget, benches,
 band shell, pottery, florist, garden) are merged. Owner's words: "the gameplay
 is too slow/laggy, the player walks too slow, use the Mixamo animations, use
@@ -60,14 +62,14 @@ styles only show at slower speeds.
   underglow and tint working on the new bodies.
 - **Status (branch feat/real-cars):** traffic, the player's own car and the
   dealership now wear Quaternius bodies from `public/models/cars/` (built by
-  `scripts/import-cars.sh` and `art/cars/import.py`; roster mapping, traffic
+  `scripts/import-cars.sh` (now `scripts/imports/import-cars.sh`) and `art/cars/import.py`; roster mapping, traffic
   mix and fixed paints in `src/game/driving/bodies.ts`). Each GLB has meshes
   named paint, glass, trim, tyre, rim and light; near about 3,000 triangles
   (ambulance and school bus about 1,700), `-lo` twin about 830 (the body thinned as one mesh, wheels as discs). Traffic is
   one instanced draw per body and level of detail (`trafficBodies.ts`),
   per-instance paint through a vertex-marked shader. The Sketchfab cars were
   skipped (brands, NC licenses, size). Spinning wheels followed (the GLBs hold one lone wheel, see
-  `src/game/driving/wheels.ts`). Not done: the parked cars along the kerbs (plan kinds
+  `src/game/driving/wheels.ts`). Not done: the parked cars along the curbs (plan kinds
   `car` and `carGlass`, still lofted: `carGeometry.ts`), Speedway karts and
   stock cars (unchanged on purpose).
 
@@ -79,7 +81,7 @@ styles only show at slower speeds.
   fitted to both heads, tintable, with LODs, added to the closet without
   breaking saved looks.
 
-### 1. Results (branch perf/smooth, measured on GitHub runners)
+### Section 1 results (branch perf/smooth, measured on GitHub runners)
 
 Tooling: `scripts/perf-profile.ts` (areas spawn, nightlife, park, beachside,
 pulse; phases arrive / stand / walk; frame times, long tasks, late shader
@@ -123,5 +125,5 @@ Walk speed (2.6 m/s, jog hand-over), 278 motion clips per doll in on-demand pack
 - Men's suit: skin-colored chips poke through the jacket chest (docs/screenshots/hair-men-1.png) — outfit skin-clearance.
 - Park view is 282k tris on low with ~18k headroom: keep new park content priced in budget.ts.
 - Hair polish: dark/orange sparkle spots on men's back view; Quiff forehead highlight.
-- Cars: wheels don't spin (tyres merged into the body); SportsCar2/Cop source glass is thin; night lamps glow faintly; 12 roster cars share 7 bodies; dead taxi/sedan branches in art/transit.
+- Cars: wheels don't spin (tires merged into the body); SportsCar2/Cop source glass is thin; night lamps glow faintly; 12 roster cars share 7 bodies; dead taxi/sedan branches in art/transit.
 - Next from docs/asset-inventory.md "Use next": Downtown MegaKit street pieces, Ultimate Textured Buildings for Chinatown/Koreatown/Little Manila/Arts District, stylized nature for street trees and lawns, beach-diorama loungers for the Water Park, ships for the Marina, butterflies.
