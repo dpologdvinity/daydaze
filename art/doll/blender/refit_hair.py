@@ -108,6 +108,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           materials at full resolution and encoding (no graying, no 1024 px
 #           shrink); its base color is recorded as hair_source_color/_luminance
 #           for the client's runtime dye
+#   body_clearance: lower hair clearance from the body (meters, default 0.004)
 #   smooth_body: skip clear_of_body (hair that may rest in the shoulders)
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
@@ -392,7 +393,7 @@ STYLES: dict[str, dict] = {
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
     # _polybit_ (formerly Digital 3D Vision): fit to its mannequin, then discard it.
     # Keep every source hair triangle, authored normals, and original material maps.
-    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "drape": True},
+    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "crown_ease": 0.12, "body_clearance": 0.016},
     "polybit-pony": {"src": "hair-sketchfab-polybit-elegant-ponytail-b2d82", "head": "headMesh", "tris": math.inf, "textures": True, "original_maps": True, "authored_normals": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True, "swing": (0.0, 0.07, -0.05)},
 }
 
@@ -1062,7 +1063,7 @@ def build_style(ctx, sid, opts):
     if "crown_ease" not in opts:
         co = clear_of_skin(ctx, co)
     if not opts.get("smooth_body"):
-        co = clear_of_body(ctx, co)
+        co = clear_of_body(ctx, co, opts.get("body_clearance", 0.004))
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
