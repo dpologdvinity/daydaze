@@ -859,8 +859,31 @@
   color: var(--lilac);
 }
 
-.challenges li[data-done="true"] {
-  opacity: 0.7;
+.challenge-reward {
+  margin: 0 0 8px;
+  color: var(--lilac);
+  font-size: 13px;
+}
+
+.challenges li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 0;
+}
+
+.challenge-goal {
+  flex: 1 1 200px;
+}
+
+.challenge-ladder {
+  text-transform: capitalize;
+}
+
+.challenges li[data-done="true"] .challenge-goal {
+  opacity: 0.8;
   text-decoration: line-through;
 }
 

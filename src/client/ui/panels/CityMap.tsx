@@ -51,14 +51,9 @@ import {
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 import { walkInFor } from "../../../game/city/buildings/walkIns.ts";
 import { NEIGHBORHOOD_NAMES } from "../../city/here.ts";
-import {
-  CHALLENGE_PAY,
-  challengesFor,
-  dayOf,
-  type ChallengeSave,
-} from "../../../game/economy/challenges.ts";
-import { PRIZE_TABLES } from "../../../game/economy/prizes.ts";
-import { ROOMS, type Spawn } from "../../../game/rooms.ts";
+import type { ChallengeSave } from "../../../game/economy/challenges.ts";
+import type { Spawn } from "../../../game/rooms.ts";
+import { DailyChallenges } from "./DailyChallenges.tsx";
 
 // Opposite corners of the city rectangle; (X0, Z0) is the SVG origin.
 const [X0, Z0] = CITY_BOUNDS[0];
@@ -276,9 +271,6 @@ export function CityMap({
   // An active courier run locks map travel (you must drive the cargo) and sets the drop contact.
   const { run } = courierDesk.use();
   const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
-  // Challenges reached today (the save may hold an older day's list, so compare days).
-  const day = dayOf(Date.now());
-  const done = challenges.day === day ? challenges.done : [];
   const panel = useRef<HTMLDivElement>(null);
   // Pointer position and pan at the start of a drag; null when not dragging.
   const dragStart = useRef<{
@@ -1153,25 +1145,12 @@ export function CityMap({
           })}
         </section>
         <EventCalendar />
-        {/* Today's challenges, starred once reached (`done`); targets read "or more" or, for lower-is-better games, "or better" */}
-        <section className="challenges" aria-label="Today's challenges">
-          <h3>Today&apos;s challenges · {CHALLENGE_PAY} coins each</h3>
-          <ul>
-            {challengesFor(day).map((c) => {
-              const table = PRIZE_TABLES[c.game];
-              const hit = done.includes(c.game);
-              return (
-                <li key={c.game} data-done={hit}>
-                  <span aria-hidden="true">{hit ? "★" : "☆"}</span>
-                  {table.label}: {table.format(c.target)}
-                  {table.lower ? " or better" : " or more"}
-                  <small> at {ROOMS[table.room].name}</small>
-                  {hit && <span className="sr-only"> (done)</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <DailyChallenges
+          challenges={challenges}
+          onGo={onGo}
+          travelLocked={Boolean(run)}
+          fareTo={fareTo}
+        />
       </div>
     </div>
   );

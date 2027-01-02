@@ -9,6 +9,7 @@ import {
   EVENT_NIGHT_XP,
   GAME_LADDERS,
   LIFT_XP,
+  prizeXp,
 } from "../../src/game/progression/activities.ts";
 import { WALK_INS } from "../../src/game/city/buildings/walkIns.ts";
 import {
@@ -376,6 +377,31 @@ test("a challenge reached pays its XP bonus once a day", () => {
   assert.equal(base.state.challenges.day, day);
 });
 
+test("all three ladder goals pay the bounded challenge budget, with no bonus for replays or legacy over-cap saves", () => {
+  const day = dayOf(NOW);
+  const challenges = challengesFor(day);
+  let state = freshState();
+  for (const challenge of challenges) {
+    const result = applyScore(state, challenge.game, challenge.target, NOW);
+    assert.ok(result);
+    assert.equal(result.ladder, challenge.ladder);
+    assert.equal(result.xp, prizeXp(challenge.grade, true) + CHALLENGE_XP);
+    state = result.state;
+  }
+  for (const challenge of challenges) {
+    const repeat = applyScore(state, challenge.game, challenge.target, NOW);
+    assert.ok(repeat);
+    assert.equal(repeat.xp, prizeXp(challenge.grade, false));
+    state = repeat.state;
+  }
+  const legacy = freshState();
+  legacy.challenges = { day, done: ["fit-check", "wine-pour", "dance-duet"] };
+  const challenge = challenges[0];
+  const result = applyScore(legacy, challenge.game, challenge.target, NOW);
+  assert.ok(result);
+  assert.equal(result.xp, prizeXp(challenge.grade, true));
+});
+
 test("a request older than the stored challenges keeps them and pays no bonus", () => {
   const day = dayOf(NOW);
   const [first] = challengesFor(day);
@@ -398,8 +424,8 @@ test("a request older than the stored challenges keeps them and pays no bonus", 
 test("a score short of the challenge target pays no bonus", () => {
   const day = dayOf(NOW);
   const [first] = challengesFor(day);
-  const { grades, lower } = PRIZE_TABLES[first.game];
-  const short = lower ? grades[1] * 3 + 100 : Math.max(0, grades[1] / 2 - 1);
+  const { lower } = PRIZE_TABLES[first.game];
+  const short = lower ? first.target + 1 : Math.max(0, first.target - 1);
   const r = applyScore(freshState(), first.game, short, NOW);
   assert.ok(r);
   assert.deepEqual(r.state.challenges.done, []);
