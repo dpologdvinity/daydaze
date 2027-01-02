@@ -20,3 +20,5 @@ Additional pack originals (creators: see each pack page): shoes02, CC-BY. Source
 Additional pack originals (creators: see each pack page): shoes03, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/shoes03.html
 Additional pack originals (creators: see each pack page): suits01, CC0 1.0. Source: https://static.makehumancommunity.org/assets/assetpacks/suits01.html
 Additional pack originals (creators: see each pack page): suits03, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/suits03.html
+
+Individual community originals in `community-236/` include Elvaerwyn’s bib overalls (CC-BY) and jpujolar’s pajamas (CC0), used for the fitted bib overalls and separate pajama top. Exact download URLs and SHA-256 hashes are recorded in the manifests.

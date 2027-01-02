@@ -1,0 +1,22 @@
+# This is a clothes file for MakeHuman Community, exported by MakeClothes 2
+#
+# author: Joan
+# license: CC0
+#
+name Male pajamas2 material
+
+// Color shading attributes
+diffuseColor  0.8000 0.8000 0.8000
+specularColor  0.0000 0.0000 0.0000
+shininess 0.0000
+opacity 1
+
+// Textures
+
+diffuseTexture Pijama.png
+// Settings
+
+transparent False
+alphaToCoverage True
+backfaceCull False
+depthless False
