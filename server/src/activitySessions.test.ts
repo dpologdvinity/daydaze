@@ -188,3 +188,17 @@ describe("activity sessions", () => {
     assert.equal(sessions.cancel("a", id, 1), false);
   });
 });
+
+it("keeps one pending invitation per recipient and rejects stale decline or ready", () => {
+  const { sessions } = setup();
+  const a = sessions.open("a", "relay");
+  const b = sessions.open("b", "relay");
+  assert.ok(a && b);
+  assert.equal(sessions.invite("a", a.id, 1, "c"), true);
+  assert.equal(sessions.invite("b", b.id, 1, "c"), false);
+  assert.equal(sessions.decline("c", a.id, 2), false);
+  assert.equal(sessions.setReady("a", a.id, 2, true), false);
+  assert.equal(sessions.decline("c", a.id, 1), true);
+  assert.equal(sessions.invite("b", b.id, 1, "c"), true);
+  assert.equal(sessions.inviteFor("c")?.from, "b");
+});

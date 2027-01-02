@@ -60,6 +60,7 @@ import { CITY_LAND, Outskirts } from "./buildings/Outskirts.tsx";
 import { Fireworks } from "./events/Fireworks.tsx";
 import { Parade } from "./events/Parade.tsx";
 import { Heist } from "./events/Heist.tsx";
+import { PopUpEvents } from "./events/PopUpEvents.tsx";
 import { CrowdEvents } from "./events/CrowdEvents.tsx";
 import { GridEvents } from "./events/GridEvents.tsx";
 import { CourierMarkers } from "./events/CourierMarkers.tsx";
@@ -887,6 +888,7 @@ export function CityScene({
       <Heist />
       <Chase />
       <CrowdEvents />
+      <PopUpEvents />
       <GridEvents />
       <PlayerPursuit player={player} />
       <CourierMarkers />

@@ -1,0 +1,82 @@
+name: Jewelry fit bake
+# Manual both-body build of the pieces that can sit over clothing. The archive
+# supplies the permitted original imported neck pieces and MakeHuman base is
+# fetched at the same pinned revision as the doll's normal build.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      BLENDER: "5.3.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: original-assets
+          path: source-archive
+          persist-credentials: false
+          sparse-checkout: makehuman/jewelry01
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 15
+      - name: Install Blender
+        timeout-minutes: 20
+        run: |
+          sudo apt-get install -y --no-install-recommends \
+            libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 libgl1 libsm6 libegl1
+          file="blender-${BLENDER}-linux-x64.tar.xz"
+          for base in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/$file" \
+              "$base/Blender${BLENDER%.*}/$file" && break
+          done
+          tar -xJf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-${BLENDER}-linux-x64" >> "$GITHUB_PATH"
+      - name: Fetch base and original neck pieces
+        timeout-minutes: 15
+        run: |
+          bash art/doll/blender/fetch_makehuman.sh --base-only
+          mkdir -p art/doll/blender/.cache/mhassets/clothes
+          for folder in learning_slave_collar_chain punkduck_lace-choker toigo_pearl_necklace; do
+            cp -a "source-archive/makehuman/jewelry01/$folder" art/doll/blender/.cache/mhassets/clothes/
+          done
+          mkdir -p "$RUNNER_TEMP/jewelry-fit/raw" "$RUNNER_TEMP/jewelry-fit/models"
+          git -C source-archive rev-parse HEAD > "$RUNNER_TEMP/jewelry-fit/source-commit.txt"
+      - name: Bake and optimize jewelry
+        timeout-minutes: 55
+        env:
+          JEWELRY_ONLY: "1"
+          JEWELRY_PIECES: velvet-choker,pearl-choker,tennis-choker,chain-choker,cuban,herringbone,collar-torque,beaded-choker,box-chain,rope-chain,solitaire,heart,locket,name-plate,pearl-strand,layered,star,moon,medallion,bar,watch-classic,watch-dress,watch-sport,watch-digital,smartwatch,bangle,bangle-stack,chain-bracelet,charm-bracelet,cuff,tennis-bracelet,beaded-bracelet,collar-chain,lace-choker,pearl-necklace
+        run: |
+          export DOLL_OUT="$RUNNER_TEMP/jewelry-fit/raw"
+          export DOLL_OPT_OUT="$RUNNER_TEMP/jewelry-fit/models"
+          for sex in female male; do
+            DOLL_SEX="$sex" blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py
+            suffix=""
+            if [[ "$sex" == male ]]; then suffix=-m; fi
+            # Keep the existing ordinary and source-density pearl versions.
+            cp "$DOLL_OUT/jewelry-pearl-necklace$suffix.glb" "$DOLL_OUT/pearl-ordinary.glb"
+            DOLL_SEX="$sex" JEWELRY_PIECES=pearl-necklace JEWELRY_DETAIL=high blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py
+            mv "$DOLL_OUT/jewelry-pearl-necklace$suffix.glb" "$DOLL_OUT/jewelry-pearl-necklace$suffix-hi.glb"
+            mv "$DOLL_OUT/pearl-ordinary.glb" "$DOLL_OUT/jewelry-pearl-necklace$suffix.glb"
+          done
+          ONLY='^jewelry-' bash scripts/optimize-doll.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        if: always()
+        with:
+          name: jewelry-fit-${{ github.run_id }}
+          path: ${{ runner.temp }}/jewelry-fit
+          if-no-files-found: error
+          retention-days: 7

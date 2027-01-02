@@ -24,6 +24,7 @@ import {
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photo/photoAssignments.ts";
+import { cleanFirstNight, type FirstNight } from "./firstNight.ts";
 import {
   cleanFarm,
   createDefaultFarm,
@@ -195,6 +196,9 @@ export type SaveV1 = {
   records: RecordId[];
   /** Whether the first-visit walkthrough has been finished or skipped. */
   onboarded: boolean;
+  /** The first-session night out: the chosen path and whether it is done
+   * (firstNight.ts). Absent on saves that predate it, which are never prompted. */
+  firstNight?: FirstNight;
   /** The album: every place you've been, in the order you first went. */
   visited: RoomId[];
   /** Public city collectibles discovered permanently. */
@@ -421,6 +425,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   );
   const garageDamage = cleanGarageDamage(save.get("garageDamage"), garage);
   const photoAssignments = cleanPhotoAssignments(save.get("photoAssignments"));
+  const firstNight = cleanFirstNight(save.get("firstNight"));
   return {
     ...defaults,
     look: validateLook(look) ? unlockedLook(look, wardrobe) : defaults.look,
@@ -483,6 +488,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     visited: cleanVisited(save.get("visited")),
     finds: cleanFinds(save.get("finds")),
     donations: cleanMuseumDonations(save.get("donations")),
+    ...(firstNight ? { firstNight } : {}),
     ...(photoAssignments.length ? { photoAssignments } : {}),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
@@ -554,6 +560,9 @@ export function adoptStoredSave(
   const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   if (carMeets !== merged.carMeets)
     merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
+  // a night finished in either tab stays finished
+  if (current.firstNight?.done && !merged.firstNight?.done)
+    merged = { ...merged, firstNight: current.firstNight };
   const storedPhotos = stored.photoAssignments ?? [];
   const photoAssignments = mergePhotoAssignments(
     storedPhotos,
