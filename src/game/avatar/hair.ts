@@ -91,6 +91,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   braids: ["4c", "mid-back", "middle", "none", "set"],
   afro: ["4b", "shoulder", "none", "none", "bun"],
   "long-straight": ["1", "waist", "middle", "none", "loose"],
+  "choppy-layers": ["2a", "shoulder", "none", "wispy", "loose"],
   "long-curly": ["3a", "mid-back", "middle", "none", "loose"],
   "mid-straight": ["1", "shoulder", "middle", "none", "loose"],
   "mid-wavy": ["2b", "shoulder", "middle", "none", "loose"],
