@@ -23,8 +23,22 @@ credits registries before a PR.
 
 The archived files match `hair/SHA256SUMS` on `original-assets`. Run the
 manual `hair-bake.yml` workflow with `polybit-waves,polybit-pony`, both package
-names above, and `body=both`. The bake is a fit trial, not a verified release:
-compare the resulting near meshes with the source triangle counts and image
-bytes, check authored normals and materials, and inspect both near and distant
-models on both bodies before registering or shipping them. The distant twins are
-independently simplified; evaluate silhouette and scalp coverage in game.
+names above, and `body=both`. The archived originals retain every PNG byte.
+
+Release bake 53277864795 retained all authored triangles and normals plus 680
+root-cap triangles for each body. The source maps total 30.56 MiB, exceeding
+the 25 MiB per-file hosting limit even before geometry. Near models retain
+all three maps at 4096 × 4096. Base color uses quality-97 WebP with exact
+alpha and mean visible RGB difference of 1.966/255. Normal and metallic-
+roughness use lossless WebP. The 1024-pixel texture variants use identical
+geometry to their full-size counterparts.
+
+| Style                | Near triangles | Distant triangles (F/M) | Near size (F/M, MiB) |
+| -------------------- | -------------: | ----------------------: | -------------------: |
+| Waist-length waves   |         82,407 |           2,780 / 2,779 |        19.51 / 19.62 |
+| Elegant low ponytail |        308,916 |           2,780 / 2,780 |        22.76 / 22.91 |
+
+The distant versions are simplified independently, with all 680 root-cap
+triangles retained. The ponytail's separate black bow keeps its source
+material and can be dyed independently. The chooser tiles were generated in
+run 53279293934.
