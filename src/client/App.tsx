@@ -4,6 +4,7 @@
 // ?online=1. Everything else gets state and setters through props. Mounted by
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
+import { submitDesign } from "../game/home/designCommissions.ts";
 import {
   lazy,
   useCallback,
@@ -2603,9 +2604,46 @@ export function App() {
               }}
             />
             <ApartmentPanel
+              key={`${me?.id ?? "offline"}:${save.profileId ?? save.name}`}
               home={save.home}
               stash={save.stash}
               onChange={setHome}
+              canAcceptCommission={me?.isGuest !== false || cloudReady}
+              onCommission={(draft) => {
+                const identity = account.get();
+                if (
+                  identity.me?.id !== me?.id ||
+                  (identity.me?.isGuest === false && !identity.cloudReady) ||
+                  !sameSaveIdentity(latest.current, save) ||
+                  !submitDesign(
+                    latest.current.home,
+                    latest.current.stash,
+                    latest.current.designPortfolio,
+                    draft,
+                  )
+                )
+                  return false;
+                setSave((current) => {
+                  if (!sameSaveIdentity(current, save)) return current;
+                  const accepted = submitDesign(
+                    current.home,
+                    current.stash,
+                    current.designPortfolio,
+                    draft,
+                  );
+                  return accepted
+                    ? payHobbyMilestones(
+                        {
+                          ...current,
+                          home: accepted.home,
+                          designPortfolio: accepted.portfolio,
+                        },
+                        identity.signupPending,
+                      )
+                    : current;
+                });
+                return true;
+              }}
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}

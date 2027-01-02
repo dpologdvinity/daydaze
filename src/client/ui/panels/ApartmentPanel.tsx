@@ -7,6 +7,12 @@
 // panel works by touch and keyboard. Styles: `.home-*` in `../styles/panels.css`.
 // Lazy-loaded and mounted by `App.tsx` while the player is in the apartment.
 
+import { DesignCommissions } from "./DesignCommissions.tsx";
+import {
+  submitDesign,
+  type DesignDraft,
+  type DesignId,
+} from "../../../game/home/designCommissions.ts";
 import { Panel } from "../kit/index.ts";
 import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
 import type { CookingRun } from "../../../game/hobbies/cooking.ts";
@@ -56,9 +62,11 @@ type Change = (items: Furniture[] | null, cue: ApartmentCue) => void;
  * `save` and `onCook` feed the cooking panel.
  */
 export function ApartmentPanel({
-  home,
+  home: savedHome,
   stash,
-  onChange,
+  onChange: saveHome,
+  onCommission,
+  canAcceptCommission,
   onShelf,
   children,
   save,
@@ -67,11 +75,23 @@ export function ApartmentPanel({
   home: HomeSave;
   stash: Stash;
   onChange: (home: HomeSave) => void;
+  onCommission: (draft: DesignDraft) => boolean;
+  canAcceptCommission: boolean;
   onShelf: () => void;
   children?: ReactNode;
   save: SaveV1;
   onCook: (run: CookingRun) => void;
 }) {
+  // Private plans reuse the normal editor; only explicit acceptance writes the home.
+  const [draft, setDraft] = useState<DesignDraft | null>(null);
+  const [commissions, setCommissions] = useState(false);
+  const home = draft
+    ? { ...savedHome, furniture: [...draft.after] }
+    : savedHome;
+  const onChange = (next: HomeSave) => {
+    if (draft) setDraft({ ...draft, after: next.furniture });
+    else saveHome(next);
+  };
   // Sub-panels that take over the whole panel while open.
   const [cooking, setCooking] = useState(false);
   const [growing, setGrowing] = useState(false);
@@ -86,6 +106,25 @@ export function ApartmentPanel({
   // The status line at the bottom, announced politely.
   const [note, setNote] = useState("");
 
+  const resetSelection = () => {
+    setChoice(null);
+    setPicked(null);
+    setMoving(false);
+    setNote("");
+  };
+  const startDesign = (id: DesignId) => {
+    resetSelection();
+    setDraft({ id, before: savedHome.furniture, after: savedHome.furniture });
+  };
+  const cancelDesign = () => {
+    resetSelection();
+    setDraft(null);
+    playApartmentCue("cancel");
+  };
+  const canSubmit =
+    canAcceptCommission &&
+    draft !== null &&
+    submitDesign(savedHome, stash, save.designPortfolio, draft) !== null;
   // Commits a helper's result: null means it did not fit (note only), else
   // saves the new furniture, plays `cue` and shows `done`.
   const apply = (next: Furniture[] | null, done: string, cue: ApartmentCue) => {
@@ -197,6 +236,7 @@ export function ApartmentPanel({
     >
       <button
         type="button"
+        disabled={draft !== null}
         aria-pressed={home.locked}
         onClick={() => {
           onChange(toggleLock(home));
@@ -207,6 +247,7 @@ export function ApartmentPanel({
       </button>
       <button
         type="button"
+        disabled={draft !== null}
         aria-pressed={home.guests === "use"}
         onClick={() => {
           onChange(toggleGuests(home));
@@ -215,10 +256,14 @@ export function ApartmentPanel({
       >
         Guests: {home.guests === "use" ? "can use things" : "look only"}
       </button>
-      <button type="button" onClick={onShelf}>
+      <button type="button" disabled={draft !== null} onClick={onShelf}>
         Practice at the shelf
       </button>
-      <button type="button" onClick={() => setCooking(true)}>
+      <button
+        type="button"
+        disabled={draft !== null}
+        onClick={() => setCooking(true)}
+      >
         Home cooking
       </button>
       <button
@@ -228,11 +273,44 @@ export function ApartmentPanel({
         Photo album
       </button>
       {ADULT_OK && (
-        <button type="button" onClick={() => setGrowing(true)}>
+        <button
+          type="button"
+          disabled={draft !== null}
+          onClick={() => setGrowing(true)}
+        >
           Grow garden
         </button>
       )}
-      {children}
+      <button
+        type="button"
+        aria-expanded={commissions}
+        disabled={draft !== null}
+        onClick={() => setCommissions(!commissions)}
+      >
+        Design commissions
+      </button>
+      {commissions && (
+        <DesignCommissions
+          draft={draft}
+          portfolio={save.designPortfolio}
+          onStart={startDesign}
+          onCancel={cancelDesign}
+          canSubmit={canSubmit}
+          onSubmit={() => {
+            if (!draft || !canSubmit) return;
+            if (!onCommission(draft)) {
+              setNote(
+                "The saved home changed or is not ready. Your draft is still here.",
+              );
+              return;
+            }
+            setDraft(null);
+            resetSelection();
+            playApartmentCue("place");
+          }}
+        />
+      )}
+      {!draft && children}
       <fieldset>
         <legend>Furniture</legend>
         <p>Buy more at the Thrift Temple.</p>

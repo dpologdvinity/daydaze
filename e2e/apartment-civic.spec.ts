@@ -202,6 +202,104 @@ test("apartment: place, rotate and remove furniture, lock the door, and it persi
   expect(errors).toEqual([]);
 });
 
+test("apartment design commissions preserve drafts, accept three themes and keep portfolio prints", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=apartment`);
+  const panel = page.getByRole("region", { name: "Decorate your apartment" });
+  const desk = panel.getByRole("region", { name: "Design commissions" });
+  const open = panel.getByRole("button", {
+    name: "Design commissions",
+    exact: true,
+  });
+  await open.click({ timeout: 150_000 });
+  const place = async (name: string, cell: string, look?: string) => {
+    await panel
+      .getByRole("button", { name: new RegExp("^" + name + " \\(") })
+      .click();
+    if (look)
+      await panel.getByRole("button", { name: look, exact: true }).click();
+    await panel.getByRole("button", { name: cell, exact: true }).click();
+  };
+  await desk.getByRole("button", { name: "Start Rose-hour lounge" }).click();
+  await place("Velvet sofa", "Empty cell 1, 1", "Pink velvet");
+  await expect(
+    desk.getByRole("button", { name: "Apply design and save portfolio" }),
+  ).toBeDisabled();
+  expect((await readSave(page)).home?.furniture ?? []).toHaveLength(0);
+  await desk.getByRole("button", { name: "Cancel draft" }).click();
+  await expect(
+    panel.getByRole("button", { name: "Empty cell 1, 1", exact: true }),
+  ).toBeVisible();
+  await desk.getByRole("button", { name: "Start Rose-hour lounge" }).click();
+  await place("Velvet sofa", "Empty cell 1, 1", "Pink velvet");
+  await place("Floor lamp", "Empty cell 5, 1");
+  await expect(desk.getByRole("status")).toContainText("Quality 100%");
+  await desk
+    .getByRole("button", { name: "Apply design and save portfolio" })
+    .click();
+  await expect
+    .poll(async () => Object.keys((await readSave(page)).designPortfolio ?? {}))
+    .toEqual(["lounge"]);
+  await expect
+    .poll(async () => (await readSave(page)).home?.furniture?.length)
+    .toBe(2);
+  await desk.getByRole("button", { name: "Start Quiet cream retreat" }).click();
+  await place("Sunny bed", "Empty cell 1, 3", "Cream");
+  await place("Monstera", "Empty cell 5, 3");
+  await desk
+    .getByRole("button", { name: "Apply design and save portfolio" })
+    .click();
+  await desk
+    .getByRole("button", { name: "Start Teal creative studio" })
+    .click();
+  await place("Round table", "Empty cell 5, 4", "Teal");
+  await place("Record shelf", "Empty cell 1, 6");
+  await desk
+    .getByRole("button", { name: "Apply design and save portfolio" })
+    .click();
+  await expect(desk.getByText("3 / 3 portfolio briefs")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await readSave(page)).progression?.hobbies?.filter((id) =>
+          id.startsWith("design:"),
+        ).length,
+    )
+    .toBe(3);
+  await desk
+    .getByText("Rose-hour lounge · Accepted · Quality 100%", { exact: true })
+    .click();
+  const downloaded = page.waitForEvent("download");
+  await desk.getByRole("button", { name: "Save portfolio print" }).click();
+  expect((await downloaded).suggestedFilename()).toMatch(/\.png$/);
+  await expect(desk.getByRole("status")).toHaveText(
+    "Design print added to your album.",
+  );
+  await page.reload();
+  await open.click();
+  await expect(desk.getByText("3 / 3 portfolio briefs")).toBeVisible();
+  await desk.getByRole("button", { name: "Restyle Rose-hour lounge" }).click();
+  await panel
+    .getByRole("button", { name: "Floor lamp at 5, 1", exact: true })
+    .click();
+  await panel.getByRole("button", { name: "Move", exact: true }).click();
+  await panel
+    .getByRole("button", { name: "Empty cell 8, 6", exact: true })
+    .click();
+  await desk.getByRole("button", { name: "Apply restyled design" }).click();
+  await expect
+    .poll(
+      async () =>
+        (await readSave(page)).progression?.hobbies?.filter((id) =>
+          id.startsWith("design:"),
+        ).length,
+    )
+    .toBe(3);
+  expect(errors).toEqual([]);
+});
+
 test("apartment: pick a sofa's look, hang a print on the back wall, and both persist", async ({
   page,
 }) => {

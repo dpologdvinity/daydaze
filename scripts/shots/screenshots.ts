@@ -1566,6 +1566,38 @@ const SHOTS: {
       }
     },
   },
+  {
+    name: "apartment-design-commission",
+    query: "room=apartment&quality=low",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Design commissions", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Start Rose-hour lounge" })
+        .click();
+      const panel = page.getByRole("region", {
+        name: "Decorate your apartment",
+      });
+      await panel.getByRole("button", { name: /^Velvet sofa \(/ }).click();
+      await panel
+        .getByRole("button", { name: "Pink velvet", exact: true })
+        .click();
+      await panel
+        .getByRole("button", { name: "Empty cell 1, 1", exact: true })
+        .click();
+      await panel.getByRole("button", { name: /^Floor lamp \(/ }).click();
+      await panel
+        .getByRole("button", { name: "Empty cell 5, 1", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Apply design and save portfolio" }),
+      ).toBeEnabled();
+      await page
+        .getByRole("region", { name: "Design commissions" })
+        .scrollIntoViewIfNeeded();
+    },
+  },
   ...(["high", "low"] as const).map((detail) => ({
     name: `apartment-cooking-${detail}`,
     query: `room=apartment&quality=${detail}&cam=1,2.5,2,0,0.8,-0.5`,
