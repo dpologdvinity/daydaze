@@ -903,3 +903,24 @@ test("the home aquascape folder maps to the apartment aquarium shot", () => {
     ["apartment-aquarium"],
   );
 });
+
+test("garage and free trial panels map to their open-state shots", () => {
+  const known = [
+    ...KNOWN,
+    "garage-collection",
+    "speedway-test-drive",
+    "dealership",
+  ];
+  assert.deepEqual(
+    pickShots(["src/client/city/traffic/CarPicker.tsx"], known),
+    ["garage-collection"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/city/traffic/DealershipPanel.tsx"], known),
+    ["dealership"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/speedway/RaceHud.tsx"], known),
+    ["speedway-test-drive"],
+  );
+});

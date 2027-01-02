@@ -1066,3 +1066,40 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* Collection cards remain compact in the city menu and dealer panel. */
+.garage-collection {
+  flex-basis: 100%;
+}
+.garage-collection ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.garage-collection li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.garage-paint {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+}
+.garage-preview {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+}
+.garage-preview p {
+  margin: 0;
+}
+.garage-preview select {
+  max-width: 100%;
+}

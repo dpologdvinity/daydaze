@@ -77,6 +77,8 @@ import { PitRoad } from "./speedway/PitRoad.tsx";
 import { SponsorSignage } from "./speedway/SponsorSignage.tsx";
 import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
+import { startTestDrive } from "../../../game/speedway/testDrive.ts";
+import { testDriveDesk } from "./speedway/testDriveDesk.ts";
 import { resolveDriveRequest } from "./speedway/driveRequest.ts";
 import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
@@ -149,6 +151,11 @@ function setupFor(
   request: Exclude<DriveRequest, "leave">,
 ): { session: Session; origin: Vec2 } | null {
   if (request === "city-drive" || request === "race-harbor") return null;
+  if (request === "test-drive") {
+    const { track, origin } = RACES["race-boardwalk"];
+    const session = startTestDrive(track, testDriveDesk.get().id);
+    return session ? { session, origin } : null;
+  }
   if (request === "race-pink-slip") {
     const entry = pinkSlipDesk.get().entry;
     const player = entry && carById(entry.stake);
@@ -275,6 +282,9 @@ export function Speedway({
     () => ({ position: new Vector3(), yaw: 0, sit: true }),
     [],
   );
+  const trial = testDriveDesk.use();
+  const practiceSpec = trial.loaner ? carById(trial.id) : null;
+  const practiceCars = useRef<(Group | null)[]>([]);
   const pinkEntry = pinkSlipDesk.use().entry;
   const pinkPlayer = pinkEntry && carById(pinkEntry.stake);
   const pinkRival = pinkEntry && carById(pinkEntry.prize);
@@ -337,6 +347,7 @@ export function Speedway({
       window.clearInterval(id);
       live.current = false;
       pinkSlipDesk.set({ sceneMount: null });
+      testDriveDesk.set({ loaner: false });
       cashBumpers();
       settlePending();
       if (pinkSession.current) {
@@ -391,6 +402,7 @@ export function Speedway({
       } else {
         const started = setupFor(request);
         if (started) {
+          if (request === "test-drive") driving.friendRace = null;
           driving.session = started.session;
           if (request === "race-pink-slip")
             pinkSession.current = started.session;
@@ -405,6 +417,7 @@ export function Speedway({
     if (!session) {
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
+      for (const g of practiceCars.current) if (g) g.visible = false;
       for (const g of pinkCars.current) if (g) g.visible = false;
       for (const g of bumperCars.current) if (g) g.visible = false;
       player.current = null;
@@ -415,7 +428,12 @@ export function Speedway({
     const loadingPink =
       pinkSession.current === session &&
       (!pinkCars.current[0] || !pinkCars.current[1]);
-    const alpha = loadingPink ? 0 : advance(session.clock, dt, step.current);
+    const loadingPractice =
+      session.kind === "race" && session.practice && !practiceCars.current[0];
+    const alpha =
+      loadingPink || loadingPractice
+        ? 0
+        : advance(session.clock, dt, step.current);
     if (
       session.kind === "race" &&
       session.race.phase === "finished" &&
@@ -429,17 +447,24 @@ export function Speedway({
       } else if (driving.friendRace) {
         const you = session.race.cars[0];
         finishedFriendRace(you.lap.lapTimesMs.reduce((a, b) => a + b, 0));
-      } else award("speedway", hudOf(session).place);
+      } else if (!session.practice) award("speedway", hudOf(session).place);
     }
     if (session.kind === "race") {
       const isOval = session.track.id === "neon-oval";
       const isPink = pinkSession.current === session;
-      const active = isPink
-        ? pinkCars.current
-        : isOval
-          ? stockCars.current
-          : raceCars.current;
+      const active = session.practice
+        ? practiceCars.current
+        : isPink
+          ? pinkCars.current
+          : isOval
+            ? stockCars.current
+            : raceCars.current;
       const inactive = isOval ? raceCars.current : stockCars.current;
+      if (session.practice) {
+        for (const g of raceCars.current) if (g) g.visible = false;
+      } else {
+        for (const g of practiceCars.current) if (g) g.visible = false;
+      }
       if (isPink) {
         for (const g of stockCars.current) if (g) g.visible = false;
       } else {
@@ -477,6 +502,7 @@ export function Speedway({
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
       for (const g of pinkCars.current) if (g) g.visible = false;
+      for (const g of practiceCars.current) if (g) g.visible = false;
       const car = bumperCars.current[0] ?? null;
       player.current = car;
       if (car && claimSeat(driver, bumperSeat)) {
@@ -552,6 +578,17 @@ export function Speedway({
       <BumperArena />
       <TrophyPodium />
       <Suspense fallback={null}>
+        {practiceSpec && (
+          <CarMesh
+            key={practiceSpec.id}
+            spec={practiceSpec}
+            color="#3a6bff"
+            beams
+            ref={(g: Group | null) => {
+              practiceCars.current[0] = g;
+            }}
+          />
+        )}
         {pinkPlayer && (
           <CarMesh
             spec={pinkPlayer}

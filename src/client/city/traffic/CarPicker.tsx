@@ -9,6 +9,11 @@ import {
   UNDERGLOWS,
   type ParkedCar,
 } from "../../../game/city/traffic/drive.ts";
+import {
+  garageCollection,
+  garageProfile,
+  type GarageProfiles,
+} from "../../../game/venues/dining/garageCollection.ts";
 import { ROAD_CARS } from "../../../game/driving/roster.ts";
 
 /** Your car's options in the city, in the game menu: which car and its
@@ -16,15 +21,24 @@ import { ROAD_CARS } from "../../../game/driving/roster.ts";
 export function CarPicker({
   car,
   garage,
+  garageProfiles,
+  coins,
   onChange,
 }: {
   car: ParkedCar;
   /** The cars you own: only these are on the list. */
   garage: readonly string[];
+  garageProfiles?: GarageProfiles | undefined;
+  coins: number;
   onChange: (car: ParkedCar) => void;
 }): JSX.Element {
   // the custom-shop picks stay tucked away until asked for
   const [shop, setShop] = useState(false);
+  const collection = garageCollection(garage, coins);
+  const selected = garageProfile(
+    { garage, car, ...(garageProfiles ? { garageProfiles } : {}) },
+    car.id,
+  );
   return (
     <div className="car-picker" role="group" aria-label="Your car">
       <select
@@ -105,6 +119,68 @@ export function CarPicker({
           </select>
         </>
       )}
+      <details className="garage-collection">
+        <summary>
+          Garage collection · {collection.owned}/{collection.total} cars
+        </summary>
+        {selected && (
+          <p>
+            Current car:{" "}
+            {selected.source === "dealer"
+              ? "Purchased at Daydaze Motors"
+              : selected.source === "starter"
+                ? "Your starter car"
+                : "From your collection"}{" "}
+            · Fuel {Math.round(selected.fuel * 100)}%
+          </p>
+        )}
+        <ul aria-label="Collection milestones">
+          {collection.milestones.map((goal) => (
+            <li key={goal.label}>
+              <strong>{goal.label}</strong> ·{" "}
+              {goal.earned ? "Earned" : goal.description}
+            </li>
+          ))}
+        </ul>
+        {collection.next ? (
+          <p>
+            Next car: <strong>{collection.next.name}</strong> ·{" "}
+            {collection.next.price.toLocaleString()} coins ·{" "}
+            {collection.next.remaining
+              ? `${collection.next.remaining.toLocaleString()} more to save`
+              : "Ready to buy"}
+          </p>
+        ) : (
+          <p>Every road car is yours!</p>
+        )}
+        <ul aria-label="Owned vehicles">
+          {ROAD_CARS.filter((spec) => garage.includes(spec.id)).map((spec) => {
+            const profile = garageProfile(
+              { garage, car, ...(garageProfiles ? { garageProfiles } : {}) },
+              spec.id,
+            );
+            return (
+              <li key={spec.id}>
+                <span
+                  className="garage-paint"
+                  style={{ backgroundColor: profile?.color }}
+                  aria-hidden="true"
+                />
+                <span>
+                  {spec.name} · {spec.class}
+                </span>
+                <button
+                  type="button"
+                  disabled={car.id === spec.id}
+                  onClick={() => onChange({ ...car, id: spec.id })}
+                >
+                  {car.id === spec.id ? "Active" : `Retrieve ${spec.name}`}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
     </div>
   );
 }

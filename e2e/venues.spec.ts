@@ -428,7 +428,28 @@ test("Daydaze Motors sells a car into your garage", async ({ page }) => {
   expect(saved.coins).toBe(360);
   expect(saved.garage).toContain("pebble");
   expect(saved.car?.id).toBe("pebble");
+  expect(saved.garageProfiles?.pebble?.source).toBe("dealer");
   expect(errors).toEqual([]);
+});
+
+test("Speedway test drives use a free loaner without changing your garage", async ({
+  page,
+}) => {
+  await seedSave(page, { coins: 500, garage: ["quill-lite"] });
+  await page.goto(`${LOW}&room=speedway`);
+  await page
+    .getByText("Free road-car test drive", { exact: true })
+    .click({ timeout: 120_000 });
+  await page.getByLabel("Loaner").selectOption("pebble");
+  await page.getByRole("button", { name: "Start free test drive" }).click();
+  await expect(
+    page.getByRole("region", { name: "Free test drive" }),
+  ).toBeVisible({ timeout: 120_000 });
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing", {
+    timeout: 120_000,
+  });
+  expect((await readSave(page)).garage).toEqual(["quill-lite"]);
+  expect((await readSave(page)).coins).toBe(500);
 });
 
 test("the Midnight Horn seats the player at a candlelit table", async ({

@@ -378,6 +378,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "park-games-stoplight",
     ],
   ],
+  [/^src\/client\/city\/traffic\/CarPicker\.tsx$/, "garage-collection"],
+  [/^src\/client\/city\/traffic\/DealershipPanel\.tsx$/, "dealership"],
+  [
+    /^src\/client\/rooms\/activities\/speedway\/(?:RaceHud|testDriveDesk)/,
+    "speedway-test-drive",
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],

@@ -23,3 +23,5 @@ Tests sit next to their files (`*.test.ts`).
 
 - Positive z is south and negative z is north; positive x is east.
 - Traffic and parked cars are instanced and skipped past a draw distance (low tier: 250 draw calls).
+
+The city menu’s Garage collection shows owned vehicles, derived milestones, and the next dealership price goal. Each vehicle retains its own styling, fuel and wear when stored or retrieved. Daydaze Motors offers an inspection and free test-drive link to the Speedway, where the selected model is a solo loaner with no ownership, stake or race payout.

@@ -4,7 +4,11 @@
 // and `finish`. Rules are in `src/game/speedway/pinkSlips.ts` and are
 // loaded lazily on the first wager.
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { ParkedCar } from "../../../game/city/traffic/drive.ts";
+import {
+  cleanGarageDamage,
+  type ParkedCar,
+} from "../../../game/city/traffic/drive.ts";
+import { cleanGarageProfiles } from "../../../game/venues/dining/garageCollection.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import type { PinkSlip } from "../../../game/speedway/pinkSlips.ts";
 import { driving } from "../../world/driving.ts";
@@ -120,9 +124,12 @@ export function installPinkSlips(
         });
       } else {
         const current = latest.current;
+        const garage = race.settle(race.race, false, current.garage);
         const next = {
           ...current,
-          garage: race.settle(race.race, false, current.garage),
+          garage,
+          garageProfiles: cleanGarageProfiles(current.garageProfiles, garage),
+          garageDamage: cleanGarageDamage(current.garageDamage, garage),
           car: current.car?.id === race.race.stake ? null : current.car,
         };
         latest.current = next;

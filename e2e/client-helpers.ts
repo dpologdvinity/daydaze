@@ -55,6 +55,7 @@ export interface SavedGame {
   injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
   garage?: string[];
+  garageProfiles?: Record<string, { source?: string }>;
   records?: string[];
   finds?: string[];
   donations?: string[];

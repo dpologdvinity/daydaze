@@ -9,6 +9,7 @@
 // behind its own `LazyPanel` so one failed download cannot blank the game.
 
 import { activeTier, allows, byTier } from "../../../game/core/age.ts";
+import type { GarageProfiles } from "../../../game/venues/dining/garageCollection.ts";
 import type { ClosetSave } from "../../../game/avatar/closet.ts";
 import type { ShiftsSave } from "../../../game/economy/shifts.ts";
 import type { Progression } from "../../../game/progression/progression.ts";
@@ -498,6 +499,8 @@ export function Overlay({
   setCar,
   onSpend,
   garage,
+  garageProfiles,
+  onTestDrive,
   onRepairCar,
   onBuyCar,
   records,
@@ -558,6 +561,8 @@ export function Overlay({
   onSpend: (price: number) => boolean;
   /** The road cars you own, and buying one at the dealership. */
   garage: readonly string[];
+  garageProfiles?: GarageProfiles | undefined;
+  onTestDrive: (id: string) => void;
   onRepairCar: () => void;
   onBuyCar: (id: string) => void;
   /** Records you own, and buying one at Vinyl Vault. */
@@ -781,6 +786,7 @@ export function Overlay({
             coins={coins}
             garage={garage}
             onBuy={onBuyCar}
+            onTestDrive={onTestDrive}
             damage={car.damage ?? 0}
             onRepair={onRepairCar}
           />
@@ -1178,7 +1184,15 @@ export function Overlay({
             </LazyPanel>
             {room === "city" && (
               <LazyPanel>
-                <CarPicker car={car} garage={garage} onChange={setCar} />
+                <CarPicker
+                  car={car}
+                  garage={garage}
+                  garageProfiles={garageProfiles}
+                  coins={coins}
+                  onChange={(next) => {
+                    if (!driving.session && !driving.approaching) setCar(next);
+                  }}
+                />
               </LazyPanel>
             )}
           </GameMenu>
