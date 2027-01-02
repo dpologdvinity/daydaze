@@ -884,6 +884,8 @@ export type WorldProps = {
   effects: Intensity;
   /** Whether the high audio lift in music rooms is enabled. */
   highAudio?: boolean;
+  /** Whether the opt-in soft paranoia effect at strong weed doses is enabled. */
+  softParanoia?: boolean;
   /** Called when the player starts walking. */
   onMove: () => void;
   /** The camera shot: the room view or a close-up of the doll. */
@@ -938,6 +940,7 @@ export function World({
   holds,
   effects,
   highAudio = true,
+  softParanoia = false,
   onMove,
   view,
   tag,
@@ -1062,6 +1065,7 @@ export function World({
             intensity={effects}
             room={room}
             highAudio={highAudio}
+            softParanoia={softParanoia}
             mood={mood}
           />
           <Dancing mood={mood} move={dance} />
