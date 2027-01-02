@@ -25,9 +25,10 @@ function setup() {
   const room = new RoomCore({ roomId: "city", now: () => now });
   const museum = WALK_INS.find((w) => w.venue === "museum");
   assert.ok(museum);
+  const floor = museum.floor;
   const received = new Map<string, ServerMessage[]>();
   function entity(id: string, point: Vec2) {
-    const [x, z] = cityPoint(museum.floor, point);
+    const [x, z] = cityPoint(floor, point);
     return { id, x, z, yaw: 0, action: "idle", timestamp: now };
   }
   function add(id: string, point: Vec2 = [0, 0]) {
