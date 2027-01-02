@@ -6,7 +6,8 @@ import type { RoleBank } from "./types.ts";
 
 // Bank for the potter role. `tapped` lines coach the wheel minigame (outline,
 // sliders, glazing, firing); `action-nothing-to-sell` plays when the player
-// has no finished piece to take to the gallery (see gallerist.ts).
+// has no finished piece to take to the gallery (see gallerist.ts);
+// `action-shelf-full` plays when all 8 apartment shelf slots are filled.
 export const potterBank: RoleBank = {
   "greeting-first": [
     "Come on in. There's a clean apron on the hook for you.",
@@ -69,6 +70,18 @@ export const potterBank: RoleBank = {
     "No pottery ready for drop-off this visit.",
     "Once your next piece cools, bring it straight to the counter.",
     "Nothing sitting on the drying rack yet—give the wheel a spin.",
+  ],
+  "action-shelf-full": [
+    "Your shelf at home is packed! Gallery 44 would love a piece or two.",
+    "Eight pots already? That's a real collection—take one down to Gallery 44.",
+    "Running out of shelf room is the best kind of problem. Try consigning one at Gallery 44.",
+    "I can hold off on packing this—Gallery 44 has plinths waiting for your work.",
+    "Your apartment shelf is full to the brim. Swing by Gallery 44 to make a little space.",
+    "People would actually buy these, you know. Drop a piece off at Gallery 44.",
+    "That home shelf can't hold a ninth piece! Let Gallery 44 show one off for a while.",
+    "You've outgrown the shelf—bring your favorite spare over to the gallery desk.",
+    "No empty spot left at home. Gallery 44 takes consignments if you want to keep throwing.",
+    "Full rack already? Pack one up for Gallery 44 and you'll have room again in no time.",
   ],
 };
 // Bank for the pottery-regular role: chatty fellow students, no coaching.

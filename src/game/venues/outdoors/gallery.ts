@@ -36,6 +36,12 @@ export const PLINTHS: readonly Vec2[] = [
   // the bust in the back corner, beside the easel's wall
   [6.6, -5.4],
 ];
+/** Three consignment plinths along the west wall for the player's potted work. */
+export const CONSIGN_PLINTHS: readonly Vec2[] = [
+  [-7.6, -3.5],
+  [-7.6, -1],
+  [-7.6, 1.5],
+];
 /** The gallerist's desk by the door: a laptop, a guest book, a card reader. */
 export const DESK = { x0: 5.4, x1: 7.4, z0: 1.9, z1: 2.6 } as const;
 /** The easel, and where on the back wall the player's painting hangs. */

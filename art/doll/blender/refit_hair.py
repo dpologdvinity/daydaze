@@ -62,6 +62,10 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           applies one per-axis adjustment to the entire source sculpt
 #   rigid_head: bind a sculpt to the head bone and fade skin morphs away
 #           from the scalp so loose locks keep their shape when the head turns
+#   rear_drape: smoothly blends long rear locks into the upper spine so they
+#           fall across the back as the head pitches, keeping the crown rigid
+#   raise_fringe: (meters up, expected island count) lifts separate short
+#           forehead locks together, preserving their triangles and UVs
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
 #           one head of hair out of a mesh that merged several
@@ -394,6 +398,12 @@ STYLES: dict[str, dict] = {
     # Tousled flow preserves its untextured source material. Render its closet tile
     # with HAIR_TILE_TINT_ORIGINAL=1 to show the default chooser color.
     "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True, "fringe": 0.045},
+    # Remaining four VP02 sculpts: use the authors' untextured materials.
+    "shag-mullet": vpm2("hair02_", -0.8, 0.0) | {"strands": False, "textures": True, "original_maps": True, "authored_normals": True, "smooth_body": True, "crown_ease": 0.06},
+    "messy-quiff": vpm2("hair05_", -1.2, -0.5) | {"strands": False, "textures": True, "original_maps": True, "authored_normals": True, "smooth_body": True, "crown_ease": 0.06},
+    # The mannequin caps include neck skin: use as fit references only.
+    "slick-undercut": {"src": VPM2, "keep": ["hair09_"], "head": "hair9cap", "textures": True, "original_maps": True, "authored_normals": True, "tris": FULL, "lift": 0.003},
+    "french-crop-fade": {"src": VPM2, "keep": ["hair10_"], "head": "hair10cap", "textures": True, "original_maps": True, "authored_normals": True, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     # Preserve this untextured source material; the scalp cap is fit reference only.
     "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},
@@ -413,7 +423,9 @@ STYLES: dict[str, dict] = {
     # Zero crown ease and the affine skull fit preserve the source triangles.
     "wavy-fringe": {"src": MICCALL, "head": "Object_8", "shift": (100.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.030, "rigid_head": True, "affine_fit": (1.04, 1.18, 1.0, 0.0, -0.003, 0.004), "offset": (0.0, 0.0, 0.012), "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
+    # The source styles share a head frame, with row translations along X.
+    # Zero crown ease and the affine skull fit preserve the source triangles.
+    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "rear_drape": True, "raise_fringe": (0.035, 11), "affine_fit": (1.0, 1.12, 1.0, 0.0, -0.012, -0.005), "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
@@ -938,6 +950,42 @@ def ease_rear_fall(ctx, co, amount):
     return out
 
 
+
+def raise_forehead_islands(ctx, co, faces, amount, expected):
+    """Lift separate short bangs as whole source locks, not compressed triangles.
+
+    Weld coincident positions for island detection only, preserving every
+    authored vertex and UV in the exported geometry.
+    """
+    _, welded = np.unique(np.round(co, 6), axis=0, return_inverse=True)
+    welded = welded.ravel()
+    groups = {}
+    for face, group in zip(faces, ribbons.islands([[int(welded[i]) for i in f] for f in faces])):
+        groups.setdefault(group, set()).update(face)
+    points = head_points(ctx, weight=0.9)
+    skull_lo, skull_hi = points.min(axis=0), points.max(axis=0)
+    forehead = (skull_lo[1] + skull_hi[1]) / 2 - 0.025
+    selected = []
+    for group in groups.values():
+        indices = sorted(group)
+        lo, hi = co[indices].min(axis=0), co[indices].max(axis=0)
+        if (
+            lo[2] > skull_hi[2] - 0.16
+            and hi[2] < skull_hi[2] - 0.02
+            and hi[2] - lo[2] < 0.075
+            and max(abs(lo[0]), abs(hi[0])) < 0.09
+            and hi[1] < forehead
+        ):
+            selected.append(indices)
+    if len(selected) != expected:
+        raise ValueError(f"Expected {expected} forehead islands; found {len(selected)}")
+    out = co.copy()
+    for indices in selected:
+        out[indices, 2] += amount
+    print(f"  fringe islands: raised {len(selected)} original locks by {amount * 1000:.0f} mm")
+    return out
+
+
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
@@ -1115,6 +1163,8 @@ def build_style(ctx, sid, opts):
         for i, n in enumerate(normals):
             transformed = n / axis_scale
             normals[i] = transformed / np.maximum(np.linalg.norm(transformed, axis=1, keepdims=True), 1e-12)
+    if "raise_fringe" in opts:
+        co = raise_forehead_islands(ctx, co, faces, *opts["raise_fringe"])
     if "crown_ease" in opts:
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
@@ -1195,7 +1245,19 @@ def build_style(ctx, sid, opts):
         # to neighboring neck points buckles the layers whenever the head
         # turns; keep only local shape adaptation around the scalp.
         weights = np.zeros_like(weights)
-        weights[:, ctx.BONES.index(ctx.HEAD)] = 1.0
+        head_index = ctx.BONES.index(ctx.HEAD)
+        weights[:, head_index] = 1.0
+        if opts.get("rear_drape"):
+            # Blend the long rear fall to one upper-spine bone through a
+            # continuous height/depth gradient. This lets the lower locks
+            # follow the shoulders while preserving the source bind shape,
+            # the front fringe and the crown's rigid fit.
+            head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+            down = np.clip((head_height - 0.005 - co[:, 2]) / 0.20, 0, 1)
+            behind = np.clip((co[:, 1] - 0.040) / 0.09, 0, 1)
+            drape = 0.90 * down * down * (3 - 2 * down) * behind * behind * (3 - 2 * behind)
+            weights[:, head_index] = 1.0 - drape
+            weights[:, ctx.BONES.index("mixamorig:Spine2")] = drape
         distance = np.array([hit[2] for hit in hits])
         adapt = np.clip((0.05 - distance) / 0.04, 0, 1)
         adapt = adapt * adapt * (3 - 2 * adapt)
