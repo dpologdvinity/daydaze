@@ -944,6 +944,38 @@ def decimation_ratio(tris, opts):
     return min(1.0, budget / tris)
 
 
+def barbarian_distance_mesh(ob):
+    """Build a connected distant envelope of the dense separate hair surfaces.
+
+    The near sculpt is retained in its own Blender invocation. Project the
+    original UVs onto this crowd-only copy after simplifying its envelope.
+    """
+    source = ob.copy()
+    source.data = ob.data.copy()
+    bpy.context.collection.objects.link(source)
+    bpy.context.view_layer.objects.active = ob
+    ob.data.remesh_voxel_size = 0.004
+    bpy.ops.object.voxel_remesh()
+    if not ob.data.polygons:
+        raise ValueError("barbarian distance envelope is empty")
+    ob.data.calc_loop_triangles()
+    ratio = min(1.0, 2050 / len(ob.data.loop_triangles))
+    decimate = ob.modifiers.new("distance envelope", "DECIMATE")
+    decimate.ratio = ratio
+    bpy.ops.object.modifier_apply(modifier=decimate.name)
+    if not ob.data.uv_layers:
+        ob.data.uv_layers.new(name=source.data.uv_layers.active.name)
+    transfer = ob.modifiers.new("original hair UV", "DATA_TRANSFER")
+    transfer.object = source
+    transfer.use_loop_data = True
+    transfer.data_types_loops = {"UV"}
+    transfer.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.ops.object.modifier_apply(modifier=transfer.name)
+    bpy.data.objects.remove(source, do_unlink=True)
+    for polygon in ob.data.polygons:
+        polygon.use_smooth = True
+
+
 def build_style(ctx, sid, opts):
     """One STYLES entry as an object Hair_<sid>: load the model, fit it to our
     head, make its materials, clear it of skin and body, decimate if a budget
@@ -1076,7 +1108,9 @@ def build_style(ctx, sid, opts):
         raise ValueError(f"hair {sid}: thinning left no faces")
     ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
-    if ratio < 1.0:
+    if sid == "barbarian-long" and ratio < 1.0:
+        barbarian_distance_mesh(ob)
+    elif ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")
         mod.ratio = ratio
         bpy.ops.object.modifier_apply(modifier=mod.name)
