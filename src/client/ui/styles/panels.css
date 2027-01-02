@@ -782,3 +782,56 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+/* Interior design portfolio floor plans: the first row represents the wall. */
+.design-commissions {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 8px;
+  margin-block: 8px;
+}
+.design-commissions h3,
+.design-commissions h4 {
+  margin-block: 4px;
+}
+.design-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.design-plan {
+  min-width: 0;
+  margin: 0;
+}
+.design-plan figcaption {
+  font-weight: 600;
+  margin-block: 4px;
+}
+.design-floor {
+  display: grid;
+  gap: 1px;
+  background: #241e36;
+  padding: 2px;
+  border: 1px solid #a99abc;
+  border-radius: 4px;
+  min-height: 120px;
+}
+.design-piece {
+  background: #b6a18d;
+  color: #1d1723;
+  border: 1px solid #1d1723;
+  border-radius: 3px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+}
+.design-tint-1 {
+  background: #e69ebf;
+}
+.design-tint-2 {
+  background: #f7e9cb;
+}
+.design-tint-3 {
+  background: #86d7d0;
+}

@@ -56,6 +56,12 @@ import {
   mergeRestorationProjects,
   type RestorationProjects,
 } from "../hobbies/restoration.ts";
+import {
+  DESIGN_IDS,
+  mergeDesignPortfolios,
+  ownsDesign,
+  type DesignPortfolio,
+} from "../home/designCommissions.ts";
 import type { Stash } from "../home/stash.ts";
 import {
   mergeSecretJournals,
@@ -85,6 +91,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    designPortfolio?: DesignPortfolio;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -116,6 +123,7 @@ knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
+for (const id of DESIGN_IDS) knownClaims.add(`design:${id}`);
 for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
@@ -191,6 +199,12 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
         ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
         : [],
     ),
+    ...DESIGN_IDS.flatMap((id): HobbyMilestone[] => {
+      const plan = save.designPortfolio?.[id];
+      return plan && ownsDesign(save.stash, plan.after)
+        ? [{ id: `design:${id}`, xp: 30, ladder: "fame" }]
+        : [];
+    }),
     ...SECRET_CHAIN_IDS.flatMap((id): HobbyMilestone[] =>
       save.secretChains?.steps[id] === SECRET_CHAINS[id].stops.length
         ? [{ id: `secret:${id}`, xp: 50, ladder: "fame" }]
@@ -311,7 +325,12 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const designPortfolio = mergeDesignPortfolios(
+    crops.designPortfolio,
+    incoming.designPortfolio,
+  );
   const merged =
+    designPortfolio === crops.designPortfolio &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -325,6 +344,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(designPortfolio ? { designPortfolio } : {}),
         };
   const cooked = mergeCookingSave(
     merged,

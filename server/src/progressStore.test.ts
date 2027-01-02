@@ -2970,3 +2970,57 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
 });
+
+test("concurrent design portfolio uploads retain one owned brief and pay Fame once", async () => {
+  const { submitDesign } =
+    await import("../../src/game/home/designCommissions.ts");
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_design", "Mango");
+  const save = createDefaultSave("Mango");
+  await persistAccountSave(db, "u_design", save.name, save, NOW);
+  const accepted = submitDesign(save.home, save.stash, undefined, {
+    id: "lounge",
+    before: [],
+    after: [
+      { id: "sofa", cell: [0, 0], rotation: 0, variant: 1 },
+      { id: "lamp", cell: [4, 0], rotation: 0 },
+    ],
+  });
+  assert.ok(accepted);
+  // A portfolio based on unowned furniture cannot earn a milestone.
+  addUser(sqlite, "u_design_unowned", "No Furniture");
+  const unowned = { ...save, stash: {}, designPortfolio: accepted.portfolio };
+  const rejected = await persistAccountSave(
+    db,
+    "u_design_unowned",
+    "No Furniture",
+    unowned,
+    NOW + 1,
+  );
+  assert.ok(rejected !== "busy");
+  assert.equal(rejected.progression.xp.fame, 0);
+  const completed = {
+    ...save,
+    home: accepted.home,
+    designPortfolio: accepted.portfolio,
+  };
+  await Promise.all([
+    persistAccountSave(db, "u_design", save.name, completed, NOW + 2, true),
+    persistAccountSave(db, "u_design", save.name, save, NOW + 3, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u_design",
+    save.name,
+    save,
+    NOW + 4,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.designPortfolio, accepted.portfolio);
+  assert.equal(retry.progression.xp.fame, 30);
+  assert.equal(
+    retry.progression.hobbies.filter((id) => id === "design:lounge").length,
+    1,
+  );
+});

@@ -6,6 +6,7 @@ import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
+import { mergeDesignPortfolios } from "../../game/home/designCommissions.ts";
 import { mergeSecretJournals } from "../../game/hobbies/secretChains.ts";
 
 /** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "designPortfolio",
     "coins",
     "courier",
   ]);
@@ -215,6 +217,10 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  const designPortfolio = sameSaveIdentity(current, cloud)
+    ? mergeDesignPortfolios(cloud.designPortfolio, current.designPortfolio)
+    : cloud.designPortfolio;
+  const designDirty = designPortfolio !== cloud.designPortfolio;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -226,7 +232,8 @@ export function mergePlayerCloudSave(
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !designDirty
   )
     return merged;
   return {
@@ -237,6 +244,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(designPortfolio ? { designPortfolio } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -245,6 +253,7 @@ export function mergePlayerCloudSave(
       strainsDirty,
       meetsDirty,
       secretsDirty,
+      designDirty,
       photosDirty,
     ].some(Boolean),
   };
