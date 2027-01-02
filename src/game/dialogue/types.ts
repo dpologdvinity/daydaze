@@ -86,6 +86,8 @@ export const SITUATION_IDS = [
   "state-drunk",
   "state-high",
   "state-tripping",
+  "state-rolling",
+  "state-wired",
   "state-released-from-jail",
   "state-caught-shoplifting",
   "event-pride-night",
