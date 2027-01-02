@@ -13,6 +13,7 @@ import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
 import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
+import { gemsField, type GemJournal } from "./hobbies/gemProspecting.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
@@ -227,6 +228,8 @@ export type SaveV1 = {
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
+  /** Prospecting specimens (gemProspecting.ts); absent until the first dig. */
+  gems?: GemJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -497,6 +500,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
+    ...gemsField(save.get("gems")),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),

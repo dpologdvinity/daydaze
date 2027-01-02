@@ -426,6 +426,11 @@ const AquascapePanel = lazy(() =>
     default: m.AquascapePanel,
   })),
 );
+const ProspectingPanel = lazy(() =>
+  import("./rooms/activities/prospecting/ProspectingPanel.tsx").then((m) => ({
+    default: m.ProspectingPanel,
+  })),
+);
 const GardenBouquetPanel = lazy(() =>
   import("./rooms/shops/florist/GardenBouquetPanel.tsx").then((m) => ({
     default: m.GardenBouquetPanel,
@@ -2540,6 +2545,29 @@ export function App() {
                     : payHobbyMilestones(next, signupPending);
                 });
               }}
+            />
+          </LazyPanel>
+        )}
+        {(here.room === "forest" || here.room === "marina") && (
+          <LazyPanel>
+            <ProspectingPanel
+              room={here.room}
+              day={Math.floor(
+                (Date.now() - new Date().getTimezoneOffset() * 60_000) /
+                  86_400_000,
+              )}
+              journal={save.gems}
+              onChange={(edit) =>
+                setSave((s) => {
+                  const gems = edit(s.gems);
+                  return !gems || gems === s.gems
+                    ? s
+                    : payHobbyMilestones(
+                        { ...s, gems },
+                        account.get().signupPending,
+                      );
+                })
+              }
             />
           </LazyPanel>
         )}

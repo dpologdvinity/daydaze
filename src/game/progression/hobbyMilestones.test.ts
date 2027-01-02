@@ -237,3 +237,17 @@ test("the first finished antique awards Hustle once, including legacy projects",
   assert.deepEqual(paid.progression.hobbies, ["restoration:antique-table"]);
   assert.equal(payHobbyMilestones(paid), paid);
 });
+test("mergeHobbyRecords unions gem journals from two devices", async () => {
+  const { extract } = await import("../hobbies/gemProspecting.ts");
+  const base = createDefaultSave("Guest");
+  const first = extract(undefined, "creek-bed", 1, 0, 50);
+  const second = extract(undefined, "lookout-scree", 1, 1, 50);
+  assert.ok(first);
+  assert.ok(second);
+  const a = { ...base, gems: first };
+  const b = { ...base, gems: second };
+  const merged = mergeHobbyRecords(a, b);
+  assert.equal(Object.keys(merged.gems?.specimens ?? {}).length, 2);
+  assert.equal(mergeHobbyRecords(merged, merged), merged);
+  assert.equal(mergeHobbyRecords(merged, a), merged);
+});

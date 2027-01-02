@@ -1,7 +1,7 @@
 // The museum accepts discovered city objects and one certificate per rare
 // catch or harvest. Donations preserve the permanent discovery history.
 // An item's id says what it is: `city:<find id>`, `fish:<spot>:<species>` or
-// `harvest:<venue>:<crop>`. A donation is only allowed (and only survives a
+// `harvest:<venue>:<crop>` or `gem:<variety>` (a polished specimen). A donation is only allowed (and only survives a
 // merge) while the save's own discovery journals prove ownership. Pure.
 import { CITY_FINDS } from "../city/events/finds.ts";
 import { CROP_IDS, CROPS, type FarmSave } from "../venues/outdoors/farm.ts";
@@ -11,6 +11,12 @@ import {
   type GardenSave,
 } from "../venues/outdoors/garden.ts";
 import type { FishJournal } from "./fishJournal.ts";
+import {
+  VARIETIES,
+  VARIETY_IDS,
+  polishedVarieties,
+  type GemJournal,
+} from "./gemProspecting.ts";
 
 /** The slice of a save the museum reads and writes (`donations` is item ids). */
 type MuseumState = {
@@ -19,10 +25,11 @@ type MuseumState = {
   fishJournal: FishJournal;
   finds: readonly string[];
   donations: readonly string[];
+  gems?: GemJournal;
 };
 
 /** What kind of thing a donation is. */
-type DonationKind = "city" | "fish" | "harvest";
+type DonationKind = "city" | "fish" | "harvest" | "gem";
 /** One donatable item: its stable `id`, display `title` and kind. */
 export type MuseumItem = { id: string; title: string; kind: DonationKind };
 
@@ -70,8 +77,18 @@ const HARVEST_ITEMS: readonly MuseumItem[] = RARE_HARVESTS.map(
     kind: "harvest",
   }),
 );
+const GEM_ITEMS: readonly MuseumItem[] = VARIETY_IDS.map((id) => ({
+  id: `gem:${id}`,
+  title: `Polished ${VARIETIES[id].name}`,
+  kind: "gem",
+}));
 /** Every item the museum can ever accept. */
-export const MUSEUM_ITEMS = [...CITY_ITEMS, ...FISH_ITEMS, ...HARVEST_ITEMS];
+export const MUSEUM_ITEMS = [
+  ...CITY_ITEMS,
+  ...FISH_ITEMS,
+  ...HARVEST_ITEMS,
+  ...GEM_ITEMS,
+];
 /** XP a donation is worth. */
 export const DONATION_XP = 20;
 const catalog = new Map(MUSEUM_ITEMS.map((item) => [item.id, item]));
@@ -96,7 +113,7 @@ export function cleanMuseumDonations(raw: unknown): string[] {
 
 /**
  * The items this save could donate right now: found city objects, any landed
- * fish of a rare species at its spot, and crops with at least one rare
+ * fish of a rare species at its spot, polished gem varieties, and crops with at least one rare
  * harvest. Includes ones already donated (donateItem filters those).
  */
 export function eligibleMuseumItems(save: MuseumState): MuseumItem[] {
@@ -109,6 +126,10 @@ export function eligibleMuseumItems(save: MuseumState): MuseumItem[] {
     const item = museumItem(`fish:${spot}:${fish}`);
     if (item && save.fishJournal[spot]?.[fish] !== undefined)
       eligible.push(item);
+  }
+  for (const variety of polishedVarieties(save.gems)) {
+    const item = museumItem(`gem:${variety}`);
+    if (item) eligible.push(item);
   }
   for (const { venue, crop } of RARE_HARVESTS) {
     const item = museumItem(`harvest:${venue}:${crop}`);
