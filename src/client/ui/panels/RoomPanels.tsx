@@ -345,9 +345,21 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
       ),
     ],
   ),
-  gallery: panel(
-    () => import("../../rooms/activities/gallery/PaintPanel.tsx"),
-    "PaintPanel",
+  gallery: games(
+    [
+      "Easel",
+      panel(
+        () => import("../../rooms/activities/gallery/PaintPanel.tsx"),
+        "PaintPanel",
+      ),
+    ],
+    [
+      "Consignment",
+      panel(
+        () => import("../../rooms/activities/gallery/ConsignPanel.tsx"),
+        "ConsignPanel",
+      ),
+    ],
   ),
   florist: panel(
     () => import("../../rooms/shops/florist/BouquetPanel.tsx"),

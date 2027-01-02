@@ -2068,6 +2068,10 @@ export function HumanDoll({
   );
   // stable while the look is, so the garments effect runs only on a change
   const parts = useMemo(() => partsFor(look, swim, bare), [look, swim, bare]);
+  const jewelryWear = useMemo(
+    () => (swim || bare ? {} : wearOf(look)),
+    [look, swim, bare],
+  );
   const splitJewelry =
     onAppearanceParts !== undefined ||
     Object.keys(appearance.parts).some((key) => key.startsWith("jewelry:"));
@@ -3008,6 +3012,7 @@ export function HumanDoll({
           <Suspense key={set.key} fallback={null}>
             <WornJewelry
               jewelry={set.jewelry}
+              wear={jewelryWear}
               suffix={modelSuffix(look)}
               bones={body.bones}
               restInverse={body.restInverse}
