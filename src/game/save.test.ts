@@ -74,6 +74,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
@@ -143,6 +144,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
       panelOpen: true,
       strictChat: true,
       highAudio: true,
+      softParanoia: false,
     },
     home: {
       locked: false,
@@ -282,6 +284,7 @@ test("a save from before the swimsuit slot still loads", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
@@ -360,6 +363,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
   });
   assert.deepEqual(loadSave(raw, "Fallback"), {
@@ -378,6 +382,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
@@ -447,6 +452,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
@@ -508,6 +514,7 @@ test("loadSave repairs settings field by field", () => {
     panelOpen: false,
     strictChat: false,
     highAudio: true,
+    softParanoia: false,
   });
   const badMuted = JSON.stringify({
     version: 1,
@@ -522,6 +529,7 @@ test("loadSave repairs settings field by field", () => {
     panelOpen: false,
     strictChat: false,
     highAudio: true,
+    softParanoia: false,
   });
 });
 
@@ -547,6 +555,7 @@ test("loadSave repairs the effects setting without touching the rest", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
   });
   assert.deepEqual(loadSave(raw, "Fallback").settings, {
@@ -556,6 +565,7 @@ test("loadSave repairs the effects setting without touching the rest", () => {
     panelOpen: false,
     strictChat: false,
     highAudio: true,
+    softParanoia: false,
   });
   const low = JSON.stringify({
     version: 1,
@@ -970,6 +980,29 @@ test("loadSave preserves highAudio setting when boolean and defaults when invali
     settings: { highAudio: "yes" },
   });
   assert.equal(loadSave(invalid, "Fallback").settings.highAudio, true);
+});
+
+test("softParanoia defaults off, preserves booleans, and resets invalid values", () => {
+  const old = JSON.stringify({
+    version: 1,
+    name: "Old Player",
+    settings: { quality: "low", muted: false, effects: "full" },
+  });
+  assert.equal(loadSave(old, "Fallback").settings.softParanoia, false);
+
+  const on = JSON.stringify({
+    version: 1,
+    name: "Player",
+    settings: { softParanoia: true },
+  });
+  assert.equal(loadSave(on, "Fallback").settings.softParanoia, true);
+
+  const invalid = JSON.stringify({
+    version: 1,
+    name: "Player",
+    settings: { softParanoia: "loud" },
+  });
+  assert.equal(loadSave(invalid, "Fallback").settings.softParanoia, false);
 });
 
 test("a save from before the Graphics menu migrates its quality setting", () => {
@@ -1633,5 +1666,18 @@ test("a guest photo set completed across tabs pays Fame exactly once", () => {
     adoptStoredSave(local, serializeSave(stored), base.name, false)?.progression
       .xp.fame,
     0,
+  );
+});
+
+test("bow color survives save and old looks remain valid", () => {
+  const save = createDefaultSave("Bow");
+  save.look = { ...save.look, hairStyle: "bow-braids", tieColor: "#12ab34" };
+  assert.deepEqual(loadSave(serializeSave(save), "Fallback").look, save.look);
+  const old = createDefaultSave("Old");
+  assert.deepEqual(loadSave(serializeSave(old), "Fallback").look, old.look);
+  const invalid = { ...save, look: { ...save.look, tieColor: "invalid" } };
+  assert.deepEqual(
+    loadSave(JSON.stringify(invalid), "Fallback").look,
+    DEFAULT_LOOK,
   );
 });

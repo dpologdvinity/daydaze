@@ -1,5 +1,7 @@
 # Progression core implementation plan
 
+Status: done (PR #339, merged 2026-11-20; issue #255 closed; #273 is still open).
+
 > Execute inline with the executing-plans skill, using test-first pure logic.
 
 **Goal:** Implement #255, the first dependency in #273: a local climb across

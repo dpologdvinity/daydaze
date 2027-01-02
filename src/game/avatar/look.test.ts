@@ -44,6 +44,7 @@ import {
   isMeshLash,
   LASHES,
   HAIR_COLORS,
+  hairBowColor,
   HAIR_STYLES,
   LIPS,
   GLASSES,
@@ -58,6 +59,7 @@ import {
   DEFAULT_SWIM,
   isMood,
   swimFor,
+  swimAssets,
   validateLook,
   validateSwim,
 } from "./look.ts";
@@ -216,6 +218,44 @@ test("swimwear rooms dress the doll in the swimsuit slot, others do not", () => 
   assert.equal(swimFor({ swimwear: true }, swim), swim);
   assert.equal(swimFor({ swimwear: false }, swim), null);
   assert.equal(swimFor({}, swim), null);
+});
+
+test("expanded swimwear uses fitted garments and keeps the feminine chest covered", () => {
+  assert.deepEqual(swimAssets("bikini", "feminine"), [
+    { key: "swim", model: "swim-bikini", tuck: "tuck_bikini" },
+  ]);
+  assert.deepEqual(swimAssets("water-polo", "masculine"), [
+    {
+      key: "dress",
+      model: "dress-water-polo-swimsuit",
+      tuck: "tuck_water-polo-swimsuit",
+    },
+  ]);
+  for (const style of [
+    "shorts-bikini",
+    "rash-guard",
+    "trunks",
+    "board-shorts",
+  ] as const) {
+    const pieces = swimAssets(style, "feminine");
+    assert.deepEqual(
+      pieces.map(({ key }) => key),
+      ["top", "bottom"],
+    );
+    assert.equal(new Set(pieces.map(({ model }) => model)).size, 2);
+  }
+  assert.deepEqual(
+    swimAssets("trunks", "masculine").map(({ key }) => key),
+    ["bottom"],
+  );
+  assert.deepEqual(
+    swimAssets("board-shorts", "masculine").map(({ key }) => key),
+    ["bottom"],
+  );
+  for (const { id } of SWIMSUITS) {
+    const swim = { style: id, color: "#34c0ae" };
+    assert.deepEqual(decodeSwim(encodeSwim(swim)), swim);
+  }
 });
 
 test("validateSwim accepts catalog swimsuits only", () => {
@@ -1054,4 +1094,26 @@ test("an iris pattern rides as a ^ index; painted codes and old codes are unchan
   });
   assert.ok(longest.length <= 64, `${longest.length} chars`);
   assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
+});
+
+test("bow colors are available only on styles with an authored bow", () => {
+  assert.equal(hairBowColor("bow-braids"), "#d15463");
+  assert.equal(hairBowColor("polybit-pony"), "#2e2e2e");
+  assert.equal(hairBowColor("polybit-waves"), undefined);
+  assert.equal(hairBowColor("sleek-bob"), undefined);
+});
+
+test("bow colors validate without invalidating older looks", () => {
+  assert.equal(validateLook(DEFAULT_LOOK), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, tieColor: "#123abc" }), true);
+  for (const tieColor of [
+    "original",
+    "red",
+    "#123",
+    "#xyzxyz",
+    null,
+    undefined,
+  ]) {
+    assert.equal(validateLook({ ...DEFAULT_LOOK, tieColor }), false);
+  }
 });

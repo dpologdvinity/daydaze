@@ -12,77 +12,101 @@ leave it out entirely.
 2. Press `` ` `` (the backquote key, left of `1`). Press it again to hide the
    panel.
 
-The panel remembers whether it's open, which sections are folded, where you
-dragged it and the view switches, across reloads. To reset it, run
+The panel remembers whether it's open, minimized, its tab, position, size,
+opacity, which sections are folded and the view switches, across reloads. To
+reset it, use **Reset panel layout & switches** in the Player tab's Panel section, or run
 `localStorage.removeItem("daydaze:dev-panel")` in the console and reload.
 
-- **Move it:** drag the readout lines at the top. Click **re-center** to put
-  it back.
-- **Fold a section:** click its title (`▾ go`, `▾ view`, and so on).
+- **Move it:** drag the header or the readout. Click the re-center button
+  (⌖) to put it back.
+- **Resize it:** drag the handle in the bottom corner; double-click it to
+  reset the size.
+- **Minimize it:** the – button shrinks the panel to a pill showing fps,
+  calls and triangles.
+- **Command palette:** Ctrl/Cmd+K (or the ⌕ button) searches rooms, city
+  spots, games, nights, events, tabs and actions.
+- **Fold a section:** click its title.
 
 ## The readout
 
-The three lines at the top refresh twice a second:
+The stat strip under the header refreshes twice a second. Each number turns
+amber or red as it nears or passes the low-tier budget:
 
-- **fps · calls · tris:** frames per second, draw calls and triangles in the
-  last frame. The low-tier budget is under 250 calls and 300k triangles.
+- **FPS, Calls /250, Tris /600k, Lights /4:** frames per second, draw calls
+  and triangles in the last frame, and direct lights (ambient and
+  hemisphere fills don't count).
 - **cam:** the camera's position.
-- **geo · tex · lights · objects:** geometries and textures in GPU memory,
-  direct lights (the low tier allows 4; ambient and hemisphere fills don't
-  count) and every object in the scene graph.
+- **geo · tex · obj:** geometries and textures in GPU memory and every object
+  in the scene graph.
 
 Geometry and texture counts that climb room after room point to a leak.
 
-## Sections
+## Tabs
 
-### go
+The tabs are Go, View, Player, Render, Scene and Audio, plus Net once online
+play sends or receives anything.
 
-| Control       | What it does                                                                           |
-| ------------- | -------------------------------------------------------------------------------------- |
-| room          | Jumps to any room, by the same path doors use. 18+ rooms need `?adult=1`.              |
-| game          | Opens a minigame directly.                                                             |
-| event night   | Skips the club-night clock to a minute into that night's next run, so it's on now.     |
-| start event   | Skips fireworks, the parade, Pride night or a dance-off to its next start.             |
-| hour          | Moves the city's clock live: sky, light, neon, the band. **real clock** lets go.       |
-| teleport here | Puts your doll where the middle of the view meets the floor, inside the walkable area. |
+### Go
+
+| Section                   | What it does                                                                                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jump                      | Jumps to any room (with a filter), a game, or a club night, by the same path doors use. 18+ rooms need `?adult=1`. **start event** skips fireworks, the parade, Pride night or a dance-off to its next start. |
+| City clock                | Moves the city's hour live: sky, light, neon, the band. **real clock** lets go.                                                                                                                               |
+| Weather                   | Forces clear, rain, storm or snow, or back to Auto.                                                                                                                                                           |
+| Teleport                  | Puts your doll where the middle of the view meets the floor, inside the walkable area; copies the matching `?at=&yaw=` flags.                                                                                 |
+| Recent jumps, Bookmarks   | Your latest jumps, and named bookmarks kept in `localStorage`, with a share-URL builder.                                                                                                                      |
+| Time scale, Season / date | Slow the player and dolls, preview a seasonal date and optionally pin a local festival time. Reset clears both dev pins.                                                                                      |
+| City schedules            | Override the farmers market, the band shell and the El train timetable.                                                                                                                                       |
+
+The Season / date preview marks annual festival calendar rows as previews.
+In development it also lists planned festivals, including reserved session
+hours. The optional Festival time field is New York local time on the preview
+calendar date and does not change the visual hour, weekly nights or ordinary
+city event clocks. Reset restores the URL date if pinned, or the live shared
+clock. Public builds show enabled festivals only. A preview cannot authorize
+festival progression or rewards.
 
 Event skips move that event's clock forward, so its later countdowns stay
 shifted until you reload. The hour slider changes the city only; indoor rooms
 light themselves.
 
-### view
+### View
 
-| Control     | What it does                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| wireframe   | Draws every material as wireframe, including meshes that stream in later.                  |
-| free cam    | Swaps the game camera for orbit controls: drag to orbit, right-drag to pan, wheel to zoom. |
-| grid + axes | A 100 m grid and axes at the origin, drawn over everything (red x, green y, blue z).       |
-| half res    | Renders at half resolution, to tell whether the GPU is fill-rate bound.                    |
-| pause       | Stops rendering, to look at a frozen frame.                                                |
-| screenshot  | Downloads a PNG of the 3D view (without the high tier's bloom).                            |
-| cam         | Live overview camera override input, `pin` current camera, and `clear` to reset.           |
+| Control                    | What it does                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| wireframe                  | Draws every material as wireframe, including meshes that stream in later.                                                         |
+| free cam                   | Swaps the game camera for orbit controls: drag to orbit, right-drag to pan, wheel to zoom.                                        |
+| grid + axes                | A 100 m grid and axes at the origin, drawn over everything (red x, green y, blue z).                                              |
+| half res                   | Renders at half resolution, to tell whether the GPU is fill-rate bound.                                                           |
+| pause                      | Stops rendering, to look at a frozen frame.                                                                                       |
+| Capture & HUD              | Hide the HUD, copy the camera position, and download a PNG of the 3D view (without the high tier's bloom) at a chosen resolution. |
+| Camera presets & turntable | Preset camera angles and a turntable orbit with a speed slider.                                                                   |
+| Debug overlays             | Walkable area, shadow frusta and vertex normals.                                                                                  |
+| Camera framing             | Live overview camera override input, `pin` current camera, and `clear` to reset.                                                  |
 
-### game
+### Player
 
-Adds 100 or 1000 coins (saved for real), logs the save to the console as
-`$save`, or copies it as JSON.
+Walk speed (with presets), a coin balance with +100, +1,000 and +5,000
+buttons (saved for real), a button that logs the save to the console as
+`$save`, and **Copy save JSON**, reaction buttons, cold and health controls,
+the 18+ substances controls (only with `ADULT_OK`), extras such as set
+coins, reset onboarding, wipe the save and an energy slider, and the panel's
+own opacity and reset.
 
-### render
+### Render
 
 Exposure, fog on or off, and the field of view. The game camera sets its own
 field of view, so the slider only holds with free cam on. Every light in the
 scene is listed with a switch, a color and an intensity.
 
-### scene
+### Scene
 
-The live scene graph, folded. Click `▸` to open a node, click a name to
-inspect it. The search box matches names and types (`PointLight`, `Mesh`,
-`floor`) across the whole scene.
+The live scene graph, folded, above the inspector. Click `▸` to open a node,
+click a name to inspect it. The search box matches names and types
+(`PointLight`, `Mesh`, `floor`) across the whole scene.
 
-### inspect
-
-What you picked, by shift+click in the 3D view or a click in the scene tree.
-It's outlined in yellow, and the outline follows it.
+The inspector shows what you picked, by shift+click in the 3D view or a click
+in the scene tree. It's outlined in yellow, and the outline follows it.
 
 - **position, rotation (degrees), scale:** type or step to move it live. For
   one instance of an instanced mesh (a city tower, a tree), only that
@@ -98,11 +122,16 @@ It's outlined in yellow, and the outline follows it.
 Shift+click on empty sky clears the selection. Every edit is lost on a room
 change or reload; copy what you want to keep into the source.
 
-### network
+### Audio
+
+The shared mixer controls and sound test boards (world and cold sound
+effects).
+
+### Net
 
 Appears once online play (`?online=1`) sends or receives anything. It shows
 message counts by type and the last few messages, without the constant
-`update` and `delta` movement stream.
+`update` and `delta` movement stream, with a filter, pause, clear and copy.
 
 ## In the console
 
@@ -147,7 +176,7 @@ These work in any build, without the panel:
 | `?view=room\|full\|face\|detail`                                                                                                                             | Start with that camera view.                                                                                                                                                             |
 | `?time=HH:MM`                                                                                                                                                | Pin the city's hour (and the sky in indoor windows). The city runs on New York time for every player, so `HH:MM` is New York time. Shift pay uses the real city clock even in a preview. |
 | `?weather=rain\|storm\|snow\|clear`                                                                                                                          | Force an outdoor weather state at any city hour.                                                                                                                                         |
-| `?night=<id>`                                                                                                                                                | Start an hour into a club night (ids in `src/game/events.ts`).                                                                                                                           |
+| `?night=<id>`                                                                                                                                                | Start an hour into a club night (ids in `src/game/events/events.ts`).                                                                                                                    |
 | `?theme=<id>`                                                                                                                                                | Pin the Catwalk's weekly runway theme (ids in `src/game/events/fashionShow.ts`, e.g. `y2k`).                                                                                             |
 | `?fireworks=<s>`, `?parade=<s>`, `?pride=<s>`, `?danceoff=<s>`, `?heist=<s>`, `?chase=<s>`, `?storm=<s>`, `?blackout=<s>`, `?flashmob=<s>`, `?celebrity=<s>` | Hold that event's clock `s` seconds into a run.                                                                                                                                          |
 | `?heistend=caught\|escape`                                                                                                                                   | Selects how a held preview heist ends (`eventClocks.ts`).                                                                                                                                |
@@ -162,38 +191,38 @@ These work in any build, without the panel:
 
 Mostly for Playwright tests and screenshots; each holds something still or previews it.
 
-| Flag                                           | What it does                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `?join=karaoke.3`                              | Opens straight into that room copy, online (an invite link; `flags.ts`).            |
-| `?slide=0.4`                                   | Starts on the Water Park's first slide 40% of the way down (`flags.ts`).            |
-| `?cam=ex,ey,ez,lx,ly,lz`                       | Pins the room's overview camera: eye, then look-at point (`CameraRig.tsx`).         |
-| `?date=2026-12-25`                             | Previews the city's seasonal dressings for that date (`season.ts`).                 |
-| `?band=30`                                     | Holds the band shell's clock 30 s into the day's first set (`BandShell.tsx`).       |
-| `?market=1`                                    | Opens the farmers market now; `?market=0` shuts it (`FarmersMarket.tsx`).           |
-| `?bays=0`                                      | Turns the New York bays off, to compare budgets (`CityScene.tsx`).                  |
-| `?interiors=0`                                 | Leaves the walk-in shells empty, to compare budgets (`WalkInInteriors.tsx`).        |
-| `?elat=69`                                     | Freezes the El train timetable at that second; dev builds only (`elLayout.ts`).     |
-| `?elspeed=10`                                  | Runs the El timetable ten times faster (`elLayout.ts`).                             |
-| `?trip=5`                                      | Brings the first sidewalk trip forward to 5 m of walking (`SidewalkTrips.tsx`).     |
-| `?ride=coaster`                                | Boards that amusement park ride straight away (`AmusementPark.tsx`).                |
-| `?siren=hold`                                  | Holds Mermaid Cove's first note lit (`cove/session.ts`).                            |
-| `?prizehold=1`                                 | Keeps the prize card up until dismissed (`PrizeCard.tsx`).                          |
-| `?programs=1`                                  | Logs every linked shader program once, for `scripts/perf-profile.ts` (`World.tsx`). |
-| `?lineup=cars`                                 | Shows every roster car in the speedway paddock (`CarLineup.tsx`).                   |
-| `?wrap=stripes&rims=gold&tint=smoke&glow=pink` | Mods on the `?lineup=cars` cars (`CarLineup.tsx`).                                  |
+| Flag                                           | What it does                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `?join=karaoke.3`                              | Opens straight into that room copy, online (an invite link; `flags.ts`).                         |
+| `?slide=0.4`                                   | Starts on the Water Park's first slide 40% of the way down (`flags.ts`).                         |
+| `?cam=ex,ey,ez,lx,ly,lz`                       | Pins the room's overview camera: eye, then look-at point (`CameraRig.tsx`).                      |
+| `?date=2026-12-25`                             | Previews seasonal dressings, calendar-dependent weather and annual festival dates (`season.ts`). |
+| `?band=30`                                     | Holds the band shell's clock 30 s into the day's first set (`BandShell.tsx`).                    |
+| `?market=1`                                    | Opens the farmers market now; `?market=0` shuts it (`FarmersMarket.tsx`).                        |
+| `?bays=0`                                      | Turns the New York bays off, to compare budgets (`CityScene.tsx`).                               |
+| `?interiors=0`                                 | Leaves the walk-in shells empty, to compare budgets (`WalkInInteriors.tsx`).                     |
+| `?elat=69`                                     | Freezes the El train timetable at that second; dev builds only (`elLayout.ts`).                  |
+| `?elspeed=10`                                  | Runs the El timetable ten times faster (`elLayout.ts`).                                          |
+| `?trip=5`                                      | Brings the first sidewalk trip forward to 5 m of walking (`SidewalkTrips.tsx`).                  |
+| `?ride=coaster`                                | Boards that amusement park ride straight away (`AmusementPark.tsx`).                             |
+| `?siren=hold`                                  | Holds Mermaid Cove's first note lit (`cove/session.ts`).                                         |
+| `?prizehold=1`                                 | Keeps the prize card up until dismissed (`PrizeCard.tsx`).                                       |
+| `?programs=1`                                  | Logs every linked shader program once, for `scripts/perf-profile.ts` (`World.tsx`).              |
+| `?lineup=cars`                                 | Shows every roster car in the speedway paddock (`CarLineup.tsx`).                                |
+| `?wrap=stripes&rims=gold&tint=smoke&glow=pink` | Mods on the `?lineup=cars` cars (`CarLineup.tsx`).                                               |
 
 The doll lab is its own page, `/src/client/avatar/lineup.html` on the dev
 server (`lineup.tsx`), with its own flags:
 
 | Flag                                 | What it does                                                                                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.                          |
+| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `walk`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.                  |
 | `?emote=kiss&at=1.5`                 | The together shot's paired emote (a `TOGETHER` id, a kiss by default) and the pair clock's pinned second (mid-kiss by default).                         |
 | `?human=1`                           | The Blender-built 3D doll instead of the toon doll.                                                                                                     |
-| `?men=1`                             | Face, portrait and pose shots on the masculine body.                                                                                                    |
+| `?men=1`                             | Face, portrait, walk and pose shots on the masculine body.                                                                                              |
 | `?outfit=suit`                       | With `?men=1`, dresses the pose, sit and dance dolls in that outfit.                                                                                    |
 | `?outfits=a,b,c`                     | Dresses the body shot's three dolls.                                                                                                                    |
-| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, pose, sit and dance shots.                               |
+| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, walk, pose, sit and dance shots.                         |
 | `?styles=a,b,c&colors=1b1014,f1d78f` | Hair styles and colors for the `hairs` shot.                                                                                                            |
 | `?hair=waves`                        | Swaps the face shot's hair.                                                                                                                             |
 | `?beard=<id>`                        | Puts a beard (a `BEARDS` id) on the face shot.                                                                                                          |
@@ -272,7 +301,13 @@ preset colors, and minimum, midpoint, and maximum slider values. Walk styles
 show a fixed pose in the gait cycle. Download the `character-appearance`
 artifact from the run summary within seven days and open `index.html`. The
 artifact also contains a machine-readable `manifest.json` with the look and
-framing for each image.
+framing for each image. The lineup page also accepts explicit body traits on
+a single appearance case (for example, `appearance=feminine-swim-lifeguard&weight=100`)
+so the selected garment can be reviewed at slider extremes with `cam` and
+`target` close-ups.
+The `wardrobe-maxi-feminine`, `wardrobe-gown-feminine` and
+`wardrobe-sundress-feminine` shots (and their `-masculine` counterparts)
+frame the garment in a single seated pose for fit review.
 
 ## Inspecting with the threejs-devtools MCP
 
@@ -389,7 +424,7 @@ help here:
 - Game-side hooks, each a no-op unless the panel uses it:
   - `setDevHour` in `src/client/city/weather/daylight.ts`
   - `devStartEvent` and `devStartNight` in `src/client/city/events/eventClocks.ts`
-  - `devStartDanceOff` in `src/client/rooms/pulse/danceOffClock.ts`
+  - `devStartDanceOff` in `src/client/rooms/nightlife/pulse/danceOffClock.ts`
   - the frame log in `src/client/net/devNetLog.ts`
 
 To add a control, put it in a `Section` in `DevPanel.tsx` (or a new file

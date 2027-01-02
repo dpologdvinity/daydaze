@@ -212,6 +212,14 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     () => import("../../rooms/activities/catwalk/RunwayPanel.tsx"),
     "RunwayPanel",
   ),
+  pulse: panel(
+    () => import("../../rooms/nightlife/pulse/BattleHud.tsx"),
+    "PulseBattlePanel",
+  ),
+  "roller-rink": panel(
+    () => import("../../rooms/nightlife/pulse/BattleHud.tsx"),
+    "RinkBattlePanel",
+  ),
   courtside: panel(
     () => import("../../rooms/activities/courtside/TennisPanel.tsx"),
     "TennisPanel",
@@ -389,6 +397,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
   garden: panel(
     () => import("../../rooms/activities/garden/GardenPanel.tsx"),
     "GardenPanel",
+  ),
+  market: panel(
+    () => import("../../rooms/shops/market/ProduceSellPanel.tsx"),
+    "ProduceSellPanel",
   ),
   "hotel-rooftop": panel(
     () => import("../../rooms/activities/stargazing/SkyPanel.tsx"),

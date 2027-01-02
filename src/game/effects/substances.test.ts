@@ -21,8 +21,10 @@ import {
   jawClench,
   mollyHeatHint,
   mollyWaterHint,
+  npcGlancing,
   paceBoost,
   panicHint,
+  PARANOIA_FROM,
   phaseOf,
   profileOf,
   pupilDilation,
@@ -30,6 +32,7 @@ import {
   RED_EYES_MAX,
   redEyes,
   soberMeters,
+  softParanoia,
   spent,
   STRAIN_BODY,
   STRAIN_MODS,
@@ -253,6 +256,8 @@ test("a pill's timeline sits in the research ranges and the tab outlasts it", ()
 test("molly is for dancing, with a tic to start", () => {
   assert.ok(BODY.molly.peak.rate > 1);
   assert.ok(BODY.molly.comeup.tics.length > 0);
+  assert.ok(BODY.molly.comeup.tics.includes("rub-arm"));
+  assert.ok(BODY.molly.comeup.tics.includes("shiver"));
 });
 
 test("a pill raises molly, leaves acid and the trip alone, and two add up", () => {
@@ -788,4 +793,95 @@ test("named strains inherit the base body and have a small fictional effect twea
   assert.ok(highParams(meters, 1, false).radiance > 0);
   assert.ok(Number.isFinite(heavyLid(meters)));
   assert.equal(profileOf("tab", "sunlit-prism"), DOSES.tab);
+});
+
+test("softParanoia is opt-in, only engages at strong weed doses, and respects reduced motion", () => {
+  const high = soberMeters();
+  high.high = { level: 0.9, phase: "peak", strain: "hybrid" };
+
+  // opt-in off: no effect even at a strong dose
+  assert.deepEqual(softParanoia(high, false, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+
+  // sober or moderate single dose: no effect even when enabled
+  assert.deepEqual(softParanoia(soberMeters(), true, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+  const single = soberMeters();
+  single.high = { level: 0.55, phase: "peak", strain: "hybrid" };
+  assert.deepEqual(softParanoia(single, true, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+
+  // at exact threshold: still zero
+  const edge = soberMeters();
+  edge.high = { level: PARANOIA_FROM, phase: "peak", strain: "hybrid" };
+  assert.deepEqual(softParanoia(edge, true, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+
+  // strong dose, enabled, normal motion: quieter ambient + glances
+  const active = softParanoia(high, true, false);
+  assert.ok(active.intensity > 0 && active.intensity < 1);
+  assert.ok(active.ambientGain < 1 && active.ambientGain >= 0.5);
+  assert.equal(active.glanceChance, active.intensity);
+
+  // max dose clamps cleanly
+  const max = soberMeters();
+  max.high = { level: 1, phase: "peak", strain: "indica" };
+  assert.deepEqual(softParanoia(max, true, false), {
+    intensity: 1,
+    ambientGain: 0.5,
+    glanceChance: 1,
+  });
+
+  // reduced motion keeps quieter ambient sound but disables NPC glancing
+  assert.deepEqual(softParanoia(max, true, true), {
+    intensity: 1,
+    ambientGain: 0.5,
+    glanceChance: 0,
+  });
+
+  // non-weed substances never trigger soft paranoia
+  const other = soberMeters();
+  other.acid = { level: 1, phase: "peak", strain: "hybrid" };
+  assert.deepEqual(softParanoia(other, true, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+
+  // missing phase (not felt) stays off
+  const noPhase = soberMeters();
+  noPhase.high = { level: 1, phase: null, strain: "hybrid" };
+  assert.deepEqual(softParanoia(noPhase, true, false), {
+    intensity: 0,
+    ambientGain: 1,
+    glanceChance: 0,
+  });
+});
+
+test("npcGlancing triggers intermittent glances within range when enabled", () => {
+  assert.equal(npcGlancing(0, 0, 2, 3, 0), false);
+  assert.equal(npcGlancing(0, 0, 2, 7, 1), false);
+  assert.equal(npcGlancing(Number.NaN, 0, 2, 3, 1), false);
+  // over a full wave cycle, an NPC at 4m glances sometimes and looks away sometimes
+  let sawTrue = false;
+  let sawFalse = false;
+  for (let i = 0; i < 40; i++) {
+    const g = npcGlancing(i * 0.4, 1, 2, 4, 0.8);
+    if (g) sawTrue = true;
+    else sawFalse = true;
+  }
+  assert.equal(sawTrue, true);
+  assert.equal(sawFalse, true);
 });

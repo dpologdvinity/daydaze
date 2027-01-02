@@ -186,6 +186,7 @@ import {
   payHobbyMilestones,
 } from "../game/progression/activities.ts";
 import {
+  addXp,
   levelOf,
   totalXp,
   titleLabel,
@@ -202,11 +203,22 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/hobbies/museumTrails.ts";
+import {
+  canInspectSecret,
+  inspectSecretSave,
+  nextSecretStop,
+  visibleSecretChains,
+  type SecretChainId,
+} from "../game/hobbies/secretChains.ts";
+import {
+  secretDesk,
+  secretPlayerPosition,
+} from "./rooms/activities/museum/secretJournal.ts";
+import "./rooms/activities/museum/secretJournal.css";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
@@ -224,7 +236,8 @@ import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
-import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
+import { arrestDesk, clearHeat, crime, heistAlarmHeat } from "./world/heat.ts";
+import { bankPendingLoot, heistCallbacks } from "./rooms/shared/heistDesk.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/avatar/closet.ts";
 
@@ -383,6 +396,11 @@ const FurnitureShelf = lazy(() =>
     default: m.FurnitureShelf,
   })),
 );
+const SecretJournalPanel = lazy(() =>
+  import("./rooms/activities/museum/SecretJournalPanel.tsx").then((m) => ({
+    default: m.SecretJournalPanel,
+  })),
+);
 const TrailPanel = lazy(() =>
   import("./rooms/activities/museum/TrailPanel.tsx").then((m) => ({
     default: m.TrailPanel,
@@ -428,6 +446,9 @@ const ShopliftPanel = lazy(() =>
   import("./ui/panels/ShopliftPanel.tsx").then((m) => ({
     default: m.ShopliftPanel,
   })),
+);
+const HeistHud = lazy(() =>
+  import("./rooms/shared/HeistHud.tsx").then((m) => ({ default: m.HeistHud })),
 );
 
 /** The dev panel (press `), loaded only in development; production drops it. */
@@ -759,6 +780,26 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
   useMuseumDonations(save, latest, setSave);
+  useLayoutEffect(
+    () => secretDesk.set({ journal: save.secretChains }),
+    [save.secretChains],
+  );
+  // Play the inspection cue only after a local clue actually lands in the save.
+  const pendingSecret = useRef<{ id: SecretChainId; step: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    const pending = pendingSecret.current;
+    if (!pending || (save.secretChains?.steps[pending.id] ?? 0) <= pending.step)
+      return;
+    pendingSecret.current = null;
+    void playSoundFile(
+      nextSecretStop(save.secretChains, pending.id)
+        ? "craft-paper"
+        : "find-discovery",
+      0.5,
+    );
+  }, [save.secretChains]);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1252,6 +1293,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
+      bankPendingLoot(here.room);
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("room-door-open", 0.7);
       setFading(true);
@@ -1350,6 +1392,8 @@ export function App() {
     setSave((s) => ({ ...s, settings: { ...s.settings, effects } }));
   const setHighAudio = (highAudio: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, highAudio } }));
+  const setSoftParanoia = (softParanoia: boolean) =>
+    setSave((s) => ({ ...s, settings: { ...s.settings, softParanoia } }));
   const setGraphics = (graphics: Graphics) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, graphics } }));
   // signed in, every change goes up to the account a few seconds later.
@@ -1436,14 +1480,17 @@ export function App() {
       }),
     [],
   );
-  useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
+  useEffect(
+    () => pottery.set({ pots: save.pots, saved: save.pottery }),
+    [save.pots, save.pottery],
+  );
   useEffect(() => {
     pottery.set({
-      commit: (piece) =>
+      commit: (pots) =>
         setSave((s) => ({
           ...s,
-          pottery: piece,
-          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+          pots,
+          pottery: pots.at(-1) ?? null,
         })),
     });
     return () => pottery.set({ commit: null });
@@ -1614,6 +1661,30 @@ export function App() {
     };
     return () => {
       arrestDesk.onCapture = null;
+    };
+  }, [travel]);
+  useEffect(() => {
+    heistCallbacks.onPayout = (coins, xp) => {
+      setSave((s) => {
+        const res = addXp(s.progression, "street", xp);
+        return {
+          ...s,
+          coins: earn(s.coins, coins + res.coins),
+          progression: res.progression,
+        };
+      });
+    };
+    heistCallbacks.onAlarm = (minStars) => heistAlarmHeat(minStars);
+    heistCallbacks.onEject = (target, spawn) => {
+      releaseControls();
+      travel(target, spawn);
+    };
+    heistCallbacks.onNotice = (text) => setNotice(text);
+    return () => {
+      heistCallbacks.onPayout = null;
+      heistCallbacks.onAlarm = null;
+      heistCallbacks.onEject = null;
+      heistCallbacks.onNotice = null;
     };
   }, [travel]);
 
@@ -1816,6 +1887,7 @@ export function App() {
           holds={holds}
           effects={save.settings.effects}
           highAudio={save.settings.highAudio}
+          softParanoia={save.settings.softParanoia}
           // walking ends a dance, so the Dance mood drops back to idle
           onMove={() => setMood((m) => (m === "dance" ? "idle" : m))}
           view={view}
@@ -2162,6 +2234,8 @@ export function App() {
           setEffects={setEffects}
           highAudio={save.settings.highAudio}
           setHighAudio={setHighAudio}
+          softParanoia={save.settings.softParanoia}
+          setSoftParanoia={setSoftParanoia}
           view={view}
           setView={setView}
           panelOpen={save.settings.panelOpen}
@@ -2250,6 +2324,37 @@ export function App() {
                   ),
                 )
               }
+            />
+          </LazyPanel>
+        )}
+        {visibleSecretChains(venue, save.secretChains).length > 0 && (
+          <LazyPanel>
+            <SecretJournalPanel
+              room={here.room}
+              venue={venue}
+              journal={save.secretChains}
+              onInspect={(id) => {
+                const position = secretPlayerPosition(
+                  here.room,
+                  venue,
+                  playerSpot,
+                );
+                const journal = latest.current.secretChains;
+                if (
+                  !position ||
+                  traveling.current ||
+                  !canInspectSecret(journal, id, venue, position)
+                )
+                  return;
+                pendingSecret.current = { id, step: journal?.steps[id] ?? 0 };
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = inspectSecretSave(s, id, venue, position);
+                  return next === s
+                    ? s
+                    : payHobbyMilestones(next, signupPending);
+                });
+              }}
             />
           </LazyPanel>
         )}
@@ -2373,6 +2478,9 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
+        <LazyPanel>
+          <HeistHud room={here.room} />
+        </LazyPanel>
         {here.room === "city" && touch && (
           <LazyPanel>
             <CityJoystick />

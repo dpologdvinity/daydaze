@@ -38,7 +38,7 @@ It prints a `database_id` (a UUID). Open `server/wrangler.jsonc` and replace the
 npx wrangler d1 migrations apply DB --remote --config server/wrangler.jsonc
 ```
 
-Confirm when it asks. This creates `users`, `sessions`, `saves`, `blocks`, `reports` and `bans`. Check the tables:
+Confirm when it asks. This creates `users`, `sessions`, `saves`, `blocks`, `reports`, `bans`, `friend_requests`, `progress`, `weekly_scores`, `weekly_xp` and the progress receipt and courier tables (see `server/migrations/README.md` for each file). Check the tables:
 
 ```sh
 npx wrangler d1 execute DB --remote --config server/wrangler.jsonc \

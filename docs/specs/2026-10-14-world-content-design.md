@@ -1,7 +1,7 @@
 # World and Content: Districts, Places, Games and Effects
 
 Date: 2026-10-14
-Status: Draft for review
+Status: partly implemented (most districts and venues are rooms in `src/game/rooms.ts` and the city in `src/game/city/`; the districts table is a wishlist, not a build list, and the 18+ content ships only behind `ADULT_OK`). The age labels below predate the 13+ / 18+ split in `docs/VISION.md`: read "16+" as "13+".
 
 ## Intent
 
@@ -74,7 +74,7 @@ A ride is a place feature that moves the player's doll along a fixed path while 
 ## Water Park swimsuit
 
 - Entering any Water Park room shows the player's doll in their swimsuit look. Leaving the district restores the normal outfit.
-- The saved outfit never changes. The swimsuit is a separate look slot in the save, chosen in the closet: one-piece, bikini, board shorts and rash guard, each tintable.
+- The saved outfit never changes. The swimsuit is a separate look slot in the save, chosen in the closet: one-piece, bikini, board shorts, trunks and rash guard, each tintable. The additional swim styles reuse existing fitted wardrobe meshes and coverage masks. Trunks and board shorts include a swim top on the feminine body.
 - Other players see the swimsuit too. The room's data marks it as a swimwear room, and the room server sends each player's active look.
 
 ## Secret 18+ venues
@@ -107,22 +107,22 @@ Both venues are part of the 18+ area and need the age gate. They are a secret: n
 ## Diverse characters
 
 - The doll builder covers a wide range: many skin tones from deep to fair with warm, neutral and cool undertones; face shapes; eye shapes (monolid, hooded, almond, round); nose and lip shapes; freckles, vitiligo, birthmarks; body sizes from slim to plus-size, plus the bust, hips and height sliders; a range of heights.
-- Hair for every texture: coily and kinky (afros, puffs, twist-outs, locs, box braids, cornrows, bantu knots), curly, wavy and straight, plus buzz cuts, shaved sides and bald. Hair colours from natural to neon. Edges and baby-hair styling options.
+- Hair for every texture: coily and kinky (afros, puffs, twist-outs, locs, box braids, cornrows, bantu knots), curly, wavy and straight, plus buzz cuts, shaved sides and bald. Hair colors from natural to neon. Edges and baby-hair styling options.
 - Gender expression is free: any doll can wear any outfit, hair or makeup. Body presets are not tied to a gender. Players choose their pronouns (shown on the profile card), including they/them.
 - Accessibility and identity details: glasses, hearing aids, a wheelchair option that rides, dances and uses every place, prosthetic limbs, hijabs and head wraps, bindis, turbans.
 - NPCs reflect the same range, and each neighborhood's regulars look like the people who'd live there, without stereotypes. Every NPC is a real person with a name and a handwritten line, never a punchline.
 
 ## Hair salon and beauty services
 
-- Hair salons in several neighborhoods: a glam downtown salon, a braiding shop (box braids, knotless, cornrows, Fulani braids, locs retwist), a barbershop with fades and designs, a Korean perm and colour salon, and a cheap-and-cheerful walk-in salon.
-- A stylist NPC seats the player at a mirror. The player picks a cut, style, colour (including ombré, highlights, money pieces and neon), and extensions or a wig, and sees the doll update live before paying in coins.
+- Hair salons in several neighborhoods: a glam downtown salon, a braiding shop (box braids, knotless, cornrows, Fulani braids, locs retwist), a barbershop with fades and designs, a Korean perm and color salon, and a cheap-and-cheerful walk-in salon.
+- A stylist NPC seats the player at a mirror. The player picks a cut, style, color (including ombré, highlights, money pieces and neon), and extensions or a wig, and sees the doll update live before paying in coins.
 - Also in the salons: lash extensions, brow shaping, nail art, and a makeup artist who applies full looks (Y2K glam, soft glam, goth, natural).
-- Nail salons: a busy neighborhood nail salon with pedicure thrones and massage chairs, and a luxe nail art studio. Players choose nail shape (almond, coffin, stiletto, square, short), length, colour, finish (gloss, matte, chrome, cat-eye, glitter) and art (French tips, Y2K flames, butterflies, rhinestones, airbrush, 3D charms) and see them on the doll's hands. A nail-painting minigame lets players paint a client's nails to match an order (easy to medium).
+- Nail salons: a busy neighborhood nail salon with pedicure thrones and massage chairs, and a luxe nail art studio. Players choose nail shape (almond, coffin, stiletto, square, short), length, color, finish (gloss, matte, chrome, cat-eye, glitter) and art (French tips, Y2K flames, butterflies, rhinestones, airbrush, 3D charms) and see them on the doll's hands. A nail-painting minigame lets players paint a client's nails to match an order (easy to medium).
 - Salon chairs double as hangout seats: friends can sit beside each other and chat while getting styled.
 
 ## Guns
 
-Guns exist only inside game zones and inside the player's own home: the shooting range, paintball, laser tag, the carnival shooting gallery, the water-gun battle, and the arcade alien shooter. A player picks up a gun on entering the zone and returns it on leaving. Hangouts, clubs, malls, restaurants and the rest of the world stay gun-free, so nobody can be shot outside a game or a home defence. Hits are cartoon and paint or light effects, never blood.
+Guns exist only inside game zones and inside the player's own home: the shooting range, paintball, laser tag, the carnival shooting gallery, the water-gun battle, and the arcade alien shooter. A player picks up a gun on entering the zone and returns it on leaving. Hangouts, clubs, malls, restaurants and the rest of the world stay gun-free, so nobody can be shot outside a game or a home defense. Hits are cartoon and paint or light effects, never blood.
 
 ## Homes, break-ins, police and jail
 
@@ -131,7 +131,7 @@ Guns exist only inside game zones and inside the player's own home: the shooting
 - The homeowner keeps a gun at home. If they catch an intruder, they can:
   - **shoot them**: the intruder is knocked out (cartoon effect, no blood), wakes up at the hospital, and drops anything they picked up in the home; or
   - **call the police**: police NPCs arrive within seconds, arrest the intruder, and send them to jail.
-- Jail is a real place: a cell block with bunks, a yard, a phone to call friends, and simple jail minigames (card games, push-ups for a better bunk). A sentence lasts a few minutes of play time, shortened by good behaviour. Friends can visit and post bail with coins.
+- Jail is a real place: a cell block with bunks, a yard, a phone to call friends, and simple jail minigames (card games, push-ups for a better bunk). A sentence lasts a few minutes of play time, shortened by good behavior. Friends can visit and post bail with coins.
 - Intruders can pick up and carry items out. Items return to the owner automatically if the intruder is caught; otherwise the owner gets a "stolen" notice and can report it to the police, who return it later.
 - Homes can't be entered while the owner is offline (the door locks itself), and blocked players can never enter. Repeated break-ins on the same player count as harassment and trigger an automatic block plus a moderation report.
 - Needs multiplayer and server-owned home items, so it ships after multiplayer wiring.
@@ -144,7 +144,7 @@ Guns exist only inside game zones and inside the player's own home: the shooting
 - Difficulty by place: easy at the bodega, flea market and thrift stores (one distracted cashier); medium at the supermarket, drugstore and mall chains (cameras and a guard); hard at the jewelry store, designer boutiques and the electronics store (guards, cameras, tag alarms, locked cases).
 - Consequences scale with the place and the item's value: a warning and a ban from that store for a day at the bodega; a fine in coins at the mall; arrest and jail at high-end stores, with a longer sentence the pricier the item. Getting caught again raises the penalty.
 - Jail is the same place as for break-ins: the player waits out the sentence or pays bail in coins, or a friend pays it.
-- Stolen items are tagged "stolen" in the closet for a while. Wearing one in front of that store's staff can get the player recognised.
+- Stolen items are tagged "stolen" in the closet for a while. Wearing one in front of that store's staff can get the player recognized.
 
 ## Cars
 
@@ -156,7 +156,7 @@ Guns exist only inside game zones and inside the player's own home: the shooting
   - Y2K nostalgia: a bubbly 2000s hatchback, a lowered tuner coupe modeled on a 2000s import, a pastel convertible beetle.
   - Luxury: a German executive sedan, a luxury SUV, a grand-tourer coupe.
   - Exotic: Italian-style supercars, a British hypercar, a vintage convertible.
-- Every car has paint colours, rims, a wrap (including pride wraps), window tint and underglow, set at a car customization garage.
+- Every car has paint colors, rims, a wrap (including pride wraps), window tint and underglow, set at a car customization garage.
 - Cars can be parked, locked and stolen like homes: an unlocked car can be taken, the owner can report it, and the police recover it.
 - The Speedway uses the same cars for track days.
 
@@ -238,13 +238,13 @@ Games run as 2D overlays launched from a hotspot in their place, like the existi
 
 ## Drunk and high effects
 
-Drinks and weed are free props: a player grabs one at a bar or the lounge. Alcohol is in the main 16+ world. Weed is only in the 18+ area.
+Drinks and weed are free props: a player grabs one at a bar or the lounge. Alcohol is in the main 16+ world (now gated behind `ADULT_OK`, see `docs/VISION.md`). Weed is only in the 18+ area.
 
 - Each prop adds to a buzz meter with a cap. The meter fades over a few minutes. Water and food lower it faster.
 - Drunk: gentle camera sway, a slight edge blur, a wobbly walk and idle lean, chat that sometimes stretches or swaps letters ("heyyy"), warmer and more muffled music.
 - High: richer, slowly shifting colors and a soft glow, slight slow motion, motion trails behind dolls, dreamy music with reverb, a munchies thought bubble and giggle emotes.
 - Shrooms (18+ area only, like weed): the world turns psychedelic. Surfaces breathe and ripple slowly, colors cycle in soft rainbow gradients, patterns crawl gently across the floor and walls, plants and lamps sway as if alive, NPC speech bubbles turn whimsical, and the music gains a warped, swirling filter. The trip lasts a little longer than a buzz and fades out gently. Same rules: optional, intensity setting, no strobing or flashing, and reduced motion keeps only color and audio changes.
-- Lanmaoa asiatica, a real Yunnan mushroom famous for making people see "little people". Players find it in a misty forest grove in Park and Gardens and at a Yunnan-style mushroom hot-pot stall. Eating it is 18+, like shrooms. Its effect is a crowd of tiny people, a few centimetres tall, mostly elves with pointed ears, little hats and tunics: they march in lines across the floor, climb furniture, ride on drinks, dance on tables, wave at the player and scatter when the player walks through them. There is no colour or camera change, so the world looks normal except for them. Like mermaids, they are drawn only on the player's own screen and never mentioned in the UI.
+- Lanmaoa asiatica, a real Yunnan mushroom famous for making people see "little people". Players find it in a misty forest grove in Park and Gardens and at a Yunnan-style mushroom hot-pot stall. Eating it is 18+, like shrooms. Its effect is a crowd of tiny people, a few centimeters tall, mostly elves with pointed ears, little hats and tunics: they march in lines across the floor, climb furniture, ride on drinks, dance on tables, wave at the player and scatter when the player walks through them. There is no color or camera change, so the world looks normal except for them. Like mermaids, they are drawn only on the player's own screen and never mentioned in the UI.
 - Other players see a buzzed doll's wobble and a small icon by the name. The chat effect is applied by the server, so it can't be faked or skipped in someone else's view.
 - Effects never punish a player and never block a game. A buzz may make a carnival booth slightly harder.
 - Settings has an effects intensity control: off, low, full. With reduced motion there is no sway, blur or slow motion; only color and audio change. No strobing or flashing at any setting.

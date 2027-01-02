@@ -1,5 +1,7 @@
 # Online city sync: pedestrians, lights and traffic (#9)
 
+Status: implemented (shared clock and traffic fleet in PR #409, street notes in PR #597; `src/game/core/clock.ts`, `src/game/city/traffic/trafficSync.ts`, `streetNote.ts`)
+
 ## Why
 
 Two players in the same city copy should see the same pedestrians, the same
@@ -24,7 +26,7 @@ the fix is to make the clock and the starting state shared.
   non-negative integer within the `Date` range; anything else drops the field
   (older servers send none).
 - `OnlineSession` turns it into an offset (`time - local now`) and hands it to
-  `setClockOffset` in `src/game/clock.ts`. `wallSeconds()` is
+  `setClockOffset` in `src/game/core/clock.ts`. `wallSeconds()` is
   `(Date.now() + offset) / 1000`, so pedestrians, lights, dance-offs, fireworks
   and the parade all read server time with no other change. Offline the offset
   stays 0 and `clockSynced()` is false: the single-player path is untouched.
@@ -45,10 +47,9 @@ the shared clock:
   from `createTraffic` at the era's start and steps it tick by tick to "now",
   with the signal clock set from the tick index, so any two clients with the
   same shared time hold the same fleet (same code, same inputs).
-- A client that joins mid-era catches up at most `CATCH_UP_TICKS` (150, about
-  5 ms) ticks per frame (9000 in the worst case, about a second), so there is
-  no hitch. Until it has caught
-  up it keeps its local fleet.
+- A client that joins mid-era catches up at most `CATCH_UP_TICKS` (150) ticks
+  per frame (9000 ticks in the worst case, about a second), so there is no
+  hitch. Until it has caught up it keeps its local fleet.
 - The reference ignores the player, the bus, the food truck and the hailed
   taxi, which are local. It only runs when the clock is synced (online).
 
@@ -97,7 +98,7 @@ reaches peers through the `react` field of her action.
 - Sound, the police heat, the speech bubbles and the bystanders' stare stay
   with the sender: only the world's state is shared.
 
-## Known gaps (not in this PR)
+## Known gaps (at the time of the first PR)
 
 - (Fixed in #440) Cars now brake for remote players too: `Traffic.tsx` hands
   their newest known positions to `stepTraffic` as `others`. Only the local
@@ -112,5 +113,5 @@ reaches peers through the `react` field of her action.
   last bit; across browser engines a car could differ by a rounding error,
   which the snap-back corrects.
 - No Playwright test of two engines side by side beyond the existing online
-  e2e: `tests/online.spec.ts` gets one assertion that both players read the
+  e2e: `e2e/online.spec.ts` gets one assertion that both players read the
   same traffic phase.

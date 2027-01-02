@@ -32,6 +32,7 @@ from types import SimpleNamespace
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +105,22 @@ assert np.allclose(held[1], [0.55, 0.45]), f"a left-to-right shift moved past it
 assert np.allclose(held[2], [0.7, 0.3]), f"a change inside its room was cut: {held[2]}"
 assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"combined drift over the room: {held}"
 
+# A skirt lengthened from the short helper must bend at the actual knee.
+# Transferring the thigh influences to the shins well below the knee also
+# stops a seated ankle-length skirt from extending horizontally through the calves.
+heights = np.array([1.0, 0.75, 0.5, 0.25])
+weights = np.tile([0.4, 0.45, 0.15, 0.0, 0.0], (4, 1))
+hinged = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5)
+assert np.allclose(hinged[0], weights[0]), "the skirt's waist lost its original weights"
+assert np.allclose(hinged[1], [0, 0.75, 0.25, 0, 0]), "the lower thigh still hangs from the hips"
+assert np.allclose(hinged[2], [0, 0.375, 0.125, 0.375, 0.125]), "the cloth does not ease across the knee"
+assert np.allclose(hinged[3], [0, 0, 0, 0.75, 0.25]), "the ankle cloth still follows the thighs"
+assert np.allclose(hinged.sum(axis=1), weights.sum(axis=1)), "skirt hinge changed total weights"
+assert (hinged >= 0).all(), "skirt hinge produced negative weights"
+hung = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5, hang=0.6)
+assert np.isclose(hung[1, 0], 0.24), "short loose skirt lost its hip hang above the knee"
+assert np.allclose(hung[3], hinged[3]), "hip hang held the ankle panel up"
+
 
 def ball(name, radius, keys=True):
     """A sphere standing in for the body or a garment, centered at 1.2 m."""
@@ -126,6 +143,23 @@ def off_skin(ob, key=None):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body = ball("Body", 0.15, keys=False)
+# A stretched helper face can bridge a bent joint even when its corners clear.
+# Subdivide the panel and transfer nearby skin weights at its final length.
+long_skirt = ball("Bottom_long_helper", 0.165)
+long_bones = [f"mixamorig:{name}" for name in ("Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")]
+for name in long_bones:
+    long_skirt.vertex_groups.new(name=name)
+long_skirt.vertex_groups[0].add(list(range(len(long_skirt.data.vertices))), 1.0, "REPLACE")
+long_ctx = SimpleNamespace(
+    PB=np.array([v.co[:] for v in body.data.vertices]),
+    FACES={"body": [list(p.vertices) for p in body.data.polygons]},
+    BONES=long_bones,
+    W=np.tile([0, 0, 0, 0, 1], (len(body.data.vertices), 1)),
+)
+long_count = len(long_skirt.data.vertices)
+outfits.fit_lengthened_skirt(long_ctx, long_skirt, hip=1.5, knee=1.2)
+assert len(long_skirt.data.vertices) > long_count, "stretched skirt kept its coarse original panels"
+assert all(sum(g.weight for g in v.groups if g.group == 4) > 0.9 for v in long_skirt.data.vertices), "nearby cloth did not follow the skin at its final height"
 top = ball("Top_roomy", 0.18)  # 3 cm off the skin: past UNDER
 coat = ball("Outer_tight", 0.16)  # 1 cm off: inside OVER
 outfits.layer(body, [top, coat], hip=0.0, waist=0.0)  # all of it above the waist
@@ -285,6 +319,20 @@ lift = np.linalg.norm(cleared - (0, 0, 1.2), axis=1) - 0.15
 assert lift[:2].min() > 0.004, f"skirt cloth left {lift[:2].min():.4f} m off the skin"
 assert np.allclose(cleared[2], cloth[2]), "loose cloth was moved"
 
+# Sparse fitted swim cloth needs more samples along each face to clear
+# the body between its original vertices, including the plus shape.
+close_swim = ball("Swim_test", 0.145)
+swim_body = ball("Swim_body", 0.15)
+plus = swim_body.data.shape_keys.key_blocks["plus"]
+for v in plus.data:
+    v.co = (v.co - Vector((0, 0, 1.2))) * 1.1 + Vector((0, 0, 1.2))
+plus.value = 0
+count = len(close_swim.data.vertices)
+outfits.fit_snug_skin(swim_body, close_swim, 0.012)
+assert len(close_swim.data.vertices) > count, "swim proxy kept its sparse faces"
+assert off_skin(close_swim).min() >= 0.010, "swim basis stayed inside body"
+assert off_skin(close_swim, "plus").min() >= 0.025, "swim plus shape stayed inside fuller body"
+
 # a waistband bridges a hollow (hull_fit): cloth sunk into the gap between
 # two legs comes out to the hull, cloth standing off it comes in, and a
 # vertex the ramp leaves out stays
@@ -334,6 +382,11 @@ outfits.layer(shaped, [belt], hip=0.0, waist=0.0, belts={"Bottom_belt": "trouser
 assert off_skin(belt).max() < outfits.BELT + 0.002, f"the waistband sits {off_skin(belt).max():.3f} m out, past any top"
 held = np.linalg.norm(np.array([d.co[:] for d in belt_plus.data]) - (0, 0, 1.2), axis=1) - 0.17
 assert held.max() < outfits.BELT + 0.002, f"on the plus body the waistband sits {held.max():.3f} m out"
+# The coarse cargo mesh's waistband cannot safely be pressed inside the skin:
+# intervening faces cross it when the hips flex. Preserve a small positive gap.
+cargo = ball("Bottom_cargo-pants", 0.18)
+outfits.layer(shaped, [cargo], hip=0.0, waist=0.0, belts={"Bottom_cargo-pants": "trousers"})
+assert off_skin(cargo).min() > 0.010, "cargo waistband pressed through skin"
 outfits.layer(shaped, [legs], hip=2.0, waist=2.1, belts={"Bottom_legs": "trousers"})  # all of it below the hips
 assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hips were pressed"
 # a skirt is pressed at its waistband only: below the waist its ruffles keep
@@ -574,6 +627,11 @@ expected_delta[expected_mask, 0] = 0.01
 delta = key_delta(cover_body, "cover_tank")
 assert np.allclose(delta, expected_delta, atol=1e-6), f"unexpected cover_tank delta: {delta}"
 assert np.allclose(delta[:, 1:], 0.0, atol=1e-6), "cover_skin moved Y or Z coordinates"
+
+# The open robe's front slit exposes skin from oblique views even when normal
+# rays meet the panel. The central front corridor must remain visible.
+outfits.cover_skin(cover_body, cover_top, "bathrobe")
+assert np.allclose(key_delta(cover_body, "cover_bathrobe"), 0.0), "open robe hid skin in its front opening"
 
 # 3: arm vertices (weight > 0.5) whose normal opposes a torso garment stay bare,
 # while non-arm torso vertices, aligned arm normals, and non-torso garments hide.

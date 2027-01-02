@@ -126,6 +126,21 @@ test("fit-check grades S at 85, A at 70, B at 55 and C below", () => {
   assert.equal(gradeFor("fit-check", 54), "C");
 });
 
+test("dance-battle and dance-duet grade S at 85, A at 70, B at 55 and C below", () => {
+  for (const [id, label] of [
+    ["dance-battle", "Dance battle"],
+    ["dance-duet", "Dance duet"],
+  ] as const) {
+    assert.ok(PRIZE_GAMES.includes(id));
+    assert.equal(PRIZE_TABLES[id].label, label);
+    assert.equal(PRIZE_TABLES[id].room, "pulse");
+    assert.equal(gradeFor(id, 85), "S");
+    assert.equal(gradeFor(id, 70), "A");
+    assert.equal(gradeFor(id, 55), "B");
+    assert.equal(gradeFor(id, 54), "C");
+  }
+});
+
 test("rescale maps one set of bars onto another and keeps every grade", () => {
   const easy = [220, 160, 90] as const;
   const medium = [300, 220, 130] as const;

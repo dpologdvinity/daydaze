@@ -523,19 +523,41 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
 
 // Keep this above the invite-link test: that one leaves Plaza copy 2 open,
 // and the least-full join would then split this pair across two copies.
-// Parked (test.fixme): it failed on online-shard (2) on three unrelated PRs
-// on 2026-12-28 and passed on rerun each time; #1677 tracks making its waits
-// deterministic before it runs again.
-test.fixme("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
+// Root cause of the old flake (#1677): `?at=112,-8` teleports the client after
+// the first frames, so the server often took the default spawn (8, 12) as her
+// first pose and then refused the 106 m jump as a teleport (MAX_CITY_STEP is
+// 100 m): it kept her at the spawn, so her venue never changed. She now starts
+// at the spawn and covers the distance in hops the server accepts.
+test("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
   browser,
 }) => {
   test.setTimeout(1_200_000);
   const { a, b } = await friends(browser);
-  // A leaves the Plaza for the sidewalk outside the Velvet Room, in the city
-  await a.goto("/?online=1&quality=low&room=city&at=112,-8&debug=1");
-  await expect(a.locator("canvas")).toHaveAttribute("data-frames", "10", {
+  // A leaves the Plaza for the city spawn, then the sidewalk outside the
+  // Velvet Room in two hops the server's speed budget allows (98 m, then 8 m).
+  // The budget refills 100 m per second of real time since her last accepted
+  // pose, so each hop waits 2 s after the previous pose was sent (`data-spot`).
+  await a.goto("/?online=1&quality=low&room=city&debug=1");
+  const canvasA = a.locator("canvas");
+  await expect(canvasA).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
+  const hop = async (x: number, z: number, from: string) => {
+    await expect(canvasA).toHaveAttribute("data-spot", from, {
+      timeout: 240_000,
+    });
+    const since = await a.evaluate(() => performance.now());
+    await a.waitForFunction((t) => performance.now() - t > 2_000, since);
+    await placeInCity(a, [x, z]);
+  };
+  await hop(104, -8, "8.0,12.0");
+  await hop(112, -8, "104.0,-8.0");
+  await expect(canvasA).toHaveAttribute("data-spot", "112.0,-8.0", {
+    timeout: 240_000,
+  });
+  // and long enough before the walk in below
+  const settled = await a.evaluate(() => performance.now());
+  await a.waitForFunction((t) => performance.now() - t > 2_000, settled);
   await (await fromMenu(b, "Friends")).click();
   const list = b.getByRole("list", { name: "Your friends" });
   await expect(list).toContainText("Downtown and Nightlife Row #1", {
@@ -745,4 +767,40 @@ test("two friends take a photo booth polaroid and both receive it", async ({
       )
       .toBe(1);
   }
+});
+
+test("rate the fit: players vote on a runway walk and late joiners see no strip", async ({
+  browser,
+}) => {
+  test.setTimeout(720_000);
+  const a = await player(browser, "", "room=catwalk&theme=y2k");
+  const b = await player(browser, "", "room=catwalk&theme=y2k");
+  logErrors(a, b);
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+
+  await a.getByRole("button", { name: "Walk the runway" }).click();
+  const stripB = b.getByRole("group", { name: "Rate the fit" });
+  await expect(stripB).toBeVisible({ timeout: 60_000 });
+  await expect(stripB.getByText(/is walking/)).toBeVisible();
+
+  // Late joiner enters after A started walking: must not receive a strip.
+  const c = await player(browser, "", "room=catwalk&theme=y2k");
+  c.on("pageerror", (e) => console.log("C page error:", e.message));
+  await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
+    timeout: 120_000,
+  });
+  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
+
+  await stripB.getByRole("button", { name: "Slay" }).click();
+  await expect(stripB.getByText("Voted")).toBeVisible({ timeout: 30_000 });
+
+  const resultA = a.locator("[data-fit-score]");
+  await expect(resultA).toBeVisible({ timeout: 60_000 });
+  await expect(resultA).toContainText("1 Slay");
+  await expect(resultA).toContainText("Fit ");
 });

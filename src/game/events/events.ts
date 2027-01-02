@@ -15,9 +15,9 @@ import type { DialogueSituation } from "../dialogue/types.ts";
 import type { RoomId } from "../rooms.ts";
 
 // Time units, milliseconds.
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
+export const HOUR = 3_600_000;
+export const DAY = 24 * HOUR;
+export const WEEK = 7 * DAY;
 /** A night starts at 23:00 UTC and runs six hours, unless it says otherwise. */
 const START = 23 * HOUR;
 const LENGTH = 6 * HOUR;
@@ -459,7 +459,7 @@ export const CLUB_NIGHTS: readonly ClubNight[] = [
 ];
 
 /** Milliseconds since this week's Sunday 00:00 UTC. */
-const intoWeek = (ms: number) =>
+export const intoWeek = (ms: number) =>
   (((ms + EPOCH_WEEKDAY * DAY) % WEEK) + WEEK) % WEEK;
 
 /** When a night starts in its day, and how long it runs (ms). */

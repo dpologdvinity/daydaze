@@ -152,13 +152,18 @@ const studio =
 // bridge read as an irritated patch, #497), so the face shots judge skin in
 // white light.
 const whiteLight = studio || ["face", "eyetile", "lipTile"].includes(shot);
-// Body traits from `?<trait>=<n>` for each of BODY_TRAITS (default body otherwise);
-// `cleanBody` clamps any bad number.
+// Body traits from `?<trait>=<n>` override the appearance case or default
+// body so fitted garments can be reviewed at slider extremes.
 const bodyParams = cleanBody(
   Object.fromEntries(
     BODY_TRAITS.map((trait) => {
       const value = new URLSearchParams(location.search).get(trait);
-      return [trait, value === null ? DEFAULT_BODY[trait] : Number(value)];
+      return [
+        trait,
+        value === null
+          ? (appearance?.body ?? DEFAULT_BODY)[trait]
+          : Number(value),
+      ];
     }),
   ),
 );
@@ -340,8 +345,8 @@ const LINEUP: Look[] = [
 const OUTFIT_PICK = new URLSearchParams(location.search)
   .get("outfits")
   ?.split(",");
-// `?wears=tee~ff2f9a.cargos~141018,...` dresses them (and the pose, sit and
-// dance dolls) in mixed garments instead: one wear code per doll, garments
+// `?wears=tee~ff2f9a.cargos~141018,...` dresses them (and the walk, pose,
+// sit and dance dolls) in mixed garments instead: one wear code per doll, garments
 // split by "." and each `id~hex` (URL-safe for wardrobe.ts's "id#hex+...")
 const WEAR_PICK = new URLSearchParams(location.search)
   .get("wears")
@@ -664,11 +669,16 @@ function hairColorParam(hex: string): Look["hairColor"] {
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
- * judging hair. `?cam=0,1.52,-2.4` looks from behind.
+ * judging hair. `tie=4dbcc9` sets the bow color for a dye comparison.
+ * `?cam=0,1.52,-2.4` looks from behind.
  */
 function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const colors = (q.get("colors") ?? "1b1014").split(",");
+  const tie = q.get("tie");
+  if (tie !== null && !isColor(`#${tie}`))
+    throw new Error(`hairs shot: #${tie} is not a bow color`);
+  const tiePreview = tie === null ? {} : { tieColor: `#${tie}` };
   const base = q.get("men") === "1" ? MEN[0] : LINEUP[0];
   if (hairReviewPair) {
     const id = HAIR_STYLES.find((style) => style.id === q.get("styles"))?.id;
@@ -677,6 +687,7 @@ function hairsLooks(): Look[] {
       ...look,
       hairStyle: id,
       hairColor: hairColorParam(colors[0]),
+      ...tiePreview,
       beard: "none",
     }));
   }
@@ -684,6 +695,7 @@ function hairsLooks(): Look[] {
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
     hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
+    ...tiePreview,
     ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
   }));
 }
@@ -886,10 +898,9 @@ const SHOTS = {
   },
   // every walk style, walking in place, side on
   walk: {
-    looks: GAIT_LIST.map((g, i) => ({
-      ...LINEUP[i % LINEUP.length],
-      gait: g.id,
-    })),
+    looks: GAIT_LIST.map((g, i) =>
+      worn({ ...suited(LINEUP[i % LINEUP.length]), gait: g.id }, i),
+    ),
     x: (i: number) => (i - (GAIT_LIST.length - 1) / 2) * 0.9,
     cam: [0, 1.0, 9] as const,
     target: [0, 0.9, 0] as const,
@@ -1452,13 +1463,11 @@ function Lab() {
                 }
                 seed={shot === "builds" || hairReviewPair ? 0 : i}
                 body={
-                  appearance
-                    ? appearance.body
-                    : shot === "builds"
-                      ? { ...bodyParams, weight: i * 50 }
-                      : shot === "together"
-                        ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
-                        : bodyParams
+                  shot === "builds"
+                    ? { ...bodyParams, weight: i * 50 }
+                    : shot === "together"
+                      ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
+                      : bodyParams
                 }
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom

@@ -1,6 +1,6 @@
 // Parses the client's URL flags (?quality, ?still, ?debug, ?room, ?view,
 // ?slide, ?at and ?yaw, ?spot, ?adult, ?join, ?fov, ?dist, ?pitch, ?height,
-// ?cam, ?heistend) into typed values. Invalid or out-of-range values become
+// ?cam, ?heistend, ?contest) into typed values. Invalid or out-of-range values become
 // null or false; nothing here enforces the age gate (adult.ts does).
 
 import {
@@ -10,6 +10,7 @@ import {
   type Spawn,
 } from "../game/rooms.ts";
 import { spotFor } from "../game/city/spots.ts";
+import { isContestId, type ContestId } from "../game/events/contests.ts";
 import { loadSave } from "../game/save.ts";
 import { VIEW_IDS, type View } from "./world/view.ts";
 import type { QualityTier } from "./world/quality.ts";
@@ -61,6 +62,8 @@ export type Flags = {
   cam: CamFlag | null;
   /** `?heistend=caught|escape` selects how a held preview heist ends. */
   heistend: "caught" | "escape" | null;
+  /** `?contest=marina-derby` holds the contest clock inside that window. */
+  contest: ContestId | null;
 };
 
 /** Room copies are numbered 1 to 99 (OnlineSession's MAX_COPY). */
@@ -110,6 +113,8 @@ export function readFlags(search: string = locationSearch()): Flags {
   const heistendRaw = q.get("heistend");
   const heistend =
     heistendRaw === "caught" || heistendRaw === "escape" ? heistendRaw : null;
+  const contestRaw = q.get("contest");
+  const contest = isContestId(contestRaw) ? contestRaw : null;
   return {
     quality:
       quality === "low" || quality === "high" || quality === "ultra"
@@ -129,6 +134,7 @@ export function readFlags(search: string = locationSearch()): Flags {
     height,
     cam: parseCamFlag(q.get("cam")),
     heistend,
+    contest,
   };
 }
 

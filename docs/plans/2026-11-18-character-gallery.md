@@ -1,5 +1,7 @@
 # Character Appearance Gallery Implementation Plan
 
+Status: done (PR #744; the gallery later became manual in PR #1553). The scripts now live in `scripts/appearance/`; `scripts/appearance-paths.ts` no longer exists.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Attach a complete, labeled appearance-option gallery to PR runs that can change character visuals.
@@ -41,7 +43,7 @@
 
 ### Task 2: Render and capture
 
-**Files:** Modify `src/client/avatar/lineup.tsx`; create `scripts/appearance-shots.ts`; update texture readiness reporting only where existing signals cannot establish capture readiness.
+**Files:** Modify `src/client/avatar/lineup.tsx`; create `scripts/appearance-shots.ts` (now `scripts/appearance/appearance-shots.ts`); update texture readiness reporting only where existing signals cannot establish capture readiness.
 
 **Interfaces:** The lab accepts `?appearance=<case-id>` and renders exactly that case; the runner accepts shard index/count and an optional smoke selection, writing PNGs and a manifest into a dedicated output directory.
 
@@ -55,7 +57,7 @@
 
 ### Task 3: Workflow and gallery artifact
 
-**Files:** Create `.github/workflows/appearance-gallery.yml` and `scripts/appearance-gallery.ts`; update `docs/guides/dev-tools.md` with triggers, coverage, artifact instructions, and local invocation.
+**Files:** Create `.github/workflows/appearance-gallery.yml` and `scripts/appearance-gallery.ts` (now `scripts/appearance/appearance-gallery.ts`); update `docs/guides/dev-tools.md` with triggers, coverage, artifact instructions, and local invocation.
 
 **Interfaces:** The workflow runs on PRs to main with relevant changed paths, launches bounded capture shards, and publishes a unified `character-appearance` artifact containing `index.html`, PNGs, and coverage data.
 

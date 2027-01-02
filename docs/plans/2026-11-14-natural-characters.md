@@ -1,5 +1,7 @@
 # Natural character faces implementation plan
 
+Status: partly done. The listed tasks landed with `c4b23adbb` (2026-11-17); reference-level face and hair fidelity is still open (see "Still outstanding" below).
+
 > Execute inline with the executing-plans skill. The visual target is the owner's CGTrader references in `tmp/ref`, not fashion-doll proportions.
 
 **Goal:** Glamorous people with natural facial anatomy, detailed skin, and optional, removable makeup across skin tones.

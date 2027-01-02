@@ -1,5 +1,7 @@
 # Daily street schedules implementation plan
 
+Status: done (PR #1385). The last box (draft PR and CI) was never ticked.
+
 > **For agentic workers:** Use superpowers:executing-plans to implement the
 > tasks in order, with test-first pure game rules.
 

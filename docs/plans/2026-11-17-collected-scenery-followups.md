@@ -1,5 +1,7 @@
 # Collected scenery: follow-up tasks
 
+Status: done (issues #10, #11 and #12 are closed, 2026-11-17 to 2026-11-24).
+
 These are separate future tasks, not changes bundled into the landmark batch.
 Start one worktree for one task, finish and verify it, merge, then remove that
 worktree before starting another. The owner is actively working on main.

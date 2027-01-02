@@ -1,5 +1,7 @@
 # Recurring NPCs remember the player (#223)
 
+Status: implemented (PR #432; `src/game/social/npcMemory.ts`)
+
 ## Goal
 
 Staff and regulars who stand in a venue (`TalkingNpc` with `greet`) greet a
@@ -8,7 +10,7 @@ met a couple of times.
 
 ## Design
 
-- **Memory** (`src/game/npcMemory.ts`): per NPC, `{ visits, last }`: the number
+- **Memory** (`src/game/social/npcMemory.ts`): per NPC, `{ visits, last }`: the number
   of distinct days the player met them, and the last day (`dayOf`). Keyed by
   `npcKey(venue, name)`, a lowercase slug like `piercing:vix`.
 - **Greeting rule** (`greetingFor`): no record, or the first meeting still

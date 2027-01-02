@@ -1,14 +1,16 @@
 # Player pursuits and City Jail
 
-Status: Approved scope for [#209](https://github.com/dpologdvinity/daydaze/issues/209).
+Status: implemented (approved scope for
+[#209](https://github.com/dpologdvinity/daydaze/issues/209), closed; pure rules
+live in `src/game/wanted/`, pursuit spawning in
+`src/game/wanted/pursuitSpawn.ts`)
 
 ## Player flow
 
 A completed theft at the Thrift Temple raises the wanted level to at least
 two stars. The stars appear immediately. On returning to the street, the
 player can flee on foot or by car once the city finishes loading. While a
-pursuer can see the player, heat
-holds. Breaking sight starts a search timer, and surviving the search clears
+pursuer can see the player, heat holds. Breaking sight starts a search timer, and surviving the search clears
 the wanted level. Existing pedestrian collisions and hit-and-runs feed the
 same heat meter.
 

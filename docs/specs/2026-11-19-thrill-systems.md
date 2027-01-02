@@ -1,6 +1,7 @@
 # High-Stakes City Life: Thrill Systems Specification
 
-Status: Approved direction from 2026-11-19 brainstorm.  
+Status: partly implemented (heat and chases #209, courier runs #251 and street duels #252 are closed; backroom heists and safe-cracking #253 and chemical rush #254 are open). Approved direction from the 2026-11-19 brainstorm. The code layout in section 7 is the original plan: the shipped modules live in `src/game/wanted/`, `src/game/city/events/courier.ts`, `src/game/city/events/heist.ts`, `src/game/city/traffic/chase.ts` and `src/client/net/duel.ts`.
+
 Tracking issues:
 
 - [#209](https://github.com/dpologdvinity/daydaze/issues/209) (`feat(city): heat, chases and jail consequences for crime`)
@@ -19,7 +20,7 @@ Per `docs/VISION.md`, Daydaze is "GTA meets IMVU": an open city to drive, explor
 2. **Skill-based evasion:** Players outdrive and outmaneuver pursuers using road geography, alleyways, drift maneuvers, and drafting—not combat or weapons on city streets.
 3. **No guns on the street:** Guns remain restricted to game zones (Laser Tag, etc.) and personal apartments. Police enforce via interceptors, pit maneuvers, roadblocks, and physical apprehension.
 4. **Networked parity:** Chases, street duels, and courier runs sync to room peers at 12 Hz with standard interpolation and peer delta framing.
-5. **Age-tier safety:** All core driving, chases, heat, courier missions, and duels are available on 13+ servers. Illicit substance cargo and sensory chemical rushes remain strictly behind `ADULT_OK` (`src/game/age.ts`).
+5. **Age-tier safety:** All core driving, chases, heat, courier missions, and duels are available on 13+ servers. Illicit substance cargo and sensory chemical rushes remain strictly behind `ADULT_OK` (`src/game/core/age.ts`).
 
 ---
 

@@ -1,5 +1,9 @@
 # Furnish your apartment and invite friends over (#207)
 
+Status: partly implemented (all three slices shipped, #207 closed; the
+hardware-store room is still under "Not built"). Lives in `src/game/home/` and
+`RoomCore`'s `use` message in `server/src/`.
+
 ## Why
 
 Decorating (`src/game/home/decor.ts`), the lockable door and friend visits
