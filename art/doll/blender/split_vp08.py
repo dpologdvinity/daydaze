@@ -13,7 +13,7 @@ UVs). Figures are numbered 0 to 5 along the front row, left to right, and 6
 to 11 along the back row.
 
 build_doll.py creates the split automatically when required. To split the
-source on its own (writes <folder>/split/cuts.glb):
+source on its own (writes <folder>/split/cuts-with-material.glb):
   blender --background --factory-startup --python-exit-code 1 \
     --python art/doll/blender/split_vp08.py -- <folder>
 """
@@ -31,6 +31,8 @@ BODY = 3000
 HEAD_BAND = 24.0
 # an island in this many figures at the same place belongs to the mannequin
 SHARED = 10
+# The new filename keeps legacy cached splits without the source material out of refits.
+CUTS_FILE = os.path.join("split", "cuts-with-material.glb")
 
 
 def components(n, edges):
@@ -50,7 +52,7 @@ def components(n, edges):
 
 
 def split(folder):
-    """Welds the source scene and writes <folder>/split/cuts.glb: hair_NN and
+    """Welds the source scene and writes <folder>/split/cuts-with-material.glb: hair_NN and
     head_NN per figure (see the module docstring)."""
     source = os.path.join(folder, "extracted", "scene.gltf")
     if not os.path.isfile(source):
@@ -58,6 +60,8 @@ def split(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=source)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    # The archived chunks share a single opaque, untextured material.
+    material = bpy.data.materials["defaultMat"]
     # BMesh carries imported custom loop normals and face smoothing while it
     # welds the glTF's vertex-limited chunks back together. The extraction
     # below must copy both explicitly into each newly allocated cut mesh.
@@ -115,13 +119,14 @@ def split(folder):
     hair = ~shared & ~is_body
     for k, b in enumerate(bodies):
         n = number[k]
-        subset(mesh, f"hair_{n:02d}", hair[poly_island] & (figure[poly_island] == k))
+        cut = subset(mesh, f"hair_{n:02d}", hair[poly_island] & (figure[poly_island] == k))
+        cut.data.materials.append(material)
         body_top = co[inverse == b, 2].max()
         subset(mesh, f"head_{n:02d}", (poly_island == b) & (low > body_top - HEAD_BAND))
-    out = os.path.join(folder, "split", "cuts.glb")
+    out = os.path.join(folder, CUTS_FILE)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     temporary = os.path.join(os.path.dirname(out), f"cuts-{os.getpid()}.glb")
-    bpy.ops.export_scene.gltf(filepath=temporary, export_format="GLB", export_materials="NONE")
+    bpy.ops.export_scene.gltf(filepath=temporary, export_format="GLB")
     os.replace(temporary, out)
     print("wrote", out)
 

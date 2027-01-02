@@ -248,10 +248,13 @@ export function glbWithEmbeddedTexture(): Buffer {
 }
 
 /** Puts her at a point in the city (dev build: `__dd`), the way the dev
- * teleport does, so the walker keeps the spot. */
+ * teleport does, so the walker keeps the spot. `precision` is the
+ * `toBeCloseTo` digits the reported x must match (0: within half a meter);
+ * pass -1 where a body may push her aside (standing on top of a walker). */
 export async function placeInCity(
   page: Page,
   [x, z]: readonly [number, number],
+  precision = 0,
 ) {
   // the dev probe (and `__dd`) mounts a moment after the first frames
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
@@ -288,7 +291,7 @@ export async function placeInCity(
     .poll(async () =>
       Number(await canvasOf(page).getAttribute("data-player-x")),
     )
-    .toBeCloseTo(x, 0);
+    .toBeCloseTo(x, precision);
 }
 
 /** Puts her at the first gas station's counter; returns the station's name. */

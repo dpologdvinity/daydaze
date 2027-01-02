@@ -303,6 +303,9 @@ export function CarHits({ player }: { player: Player }) {
   // `speed` m/s, coming from your side (her index, or -1 with nobody near).
   // `pinCam: true` pins the camera to frame her fall, get-up and speech bubble.
   // `dry: true` only probes whether someone is near (boolean).
+  // `daydazeWalkerSpot()` gives the [x, z] of the walker nearest you however far
+  // she is (null with nobody out): the street clock lags on a starved renderer,
+  // so a test cannot wait for one to walk within reach; it stands beside her.
   const hitRef = useRef(hitWalker);
   hitRef.current = hitWalker;
   useEffect(() => {
@@ -341,9 +344,32 @@ export function CarHits({ player }: { player: Player }) {
       if (dry === true) return true;
       return hitRef.current(nearest, now, speed, fx, fz) ? nearest : -1;
     };
-    Object.assign(window, { daydazeKnockWalker: knockNearest });
+    const walkerSpot = (): [number, number] | null => {
+      const now = streetSeconds();
+      const hour = cityHour();
+      let best = Infinity;
+      let spot: [number, number] | null = null;
+      for (let i = 0; i < PEDESTRIANS.length; i++) {
+        const p = PEDESTRIANS[i];
+        if (p.bike || !pedestrianOut(p, hour)) continue;
+        streetPose(p, walkerState(i), now, pose);
+        const d = Math.hypot(pose.x - player.pos.x, pose.z - player.pos.z);
+        if (d < best) {
+          best = d;
+          spot = [pose.x, pose.z];
+        }
+      }
+      return spot;
+    };
+    Object.assign(window, {
+      daydazeKnockWalker: knockNearest,
+      daydazeWalkerSpot: walkerSpot,
+    });
     return () => {
-      Object.assign(window, { daydazeKnockWalker: undefined });
+      Object.assign(window, {
+        daydazeKnockWalker: undefined,
+        daydazeWalkerSpot: undefined,
+      });
     };
   }, [player, pose]);
 

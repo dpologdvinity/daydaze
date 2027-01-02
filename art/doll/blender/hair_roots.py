@@ -49,8 +49,26 @@ ROOT_CLEAR = 0.0008
 # Styles that grow no hair of their own (head coverings), or that already
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
-# Braided pigtails already have a painted hairline.
-SKIP = {"braided-pigtails", "hijab", "head-wrap", "turban", "cornrows", *hair_built.STYLE_IDS}
+SKIP = {
+    "hijab",
+    "head-wrap",
+    "turban",
+    "cornrows",
+    # Braided pigtails already have a painted hairline.
+    "braided-pigtails",
+    # The unlit crop already has a cutout hairline in its source atlas.
+    "coily-crop",
+    # The source sculpt supplies its hairline; the cap extended onto the forehead.
+    "slick-side-part",
+    # These source fits already supply their own hairlines at the part and nape.
+    "choppy-half-bun",
+    "swept-curls",
+    # The VP08 mohawk source deliberately shows the shaved sides of the scalp.
+    "braided-mohawk",
+    # The VP08 taper already includes a scalp layer.
+    "curly-taper",
+    *hair_built.STYLE_IDS,
+}
 
 # Style id -> options, for the styles that differ from the default (no
 # part, the whole scalp, baby hairs at the front and nape):

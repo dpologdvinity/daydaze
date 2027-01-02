@@ -91,6 +91,12 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
       "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
+    hair-coily-crop | hair-coily-crop-m)
+      # The authored 4096×8192 cutout PNG exceeds the 25 MiB worker limit.
+      # WebP quality 90 keeps its pixel dimensions and lossless alpha.
+      "$GLTF_TRANSFORM" webp "$f" "$LO/$name-webp.glb" --quality 90 --effort 60
+      "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
+      ;;
     *) "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
   esac
   # High-detail variants reuse the ordinary model's distant twin.
@@ -128,8 +134,11 @@ for src in "${files[@]}"; do
       # the spiky pony's sculpt is 16k triangles: a fifth would pass the
       # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
       case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;;
+        hair-choppy-half-bun | hair-choppy-half-bun-m) ratio=0.12 ;;
         hair-slick-pony | hair-slick-pony-m) ratio=0.16 ;;
         hair-crown-braid-curls | hair-crown-braid-curls-m) ratio=0.19 ;;
+        # Keep enough of the small front locks to cover the distant hairline.
+        hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac
       # Dense separated sculpts need a looser far-only simplification to fit

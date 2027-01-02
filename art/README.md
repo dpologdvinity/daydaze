@@ -70,4 +70,5 @@ Only these folders have their own README:
 
 - Set Blender shape keys to `value = 0` before exporting.
 - Downloaded files are untrusted data: never run scripts shipped inside a pack.
+- Archive each download unmodified on `original-assets`, keep close-range models at source detail, and select variants with `useDetail()`: see [docs/asset-lod-audit.md](../docs/asset-lod-audit.md).
 - Record every new asset in `docs/assets.md` and `src/game/core/credits.ts`; a test checks they match.

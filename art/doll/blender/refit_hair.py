@@ -39,6 +39,7 @@ from mathutils.kdtree import KDTree
 
 import proxies
 import ribbons
+import split_vp08
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the downloads (git-ignored), one folder per model; fetch_hair.sh fills it
@@ -91,6 +92,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   cards:  untextured strand cards (their atlas didn't ship) get the strand
 #           image with its soft alpha laid along each card (card_uvs), so
 #           their edges and tips feather instead of cutting off hard
+#   authored_normals: preserve the source's split corner normals after fitting
 #   crown_ease: local expansion of the crown before smoothed skin clearance
 #   fringe: height above the eyes where front locks start to shorten
 #   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
@@ -216,7 +218,7 @@ STYLES: dict[str, dict] = {
     # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
     # basemesh heads are left out
     "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
-    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
+    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
     "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
@@ -225,7 +227,7 @@ STYLES: dict[str, dict] = {
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
     "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
-    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
+    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
@@ -258,12 +260,36 @@ STYLES: dict[str, dict] = {
     # (Messy fringe), 05 (collection 01's undercut swoop) and 08 (its
     # curly top)
     **{
-        sid: {"src": VP08, "file": "split/cuts.glb", "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
+        sid: {"src": VP08, "file": split_vp08.CUTS_FILE, "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
         for sid, n in (
             ("long-half-up", "01"),
             ("viking-undercut", "03"),
             ("slicked-flow", "11"),
         )
+    },
+    # Keep the authored opaque braid and expose the shaved sides of figure 00.
+    "braided-mohawk": {
+        "src": VP08,
+        "file": split_vp08.CUTS_FILE,
+        "keep": ["hair_00"],
+        "head": "head_00",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
+    },
+    # Keep the source taper's opaque scalp layer and curl cards together.
+    "curly-taper": {
+        "src": VP08,
+        "file": split_vp08.CUTS_FILE,
+        "keep": ["hair_06"],
+        "head": "head_06",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
     },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
@@ -284,8 +310,12 @@ STYLES: dict[str, dict] = {
     "textured-fade": {"src": VPM, "file": FBX01, "boxes": vpm(4, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    # Tousled flow preserves its untextured source material. Render its closet tile
+    # with HAIR_TILE_TINT_ORIGINAL=1 to show the default chooser color.
+    "tousled-flow": vpm2("hair01_", -1.2, 0.0) | {"strands": False, "textures": True, "original_maps": True, "fringe": 0.045},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
-    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
+    # Preserve this untextured source material; the scalp cap is fit reference only.
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5) | {"strands": False, "textures": True, "original_maps": True},
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
     "messy-crop": vpm2("hair08_", 0.0, -0.5),
     "long-slick": vpm2("hair11_", -0.4, -1.0),
@@ -306,6 +336,10 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
+    # This model uses the original rotated diffuse atlas and face-framing strands.
+    "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
+    # ComfDespL's short coily shell uses an unlit alpha-cut source map.
+    "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
@@ -606,9 +640,7 @@ def prepare_sources():
     if requested and not requested & vp08:
         return
     folder = os.path.join(DOWNLOADS, VP08)
-    if not os.path.isfile(os.path.join(folder, "split", "cuts.glb")):
-        import split_vp08
-
+    if not os.path.isfile(os.path.join(folder, split_vp08.CUTS_FILE)):
         split_vp08.split(folder)
 
 
@@ -656,7 +688,7 @@ def load(src, opts):
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
         normals = (
             np.array([(normal_matrix @ corner.vector).normalized()[:] for corner in me.corner_normals])
-            if opts.get("cards")
+            if opts.get("cards") or opts.get("authored_normals")
             else None
         )
         # one piece per material, so a mesh's cards and cap stay apart
@@ -773,6 +805,20 @@ def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
     out = co.copy()
     out[:, 2] = np.where(z < hi, z + (squeezed - z) * across * ahead, z)
     print(f"  fringe: {int(((out[:, 2] - z) > 0.001).sum())} vertices shortened")
+    return out
+
+
+def ease_front_locks(ctx, co, amount):
+    """Spread the low front locks around the eyes without stretching the crown."""
+    eye = ctx.JB["lEye"]
+    # Apply the sideways offset to the front lengths and fade into the crown
+    # over four centimeters above the eyes. Rear pieces keep their placement.
+    ahead = np.clip((eye[1] + 0.02 - co[:, 1]) / 0.03, 0, 1)
+    below = np.clip((eye[2] + 0.04 - co[:, 2]) / 0.04, 0, 1)
+    influence = ahead * ahead * (3 - 2 * ahead) * below * below * (3 - 2 * below)
+    side = np.clip(co[:, 0] / max(abs(eye[0]), 0.001), -1, 1)
+    out = co.copy()
+    out[:, 0] += amount * side * influence
     return out
 
 
@@ -946,6 +992,8 @@ def build_style(ctx, sid, opts):
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
         co = shorten_fringe(ctx, co, opts["fringe"])
+    if "front_ease" in opts:
+        co = ease_front_locks(ctx, co, opts["front_ease"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
     # Avoid projecting separate crown vertices onto the skull, which folds
     # and flattens the sculpted locks, but still run body clearance so lower

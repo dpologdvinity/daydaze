@@ -9,7 +9,9 @@ shows options instead of words.
 
 Run after build_doll.py, then convert to WebP (192 px) with sharp, as the
 commit that added it did; the client loads `/closet/<group>-<id>.webp`. Hair tiles are three-quarter views in a warm brown;
-face tiles are tight front views with only that preset's key on.
+face tiles are tight front views with only that preset's key on. Set
+HAIR_TILE_TINT_ORIGINAL=1 when rendering an untextured source material with the
+default chooser color; this affects the preview only, not the exported model.
 
 The explicit `-- garments` mode imports the published meshopt garment GLBs
 with Blender 5.3 or newer and writes the final 192 px WebPs directly; so do
@@ -145,7 +147,7 @@ def load(*parts):
             )
             for slot in ob.material_slots:
                 old = slot.material
-                if old and original(old.name):
+                if old and original(old.name) and not os.environ.get("HAIR_TILE_TINT_ORIGINAL"):
                     continue
                 tint = roots_colour if old and re.search(r"_roots_cap(?:\.\d+)?$", old.name) else HAIR_COLOUR
                 mat = paint(ob, tint, 0.75)

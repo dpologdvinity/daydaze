@@ -4331,12 +4331,28 @@ export const CREDITS: readonly {
           "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Realistic Brown 3D Hair – Game Ready",
+        author: "Cinemorph.org",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c00848897b7f46da803d20dbc8f19861",
+        usedFor:
+          "Choppy layers on both bodies, with the complete source hair mesh, original diffuse map and its authored texture rotation.",
+      },
+      {
+        title: "Low poly hair",
+        author: "ComfDespL",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/88abf81caf904c0abcfb3f75a3d4d7ca",
+        usedFor:
+          "Coily crop on both bodies, with full source geometry and the original cutout map at full dimensions. Recolored through the source unlit material.",
+      },
+      {
         title: "FREE 21 Realtime man Hairstyles collection",
         author: "Vincent Page",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
         usedFor:
-          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, hair sculpted without a texture and combed with the strand image; the braided tail and bangs and top knot are fitted by their source mannequin, while the other cuts are fitted by their crowns (art/doll/blender/refit_hair.py).",
+          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, sculpted without hair texture maps. The choppy half-up bun and side-swept curls keep their authored matte material and geometry, fitted on both dolls (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE Male Fashion Hair collection 02 lowpoly",
@@ -4344,7 +4360,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Male Fashion Hair collection 08 lowpoly haircard",
@@ -4352,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
         usedFor:
-          "Three hairstyles (long half up, Viking undercut and slicked flow) from the untextured hair-card collection, split from their mannequins and fitted to both dolls. A generated strand image adds tintable detail and soft edges (art/doll/blender/split_vp08.py and refit_hair.py).",
+          "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
         title: "12 Real-time woman Hairstyles collection 09",

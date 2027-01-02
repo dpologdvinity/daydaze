@@ -343,6 +343,12 @@
   cursor: pointer;
 }
 
+.city-map-pin:focus-visible,
+.city-map-bus:focus-visible {
+  outline: 2px solid #fff4d6;
+  outline-offset: 2px;
+}
+
 .city-map-pin-label {
   fill: #fff4d6;
   font: 700 8.5px/1 var(--sans);
