@@ -107,9 +107,7 @@ function Fixture({
 
 /** Mounted by CityScene independently of ordinary street event scenery. A
  * local preview can supply an explicitly marked snapshot for the same mount. */
-export function FestivalCityDecor({
-  snapshot,
-}: { snapshot?: DecorClock } = {}) {
+export function FestivalCityDecor({ snapshot }: { snapshot?: DecorClock }) {
   const sharedClock = useCityDateSnapshot();
   const clock = snapshot ?? sharedClock;
   const detail = useDetail();
