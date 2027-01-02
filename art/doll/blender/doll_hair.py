@@ -123,17 +123,20 @@ def diffuse(path):
     return os.path.join(folder, named[0])
 
 
-def swing(ctx, ob, start):
+def swing(ctx, ob, start, fixed=(), reach=0.05):
     """Moves weight onto the pony bone for strands hanging behind and below
     `start` (Blender space), so tails sway: a share t of the vertex's whole
     weight, every other bone's (the head's, and the neck's a fitted proxy
     can carry) scaled down to make room, so the tail rides the pony bone
-    fully, not only its head share."""
+    fully, not only its head share. Fixed vertices (such as an authored tie)
+    keep their skin weights; reach sets the horizontal blend distance."""
     pony = ob.vertex_groups["pony"]
     for v in ob.data.vertices:
+        if v.index in fixed:
+            continue
         behind = v.co.y - start[1]
         below = start[2] - v.co.z
-        t = float(np.clip(min(behind / 0.05, 1) * np.clip(below / 0.08 + 0.5, 0, 1), 0, 1))
+        t = float(np.clip(min(behind / reach, 1) * np.clip(below / 0.08 + 0.5, 0, 1), 0, 1))
         if t > 0:
             had = 0.0
             for g in v.groups:
@@ -894,6 +897,16 @@ def _spiral_layer(ob, cap):
     return twin
 
 
+def _high_pony_distance_twin(ob):
+    """Keep the complete scalp under the lower-detail ponytail and tie."""
+    cap = _spiral_layer(ob, True)
+    strands = _spiral_layer(ob, False)
+    _decimate_hair(strands, 0.035)
+    twin = hair_built._join(strands, cap)
+    twin.name = twin.data.name = "Hair_high-pony@lo"
+    return twin
+
+
 def _spiral_distance_twin(ob):
     """Keep the 1,242 scalp triangles and simplify only the detached curls."""
     cap = _spiral_layer(ob, cap=True)
@@ -923,6 +936,8 @@ def _finish(ctx, parts, scalp):
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "high-pony":
+            out.append(_high_pony_distance_twin(ob))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):

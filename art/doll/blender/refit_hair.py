@@ -52,6 +52,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   shift:  meters added to the fitted reference head points
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
+#   ref_back: source-space rear cutoff for the fitting reference when no
+#             mannequin is provided (the trailing hair stays in the mesh)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
 #   lift:   meters of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
@@ -164,7 +166,15 @@ STYLES: dict[str, dict] = {
         "src": "hair-sketchfab-whitewashstudio-ponytail-hair-for-character-8ddc5",
         "textures": True,
         "original_maps": True,
-        "swing": (0.0, 0.07, 0.07),
+        "authored_normals": True,
+        # Fit the crown and gathered hair, excluding the tail behind its tie.
+        # The original scene is centimeter-scaled and has no mannequin.
+        "ref_back": 16.0,
+        "grow": 1.06,
+        "crown_ease": 0.08,
+        "smooth_body": True,
+        "lift": 0.003,
+        "swing_tie": True,
     },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -952,7 +962,10 @@ def build_style(ctx, sid, opts):
     and the option list above STYLES)."""
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
-    co_all = fit(ctx, hair, head if head is not None else hair, opts)
+    ref = head if head is not None else hair
+    if "ref_back" in opts:
+        ref = ref[ref[:, 1] < opts["ref_back"]]
+    co_all = fit(ctx, hair, ref, opts)
     materials, mat_of = [], {}
     verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
@@ -1096,7 +1109,22 @@ def build_style(ctx, sid, opts):
     tree.balance()
     near = skin[[tree.find(p)[1] for p in co]]
     proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
-    if "swing" in opts:
+    if opts.get("swing_tie"):
+        import doll_hair
+
+        # The separately modeled tie sits at the tail's actual root. Keep it
+        # head-bound and fade the pony weight in behind and below the tie.
+        tie = {
+            i for face in ob.data.polygons
+            if ob.data.materials[face.material_index].name.endswith("_tie")
+            for i in face.vertices
+        }
+        if not tie:
+            raise ValueError(f"hair {sid}: no authored tie for tail weights")
+        points = np.array([ob.data.vertices[i].co[:] for i in tie])
+        start = (points.min(axis=0) + points.max(axis=0)) / 2
+        doll_hair.swing(ctx, ob, start, fixed=tie, reach=0.035)
+    elif "swing" in opts:
         import doll_hair
 
         doll_hair.swing(ctx, ob, ctx.JB["head"] + np.array(opts["swing"]))
