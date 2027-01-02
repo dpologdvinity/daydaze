@@ -6,6 +6,7 @@
 import { mayEnter } from "../../src/game/core/age.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import { parseCopy } from "./routes.ts";
+import { isPublicHotspot } from "../../src/net/hotspotVenue.ts";
 
 /** How many players one room copy reported. */
 export type CopyCount = { copy: number; count: number };
@@ -137,7 +138,11 @@ export function aggregateHotspots({
   for (const row of copyRows) {
     if (!isRoomId(row.roomId) || !parseCopy(row.copy)) continue;
     if (!Number.isInteger(row.count) || row.count < 0) continue;
-    if (!mayEnter(row.roomId, adultOk)) continue;
+    if (
+      !isPublicHotspot(row.roomId, row.roomId) ||
+      !mayEnter(row.roomId, adultOk)
+    )
+      continue;
     copyTotals.set(`${row.roomId}:${row.copy}`, row.count);
     total += row.count;
     if (row.count === 0) continue;
@@ -161,9 +166,14 @@ export function aggregateHotspots({
     if (!isRoomId(row.roomId) || !isRoomId(row.venue)) continue;
     if (row.venue === row.roomId || !parseCopy(row.copy)) continue;
     if (!Number.isInteger(row.count) || row.count < 1) continue;
-    if (!mayEnter(row.roomId, adultOk) || !mayEnter(row.venue, adultOk))
+    if (
+      !isPublicHotspot(row.venue, row.roomId) ||
+      !mayEnter(row.venue, adultOk)
+    )
       continue;
-    const hostTotal = copyTotals.get(`${row.roomId}:${row.copy}`) ?? row.count;
+    const hostTotal = copyTotals.get(`${row.roomId}:${row.copy}`);
+    // Venue occupancy is a subset of a live host copy, never a new crowd.
+    if (hostTotal === undefined || row.count > hostTotal) continue;
     const existing = venueBuckets.get(row.venue) ?? {
       hostRoom: row.roomId,
       entries: [],

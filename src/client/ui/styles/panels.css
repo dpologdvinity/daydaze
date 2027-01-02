@@ -48,6 +48,37 @@
   width: min(320px, calc(100vw - 2 * var(--gutter)));
 }
 
+/* Discovery rows keep the count and destination action adjacent on small displays. */
+.happening-now-panel section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+
+.happening-now-panel section li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.happening-now-panel section li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.happening-now-panel section li > button {
+  flex-shrink: 0;
+}
+
+.happening-now-panel .happening-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
 /* The do-together row wraps inside the card instead of widening it past the viewport edge. */
 .peer-card .game-row {
   flex-wrap: wrap;

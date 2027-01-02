@@ -43,6 +43,40 @@ test.beforeEach(async ({ page }) => {
   await skipOnboarding(page);
 });
 
+test("Happening now opens from the phone-sized Menu and works offline", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${STILL}&room=plaza`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await (await fromMenu(page, "Happening now")).click();
+  const panel = page.getByRole("dialog", { name: "Happening now" });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("status")).toContainText("Offline mode");
+  await expect(
+    panel.getByRole("heading", { name: "Happening now" }),
+  ).toBeFocused();
+  await expect(
+    panel.getByRole("region", { name: "Upcoming sessions" }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("region", { name: "Play nearby" }),
+  ).toBeVisible();
+  const bounds = await panel.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (bounds) {
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  }
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("city event popup hides while full-screen panels are open", async ({
   page,
 }) => {

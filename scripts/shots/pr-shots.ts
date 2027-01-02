@@ -103,6 +103,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "DeliveryApp.tsx": ["plate-rush-app"],
   "Dressing.tsx": ["closet-mirror", "closet-wardrobe"],
   "EventCalendar.tsx": ["event-calendar"],
+  "HappeningNowPanel.tsx": ["happening-now", "happening-now-phone"],
   "FoodHud.tsx": ["hungry-hud"],
   "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
   "RestorationPanel.tsx": ["thrift-temple", "apartment"],

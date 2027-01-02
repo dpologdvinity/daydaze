@@ -894,3 +894,23 @@ test("admin and friend calls report whether the server accepted them", async () 
   assert.equal(await refuse.session.friend("g_x"), false);
   assert.equal(await refuse.session.unfriend("g_x"), false);
 });
+
+test("hotspots delegates to the public aggregate directory without a room fan-out", async () => {
+  let calls = 0;
+  const snapshot = {
+    updatedAt: 1000,
+    total: 4,
+    venues: [
+      { roomId: "plaza", hostRoom: "plaza", count: 4, copy: 1, full: false },
+    ],
+  };
+  const { session } = setup({
+    "GET /api/hotspots": () => {
+      calls++;
+      return json(snapshot);
+    },
+  });
+  const result = await session.hotspots();
+  assert.deepEqual(result, { ok: true, value: snapshot });
+  assert.equal(calls, 1);
+});

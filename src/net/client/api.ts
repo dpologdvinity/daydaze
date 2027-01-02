@@ -8,6 +8,7 @@
 import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
+import { isPublicHotspot } from "../hotspotVenue.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
 import type { CourierResult } from "../../game/city/events/courier.ts";
@@ -156,6 +157,7 @@ export function parseHotspots(text: string): HotspotsListing | null {
   )
     return null;
   const venues: HotspotVenue[] = [];
+  const seen = new Set<RoomId>();
   for (const entry of entries) {
     const e = fields(entry);
     const roomId = e.get("roomId");
@@ -166,16 +168,20 @@ export function parseHotspots(text: string): HotspotsListing | null {
     if (
       !isRoomId(roomId) ||
       !isRoomId(hostRoom) ||
-      !Number.isInteger(count) ||
-      Number(count) < 1 ||
+      !isPublicHotspot(roomId, hostRoom) ||
+      seen.has(roomId) ||
+      !int(count) ||
+      count < 1 ||
+      count > total ||
       !isCopy(copy) ||
       typeof full !== "boolean"
     )
       return null;
+    seen.add(roomId);
     venues.push({
       roomId,
       hostRoom,
-      count: Number(count),
+      count,
       copy,
       full,
     });

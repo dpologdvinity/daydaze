@@ -1891,7 +1891,7 @@ export function App() {
         </LazyPanel>
         <LazyPanel>
           <HappeningNowPanel
-            currentRoom={room}
+            currentRoom={venue}
             onGo={(target, spawn) =>
               travel(target, spawn ?? ROOMS[target].spawn)
             }

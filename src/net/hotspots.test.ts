@@ -22,7 +22,7 @@ test("filterHotspots excludes restricted rooms and walk-ins on teen tier", () =>
     },
     {
       roomId: "green-haze" as const,
-      hostRoom: "city" as const,
+      hostRoom: "green-haze" as const,
       count: 3,
       copy: 1,
       full: false,
@@ -117,6 +117,28 @@ test("hotspotStatus reports truthful offline, loading, error, stale, empty, and 
     }),
     "live",
   );
+  assert.equal(
+    hotspotStatus({
+      online: true,
+      loading: false,
+      failed: true,
+      data: { updatedAt: now, total: 1, venues: [] },
+      venues: [],
+      now,
+    }),
+    "stale",
+  );
+  assert.equal(
+    hotspotStatus({
+      online: true,
+      loading: false,
+      failed: false,
+      data: null,
+      venues: [],
+      now,
+    }),
+    "loading",
+  );
 });
 
 test("hotspotTrip reuses normal room and walk-in arrival routes", () => {
@@ -183,4 +205,43 @@ test("soloSuggestions surfaces nearby room games and accessible fallback venues"
   assert.ok(inEmpty.nearby.length >= 1);
   assert.ok(inEmpty.destinations.every((room) => room !== "green-haze"));
   assert.ok(inEmpty.destinations.length > 0);
+});
+
+test("hotspot filters never expose private rooms or impossible host pairs", () => {
+  const entries = [
+    {
+      roomId: "apartment",
+      hostRoom: "apartment",
+      count: 1,
+      copy: 1,
+      full: false,
+    },
+    { roomId: "jail", hostRoom: "jail", count: 1, copy: 1, full: false },
+    { roomId: "plaza", hostRoom: "apartment", count: 1, copy: 1, full: false },
+    { roomId: "plaza", hostRoom: "city", count: 1, copy: 1, full: false },
+    { roomId: "karaoke", hostRoom: "city", count: 1, copy: 1, full: false },
+  ] as const;
+  assert.deepEqual(filterHotspots(entries, true), [entries[4]]);
+});
+
+test("upcoming sessions correctly label on-now and queued quick events and contests", () => {
+  const ms = Date.UTC(2027, 0, 2, 16, 30);
+  const input = {
+    nightMs: ms,
+    contestMs: ms,
+    showSec: 0,
+    paradeSec: 120,
+    prideSec: 0,
+    adultOk: true,
+    limit: 100,
+  };
+  const sessions = pickUpcomingSessions(input);
+  assert.equal(sessions.find((s) => s.key === "quick:fireworks")?.on, true);
+  assert.equal(sessions.find((s) => s.key === "quick:pride")?.when, "on now");
+  assert.equal(sessions.find((s) => s.key === "quick:parade")?.on, false);
+  const contest = sessions.find((s) => s.key === "contest:marina-derby");
+  assert.ok(contest?.on);
+  assert.equal(contest.roomId, "marina");
+  assert.deepEqual(pickUpcomingSessions({ ...input, limit: 0 }), []);
+  assert.deepEqual(soloSuggestions("green-haze", ms, false).nearby, []);
 });

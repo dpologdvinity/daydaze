@@ -5,7 +5,7 @@
 // offline with truthful status and useful solo options; dismissible via Close
 // or Escape.
 
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import { nextShowIn } from "../../../game/city/events/fireworks.ts";
 import { nextParadeIn } from "../../../game/city/events/parade.ts";
 import { nextPrideNightIn } from "../../../game/events/prideNight.ts";
@@ -41,7 +41,7 @@ const STATUS_COPY: Record<HotspotStatus, string> = {
   loading: "Checking live public venues…",
   error: "Live counts are unavailable right now. Solo options still work.",
   stale: "Live counts may be out of date.",
-  empty: "Quiet right now — no other public rooms have players.",
+  empty: "Quiet right now — no occupied public venues.",
   live: "Live public counts across this server tier.",
 };
 
@@ -64,11 +64,17 @@ export function HappeningNowPanel({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(() => Date.now());
+  const request = useRef({ generation: 0 });
+  const title = useRef<HTMLHeadingElement>(null);
 
   const refresh = useCallback(async () => {
     if (!session) return;
+    const id = ++request.current.generation;
     setLoading(true);
     const result = await session.hotspots();
+    // A slower response from a previous room or panel opening must never
+    // replace the newest snapshot or clear its loading state.
+    if (id !== request.current.generation) return;
     if (result.ok) {
       setData(result.value);
       setFailed(false);
@@ -81,17 +87,25 @@ export function HappeningNowPanel({
 
   useEffect(() => {
     if (!open) return;
-    setTick(Date.now());
-    if (session) void refresh();
-    const id = window.setInterval(() => {
+    const requests = request.current;
+    const update = () => {
       setTick(Date.now());
       if (session) void refresh();
-    }, REFRESH_MS);
-    return () => window.clearInterval(id);
-  }, [open, session, refresh]);
+    };
+    update();
+    const id = window.setInterval(update, REFRESH_MS);
+    // Refresh immediately on a room/socket transition as well as polling.
+    const off = session?.on("status", update);
+    return () => {
+      requests.generation++;
+      window.clearInterval(id);
+      off?.();
+    };
+  }, [open, session, refresh, currentRoom]);
 
   useEffect(() => {
     if (!open) return;
+    title.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeHappeningNow();
     };
@@ -125,7 +139,8 @@ export function HappeningNowPanel({
 
   const goToVenue = (venue: HotspotVenue) => {
     closeHappeningNow();
-    const trip = hotspotTrip(session?.room()?.roomId ?? currentRoom, venue);
+    // A session without a joined transport room has no copy to switch.
+    const trip = hotspotTrip(session?.room()?.roomId, venue);
     if (!trip.switchCopy) armJoinCopy(venue.hostRoom, venue.copy);
     const travel = trip.travel;
     const run = () => {
@@ -146,7 +161,10 @@ export function HappeningNowPanel({
       onClose={closeHappeningNow}
       closeLabel="Close Happening now"
       className="home-panel happening-now-panel"
+      role="dialog"
+      aria-modal="false"
       aria-label="Happening now"
+      titleRef={title}
     >
       <div className="happening-status" role="status" aria-live="polite">
         <p>{STATUS_COPY[status]}</p>
@@ -161,15 +179,13 @@ export function HappeningNowPanel({
         )}
       </div>
 
-      {venues.length > 0 && (
+      {data && venues.length > 0 && (
         <section aria-label="Active public venues">
           <h3>
             Active venues{" "}
-            {data && (
-              <Chip tone="accent" aria-label={`${data.total} online`}>
-                {data.total} online
-              </Chip>
-            )}
+            <Chip tone="accent" aria-label={`${data.total} online`}>
+              {data.total} online
+            </Chip>
           </h3>
           <ul>
             {venues.map((venue) => (
@@ -194,26 +210,27 @@ export function HappeningNowPanel({
       <section aria-label="Upcoming sessions">
         <h3>Events &amp; sessions</h3>
         <ul>
-          {sessions.map((item) => (
-            <li key={item.key} data-on={item.on}>
-              <span>
-                <strong>{item.label}</strong> · {item.where} ({item.when})
-              </span>
-              {item.roomId && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    const target = item.roomId;
-                    if (!target) return;
-                    closeHappeningNow();
-                    onGo(target);
-                  }}
-                >
-                  Visit
-                </Button>
-              )}
-            </li>
-          ))}
+          {sessions.map((item) => {
+            const target = item.roomId;
+            return (
+              <li key={item.key} data-on={item.on}>
+                <span>
+                  <strong>{item.label}</strong> · {item.where} ({item.when})
+                </span>
+                {target && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      closeHappeningNow();
+                      onGo(target);
+                    }}
+                  >
+                    Visit
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 

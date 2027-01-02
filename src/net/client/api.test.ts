@@ -404,3 +404,32 @@ test("hotspots responses are validated and bounded", async () => {
     });
   }
 });
+
+test("hotspot parser rejects private, impossible, duplicate and inconsistent destinations", async () => {
+  const good = {
+    roomId: "karaoke",
+    hostRoom: "city",
+    count: 2,
+    copy: 1,
+    full: false,
+  };
+  for (const venues of [
+    [{ ...good, roomId: "apartment", hostRoom: "apartment" }],
+    [{ ...good, roomId: "jail", hostRoom: "jail" }],
+    [{ ...good, hostRoom: "apartment" }],
+    [{ ...good, hostRoom: "plaza" }],
+    [{ ...good, roomId: "plaza" }],
+    [{ ...good, count: 3 }],
+    [{ ...good, count: 1.5 }],
+    [good, good],
+  ]) {
+    const api = createApi({
+      fetch: fakeFetch(() => json({ updatedAt: 100, total: 2, venues })).fetch,
+    });
+    assert.deepEqual(await api.hotspots(), {
+      ok: false,
+      status: 200,
+      error: "invalid-response",
+    });
+  }
+});

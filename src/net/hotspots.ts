@@ -9,6 +9,7 @@ import { formatWait, schedule } from "../game/events/events.ts";
 import { hotspotsIn, type Hotspot } from "../game/hotspots.ts";
 import { ROOMS, type RoomId } from "../game/rooms.ts";
 import { friendTrip, type FriendTrip } from "./friends.ts";
+import { isPublicHotspot } from "./hotspotVenue.ts";
 import type { HotspotsListing, HotspotVenue } from "./client/api.ts";
 
 /** How old a directory snapshot may be before it is marked stale. */
@@ -51,7 +52,8 @@ export function filterHotspots(
   adultOk: boolean,
 ): HotspotVenue[] {
   return venues.filter(
-    (v) => mayEnter(v.roomId, adultOk) && mayEnter(v.hostRoom, adultOk),
+    // A validated host is the destination itself or the public city.
+    (v) => isPublicHotspot(v.roomId, v.hostRoom) && mayEnter(v.roomId, adultOk),
   );
 }
 
@@ -73,8 +75,8 @@ export function hotspotStatus({
 }): HotspotStatus {
   if (!online) return "offline";
   if (loading && !data) return "loading";
-  if (failed && !data) return "error";
-  if (!data) return "empty";
+  if (failed) return data ? "stale" : "error";
+  if (!data) return "loading";
   if (now - data.updatedAt > STALE_HOTSPOTS_MS) return "stale";
   if (venues.length === 0) return "empty";
   return "live";
@@ -128,7 +130,7 @@ export function pickUpcomingSessions({
         when: r.on
           ? `on now · ${formatWait(r.leftMs)} left`
           : `in ${formatWait(r.inMs)}`,
-        ...(first && { roomId: first }),
+        roomId: first,
       },
     ];
   });

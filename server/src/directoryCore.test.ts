@@ -389,3 +389,46 @@ test("aggregateHotspots ignores invalid counts/copies and bounds the list", () =
   assert.equal(result.venues[0]?.roomId, "catwalk");
   assert.equal(result.venues[0]?.count, 13);
 });
+
+test("aggregateHotspots excludes private, invalid and orphaned venue presence", () => {
+  const result = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: 3 },
+      { roomId: "plaza", copy: 1, count: 2 },
+      { roomId: "apartment", copy: 1, count: 4 },
+      { roomId: "jail", copy: 1, count: 3 },
+      { roomId: "unknown", copy: 1, count: 2 },
+      { roomId: "karaoke", copy: 1, count: 2 },
+    ],
+    venueRows: [
+      { roomId: "city", copy: 1, venue: "karaoke", count: 1 },
+      { roomId: "city", copy: 1, venue: "ramen-shop", count: 2 },
+      { roomId: "city", copy: 2, venue: "pulse", count: 1 },
+      { roomId: "city", copy: 1, venue: "pulse", count: 4 },
+      { roomId: "city", copy: 1, venue: "apartment", count: 1 },
+      { roomId: "city", copy: 1, venue: "plaza", count: 1 },
+      { roomId: "city", copy: 1, venue: "unknown", count: 1 },
+      { roomId: "city", copy: 1, venue: "city", count: 1 },
+      { roomId: "city", copy: 0, venue: "pulse", count: 1 },
+      { roomId: "city", copy: 1, venue: "pulse", count: 0 },
+      { roomId: "plaza", copy: 1, venue: "karaoke", count: 1 },
+      { roomId: "apartment", copy: 1, venue: "karaoke", count: 1 },
+    ],
+    capacity: 3,
+    adultOk: true,
+    now: 5000,
+  });
+  assert.equal(result.total, 7);
+  assert.deepEqual(
+    result.venues.map(({ roomId }) => roomId),
+    ["city", "karaoke", "plaza", "ramen-shop"],
+  );
+  assert.deepEqual(
+    result.venues.find(({ roomId }) => roomId === "ramen-shop"),
+    { roomId: "ramen-shop", hostRoom: "city", count: 2, copy: 1, full: true },
+  );
+  assert.equal(
+    result.venues.find(({ roomId }) => roomId === "karaoke")?.hostRoom,
+    "karaoke",
+  );
+});
