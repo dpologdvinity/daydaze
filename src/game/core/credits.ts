@@ -4395,6 +4395,14 @@ export const CREDITS: readonly {
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Victorian Afro hairstyle (Without Uvs)",
+        author: "tijerin_art",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c24fec4d976341c9a709b9be98a69e77",
+        usedFor:
+          "Victorian Afro on both doll bodies, retaining all 78,836 authored hair triangles, the original untextured finish and source corner normals (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "braids",
         author: "teacherap123",
         license: "CC-BY 4.0",
