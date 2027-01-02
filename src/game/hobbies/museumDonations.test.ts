@@ -58,3 +58,33 @@ test("rare donations survive canonical save loading after the hobby journals mer
   assert.equal(restored.progression.xp.hustle, 70);
   assert.equal(payHobbyMilestones(restored), restored);
 });
+test("a polished gem variety is donated once, paying Fame and Hustle once, and survives reload and merge", async () => {
+  const { extract, identify, polish, seamId, seamVariety, gritPlan } =
+    await import("./gemProspecting.ts");
+  const save = createDefaultSave("Guest");
+  const variety = seamVariety("creek-bed", 2, 0);
+  assert.ok(variety);
+  const id = seamId("creek-bed", 2, 0);
+  const rough = extract(undefined, "creek-bed", 2, 0, 50);
+  assert.equal(
+    donateItem({ ...save, gems: rough }, `gem:${variety}`).donations.length,
+    0,
+  );
+  const gems = polish(identify(rough, id, variety), id, gritPlan(variety));
+  const owned = { ...save, gems };
+  const donated = payHobbyMilestones(donateItem(owned, `gem:${variety}`));
+  assert.deepEqual(donated.donations, [`gem:${variety}`]);
+  assert.equal(donated.progression.xp.fame, 20);
+  assert.equal(donated.progression.xp.hustle, 25);
+  assert.equal(payHobbyMilestones(donated), donated);
+  assert.equal(donateItem(donated, `gem:${variety}`), donated);
+  const restored = loadSave(serializeSave(donated), "Guest");
+  assert.deepEqual(restored.gems, gems);
+  assert.equal(payHobbyMilestones(restored), restored);
+  // A forged donation without the polished stone is dropped on merge.
+  assert.deepEqual(
+    mergeMuseumDonations(save, { ...save, donations: [`gem:${variety}`] })
+      .donations,
+    [],
+  );
+});
