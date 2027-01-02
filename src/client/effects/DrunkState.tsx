@@ -23,6 +23,13 @@ import {
   type Phase,
   type Substance,
 } from "../../game/effects/substances.ts";
+import { writeRush } from "../../game/effects/rush.ts";
+import {
+  setPhantomSirenLevel,
+  stopPhantomSiren,
+} from "../../audio/phantomSiren.ts";
+import { wantedHud } from "../world/heat.ts";
+import { liveRush, resetLiveRush } from "./rush.ts";
 import {
   ageHigh,
   dosesOnboard,
@@ -71,6 +78,7 @@ export function DrunkState({
   // last levels sent to the audio bus, so it is called only on a change
   const acidHeard = useRef(0);
   const highHeard = useRef(0);
+  const shownRush = useRef({ timescale: -1, overload: -1 });
   // last frame's weed phase and level: the hint rules fire on a transition
   const weedPhase = useRef<Phase | null>(null);
   const weedLevel = useRef(0);
@@ -86,6 +94,8 @@ export function DrunkState({
   useEffect(() => {
     return () => {
       getSharedAudioBus().setHighLevel(0);
+      stopPhantomSiren();
+      resetLiveRush();
     };
   }, []);
   // what the canvas attributes last showed: each meter at two decimals
@@ -101,7 +111,7 @@ export function DrunkState({
     doses: -1,
   });
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     ageBuzz(dt);
     const buzz = getBuzz();
     const look = visualParams(buzz, intensity, calm, getHangover());
@@ -159,6 +169,26 @@ export function DrunkState({
     liveHigh.geometry = lifted.geometry;
     liveHigh.tracer = lifted.tracer;
     liveHigh.wiggle = lifted.wiggle;
+    // chemical rush physics/perception state (18+ only; neutral when sober or 13+)
+    writeRush(
+      meters,
+      wantedHud.get().stars,
+      ADULT_OK ? intensityFactor(intensity) : 0,
+      calm,
+      liveRush,
+    );
+    setPhantomSirenLevel(liveRush.sirenLevel, state.clock.elapsedTime);
+    const ts = Math.round(liveRush.timescale * 100) / 100;
+    const ov = Math.round(liveRush.overload * 100) / 100;
+    if (
+      ts !== shownRush.current.timescale ||
+      ov !== shownRush.current.overload
+    ) {
+      shownRush.current.timescale = ts;
+      shownRush.current.overload = ov;
+      gl.domElement.dataset.rush = ts.toFixed(2);
+      gl.domElement.dataset.overload = ov.toFixed(2);
+    }
     // read by tests: two decimals, so the canvas attributes change a few
     // times a second; `under` is the substance her body shows ("" sober)
     const was = shownHigh.current;
