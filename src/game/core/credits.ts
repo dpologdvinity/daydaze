@@ -4331,28 +4331,12 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
-        title: "Messy Low Bun Female Hairstyle",
-        author: "CliffUnderside",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/db7a61ea9f2c45ddb0b7571972f9738f",
-        usedFor:
-          "Messy low bun on both doll bodies, fitted from the source mannequin with all 6,140 hair triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
-      },
-      {
-        title: "Hair For Ray II Demo",
-        author: "ChamberSu1996",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/aaa7d92979eb439fa2bd83ddebd290e6",
-        usedFor:
-          "Layered ponytail on both doll bodies, fitted from the source mannequin with all 82,436 hair triangles and original diffuse and metallic-roughness maps (art/doll/blender/refit_hair.py).",
-      },
-      {
         title: "Long reddish hair for game",
         author: "CarlosTorresVFX",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/0664c544ecd149d48067e3c54a90a638",
         usedFor:
-          "Long flowing waves on both doll bodies with all 43,956 source card and wig triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
+          "Long flowing waves on both doll bodies with all 26,597 distinct hair-card triangles and original diffuse, normal and metallic-roughness maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Curly Hair 1 (Beatrice)",
