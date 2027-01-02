@@ -1,7 +1,7 @@
 // An optional compact clue journal for the HUD. A clue can be collected only
 // while the player is physically near its marker; the App repeats that check
 // when committing the save, so a stale button cannot claim a remote clue.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   canInspectSecret,
   nextSecretStop,
@@ -21,11 +21,13 @@ export function SecretJournalPanel({
   venue,
   journal,
   onInspect,
+  mysteries,
 }: {
   room: RoomId;
   venue: RoomId;
   journal?: SecretJournal | undefined;
   onInspect: (id: SecretChainId) => void;
+  mysteries?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [near, setNear] = useState<SecretChainId | null>(null);
@@ -46,11 +48,11 @@ export function SecretJournalPanel({
     const timer = window.setInterval(update, 200);
     return () => window.clearInterval(timer);
   }, [room, venue, journal, expanded]);
-  if (!ids.length) return null;
+  if (!ids.length && !mysteries) return null;
   if (!expanded)
     return (
       <Button className="secret-launcher" onClick={() => setExpanded(true)}>
-        Open clue journal
+        {ids.length ? "Open clue journal" : "Open mystery journal"}
       </Button>
     );
   return (
@@ -101,6 +103,7 @@ export function SecretJournalPanel({
           </section>
         );
       })}
+      {mysteries}
     </Panel>
   );
 }

@@ -195,6 +195,10 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
+    /^src\/(?:client\/(?:city\/events\/(?:UrbanLegend|urbanLegend|useUrbanLegend)|rooms\/activities\/museum\/SecretJournalPanel)|game\/hobbies\/urbanLegends)/,
+    ["urban-legend-ghost", "urban-legend-signal", "urban-legend-lights"],
+  ],
+  [
     /^src\/client\/rooms\/activities\/museum\/(?:Donation|donation|useMuseum)/,
     ["museum-donations"],
   ],

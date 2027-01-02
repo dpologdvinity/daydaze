@@ -5,6 +5,11 @@
 // by cleanSecretJournal. Sibling of museumTrails.ts, which it mirrors.
 import type { RoomId } from "../rooms.ts";
 import type { Vec2 } from "../core/walk.ts";
+import {
+  cleanLegendJournal,
+  mergeLegends,
+  type LegendJournal,
+} from "./urbanLegends.ts";
 import { isRecord } from "../core/typed.ts";
 
 /** One stop: the venue to inspect, the handwritten clue that leads to it, and the note it earns. */
@@ -63,6 +68,7 @@ export const SECRET_CHAIN_IDS = ["lantern"] as const;
 export type SecretJournal = {
   steps: Record<SecretChainId, number>;
   keepsakes: readonly string[];
+  legends?: LegendJournal;
 };
 
 /** An empty journal, used before the first inspection. */
@@ -91,7 +97,8 @@ export function cleanSecretJournal(value: unknown): SecretJournal | undefined {
       journal.steps[id] = count;
     if (journal.steps[id] === chain.stops.length) keepsakes.push(chain.reward);
   }
-  return { steps: journal.steps, keepsakes };
+  const legends = cleanLegendJournal(value.legends);
+  return { steps: journal.steps, keepsakes, ...(legends ? { legends } : {}) };
 }
 
 /** Counts an inspection at `venue` when it is the chain's next stop; otherwise returns `journal` itself. */
@@ -106,6 +113,7 @@ export function inspectSecret(
   if (!canInspectSecret(journal, id, venue, position)) return journal;
   const finished = done + 1 === chain.stops.length;
   return {
+    ...journal,
     steps: { ...journal.steps, [id]: done + 1 },
     keepsakes: finished
       ? [...journal.keepsakes, chain.reward]
@@ -152,8 +160,13 @@ export function mergeSecretJournals(
     if (steps[id] === SECRET_CHAINS[id].stops.length)
       keepsakes.push(SECRET_CHAINS[id].reward);
   }
-  if (SECRET_CHAIN_IDS.every((id) => steps[id] === base.steps[id])) return base;
-  return { steps, keepsakes };
+  const legends = mergeLegends(base.legends, incoming.legends);
+  if (
+    legends === base.legends &&
+    SECRET_CHAIN_IDS.every((id) => steps[id] === base.steps[id])
+  )
+    return base;
+  return { steps, keepsakes, ...(legends ? { legends } : {}) };
 }
 
 /** Chains worth showing: started, discoverable here, or completed at the
@@ -183,4 +196,17 @@ export function inspectSecretSave<T extends { secretChains?: SecretJournal }>(
   const before = save.secretChains ?? blank();
   const secretChains = inspectSecret(before, id, venue, position);
   return secretChains === before ? save : { ...save, secretChains };
+}
+
+/** Updates only the optional urban legend portion, preserving the Lantern Loop. */
+export function withLegends<T extends { secretChains?: SecretJournal }>(
+  save: T,
+  legends: LegendJournal | undefined,
+): T {
+  if (!legends || save.secretChains?.legends === legends) return save;
+  const journal = save.secretChains ?? blank();
+  return {
+    ...save,
+    secretChains: { ...journal, legends },
+  };
 }

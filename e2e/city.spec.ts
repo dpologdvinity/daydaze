@@ -15,6 +15,7 @@
 // `waitCityFrames` helpers below. Tests tagged `@city` in their title are
 // the smoke set scripts/select-tests.ts prefers for broad city changes.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { loadSave } from "../src/game/save.ts";
 import { BUS_CYCLE, BUS_STOPS } from "../src/game/city/traffic/transit.ts";
 import {
   popupSite,
@@ -50,6 +51,7 @@ import {
   roomTitle,
   canvasOf,
   placeInCity,
+  tapHomeUse,
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
@@ -2140,6 +2142,75 @@ test("street fight opponent stays visible during a longer bout and exits when in
   expect(after.npc).toBeNull();
   expect(after.held).toBe(false);
   expect(errors).toEqual([]);
+});
+
+test("urban legends: discover a rumor, inspect the apparition and keep its evidence", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const url = `${LOW}&time=22:00&weather=clear`;
+  await page.goto(url);
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const district = map.locator("details").filter({
+    has: page.locator("summary").filter({ hasText: "Little Manila" }),
+  });
+  if ((await district.getAttribute("open")) === null)
+    await district.locator("summary").click();
+  await map
+    .getByRole("button", { name: "Mystery: The museum apparition" })
+    .click();
+  await expect(roomTitle(page)).toHaveText("Little Manila", {
+    timeout: 150_000,
+  });
+  const open = page.getByRole("button", { name: "Open mystery journal" });
+  const journal = page.getByRole("region", { name: "Urban legends" });
+  const ghost = journal.getByRole("region", { name: "The museum apparition" });
+  await open.focus({ timeout: 150_000 });
+  await page.keyboard.press("Enter");
+  await expect(
+    ghost.getByRole("button", { name: "Read rumor" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Hide clue journal" }).click();
+  await tapHomeUse(page, "urban-legend-ghost");
+  await open.click();
+  await expect(ghost.getByRole("button", { name: "Read rumor" })).toBeEnabled({
+    timeout: 150_000,
+  });
+  await ghost.getByRole("button", { name: "Read rumor" }).click();
+  await expect(ghost).toContainText("Sighting active");
+  await expect(
+    ghost.getByRole("button", { name: "Investigate sighting" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Hide clue journal" }).click();
+  await tapHomeUse(page, "urban-legend-ghost");
+  await open.click();
+  await expect(
+    ghost.getByRole("button", { name: "Investigate sighting" }),
+  ).toBeEnabled({ timeout: 150_000 });
+  await journal
+    .getByRole("checkbox", { name: "Calm sightings (no apparitions)" })
+    .check();
+  await expect(journal.getByRole("checkbox")).toBeChecked();
+  await ghost.getByRole("button", { name: "Investigate sighting" }).click();
+  await expect(ghost).toContainText("Moonlit apparition evidence");
+  const saved = async () =>
+    loadSave(
+      await page.evaluate((key) => localStorage.getItem(key), SAVE),
+      "Guest",
+    );
+  await expect
+    .poll(async () =>
+      (await saved()).progression.hobbies.filter((id) => id === "legend:ghost"),
+    )
+    .toEqual(["legend:ghost"]);
+  const before = (await saved()).progression.xp.fame;
+  await page.reload();
+  await open.click({ timeout: 150_000 });
+  await expect(ghost).toContainText("Moonlit apparition evidence");
+  await expect(journal.getByRole("checkbox")).toBeChecked();
+  expect((await saved()).progression.xp.fame).toBe(before);
 });
 
 test("a traveling merchant offers a real plaza bargain and one attendance reward", async ({

@@ -12,6 +12,7 @@ import { neighborhoodAt } from "./cells.ts";
 import { BUS_STOPS } from "./traffic/transit.ts";
 import { ADULT_ROOMS } from "../core/age.ts";
 import { walkInFor } from "./buildings/walkIns.ts";
+import { LEGEND_IDS, LEGENDS } from "../hobbies/urbanLegends.ts";
 import { FIELD_GATE } from "./park/parkGames.ts";
 
 /** A fast-travel spot for the city map: one per neighborhood. */
@@ -64,6 +65,11 @@ export const OUTDOOR_SPOTS: readonly {
   neighborhood: Neighborhood;
   spawn: Spawn;
 }[] = [
+  ...LEGEND_IDS.map((id) => ({
+    label: `Mystery: ${LEGENDS[id].title}`,
+    neighborhood: neighborhoodAt(LEGENDS[id].arrival),
+    spawn: { position: LEGENDS[id].arrival, yaw: 0 },
+  })),
   ...BUS_STOPS.map((s) => ({
     label: `Bus stop: ${s.name}`,
     neighborhood: neighborhoodAt(s.at),

@@ -3387,6 +3387,68 @@ const SHOTS: {
     act: furnitureReady,
   })),
   { name: "city-overview", query: "room=city" },
+  // Real low-tier outdoor sightings, with only the rumor recorded so the
+  // current physical evidence and its notebook can be reviewed together.
+  ...[
+    {
+      id: "ghost",
+      at: "-268.5,9",
+      time: "22:00",
+      weather: "clear",
+      cam: "-266.5,2.4,12,-269.5,1.2,9",
+    },
+    {
+      id: "signal",
+      at: "175,-9",
+      time: "20:00",
+      weather: "clear",
+      cam: "181,9,-4,173,15,-22",
+    },
+    {
+      id: "lights",
+      at: "43,247.6",
+      time: "20:00",
+      weather: "rain",
+      cam: "48,3,251,44,0.6,247.6",
+    },
+  ].map(({ id, at, time, weather, cam }) => ({
+    name: `urban-legend-${id}`,
+    query: `room=city&quality=low&time=${time}&weather=${weather}&at=${at}&cam=${cam}`,
+    act: async (page: Page) => {
+      await page.evaluate((legend) => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            name: "Dana",
+            onboarded: true,
+            secretChains: {
+              steps: { lantern: 0 },
+              keepsakes: [],
+              legends: { steps: { [legend]: 1 }, quiet: false },
+            },
+          }),
+        );
+      }, id);
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Open mystery journal" })
+        .click({ timeout: 150_000 });
+      await expect(
+        page.getByRole("region", { name: "Urban legends" }),
+      ).toBeVisible();
+      await page
+        .getByRole("region", {
+          name:
+            id === "ghost"
+              ? "The museum apparition"
+              : id === "signal"
+                ? "The Skylark signal"
+                : "The midnight tide lights",
+        })
+        .scrollIntoViewIfNeeded();
+      await expect(page.getByText("Sighting active").first()).toBeVisible();
+    },
+  })),
   {
     name: "city-find-low",
     query:
