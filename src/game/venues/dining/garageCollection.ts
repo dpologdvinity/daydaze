@@ -8,7 +8,6 @@ import {
   type ParkedCar,
 } from "../../city/traffic/drive.ts";
 import { ROAD_CARS } from "../../driving/roster.ts";
-import type { SaveV1 } from "../../save.ts";
 import { buyCar, cleanGarage, priceOf, STARTER } from "./garage.ts";
 import { isRecord } from "../../core/typed.ts";
 
@@ -18,10 +17,16 @@ export type GarageProfile = CarMods & {
   source: "starter" | "dealer" | "owned";
 };
 export type GarageProfiles = Record<string, GarageProfile>;
-type CollectionSave = Pick<
-  SaveV1,
-  "coins" | "garage" | "car" | "garageDamage" | "garageProfiles"
->;
+/** Only the fields used by the collection's save transforms. The save codec
+ * depends on this module to validate profiles, so the domain does not import
+ * the complete save schema back. */
+type CollectionSave = {
+  coins: number;
+  garage: string[];
+  car: ParkedCar | null;
+  garageDamage?: Record<string, number>;
+  garageProfiles?: GarageProfiles;
+};
 
 const sourceOf = (id: string, source: unknown): GarageProfile["source"] =>
   id === STARTER ? "starter" : source === "dealer" ? "dealer" : "owned";
