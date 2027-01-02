@@ -1199,14 +1199,18 @@ def main():
     )
     if JEWELRY_ONLY:
         os.makedirs(OUT_DIR, exist_ok=True)
-        for ob in eyelashes.build(ctx):
-            bind(ob, rig)
-            export(rig, [ob], f"lashes-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        # A selected jewelry run needs only the named pieces and the body.
+        if not os.environ.get("JEWELRY_PIECES") or LASHES_ONLY:
+            for ob in eyelashes.build(ctx):
+                bind(ob, rig)
+                export(rig, [ob], f"lashes-{ob.name.split('_', 1)[1]}{SUFFIX}")
         if LASHES_ONLY:
             return
         for ob in jewelry.build(ctx, body, BODY_SRC):
             bind(ob, rig)
             export(rig, [ob], f"jewelry-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        if os.environ.get("JEWELRY_PIECES"):
+            return
         for ob in eyewear.build(ctx):
             bind(ob, rig)
             export(rig, [ob], f"glasses-{ob.name.split('_', 1)[1]}{SUFFIX}")
