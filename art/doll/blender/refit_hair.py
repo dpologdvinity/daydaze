@@ -171,6 +171,12 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Marc Sawyer, CC-BY: source hair cards without a mannequin.
+    "whitewash-long": {
+        "src": "hair-sketchfab-whitewashstudio-long-black-hair-for-character-6c066",
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "grow": 1.06, "crown_ease": 0.08, "smooth_body": True, "lift": 0.003,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",

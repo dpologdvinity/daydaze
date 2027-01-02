@@ -4331,6 +4331,14 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Long Black Hair for Character",
+        author: "Marc Sawyer (whitewashstudio)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6c06611cf3454b978c01bb98368198b2",
+        usedFor:
+          "Side-swept layered cut on both doll bodies, all 39,912 authored hair triangles and original diffuse map (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",
