@@ -21,6 +21,7 @@ const SUPPORTED = new Set([
   "EXT_texture_webp",
   "KHR_mesh_quantization",
   "KHR_materials_specular",
+  "KHR_materials_ior",
   "KHR_materials_pbrSpecularGlossiness",
   "KHR_materials_clearcoat",
   "KHR_materials_unlit",

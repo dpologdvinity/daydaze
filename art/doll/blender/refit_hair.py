@@ -68,6 +68,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
+#   probe_cap: probe scalp faces for intersections after fitting (default true);
+#              skip for authored shells that only need vertex clearance
+#   underlay_cap: draw the original transparent scalp before covering strands
 #   scale:  multiplies the fitted size; offset: meters (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
@@ -290,6 +293,24 @@ STYLES: dict[str, dict] = {
         "authored_normals": True,
         "tris": FULL,
         "lift": 0.003,
+    },
+    # MotionStudioArts, CC-BY: the source Sclup mesh fits the curls and stays
+    # under them. Keep both original materials and every FiberMesh strand.
+    "spiral-curls": {
+        "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
+        "crown_ease": 0.12,
+        # The archive names the object Object_4 and its material Sclup.
+        "ref": ["Object_4"],
+        "cap": ["Sclup"],
+        # The nape and temples wrap closely around the source skull. Large
+        # radial pushes near the ears can pull the authored shell past the curls.
+        "probe_cap": False,
+        "underlay_cap": True,
+        "tris": FULL,
+        "lift": 0.003,
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
     },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
@@ -936,6 +957,8 @@ def build_style(ctx, sid, opts):
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if cap and opts.get("underlay_cap"):
+                    m["hair_source_underlay"] = True
                 if px is not None:
                     set_source_luminance(m, px)
                 elif m.node_tree:
@@ -1047,7 +1070,7 @@ def build_style(ctx, sid, opts):
         mod.ratio = ratio
         bpy.ops.object.modifier_apply(modifier=mod.name)
     caps = [i for i, m in enumerate(materials) if m.name.endswith("_cap")]
-    if caps:
+    if caps and opts.get("probe_cap", True):
         lift_cap(ctx, ob, index=caps[0])
     co = np.array([v.co[:] for v in ob.data.vertices])
     # hair rides the head; cloth draped over the shoulders rides the skin
