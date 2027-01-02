@@ -855,8 +855,8 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
   browser,
 }) => {
   test.setTimeout(720_000);
-  const a = await player(browser, "", "room=catwalk&theme=y2k");
-  const b = await player(browser, "", "room=catwalk&theme=y2k");
+  const a = await player(browser, "", "room=catwalk&join=catwalk.1&theme=y2k");
+  const b = await player(browser, "", "room=catwalk&join=catwalk.1&theme=y2k");
   logErrors(a, b);
   await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
     timeout: 120_000,
@@ -865,21 +865,33 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
     timeout: 120_000,
   });
 
+  // Prepare the late joiner's scene in another copy before opening the
+  // 18-second walk. Cold SwiftShader loading can take several minutes.
+  const c = await player(browser, "", "room=catwalk&join=catwalk.2&theme=y2k");
+  c.on("pageerror", (e) => console.log("C page error:", e.message));
+  await (await fromMenu(c, "Friends")).click();
+  const copiesC = c.getByRole("region", { name: "Room copies" });
+  await expect(copiesC).toContainText("You're in The Catwalk #2");
+  const joinC = copiesC.getByRole("button", { name: "Go to #1" });
+  await expect(joinC).toBeEnabled();
+
   await a.getByRole("button", { name: "Walk the runway" }).click();
   const stripB = b.getByRole("group", { name: "Rate the fit" });
-  await expect(stripB).toBeVisible({ timeout: 60_000 });
-  await expect(stripB.getByText(/is walking/)).toBeVisible();
+  await expect(stripB.getByText(/is walking/)).toBeVisible({ timeout: 60_000 });
 
-  // Late joiner enters after A started walking: must not receive a strip.
-  const c = await player(browser, "", "room=catwalk&theme=y2k");
-  c.on("pageerror", (e) => console.log("C page error:", e.message));
+  // Join and vote while the same real walk is open. Switching a room copy
+  // keeps the rendered venue mounted and sends a new server join immediately.
+  await Promise.all([
+    joinC.click(),
+    stripB.getByRole("button", { name: "Slay" }).click(),
+  ]);
+  await expect(copiesC).toContainText("You're in The Catwalk #1");
+  await expect(stripB.getByText("Voted")).toBeVisible({ timeout: 30_000 });
+  await c.getByRole("button", { name: "Close" }).click();
+  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
   await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
     timeout: 120_000,
   });
-  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
-
-  await stripB.getByRole("button", { name: "Slay" }).click();
-  await expect(stripB.getByText("Voted")).toBeVisible({ timeout: 30_000 });
 
   const resultA = a.locator("[data-fit-score]");
   await expect(resultA).toBeVisible({ timeout: 60_000 });
