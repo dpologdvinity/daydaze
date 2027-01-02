@@ -4,6 +4,13 @@
 import { Html } from "@react-three/drei";
 import { Suspense, useEffect, useState } from "react";
 import {
+  performanceCue,
+  performanceKind,
+  type PerformanceMove,
+} from "../../../game/city/events/popupPerformance.ts";
+import { wallSeconds } from "../../../game/core/clock.ts";
+import { PopupRhythm } from "../../../audio/popupRhythm.ts";
+import {
   CITY_EVENTS,
   cityEventAt,
   type CityEvent,
@@ -42,7 +49,42 @@ export function PopUpEvents() {
     const timer = window.setInterval(poll, 500);
     return () => window.clearInterval(timer);
   }, []);
-  if (!event) return null;
+  return event ? (
+    <PopupSite key={`${event.kind}:${event.slot}`} event={event} />
+  ) : null;
+}
+
+/** The host moves on the same clock as the response card, with localized backing. */
+function PopupSite({ event }: { event: CityEvent }) {
+  const [move, setMove] = useState<PerformanceMove>("groove");
+  const kind = event.kind;
+  useEffect(() => {
+    if (!performanceKind(kind)) return undefined;
+    const rhythm = new PopupRhythm();
+    const poll = () => {
+      const live = cityEventAt(kind, popupClocks[kind]());
+      if (live?.slot !== event.slot) {
+        rhythm.stop();
+        return;
+      }
+      const time = wallSeconds();
+      setMove(performanceCue(kind, event.slot, time).move);
+      rhythm.update(
+        kind,
+        time,
+        Math.hypot(
+          event.where[0] - playerSpot.x,
+          event.where[1] - playerSpot.z,
+        ),
+      );
+    };
+    poll();
+    const timer = window.setInterval(poll, 125);
+    return () => {
+      window.clearInterval(timer);
+      rhythm.stop();
+    };
+  }, [event, kind]);
   const merchant = event.kind === "traveling-merchant";
   const party = event.kind === "popup-party";
   const color = merchant ? "#bc7c39" : party ? "#7c3fb8" : "#217c85";
@@ -57,11 +99,30 @@ export function PopUpEvents() {
         <planeGeometry args={[3.6, 0.15]} />
         <meshBasicMaterial color="#ffe6b8" />
       </mesh>
+      {/* A metallic busker backdrop or a low, jewel-toned party floor; both
+          are portable and leave the walking surface unobstructed. */}
+      {!merchant && (
+        <group>
+          <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={party ? [1.65, 1.85, 32] : [1.1, 1.22, 24]} />
+            <meshBasicMaterial color={party ? "#f3a3e9" : "#f0c674"} />
+          </mesh>
+          <mesh position={[-1.7, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.12, 3.3]} />
+            <meshBasicMaterial color={party ? "#78c9f2" : "#f0c674"} />
+          </mesh>
+          <mesh position={[1.7, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.12, 3.3]} />
+            <meshBasicMaterial color={party ? "#78c9f2" : "#f0c674"} />
+          </mesh>
+        </group>
+      )}
       <Suspense fallback={null}>
         <Doll
           position={[0, 0, -1]}
           look={HOST_LOOK}
           mood={merchant ? "idle" : "dance"}
+          dance={move}
           seed={38}
           scriptedNpcMotion
         />
@@ -82,6 +143,7 @@ export function PopUpEvents() {
         }}
       >
         {CITY_EVENTS[event.kind].title}
+        {!merchant && <span> · Host</span>}
       </Html>
     </group>
   );

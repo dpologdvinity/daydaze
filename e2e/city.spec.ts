@@ -2168,3 +2168,46 @@ test("a traveling merchant offers a real plaza bargain and one attendance reward
     .poll(async () => (await readSave(page)).progression?.xp?.hustle)
     .toBeGreaterThanOrEqual(20);
 });
+
+test("a plaza show plays four cues and grants attendance once", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const slot = popupSlotFrom(
+    "street-performer",
+    Math.floor(Date.UTC(2027, 0, 2) / 1000 / POPUP_SLOT),
+  );
+  const [x, z] = popupSite(slot).where;
+  const epoch = new Date((popupStart(slot) + 20) * 1000);
+  await seedSave(page, {});
+  await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
+  await page.clock.pauseAt(epoch);
+  await page.goto(`${LOW}&room=city&at=${x},${z}`);
+  await waitCityFrames(page);
+  const show = page.getByRole("status", { name: "Sidewalk Spotlight" });
+  await pollText(page, show, "Join the routine");
+  await show.getByRole("button", { name: "Join the routine" }).click();
+  const cue = show.getByText(/^Now: /);
+  for (let i = 0; i < 4; i++) {
+    const move = (await cue.textContent())?.slice(5);
+    expect(move).toBeTruthy();
+    await show.getByRole("button", { name: move ?? "", exact: true }).click();
+    if (i < 3) {
+      await pollText(page, show, `${i + 1} / 4`);
+      await page.clock.fastForward(4000);
+      await expect(
+        show.getByRole("button", { name: "Groove", exact: true }),
+      ).toBeEnabled();
+    }
+  }
+  await expect(show).toContainText("Encore!");
+  await show.getByRole("button", { name: "Collect attendance" }).click();
+  await expect(show).toContainText("Attendance earned");
+  const xp = (await readSave(page)).progression?.xp?.fame;
+  expect(xp).toBeGreaterThanOrEqual(25);
+  await show.getByRole("button", { name: "Play again" }).click();
+  await expect(
+    show.getByRole("button", { name: "Join the routine" }),
+  ).toBeEnabled();
+  expect((await readSave(page)).progression?.xp?.fame).toBe(xp);
+});

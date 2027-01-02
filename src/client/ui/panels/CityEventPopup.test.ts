@@ -24,6 +24,14 @@ describe("CityEventPopup plaza visits", () => {
   let rtl: typeof import("@testing-library/react");
   let Popup: typeof import("./CityEventPopup.tsx").CityEventPopup;
   const prior = { ...playerSpot };
+  const polls = new Map<number, () => void>();
+  let pollId = 0;
+  function advance(ms: number) {
+    mock.timers.setTime(Date.now() + ms);
+    rtl.act(() => {
+      for (const poll of polls.values()) poll();
+    });
+  }
 
   before(async () => {
     restore = installDom();
@@ -35,6 +43,8 @@ describe("CityEventPopup plaza visits", () => {
   afterEach(() => {
     rtl.cleanup();
     mock.timers.reset();
+    mock.restoreAll();
+    polls.clear();
     Object.assign(playerSpot, prior);
   });
 
@@ -44,6 +54,14 @@ describe("CityEventPopup plaza visits", () => {
     mock.timers.enable({
       apis: ["Date"],
       now: Math.round((popupStart(slot) + 5 - offset) * 1000),
+    });
+    mock.method(window, "setInterval", (handler: () => void) => {
+      const id = ++pollId;
+      polls.set(id, handler);
+      return id;
+    });
+    mock.method(window, "clearInterval", (id: number) => {
+      polls.delete(id);
     });
     const where = popupSite(slot).where;
     playerSpot.x = where[0];
@@ -60,25 +78,130 @@ describe("CityEventPopup plaza visits", () => {
     return { slot, claimed, wardrobe, where };
   }
 
-  test("applaud only while nearby and live; close dismisses the occurrence", () => {
+  test("a street show responds to matching cues, claims only after completion and allows replay", async () => {
     const { claimed, where, wardrobe, slot } = arrange("street-performer");
     const onJoin = mock.fn((_event: CityEvent) => undefined);
-    const view = rtl.render(
-      h(Popup, { inCity: true, claimed, wardrobe, onJoin }),
-    );
-    assert.match(view.container.textContent ?? "", /Sidewalk Spotlight/);
-    const button = view.getByRole("button", { name: "Applaud" });
+    const onPerformanceMove = mock.fn((_move: string | null) => undefined);
+    const props = {
+      inCity: true,
+      claimed,
+      wardrobe,
+      onJoin,
+      onPerformanceMove,
+    };
+    const view = rtl.render(h(Popup, props));
+    const join = view.getByRole("button", { name: "Join the routine" });
     playerSpot.x = 999;
-    rtl.fireEvent.click(button);
-    assert.equal(onJoin.mock.callCount(), 0);
+    rtl.fireEvent.click(join);
+    assert.equal(view.queryByText(/Follow the host/), null);
     playerSpot.x = where[0];
-    rtl.fireEvent.click(button);
+    rtl.fireEvent.click(join);
+    assert.match(view.container.textContent ?? "", /0 \/ 4/);
+    assert.equal(onPerformanceMove.mock.calls[0]?.arguments[0], "groove");
+    const current = () => view.getByText(/^Now:/).textContent?.slice(5) ?? "";
+    const wrong = ["Groove", "Sway", "Two-step"].find(
+      (move) => move !== current(),
+    );
+    assert.ok(wrong);
+    rtl.fireEvent.click(view.getByRole("button", { name: wrong }));
+    assert.match(view.container.textContent ?? "", /Wait for the next cue/);
+    for (let i = 0; i < 4; i++) {
+      rtl.fireEvent.click(view.getByRole("button", { name: current() }));
+      if (i < 3) {
+        assert.ok(
+          view
+            .getByRole("button", { name: current() })
+            .hasAttribute("disabled"),
+        );
+        advance(4000);
+      }
+    }
+    assert.match(view.container.textContent ?? "", /Encore!/);
+    assert.equal(onJoin.mock.callCount(), 0);
+    await rtl.act(async () =>
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Collect attendance" }),
+      ),
+    );
     assert.equal(onJoin.mock.calls[0]?.arguments[0].slot, slot);
-    mock.timers.setTime(Date.now() + POPUP_LENGTH * 1000);
-    rtl.fireEvent.click(button);
-    assert.equal(onJoin.mock.callCount(), 1);
+    view.rerender(
+      h(Popup, { ...props, claimed: { ...claimed, "street-performer": slot } }),
+    );
+    assert.match(view.container.textContent ?? "", /Attendance earned/);
+    assert.equal(
+      view.queryByRole("button", { name: "Collect attendance" }),
+      null,
+    );
+    rtl.fireEvent.click(view.getByRole("button", { name: "Play again" }));
+    rtl.fireEvent.click(view.getByRole("button", { name: "Join the routine" }));
+    assert.match(view.container.textContent ?? "", /0 \/ 4/);
+    rtl.fireEvent.click(view.getByRole("button", { name: "Leave routine" }));
+    assert.ok(view.getByRole("button", { name: "Join the routine" }));
     rtl.fireEvent.click(view.getByRole("button", { name: "Close event" }));
     assert.equal(view.container.textContent, "");
+  });
+
+  test("two visitors share cues, and a failed attendance request can be retried", async () => {
+    const { claimed, wardrobe, where } = arrange("popup-party");
+    let fail = true;
+    const onJoin = mock.fn(async (_event: CityEvent) => {
+      if (fail) throw new Error("offline");
+    });
+    const first = rtl.render(
+      h(Popup, { inCity: true, claimed, wardrobe, onJoin }),
+    );
+    const second = rtl.render(
+      h(Popup, { inCity: true, claimed, wardrobe, onJoin }),
+    );
+    const viewA = rtl.within(first.container);
+    const viewB = rtl.within(second.container);
+    for (const view of [viewA, viewB])
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Join the routine" }),
+      );
+    const current = () => viewA.getByText(/^Now:/).textContent?.slice(5) ?? "";
+    playerSpot.x = where[0] + 9;
+    rtl.fireEvent.click(viewA.getByRole("button", { name: current() }));
+    assert.match(first.container.textContent ?? "", /0 \/ 4/);
+    playerSpot.x = where[0];
+    for (let i = 0; i < 4; i++) {
+      assert.equal(
+        viewB.getByText(/^Now:/).textContent,
+        viewA.getByText(/^Now:/).textContent,
+      );
+      rtl.fireEvent.click(viewA.getByRole("button", { name: current() }));
+      if (i < 3) advance(4000);
+    }
+    assert.match(second.container.textContent ?? "", /0 \/ 4/);
+    const collect = viewA.getByRole("button", { name: "Collect attendance" });
+    playerSpot.x = where[0] + 9;
+    rtl.fireEvent.click(collect);
+    assert.equal(onJoin.mock.callCount(), 0);
+    playerSpot.x = where[0];
+    await rtl.act(async () => rtl.fireEvent.click(collect));
+    assert.match(
+      first.container.textContent ?? "",
+      /Could not collect attendance/,
+    );
+    fail = false;
+    await rtl.act(async () => rtl.fireEvent.click(collect));
+    assert.equal(onJoin.mock.callCount(), 2);
+    first.unmount();
+    second.unmount();
+    assert.equal(polls.size, 0);
+  });
+
+  test("a show with too little time remaining cannot start a routine", () => {
+    const { claimed, wardrobe } = arrange("street-performer");
+    const view = rtl.render(
+      h(Popup, { inCity: true, claimed, wardrobe, onJoin: () => undefined }),
+    );
+    advance((POPUP_LENGTH - 10) * 1000);
+    assert.ok(
+      view
+        .getByRole("button", { name: "Show ending" })
+        .hasAttribute("disabled"),
+    );
   });
 
   test("merchant keeps a personal offer after joining; price and ownership gate buy", () => {
@@ -122,19 +245,43 @@ describe("CityEventPopup plaza visits", () => {
     assert.equal(view.container.textContent, "");
   });
 
-  test("party offer disappears when leaving the city and can be dismissed", () => {
-    const { claimed, wardrobe } = arrange("popup-party");
+  test("party aborts on movement, connection change, leaving the city and expiry", () => {
+    const { claimed, wardrobe, where } = arrange("popup-party");
     const onJoin = mock.fn((_event: CityEvent) => undefined);
-    const view = rtl.render(
-      h(Popup, { inCity: true, claimed, wardrobe, onJoin }),
+    const onPerformanceMove = mock.fn((_move: string | null) => undefined);
+    const props = {
+      inCity: true,
+      claimed,
+      wardrobe,
+      onJoin,
+      onPerformanceMove,
+    };
+    const view = rtl.render(h(Popup, props));
+    const start = () =>
+      rtl.fireEvent.click(
+        view.getByRole("button", { name: "Join the routine" }),
+      );
+    start();
+    playerSpot.x = where[0] + 9;
+    advance(500);
+    assert.ok(
+      view
+        .getByRole("button", { name: "Join the routine" })
+        .hasAttribute("disabled"),
     );
-    const button = view.getByRole("button", { name: "Dance together" });
-    rtl.fireEvent.click(button);
-    assert.equal(onJoin.mock.callCount(), 1);
-    view.rerender(h(Popup, { inCity: false, claimed, wardrobe, onJoin }));
+    assert.equal(onPerformanceMove.mock.calls.at(-1)?.arguments[0], null);
+    playerSpot.x = where[0];
+    advance(500);
+    start();
+    view.rerender(h(Popup, { ...props, performanceConnected: true }));
+    assert.ok(view.getByRole("button", { name: "Join the routine" }));
+    start();
+    view.rerender(h(Popup, { ...props, inCity: false }));
     assert.equal(view.container.textContent, "");
-    view.rerender(h(Popup, { inCity: true, claimed, wardrobe, onJoin }));
-    rtl.fireEvent.click(view.getByRole("button", { name: "Not now" }));
+    view.rerender(h(Popup, props));
+    start();
+    advance(POPUP_LENGTH * 1000);
     assert.equal(view.container.textContent, "");
+    assert.equal(onJoin.mock.callCount(), 0);
   });
 });

@@ -6,6 +6,12 @@
 // Polled twice a second; only the city shows it. Mounted by `App.tsx`.
 
 import { useEffect, useState } from "react";
+import { PopupPerformance } from "./PopupPerformance.tsx";
+import {
+  performanceKind,
+  performanceInRange,
+  type PerformanceMove,
+} from "../../../game/city/events/popupPerformance.ts";
 import { popupSite, isPopupKind } from "../../../game/city/events/popups.ts";
 import { popupStock } from "../../../game/city/events/popupMerchant.ts";
 import { itemLabel } from "../../../game/economy/shop.ts";
@@ -111,6 +117,12 @@ function currentOffer(
     if (
       event &&
       ((claimed[kind] ?? -1) < event.slot ||
+        (performanceKind(kind) &&
+          performanceInRange(
+            event,
+            [playerSpot.x, playerSpot.z],
+            CLOCKS[kind](),
+          )) ||
         (kind === "traveling-merchant" &&
           !wardrobe.includes(popupStock(event.slot).id))) &&
       !dismissed.has(`${kind}:${event.slot}`)
@@ -152,6 +164,8 @@ export function CityEventPopup({
   wardrobe = EMPTY_WARDROBE,
   coins = 0,
   onBuy,
+  onPerformanceMove,
+  performanceConnected = false,
 }: {
   inCity: boolean;
   claimed: Progression["city"];
@@ -159,6 +173,8 @@ export function CityEventPopup({
   wardrobe?: readonly string[];
   coins?: number;
   onBuy?: (event: CityEvent, id: string) => void;
+  onPerformanceMove?: (move: PerformanceMove | null) => void;
+  performanceConnected?: boolean;
 }) {
   // The offer on screen, refreshed every 500 ms.
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -237,14 +253,25 @@ export function CityEventPopup({
         {!joined &&
           `${CITY_EVENT_XP[event.kind]} ${LADDER_NAMES[CITY_EVENT_LADDER[event.kind]]} XP.`}
       </span>
+      {performanceKind(event.kind) && (
+        <PopupPerformance
+          key={`${event.kind}:${event.slot}:${performanceConnected}`}
+          event={event}
+          joined={joined}
+          onJoin={onJoin}
+          onMove={onPerformanceMove}
+        />
+      )}
       <span className="city-event-actions">
-        <button
-          type="button"
-          disabled={!near || joined}
-          onClick={() => joinIfStill(event, onJoin)}
-        >
-          {joined ? "Joined" : (def.join ?? "Join")}
-        </button>
+        {!performanceKind(event.kind) && (
+          <button
+            type="button"
+            disabled={!near || joined}
+            onClick={() => joinIfStill(event, onJoin)}
+          >
+            {joined ? "Joined" : (def.join ?? "Join")}
+          </button>
+        )}
         {stock && onBuy && (
           <button
             type="button"
