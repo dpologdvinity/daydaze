@@ -42,19 +42,46 @@ export function jewelryFit(
   if (slot !== "neck" && slot !== "chest") return null;
   const drop = profile.drops[piece];
   if (drop === undefined) return null;
-  if (outer?.neckline != null && drop >= outer.neckline) return "over_outer";
-  if (inner?.neckline != null && drop >= inner.neckline) return "over_top";
+  // Include collars within one 5 mm sampling interval of the fabric edge.
+  const edge = drop + (slot === "neck" ? 0.005 : 0);
+  if (outer?.neckline != null && edge >= outer.neckline) return "over_outer";
+  if (inner?.neckline != null && edge >= inner.neckline) return "over_top";
   return null;
+}
+
+/** Place short jewelry just below a high garment edge, leaving room for
+ * the collar during neck and head motion. Move the entire authored ring
+ * together; longer pendants retain their original drop. */
+export function jewelryFitVerticalOffset(
+  piece: JewelryPiece,
+  slot: JewelrySlot,
+  wear: Wear,
+  profile: JewelryFitProfile,
+): number {
+  if (slot !== "neck" && slot !== "chest") return 0;
+  const fit = jewelryFit(piece, slot, wear, profile);
+  if (!fit) return 0;
+  const garment = fit === "over_outer" ? wear.outer : (wear.dress ?? wear.top);
+  const edge = garment && profile.garments[garment.id]?.neckline;
+  const drop = profile.drops[piece];
+  if (edge == null || drop === undefined || edge > 0.02 || drop > 0.055)
+    return 0;
+  const depth = slot === "neck" ? 0.02 : 0.045;
+  return (
+    Math.round(Math.max(-0.025, Math.min(0, drop - edge - depth)) * 1000) / 1000
+  );
 }
 
 /** Scale the fit target by the measured thickness of the covering garment.
  * Template targets provide 15/40 mm at the neck and 8 mm at the wrist;
- * keep a 2 mm margin over the actual cloth, including bulky cuffs. */
+ * keep a 2 mm margin over the actual cloth, including bulky cuffs. A short
+ * piece dropped below the neck edge also expands radially by that drop. */
 export function jewelryFitScale(
   fit: JewelryFit,
   slot: JewelrySlot,
   wear: Wear,
   profile: JewelryFitProfile,
+  verticalOffset = 0,
 ): number {
   const outer = wear.outer && profile.garments[wear.outer.id];
   const under = wear.dress ?? wear.top;
@@ -69,7 +96,7 @@ export function jewelryFitScale(
   const thickness =
     fit === "over_outer" ? outer?.neckClearance : inner?.neckClearance;
   const nominal = fit === "over_outer" ? 0.04 : 0.015;
-  return Math.max(1, ((thickness ?? 0) + 0.002) / nominal);
+  return Math.max(1, ((thickness ?? 0) + 0.002 - verticalOffset) / nominal);
 }
 
 /** Both shipped body profiles, fetched once by the renderer. */
