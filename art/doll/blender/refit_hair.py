@@ -362,6 +362,21 @@ STYLES: dict[str, dict] = {
         "authored_normals": True, "tris": FULL, "lift": 0.003,
         "crown_ease": 0.12,
     },
+    # MotionStudioArts' Free Curly Hairs 01: two strand layers and the
+    # authored Sclup underlay. This unverified trial retains all geometry.
+    "curl-shag": {
+        "src": "hair-sketchfab-motionstudioarts-free-curly-hairs-01-b075e",
+        "crown_ease": 0.12,
+        "ref": ["Object_4"],
+        "cap": ["Sclup"],
+        "probe_cap": False,
+        "underlay_cap": True,
+        "tris": FULL,
+        "lift": 0.003,
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+    },
     # Brown Kink Hairs 08: three authored FiberMesh layers over a scalp shell.
     "kinky-puff": {
         "src": "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b",

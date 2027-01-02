@@ -79,6 +79,7 @@ SKIP = {
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
     "coils",
+    "curl-shag",
     "kinky-puff",
     "mid-curly",
     "curly-bob",

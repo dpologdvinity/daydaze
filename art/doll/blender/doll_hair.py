@@ -897,7 +897,7 @@ def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
     """Keep the authored scalp and simplify only the detached curls."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
-    # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
+    # Each source ratio leaves room for its full scalp layer.
     _decimate_hair(strands, ratio)
     twin = hair_built._join(strands, cap)
     twin.name = twin.data.name = f"Hair_{sid}@lo"
@@ -957,6 +957,8 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob, sid, 0.04))
         if sid == "coils":
             out.append(_spiral_distance_twin(ob, sid, 0.0065))
+        if sid == "curl-shag":
+            out.append(_spiral_distance_twin(ob, sid, 0.018))
         if sid == "kinky-puff":
             out.append(_spiral_distance_twin(ob, sid, 0.0085))
         if sid == "mid-curly":

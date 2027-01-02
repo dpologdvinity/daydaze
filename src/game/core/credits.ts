@@ -4451,6 +4451,14 @@ export const CREDITS: readonly {
           "The Fuzzy coils hairstyle, replacing generated Coils on both bodies with all 241,266 authored triangles and original diffuse, normal, and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Free Curly Hairs 01",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b075e229ad2a45dbbaf0c4e80fa692a1",
+        usedFor:
+          "Curl Shag on both bodies, retaining all 85,266 source triangles, original diffuse, normal and specular maps, and exact occlusion and gloss values in packed channels (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Brown Kink Hairs 08",
         author: "MotionStudioArts",
         license: "CC-BY 4.0",
