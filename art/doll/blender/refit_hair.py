@@ -190,7 +190,17 @@ STYLES: dict[str, dict] = {
     # Keep the painted hair and fit by the bundled mannequin, then drop the mannequin.
     "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.006},
     # tijerin_art: keep every curl and the original untextured material.
-    "ringlet-afro": {"src": "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe", "head": "Object_11", "keep": ["Object_2", "Object_3", "Object_4", "Object_5", "Object_6", "Object_7", "Object_8", "Object_9", "Object_10"], "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "ringlet-afro": {
+        "src": "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe",
+        "head": "Object_11",
+        "keep": [f"Object_{n}" for n in range(2, 11)],
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
+        "crown_ease": 0.08,
+    },
     "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
