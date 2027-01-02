@@ -8,6 +8,7 @@ import { festivalSchedule, festivalPreviewSchedule } from "./schedule.ts";
 import {
   festivalRoute,
   festivalMarkers,
+  nearbyFestivalLabels,
   festivalHeadlines,
   updateReminders,
   parseReminders,
@@ -76,6 +77,10 @@ test("active overlap preserves events and groups markers sharing a sidewalk", ()
     ),
   );
   assert.ok(markers.some((m) => m.labels.length === 1));
+  assert.deepEqual(nearbyFestivalLabels(markers, "beachside"), [
+    "New Year's Eve",
+  ]);
+  assert.deepEqual(nearbyFestivalLabels(markers, "little-manila"), []);
   const later = festivalSchedule(Date.UTC(2027, 12, 8), "teen", definitions);
   assert.deepEqual(festivalMarkers(later, "teen"), []);
   assert.equal(festivalHeadlines(rows).length, 2);

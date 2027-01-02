@@ -2,7 +2,7 @@
 // local reminder controls and one tap to the existing city navigation.
 import { Dialog } from "../../../minigames/Dialog.tsx";
 import { useFestivalDiscovery } from "../../city/events/festivalDiscovery.ts";
-import { AnnualFestivalCalendar } from "../panels/EventCalendar.tsx";
+import { EventCalendar } from "../panels/EventCalendar.tsx";
 import "./phone.css";
 
 export function FestivalPhone({
@@ -12,29 +12,20 @@ export function FestivalPhone({
   onClose: () => void;
   onOpenMap?: (() => void) | undefined;
 }) {
-  const { rows, source, tier } = useFestivalDiscovery();
+  const discovery = useFestivalDiscovery();
   return (
     <Dialog
       title="City events"
-      subtitle="Annual celebrations · New York time"
+      subtitle="Weekly events and annual celebrations"
       onClose={onClose}
       className="phone-app"
     >
-      {!rows.length ? (
-        <p>No annual celebrations are scheduled yet.</p>
-      ) : (
-        <>
-          {!onOpenMap && source === "live" && (
-            <p>Return to the city streets to open the city map.</p>
-          )}
-          <AnnualFestivalCalendar
-            rows={rows}
-            source={source}
-            tier={tier}
-            actions={{ onShowMap: onOpenMap }}
-          />
-        </>
-      )}
+      {!onOpenMap &&
+        discovery.source === "live" &&
+        discovery.rows.some((row) => row.on) && (
+          <p>Return to the city streets to open the city map.</p>
+        )}
+      <EventCalendar discovery={discovery} actions={{ onShowMap: onOpenMap }} />
     </Dialog>
   );
 }

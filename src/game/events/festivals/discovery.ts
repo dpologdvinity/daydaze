@@ -1,5 +1,7 @@
 // Festival discovery derives street arrivals, activity markers, news and
 // opt-in reminder transitions from the tier-filtered annual schedule.
+import { neighborhoodAt } from "../../city/cells.ts";
+import type { Neighborhood } from "../../city/layout.ts";
 import { isWalkInVenue } from "../../city/buildings/walkIns.ts";
 import { CITY_PLACES, VENUE_PLACES } from "../../city/places.ts";
 import { mayEnter, type ContentTier } from "../../core/age.ts";
@@ -103,6 +105,24 @@ export function festivalMarkers(
   return [...markers.values()];
 }
 
+/** Nearby events are the active markers reachable from the player's current
+ * city district. Overlapping markers for the same festival produce one label. */
+export function nearbyFestivalLabels(
+  markers: readonly FestivalMarker[],
+  neighborhood: Neighborhood,
+): string[] {
+  return [
+    ...new Set(
+      markers
+        .filter(
+          (marker) =>
+            neighborhoodAt(marker.route.spawn.position) === neighborhood,
+        )
+        .flatMap((marker) => marker.labels),
+    ),
+  ];
+}
+
 /** News comes only from verified, enabled occurrences. Upcoming news is
  * limited to the next day, so an annual schedule does not swamp score news. */
 export function festivalHeadlines(
@@ -145,8 +165,9 @@ export function parseReminders(raw: string | null): FestivalReminders {
       return {};
     const state: FestivalReminders = {};
     for (const [id, value] of Object.entries(parsed)) {
-      if (reminderId(id) && (value === "pending" || value === "seen"))
-        state[id] = value;
+      const preference: unknown = value;
+      if (reminderId(id) && (preference === "pending" || preference === "seen"))
+        state[id] = preference;
     }
     return state;
   } catch {

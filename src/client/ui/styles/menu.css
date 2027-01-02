@@ -1536,3 +1536,9 @@
   pointer-events: none;
   cursor: default;
 }
+
+.festival-map-nearby {
+  margin: 6px 0;
+  color: var(--amber);
+  font-size: 14px;
+}

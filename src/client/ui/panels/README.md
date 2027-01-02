@@ -27,5 +27,5 @@ travel callback (including taxi pricing and the courier lock), landing at a
 real neighborhood or venue entrance. Chained standalone trips show directions
 through existing room portals. Upcoming entries retain dates and optional
 reminders, without stale travel pins. Shared arrivals group into one marker,
-while the annual list retains each celebration. Development preview markers
+while the annual list retains each celebration. The map identifies nearby active celebrations in the current city district. Development preview markers
 are inspection-only and planned definitions remain hidden in live play.

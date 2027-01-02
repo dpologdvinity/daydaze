@@ -19,7 +19,10 @@ import { EventCalendar } from "./EventCalendar.tsx";
 import { useFestivalDiscovery } from "../../city/events/festivalDiscovery.ts";
 import { FestivalMapMarkers } from "./FestivalMapMarkers.tsx";
 import { markerProps } from "./mapMarkerProps.ts";
-import { festivalMarkers } from "../../../game/events/festivals/discovery.ts";
+import {
+  festivalMarkers,
+  nearbyFestivalLabels,
+} from "../../../game/events/festivals/discovery.ts";
 import {
   useEffect,
   useMemo,
@@ -53,7 +56,7 @@ import {
 } from "../../../game/city/places.ts";
 import { BUS_STOPS } from "../../../game/city/traffic/transit.ts";
 import { walkInFor } from "../../../game/city/buildings/walkIns.ts";
-import { NEIGHBORHOOD_NAMES } from "../../city/here.ts";
+import { NEIGHBORHOOD_NAMES, useNeighborhood } from "../../city/here.ts";
 import {
   CHALLENGE_PAY,
   challengesFor,
@@ -266,6 +269,10 @@ export function CityMap({
     [festival.rows, festival.tier],
   );
   const festivalPreview = festival.source !== "live";
+  const neighborhood = useNeighborhood();
+  const nearby = festivalPreview
+    ? []
+    : nearbyFestivalLabels(festivals, neighborhood);
   // Challenges reached today (the save may hold an older day's list, so compare days).
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
@@ -461,6 +468,11 @@ export function CityMap({
           <p className="city-map-courier-note">
             Drive to the mint drop marker. Map travel is disabled while carrying
             cargo.
+          </p>
+        )}
+        {nearby.length > 0 && (
+          <p className="festival-map-nearby" role="status">
+            Nearby in {NEIGHBORHOOD_NAMES[neighborhood]}: {nearby.join(", ")}
           </p>
         )}
         <div className="city-map-hoods" aria-label="Neighborhoods">

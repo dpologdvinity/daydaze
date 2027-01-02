@@ -4685,9 +4685,11 @@ const SHOTS: {
     act: async (page) => {
       await page.getByRole("button", { name: "Menu", exact: true }).click();
       await page.getByRole("button", { name: "City events" }).click();
-      await expect(
-        page.getByRole("dialog", { name: "City events" }),
-      ).toContainText("Halloween night");
+      const annual = page
+        .getByRole("dialog", { name: "City events" })
+        .getByRole("region", { name: "Annual festivals" });
+      await expect(annual).toContainText("Halloween night");
+      await annual.scrollIntoViewIfNeeded();
     },
   },
   {
