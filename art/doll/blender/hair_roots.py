@@ -50,6 +50,8 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # The source Wavy Fringe sculpt supplies its own crown.
+    "wavy-fringe",
     # Victorian Afro's visible hairline is formed by the authored ringlets.
     "ringlet-afro",
     # Bow Braids already have a source hairline around the frontal curls.
@@ -62,6 +64,9 @@ SKIP = {
     "braided-pigtails",
     # The unlit crop already has a cutout hairline in its source atlas.
     "coily-crop",
+    # Polybit source ribbons supply their own center-part and swept hairlines.
+    "polybit-waves",
+    "polybit-pony",
     # The source sculpt supplies its hairline; the cap extended onto the forehead.
     "slick-side-part",
     # These source fits already supply their own hairlines at the part and nape.
@@ -73,6 +78,7 @@ SKIP = {
     "curly-taper",
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
+    "coils",
     "kinky-puff",
     "mid-curly",
     "curly-bob",
