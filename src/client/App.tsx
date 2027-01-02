@@ -129,11 +129,15 @@ import {
   type SwimLook,
   bodyOf,
 } from "../game/avatar/look.ts";
+import {
+  changeGarageCar,
+  purchaseGarageCar,
+} from "../game/venues/dining/garageCollection.ts";
 import { shareBouquet, type HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/traffic/drive.ts";
 import { mayEnter } from "../game/core/age.ts";
-import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
+import { repairPrice } from "../game/venues/dining/garage.ts";
 import { buyRecord } from "../game/economy/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
@@ -256,6 +260,7 @@ import { bankPendingLoot, heistCallbacks } from "./rooms/shared/heistDesk.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/avatar/closet.ts";
 
+import { selectTestDrive } from "./rooms/activities/speedway/testDriveDesk.ts";
 import { pinkSlipDesk } from "./rooms/activities/speedway/pinkSlipDesk.ts";
 
 /** Length in ms of each half of a travel fade (out, then in). */
@@ -1681,22 +1686,8 @@ export function App() {
       );
   }, [bouquetReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
-  // Swapping cars parks the old one with its damage in garageDamage and
-  // restores the new one's remembered damage.
-  const setCar = (car: ParkedCar) =>
-    setSave((s) => {
-      const garageDamage = { ...s.garageDamage };
-      const previous = s.car;
-      if (previous && previous.id !== car.id) {
-        if (previous.damage) garageDamage[previous.id] = previous.damage;
-        return {
-          ...s,
-          garageDamage,
-          car: { ...car, damage: garageDamage[car.id] ?? 0 },
-        };
-      }
-      return { ...s, car };
-    });
+  // Restore each owned car’s own paint, fuel and prior wear on retrieval.
+  const setCar = (car: ParkedCar) => setSave((s) => changeGarageCar(s, car));
   const setJail = (jail: SaveV1["jail"]) => setSave((s) => ({ ...s, jail }));
   // The practice shelf opens the shoplift panel; a caught attempt runs the arrest first.
   const [shopping, setShopping] = useState(false);
@@ -2449,24 +2440,11 @@ export function App() {
             })
           }
           garage={save.garage}
-          onBuyCar={(id) => {
-            const r = buyCar(save.coins, save.garage, id);
-            if (!r.ok) return;
-            // the new car waits at the home curb, ready to drive
-            setSave((s) => ({
-              ...s,
-              coins: r.coins,
-              garage: r.garage,
-              ...(s.car?.damage && {
-                garageDamage: { ...s.garageDamage, [s.car.id]: s.car.damage },
-              }),
-              car: {
-                ...parkedOrHome(null),
-                id,
-                color: s.car?.color ?? "#ff4fb3",
-              },
-            }));
+          garageProfiles={save.garageProfiles}
+          onTestDrive={(id) => {
+            if (selectTestDrive(id)) travel("speedway", ROOMS.speedway.spawn);
           }}
+          onBuyCar={(id) => setSave((s) => purchaseGarageCar(s, id))}
           onSpend={(price) => {
             const left = spend(save.coins, price);
             if (left === null) return false;

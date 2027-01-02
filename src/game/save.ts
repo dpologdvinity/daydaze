@@ -120,6 +120,10 @@ import {
   type ParkedCar,
 } from "./city/traffic/drive.ts";
 import { cleanGarage, STARTER } from "./venues/dining/garage.ts";
+import {
+  cleanGarageProfiles,
+  type GarageProfiles,
+} from "./venues/dining/garageCollection.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./economy/records.ts";
 import { cleanWardrobe, unlockedLook } from "./economy/shop.ts";
@@ -187,6 +191,8 @@ export type SaveV1 = {
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
   garageDamage?: Record<string, number>;
+  /** Paint, fuel and provenance of each owned car, independent of the active one. */
+  garageProfiles?: GarageProfiles;
   /** Records bought at Vinyl Vault, for the record player at home. */
   records: RecordId[];
   /** Whether the first-visit walkthrough has been finished or skipped. */
@@ -416,6 +422,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     isValidDisplayName(name) ? name : fallbackName,
   );
   const garageDamage = cleanGarageDamage(save.get("garageDamage"), garage);
+  const garageProfiles = cleanGarageProfiles(
+    save.get("garageProfiles"),
+    garage,
+  );
   const photoAssignments = cleanPhotoAssignments(save.get("photoAssignments"));
   const firstNight = cleanFirstNight(save.get("firstNight"));
   return {
@@ -470,6 +480,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     ...(carMeets ? { carMeets } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
+    ...(Object.keys(garageProfiles).length > 0 ? { garageProfiles } : {}),
     records: cleanRecords(save.get("records")),
     // a save from before onboarding belongs to someone who already knows
     // their way around; only a brand-new player gets the walkthrough

@@ -9,6 +9,7 @@ export type DriveRequest =
   | "race-pink-slip"
   | "race-oval"
   | "race-boardwalk"
+  | "test-drive"
   | "bumper-cars"
   /** The Marina's jet-ski race. */
   | "race-harbor"

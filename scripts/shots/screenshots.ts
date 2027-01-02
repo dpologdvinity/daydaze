@@ -4486,6 +4486,23 @@ const SHOTS: {
     },
   },
   {
+    name: "garage-collection",
+    query: "room=city&view=full",
+    viewport: { width: 1280, height: 1000 },
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Menu", exact: true })
+        .click({ timeout: 120_000 });
+      await page.getByText(/^Garage collection ·/).click({ timeout: 120_000 });
+      await expect(
+        page.getByRole("list", { name: "Collection milestones" }),
+      ).toBeVisible();
+      await page
+        .getByRole("list", { name: "Collection milestones" })
+        .scrollIntoViewIfNeeded();
+    },
+  },
+  {
     // progression ladders open in the game menu, with ranks earned and title picked
     name: "menu-ladders",
     query: "room=city&view=full",
@@ -5906,6 +5923,25 @@ const SHOTS: {
   {
     name: "cars-lineup-two-tone",
     query: "room=speedway&lineup=cars&wrap=two-tone&rims=pink",
+  },
+  {
+    name: "speedway-test-drive",
+    query: "room=speedway",
+    live: true,
+    act: async (page) => {
+      await page
+        .getByText("Free road-car test drive", { exact: true })
+        .click({ timeout: 120_000 });
+      await page.getByLabel("Loaner").selectOption("pebble");
+      await page.getByRole("button", { name: "Start free test drive" }).click();
+      await expect(
+        page.getByRole("region", { name: "Free test drive" }),
+      ).toBeVisible({ timeout: 120_000 });
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-race-phase", "racing", { timeout: 120_000 });
+      await page.keyboard.down("KeyW");
+    },
   },
   {
     name: "speedway-racing",

@@ -904,6 +904,27 @@ test("the home aquascape folder maps to the apartment aquarium shot", () => {
   );
 });
 
+test("garage and free trial panels map to their open-state shots", () => {
+  const known = [
+    ...KNOWN,
+    "garage-collection",
+    "speedway-test-drive",
+    "dealership",
+  ];
+  assert.deepEqual(
+    pickShots(["src/client/city/traffic/CarPicker.tsx"], known),
+    ["garage-collection"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/city/traffic/DealershipPanel.tsx"], known),
+    ["dealership"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/speedway/RaceHud.tsx"], known),
+    ["speedway-test-drive"],
+  );
+});
+
 test("plaza pop-up scene and schedule map to each actual live occurrence", () => {
   const known = knownShots(
     readFileSync("scripts/shots/screenshots.ts", "utf8"),

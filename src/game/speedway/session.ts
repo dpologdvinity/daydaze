@@ -44,6 +44,8 @@ const BUMPER_CARS = 6;
  */
 export type RaceSession = {
   kind: "race";
+  /** A free dealership loaner trial, excluded from ordinary race rewards. */
+  practice?: true;
   track: Track;
   race: Race;
   prev: Race;
@@ -450,6 +452,8 @@ export function stepSession(session: Session, input: CarInput): void {
 export type Hud = {
   /** A race phase, or "city" / "bumpers" outside the Speedway track. */
   phase: string;
+  /** Loaner trials show a distinct HUD and never pay ordinary race rewards. */
+  practice?: true;
   /** Lap being driven, 1-based; 0 before the first start-line crossing. */
   lap: number;
   /** Laps in the race; 0 outside a race. */
@@ -518,6 +522,7 @@ export function hudOf(session: Session): Hud {
   const finished = me.finishedMs !== null;
   return {
     phase: race.phase,
+    ...(session.practice ? { practice: true as const } : {}),
     lap: Math.min(me.lap.lap, race.laps),
     laps: race.laps,
     lapMs: finished

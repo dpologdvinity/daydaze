@@ -5,6 +5,11 @@
 import { useEffect, useState, type JSX } from "react";
 import { hudOf, type Hud } from "../../../../game/speedway/session.ts";
 import { SPEEDWAY_SPOTS } from "../../../../game/speedway/spots.ts";
+import {
+  testDriveDesk,
+  selectTestDrive,
+  requestTestDrive,
+} from "./testDriveDesk.ts";
 import { ROAD_CARS } from "../../../../game/driving/roster.ts";
 import { STARTER } from "../../../../game/venues/dining/garage.ts";
 import { isAfterDark } from "../../../../game/city/street/smokingSpots.ts";
@@ -60,7 +65,11 @@ export function RaceHud(): JSX.Element | null {
     );
   }
   return (
-    <section className="race-hud" aria-label="Race">
+    <section
+      className="race-hud"
+      aria-label={hud.practice ? "Free test drive" : "Race"}
+    >
+      {hud.practice && <p>Free loaner test drive · no race payout</p>}
       <p>
         Lap {Math.max(1, hud.lap)} of {hud.laps}
       </p>
@@ -99,6 +108,7 @@ export function RaceHud(): JSX.Element | null {
 export function SpeedwayMenu(): JSX.Element | null {
   const hud = useHud();
   const desk = pinkSlipDesk.use();
+  const trial = testDriveDesk.use();
   const [stake, setStake] = useState("");
   const [prize, setPrize] = useState("");
   const [night, setNight] = useState(() => isAfterDark(cityHour()));
@@ -175,6 +185,29 @@ export function SpeedwayMenu(): JSX.Element | null {
             </button>
           </>
         )}
+      </details>
+      <details className="pink-slip-menu">
+        <summary>Free road-car test drive</summary>
+        <p>
+          Try any model on the Boardwalk Loop. No stake, purchase or race
+          payout.
+        </p>
+        <label>
+          Loaner{" "}
+          <select
+            value={trial.id}
+            onChange={(event) => selectTestDrive(event.target.value)}
+          >
+            {ROAD_CARS.map((car) => (
+              <option key={car.id} value={car.id}>
+                {car.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={requestTestDrive}>
+          Start free test drive
+        </button>
       </details>
       {SPEEDWAY_SPOTS.map((spot) => (
         <button

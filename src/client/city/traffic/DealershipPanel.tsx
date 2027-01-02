@@ -2,7 +2,7 @@
 // lets the player buy one. The purchase rules are in `game/venues/dining/garage.ts`.
 import { serviceIsOpen, useServiceStatus } from "../weather/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { DISPLAY } from "../../../game/venues/dining/dealership.ts";
 import { carById } from "../../../game/driving/roster.ts";
 import { priceOf, repairPrice } from "../../../game/venues/dining/garage.ts";
@@ -16,15 +16,19 @@ export function DealershipPanel({
   coins,
   garage,
   onBuy,
+  onTestDrive,
   damage,
   onRepair,
 }: {
   coins: number;
   garage: readonly string[];
   onBuy: (id: string) => void;
+  onTestDrive: (id: string) => void;
   damage: number;
   onRepair: () => void;
 }): JSX.Element {
+  const [selectedId, setSelectedId] = useState(DISPLAY[0].id);
+  const selected = carById(selectedId);
   const repair = repairPrice(damage);
   const closed = useServiceStatus("dealership");
   return (
@@ -42,6 +46,44 @@ export function DealershipPanel({
           Repair your car for {repair} coins
         </button>
       )}
+      <div className="garage-preview">
+        <label>
+          Inspect a model{" "}
+          <select
+            value={selectedId}
+            onChange={(event) => setSelectedId(event.target.value)}
+          >
+            {DISPLAY.map(({ id }) => (
+              <option key={id} value={id}>
+                {carById(id)?.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {selected && (
+          <>
+            <p>
+              <strong>{selected.name}</strong> · {selected.class} ·{" "}
+              {priceOf(selected).toLocaleString()} coins
+            </p>
+            <p>
+              {Math.round(selected.topSpeed * 3.6)} km/h top speed ·{" "}
+              {selected.seats} seats · {selected.accel.toFixed(1)} m/s²
+              acceleration · {Math.round(selected.grip * 100)}% grip
+            </p>
+            <p>
+              {garage.includes(selected.id)
+                ? "Already in your garage"
+                : coins >= priceOf(selected)
+                  ? "Ready to buy"
+                  : `${(priceOf(selected) - coins).toLocaleString()} coins to go`}
+            </p>
+            <button type="button" onClick={() => onTestDrive(selected.id)}>
+              Test drive at Speedway
+            </button>
+          </>
+        )}
+      </div>
       <ul className="price-list">
         {DISPLAY.map(({ id }) => {
           const car = carById(id);
