@@ -262,7 +262,7 @@ export function cleanBirdJournal(value: unknown): BirdJournal {
       continue;
     const proof: BirdEvidence = {
       id: bird.id,
-      site,
+      site: bird.site,
       from: [from[0], from[1]],
       yaw,
       hour,
