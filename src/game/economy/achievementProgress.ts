@@ -4,7 +4,8 @@
 import { mayEnter } from "../core/age.ts";
 import { isRecord, typedKeys } from "../core/typed.ts";
 import { SECRET_CHAIN_IDS } from "../hobbies/secretChains.ts";
-import type { SaveV1 } from "../save.ts";
+import type { Progression } from "../progression/progression.ts";
+import type { RoomId } from "../rooms.ts";
 import { rewardXp } from "../progression/prizeRewards.ts";
 import { ACHIEVEMENTS } from "./achievementCatalog.ts";
 import {
@@ -19,6 +20,7 @@ import {
 import type { StatKey } from "./achievementTypes.ts";
 import {
   gradeFor,
+  type Bests,
   PRIZE_GAMES,
   PRIZE_TABLES,
   type PrizeGame,
@@ -54,6 +56,27 @@ export type AchievementProgress = {
   seen: string[];
   equipped: string | null;
   lastDay: number;
+};
+
+/** The slice of a save these rules read and write. Structural, so this pure
+ * module never imports save.ts (which imports it); SaveV1 satisfies it. */
+export type AchievementSave = {
+  progression: Progression;
+  coins: number;
+  bests: Bests;
+  visited: readonly RoomId[];
+  sets: readonly unknown[];
+  garage: readonly unknown[];
+  secretChains?: { steps: Readonly<Record<string, number | undefined>> };
+  fishJournal: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  farm: {
+    mastery: Readonly<Record<string, { harvests?: number } | undefined>>;
+  };
+  garden: {
+    mastery: Readonly<Record<string, { harvests?: number } | undefined>>;
+  };
+  streak: { last: number; days: readonly unknown[] };
+  achievements?: AchievementProgress;
 };
 
 function fresh(): AchievementProgress {
@@ -111,7 +134,10 @@ function publicGame(game: PrizeGame, adult: boolean): boolean {
 }
 
 /** Existing records prove at least one result for each best/landed species. */
-export function refreshAchievements(save: SaveV1, adult: boolean): SaveV1 {
+export function refreshAchievements<S extends AchievementSave>(
+  save: S,
+  adult: boolean,
+): S {
   const previous = save.achievements ?? fresh();
   const stats = { ...previous.stats };
   const raise = (key: StatKey, count: number) => {
@@ -179,12 +205,12 @@ export function refreshAchievements(save: SaveV1, adult: boolean): SaveV1 {
 }
 
 /** Called with an actual graded completion, once in the prize transition. */
-export function recordAchievementGame(
-  save: SaveV1,
+export function recordAchievementGame<S extends AchievementSave>(
+  save: S,
   game: PrizeGame,
   grade: PayGrade,
   adult: boolean,
-): SaveV1 {
+): S {
   if (!publicGame(game, adult)) return save;
   const previous = save.achievements ?? fresh();
   const stats = { ...previous.stats };
@@ -235,11 +261,11 @@ export function achievementRows(
 }
 
 /** Mark a reward claimed atomically with guest XP. Accounts earn a cosmetic badge. */
-export function claimAchievement(
-  save: SaveV1,
+export function claimAchievement<S extends AchievementSave>(
+  save: S,
   id: string,
   guest: boolean,
-): SaveV1 {
+): S {
   const state = save.achievements;
   const entry = state && earned(state.stats, id);
   if (!guest || !entry || !state || state.claimed.includes(id)) return save;
@@ -250,7 +276,10 @@ export function claimAchievement(
   return rewardXp(next, ACTION_XP[entry.when.stat].ladder, TIER_XP[entry.tier]);
 }
 
-export function equipAchievement(save: SaveV1, id: string | null): SaveV1 {
+export function equipAchievement<S extends AchievementSave>(
+  save: S,
+  id: string | null,
+): S {
   const state = save.achievements;
   if (
     !state ||
@@ -261,7 +290,10 @@ export function equipAchievement(save: SaveV1, id: string | null): SaveV1 {
   return { ...save, achievements: { ...state, equipped: id } };
 }
 
-export function dismissAchievement(save: SaveV1, id: string): SaveV1 {
+export function dismissAchievement<S extends AchievementSave>(
+  save: S,
+  id: string,
+): S {
   const state = save.achievements;
   if (!state || state.seen.includes(id) || !earned(state.stats, id))
     return save;
@@ -280,8 +312,8 @@ export function cleanAchievementIds(raw: unknown): string[] {
 
 /** Lower bounds the account server can prove from its own scored games and visits. */
 export function verifiedAchievementStats(
-  bests: SaveV1["bests"],
-  visited: readonly SaveV1["visited"][number][],
+  bests: Bests,
+  visited: readonly RoomId[],
 ): Stats {
   const games = PRIZE_GAMES.filter(
     (game) => publicGame(game, false) && bests[game] !== undefined,
@@ -315,10 +347,10 @@ export function verifiedAchievementReward(stats: Stats, id: string) {
 }
 
 /** Adopt receipts even if local stats are behind, since server claims cannot repeat. */
-export function withAccountAchievementClaims(
-  save: SaveV1,
+export function withAccountAchievementClaims<S extends AchievementSave>(
+  save: S,
   claims: string[],
-): SaveV1 {
+): S {
   const state = save.achievements ?? fresh();
   if (JSON.stringify(state.accountClaims) === JSON.stringify(claims))
     return save;
@@ -328,11 +360,11 @@ export function withAccountAchievementClaims(
 /** Merge monotonic records from the same player without adding duplicated counters.
  * Only missing guest claims are paid onto the winning local snapshot. Account
  * receipts merge for display, while the server remains the exclusive payer. */
-export function mergeAchievementProgress(
-  base: SaveV1,
-  incoming: SaveV1,
+export function mergeAchievementProgress<S extends AchievementSave>(
+  base: S,
+  incoming: S,
   guest: boolean,
-): SaveV1 {
+): S {
   const other = incoming.achievements;
   if (!other) return base;
   const current = base.achievements ?? fresh();
@@ -350,7 +382,7 @@ export function mergeAchievementProgress(
     lastDay: Math.max(current.lastDay, other.lastDay),
     ...(current.accountClaims || other.accountClaims ? { accountClaims } : {}),
   };
-  let next: SaveV1 = { ...base, achievements: merged };
+  let next: S = { ...base, achievements: merged };
   // The other tab's XP totals alone are not a reliable reward receipt: add only
   // the previously unclaimed bonus to the winning snapshot.
   if (guest)
