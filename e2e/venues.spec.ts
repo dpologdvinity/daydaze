@@ -1766,15 +1766,16 @@ test("Marina Derby: low-tier budget with six NPCs, enter, fish and place", async
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(600_000);
 
-  // Open Derby tab, enter the derby, verify data-derby="entered".
-  await page.getByRole("tab", { name: "Derby" }).click();
+  // The room games picker uses aria-pressed buttons.
+  const games = page.getByRole("group", { name: "Games here" });
+  await games.getByRole("button", { name: "Derby", exact: true }).click();
   const derbyPanel = page.getByRole("region", { name: "Marina Derby" });
   await expect(derbyPanel).toHaveAttribute("data-derby", "open");
   await derbyPanel.getByRole("button", { name: /^Enter / }).click();
   await expect(derbyPanel).toHaveAttribute("data-derby", "entered");
 
   // Switch back to Fishing and complete a 5-cast trip.
-  await page.getByRole("tab", { name: "Fishing" }).click();
+  await games.getByRole("button", { name: "Fishing", exact: true }).click();
   const fishingPanel = page.getByRole("region", { name: "Fishing" });
   await fishingPanel.getByRole("button", { name: "Go fishing" }).click();
   const actionBtn = fishingPanel.getByRole("button", {
@@ -1789,7 +1790,7 @@ test("Marina Derby: low-tier budget with six NPCs, enter, fish and place", async
   }).toPass({ timeout: 240_000, intervals: [300] });
 
   // Verify Derby result card reports done + a valid 1-6 placing.
-  await page.getByRole("tab", { name: "Derby" }).click();
+  await games.getByRole("button", { name: "Derby", exact: true }).click();
   await expect(derbyPanel).toHaveAttribute("data-derby", "done");
   await expect(derbyPanel).toHaveAttribute("data-derby-place", /^[1-6]$/);
   expect(errors).toEqual([]);
