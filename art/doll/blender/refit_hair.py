@@ -173,11 +173,11 @@ STYLES: dict[str, dict] = {
     "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
     # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
     "hijab": {
-        "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.0,
+        "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.14,
         "textures": True, "original_maps": True, "authored_normals": True,
-        "tris": FULL, "drape": True, "crown_ease": 0.18,
-        "front_ease": 0.012, "hijab_opening": 0.035, "smooth_body": True,
-        "lift": 0.006,
+        "tris": FULL, "drape": True, "crown_ease": 0.14,
+        "front_ease": 0.012, "hijab_opening": 0.045, "smooth_body": True,
+        "lift": 0.008,
     },
     # harsh4756, CC-BY
     "turban": {"src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.32, "flat": True, "offset": (0.0, 0.012, 0.01)},
@@ -1140,7 +1140,18 @@ def build_style(ctx, sid, opts):
         tree.insert(p, i)
     tree.balance()
     near = skin[[tree.find(p)[1] for p in co]]
-    proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
+    if sid == "hijab":
+        # Smooth the cloth's neck/shoulder weights across adjacent skin
+        # points so neighboring fold vertices cannot follow different bones.
+        hits = [tree.find_n(p, 3) for p in co]
+        ids = skin[np.array([[hit[1] for hit in row] for row in hits])]
+        mix = 1 / np.maximum(np.array([[hit[2] for hit in row] for row in hits]), 0.001)
+        mix /= mix.sum(axis=1, keepdims=True)
+        weights = np.einsum("ij,ijk->ik", mix, ctx.W[ids])
+        keys = {k: np.einsum("ij,ijk->ik", mix, d[ids]) for k, d in ctx.KEYS.items()}
+        proxies.attach(ctx, ob, weights, keys)
+    else:
+        proxies.attach(ctx, ob, ctx.W[near], {k: d[near] for k, d in ctx.KEYS.items()})
     if "swing" in opts:
         import doll_hair
 
