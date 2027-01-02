@@ -73,19 +73,24 @@ const ANGLERS: readonly { name: string; look: Look }[] = (
     ["Jun-ho", "#e8c4a8", "crop", "#1b1014", "blouse", "#8ab17d"],
     ["Rosa", "#c0845c", "low-pony", "#2a1610", "shorts", "#f4a261"],
   ] as const
-).map(([name, skin, hairStyle, hairColor, outfit, outfitColor]) => ({
-  name,
-  look: {
-    skin,
-    hairStyle,
-    hairColor,
-    outfit,
-    outfitColor,
-    lips: "lips-nude-pink-gloss",
-    brows: "brows-feathered-honey",
-    shadow: "#3fe0d0",
-  },
-}));
+).map(
+  ([name, skin, hairStyle, hairColor, outfit, outfitColor]): {
+    name: string;
+    look: Look;
+  } => ({
+    name,
+    look: {
+      skin,
+      hairStyle,
+      hairColor,
+      outfit,
+      outfitColor,
+      lips: "lips-nude-pink-gloss",
+      brows: "brows-feathered-honey",
+      shadow: "#3fe0d0",
+    },
+  }),
+);
 
 /** The two partiers on the Golden Hour's deck (the second also stands in as
  * the regular on the benches): built from [skin, hair style, hair color,
