@@ -269,7 +269,9 @@ STYLES: dict[str, dict] = {
     # under them. Keep both original materials and every FiberMesh strand.
     "spiral-curls": {
         "src": "hair-sketchfab-motionstudioarts-small-brown-curly-hairs-05-5d92e",
-        "ref": ["Sclup"],
+        "crown_ease": 0.12,
+        # The archive names the object Object_4 and its material Sclup.
+        "ref": ["Object_4"],
         "cap": ["Sclup"],
         "tris": FULL,
         "lift": 0.003,
