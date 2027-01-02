@@ -50,6 +50,10 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # The source Wavy Fringe sculpt supplies its own crown.
+    "wavy-fringe",
+    # Victorian Afro's visible hairline is formed by the authored ringlets.
+    "ringlet-afro",
     # Bow Braids already have a source hairline around the frontal curls.
     "bow-braids",
     "hijab",
@@ -60,6 +64,9 @@ SKIP = {
     "braided-pigtails",
     # The unlit crop already has a cutout hairline in its source atlas.
     "coily-crop",
+    # Polybit source ribbons supply their own center-part and swept hairlines.
+    "polybit-waves",
+    "polybit-pony",
     # The source sculpt supplies its hairline; the cap extended onto the forehead.
     "slick-side-part",
     # These source fits already supply their own hairlines at the part and nape.
@@ -71,6 +78,10 @@ SKIP = {
     "curly-taper",
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
+    "coils",
+    "kinky-puff",
+    "mid-curly",
+    "curly-bob",
     *hair_built.STYLE_IDS,
 }
 
@@ -89,6 +100,8 @@ SKIP = {
 #   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
+    # Fill the source scalp opening without pulling the authored high pony locks.
+    "high-bun-pony": dict(settle=False, babies=0, tone=1.0, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
     "ponytail": dict(tie=(0.085, 0.045)),
     "low-pony": dict(part="center", tie=(0.07, -0.05)),

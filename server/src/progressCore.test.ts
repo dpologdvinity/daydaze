@@ -1353,3 +1353,16 @@ test("accounts settle the first restored antique once across repeated uploads", 
   const imported = importGuestProgress(freshState(), save);
   assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
 });
+
+// A finished clue chain uses the ordinary account milestone ledger, not client XP.
+test("secret chain pays its known Fame milestone exactly once for an account", () => {
+  const save = createDefaultSave("Mango");
+  save.secretChains = {
+    steps: { lantern: 4 },
+    keepsakes: ["Brass lantern keepsake"],
+  };
+  const first = applyHobbyMilestones(freshState(), save);
+  assert.equal(first.xp.fame, 50);
+  assert.ok(first.state.hobbies.includes("secret:lantern"));
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+});
