@@ -202,6 +202,42 @@ test("apartment: place, rotate and remove furniture, lock the door, and it persi
   expect(errors).toEqual([]);
 });
 
+test("apartment: preview dream property, purchase ownership and place a perk", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, { coins: 600 });
+  await page.goto(`${STILL}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Your apartment");
+  await page.getByText("Property catalog", { exact: true }).click();
+  await page.getByRole("button", { name: /^Skyline penthouse/ }).click();
+  await expect(
+    page.getByText("Concept preview", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByText("11,400 coins to go")).toBeVisible();
+  await page.getByRole("button", { name: /^Your own apartment/ }).click();
+  await page.getByRole("button", { name: "Buy apartment" }).click();
+  await page.getByRole("button", { name: "Confirm 500 coin purchase" }).click();
+  await expect(
+    page.getByText("Your owner furnishings are ready to place below."),
+  ).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(100);
+  await page.getByRole("button", { name: /^Corner sofa/ }).click();
+  await page.getByRole("button", { name: "Empty cell 1, 1" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Corner sofa at 1, 1/ }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("Property catalog · Owner", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Corner sofa at 1, 1/ }),
+  ).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(100);
+  expect(errors).toEqual([]);
+});
+
 test("apartment: pick a sofa's look, hang a print on the back wall, and both persist", async ({
   page,
 }) => {

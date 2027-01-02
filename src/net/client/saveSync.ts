@@ -2,6 +2,7 @@
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
+import { HOLDINGS } from "../../game/economy/holdings.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "carMeets",
     "coins",
     "courier",
+    ...(!sameSaveIdentity(current, cloud) ? ["holdings"] : []),
   ]);
   const sameAccount = current.name === cloud.name;
   let coins = cloud.coins;
@@ -168,9 +170,18 @@ export function mergePlayerCloudSave(
 
     if (!bothActiveDivergent && !cloudReplacedLocalRun) {
       if (coinsChanged) {
+        // Two devices can buy the same apartment during a fetch. The cloud
+        // balance already includes this one-time debit.
+        const duplicatePurchase =
+          sameSaveIdentity(current, cloud) &&
+          !base.holdings?.apartment &&
+          current.holdings?.apartment &&
+          cloud.holdings?.apartment;
         const reconciled = Math.max(
           0,
-          cloud.coins + (current.coins - base.coins),
+          cloud.coins +
+            (current.coins - base.coins) +
+            (duplicatePurchase ? HOLDINGS.apartment.price : 0),
         );
         if (reconciled !== cloud.coins) {
           coins = reconciled;

@@ -227,6 +227,7 @@ import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime, heistAlarmHeat } from "./world/heat.ts";
 import { bankPendingLoot, heistCallbacks } from "./rooms/shared/heistDesk.ts";
 import { World } from "./world/World.tsx";
+import { purchaseApartment } from "../game/home/propertyCatalog.ts";
 import type { ClosetSave } from "../game/avatar/closet.ts";
 
 import { pinkSlipDesk } from "./rooms/activities/speedway/pinkSlipDesk.ts";
@@ -709,7 +710,7 @@ export function App() {
     },
     [],
   );
-  const { me, cloudReady } = account.use();
+  const { me, cloudReady, signupPending } = account.use();
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
@@ -2356,6 +2357,20 @@ export function App() {
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}
+              propertyReady={
+                !signupPending && (me?.isGuest !== false || cloudReady)
+              }
+              onPropertyPurchase={() => {
+                if (syncFromOtherTab()) return;
+                const now = Date.now();
+                const { signupPending, me, cloudReady } = account.get();
+                if (signupPending || (me?.isGuest === false && !cloudReady))
+                  return;
+                setSave((s) => {
+                  const next = purchaseApartment(s, now);
+                  return next ? payHobbyMilestones(next, signupPending) : s;
+                });
+              }}
             >
               {save.home.furniture.some(
                 (item) => item.id === "aquarium-tank",

@@ -763,3 +763,54 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+.ui-panel .property-catalog {
+  flex-basis: 100%;
+}
+
+.property-catalog p,
+.property-catalog h3 {
+  margin: var(--s2) 0;
+}
+
+.property-tiers {
+  display: grid;
+  gap: var(--s2);
+}
+
+.property-floor {
+  display: grid;
+  gap: 2px;
+  margin: var(--s2) 0;
+  padding: var(--s2);
+  border: 1px solid var(--hairline);
+  background: var(--glass);
+  color: var(--text);
+  text-align: center;
+  min-height: 7rem;
+}
+
+.property-floor-apartment {
+  background-image:
+    linear-gradient(var(--hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
+  background-size: 12.5% 16.6667%;
+  align-content: space-between;
+}
+
+.property-floor-concept {
+  grid-template-columns: 1fr 1fr;
+}
+
+.property-floor-concept span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hairline);
+  padding: var(--s2);
+}
+
+.property-catalog progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}

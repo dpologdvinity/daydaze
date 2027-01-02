@@ -131,7 +131,11 @@ progress. Each is its own issue (see the tracking issue).
   drift and drag events, time trials on every road, car tuning that matters.
 - **Money, property and business:** buy apartments, houses and a penthouse;
   own businesses (boba shop, club, boutique, garage) that earn while you play;
-  hire NPC staff; upgrade them.
+  hire NPC staff; upgrade them. The apartment's property catalog keeps the
+  starter rental free and offers ownership for 500 coins, a corner sofa,
+  neon sign, round rug and one 100 Hustle XP milestone. The house and
+  penthouse are priced conceptual previews until their playable layouts ship
+  (#2526). Business operations and income collection have separate work.
 - **Social:** friends and a friend list, crews (player groups with a name,
   colors, a hideout and crew goals), a phone to message and call, parties you
   host at your place.

@@ -1,6 +1,7 @@
 // Cloud save sync: bursts upload once after a quiet spell, flush sends at once,
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
+import { purchaseApartment } from "../../game/home/propertyCatalog.ts";
 import { test } from "node:test";
 import { createDefaultSave, loadSave } from "../../game/save.ts";
 import { cleanStrainCollection } from "../../game/economy/inventory.ts";
@@ -409,4 +410,20 @@ test("only an explicit flush marks the upload as unloading", () => {
   sync.push(2);
   sync.flush(true);
   assert.deepEqual(flags, [false, true]);
+});
+
+test("simultaneous apartment purchases do not debit the fetched wallet twice", () => {
+  const base = { ...createDefaultSave("Mango"), coins: 600 };
+  const current = purchaseApartment(base, 1);
+  const cloud = purchaseApartment(base, 2);
+  assert.ok(current && cloud);
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(merged.save.coins, 100);
+  assert.ok(merged.save.holdings?.apartment);
+  const switched = mergePlayerCloudSave(
+    base,
+    current,
+    createDefaultSave("Other"),
+  );
+  assert.equal(switched.save.holdings, undefined);
 });

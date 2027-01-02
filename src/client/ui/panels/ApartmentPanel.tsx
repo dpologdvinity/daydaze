@@ -8,6 +8,7 @@
 // Lazy-loaded and mounted by `App.tsx` while the player is in the apartment.
 
 import { Panel } from "../kit/index.ts";
+import { PropertyCatalog } from "./PropertyCatalog.tsx";
 import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
 import type { CookingRun } from "../../../game/hobbies/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
@@ -63,6 +64,8 @@ export function ApartmentPanel({
   children,
   save,
   onCook,
+  propertyReady,
+  onPropertyPurchase,
 }: {
   home: HomeSave;
   stash: Stash;
@@ -71,6 +74,8 @@ export function ApartmentPanel({
   children?: ReactNode;
   save: SaveV1;
   onCook: (run: CookingRun) => void;
+  propertyReady: boolean;
+  onPropertyPurchase: () => void;
 }) {
   // Sub-panels that take over the whole panel while open.
   const [cooking, setCooking] = useState(false);
@@ -232,6 +237,11 @@ export function ApartmentPanel({
           Grow garden
         </button>
       )}
+      <PropertyCatalog
+        save={save}
+        ready={propertyReady}
+        onPurchase={onPropertyPurchase}
+      />
       {children}
       <fieldset>
         <legend>Furniture</legend>
