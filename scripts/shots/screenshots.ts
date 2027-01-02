@@ -2316,6 +2316,11 @@ const SHOTS: {
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
   {
+    name: "market-produce",
+    query:
+      "room=market&time=12:00&date=2026-12-23&at=-3.2,3.1&cam=-1.5,1.7,5.2,-6.5,1.1,3.1",
+  },
+  {
     name: "vending-menu",
     query: "room=market&at=7,-2.8",
     act: async (page) => {
@@ -4671,6 +4676,28 @@ const SHOTS: {
       });
       const cal = page.getByRole("region", { name: "Events", exact: true });
       await expect(cal).toBeVisible();
+      await cal.scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    // Planned annual calendar in the existing date preview, with weekly events intact.
+    name: "annual-festival-calendar",
+    query: "room=city&date=2027-10-31",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
+      );
+      await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
+        timeout: 120_000,
+      });
+      const cal = page.getByRole("region", { name: "Annual festivals" });
+      await expect(cal).toBeVisible();
+      await expect(cal).toContainText("Haunted October");
       await cal.scrollIntoViewIfNeeded();
     },
   },

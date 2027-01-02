@@ -83,7 +83,6 @@ export const HAIR_STYLES = [
   { id: "mid-straight", sourceColor: true, label: "Long straight layers" },
   { id: "mid-wavy", sourceColor: true, label: "Shoulder waves" },
   { id: "mid-curly", sourceColor: true, label: "Shoulder curls" },
-  { id: "whitewash-long", sourceColor: true, label: "Side-swept layered cut" },
   {
     id: "whitewash-mid",
     sourceColor: true,
@@ -91,6 +90,7 @@ export const HAIR_STYLES = [
   },
   { id: "curly-bob", sourceColor: true, label: "Curly bob" },
   { id: "spiral-curls", sourceColor: true, label: "Spiral curls" },
+  { id: "kinky-puff", sourceColor: true, label: "Kinky puff" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", sourceColor: true, label: "Mermaid waves" },
   {

@@ -930,12 +930,12 @@ def _finish(ctx, parts, scalp):
             out.append(joined)
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "kinky-puff":
+            out.append(_spiral_distance_twin(ob, sid, 0.0085))
         if sid == "mid-curly":
             out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "curly-bob":
             out.append(_spiral_distance_twin(ob, sid, 0.075))
-        if sid == "whitewash-long":
-            out.append(_spiral_distance_twin(ob, sid, 0.05))
         if sid == "whitewash-mid":
             out.append(_spiral_distance_twin(ob, sid, 0.03))
     for ob in out:
