@@ -14,6 +14,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-chambersu1996-hair-for-ray-ii-demo-aaa7d aaa7d92979eb439fa2bd83ddebd290e6"
   "hair-sketchfab-motionstudioarts-black-short-hairs-fuzzy-v2-b9519 b95196254b5e4cd19597eefbda48fffd"
   "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b 0a77bd1b218249f6a423e877a4d7fc90"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"

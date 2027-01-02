@@ -4331,6 +4331,14 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Hair For Ray II Demo",
+        author: "ChamberSu1996",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/aaa7d92979eb439fa2bd83ddebd290e6",
+        usedFor:
+          "Layered ponytail on both doll bodies, fitted from the source mannequin with all 82,436 hair triangles and original diffuse and metallic-roughness maps (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",
