@@ -130,6 +130,8 @@ export const HAIR_STYLES = [
   // long and mid-length, ponytails and a bun, bobs
   { id: "rapunzel", sourceColor: true, label: "Long half-up knot" },
   { id: "long-waves", sourceColor: true, label: "Long waves" },
+  { id: "polybit-waves", sourceColor: true, label: "Waist-length waves" },
+  { id: "polybit-pony", sourceColor: true, label: "Elegant low ponytail" },
   { id: "fishtail", sourceColor: true, label: "French braid" },
   { id: "messy-french-braid", sourceColor: true, label: "Messy French braid" },
   { id: "spiky-pony", label: "Spiky high pony" },
@@ -397,6 +399,17 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 /** The style whose model file (`hair-<id>.glb`) a style wears. */
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
+
+/** Authored defaults of models whose separate bow can take an independent dye. */
+const HAIR_BOW_COLORS: Partial<Record<HairStyle, string>> = {
+  "bow-braids": "#d15463",
+  "polybit-pony": "#2e2e2e",
+};
+
+/** The authored color of a hair model's separate bow, if it has one. */
+export function hairBowColor(style: HairStyle): string | undefined {
+  return HAIR_BOW_COLORS[hairModelOf(style)];
+}
 
 /** Original-color selection follows the actual source-backed model, including aliases. */
 export function hasOriginalHairColor(style: HairStyle): boolean {

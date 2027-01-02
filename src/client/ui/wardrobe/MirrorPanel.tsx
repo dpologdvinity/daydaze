@@ -105,6 +105,7 @@ import {
   HAIR_COLORS,
   hasOriginalHairColor,
   hairColorForStyle,
+  hairBowColor,
   CLOSET_HAIR_STYLES,
   LIPS,
   LIP_LINERS,
@@ -254,6 +255,7 @@ export function Mirror({
   }, []);
   // The decoded face settings (shapes, colors, sliders).
   const face = faceOf(look);
+  const bowColor = hairBowColor(look.hairStyle);
   // Makeup-tab filters: search text, style, color family and favorites only.
   const [makeupQuery, setMakeupQuery] = useState("");
   const [makeupStyle, setMakeupStyle] = useState<Style | "all">("all");
@@ -960,12 +962,12 @@ export function Mirror({
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </Group>
-        {look.hairStyle === "bow-braids" && (
+        {bowColor && (
           <Group title="Bow color">
             <ColorPicker
               label="Bow color"
               options={HAIR_COLORS}
-              value={look.tieColor ?? "#d15463"}
+              value={look.tieColor ?? bowColor}
               onPick={(tieColor) => setLook({ ...look, tieColor })}
             />
           </Group>

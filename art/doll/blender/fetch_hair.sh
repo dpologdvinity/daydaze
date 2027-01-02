@@ -29,6 +29,8 @@ MODELS=(
   "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2 89ed2c07a0d9418d9d6b231bedf2772a"
   "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1 9d4f1ac5464f49ba880ee4c8c7f55c15"
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
+  "hair-sketchfab-polybit-long-wavy-hair-e4be2 e4be2ec60e3146e79bbf50082b93d440"
+  "hair-sketchfab-polybit-elegant-ponytail-b2d82 b2d820ee1c1640f683c27b376ca21955"
   "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
   "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007 a60076ccce524d30867ac88fe994870c"

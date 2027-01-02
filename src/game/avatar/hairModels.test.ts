@@ -13,6 +13,7 @@ import {
   hairModelOf,
   hasOriginalHairColor,
   hairColorForStyle,
+  hairBowColor,
 } from "./look.ts";
 
 test("every hair style has all four model files", () => {
@@ -120,6 +121,18 @@ test("original color is available exactly for source-backed hair assets", () => 
         original ? "original" : "#1b1014",
       );
       assert.equal(hairColorForStyle(id, "#f1d78f"), "#f1d78f");
+    }
+  }
+});
+
+test("a separately dyeable bow has an authored tie material on both bodies and distances", () => {
+  for (const { id } of HAIR_STYLES) {
+    if (!hairBowColor(id)) continue;
+    for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
+      const file = `public/models/doll/hair-${hairModelOf(id)}${suffix}.glb`;
+      const bytes = readFileSync(file);
+      const gltf = bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString();
+      assert.match(gltf, /"name"\s*:\s*"hair_original_[^"]+_tie"/, file);
     }
   }
 });

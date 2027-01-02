@@ -977,8 +977,10 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
-                # Keep the bow identifiable for independent accessory tinting.
-                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                # Keep a source bow identifiable for independent accessory tinting.
+                # Polybit's black bow uses the untextured Material.004 slot.
+                if ((sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor")
+                        or (sid == "polybit-pony" and original_material.name.startswith("Material.004"))):
                     m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):

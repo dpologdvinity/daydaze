@@ -44,6 +44,7 @@ import {
   isMeshLash,
   LASHES,
   HAIR_COLORS,
+  hairBowColor,
   HAIR_STYLES,
   LIPS,
   GLASSES,
@@ -1054,6 +1055,13 @@ test("an iris pattern rides as a ^ index; painted codes and old codes are unchan
   });
   assert.ok(longest.length <= 64, `${longest.length} chars`);
   assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
+});
+
+test("bow colors are available only on styles with an authored bow", () => {
+  assert.equal(hairBowColor("bow-braids"), "#d15463");
+  assert.equal(hairBowColor("polybit-pony"), "#2e2e2e");
+  assert.equal(hairBowColor("polybit-waves"), undefined);
+  assert.equal(hairBowColor("sleek-bob"), undefined);
 });
 
 test("bow colors validate without invalidating older looks", () => {
