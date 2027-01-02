@@ -22,6 +22,12 @@ name: PR screenshots
 # commit and head (a re-run reuses both), so a flaky capture needs no new commit.
 # A re-run whose head is no longer the PR's head cannot publish a gallery
 # (screenshots.yml) or comment over the current head.
+# Permissions and secrets: the workflow default is contents: read. `shots`
+# (screenshots.yml) gets contents: write because its gallery job publishes to
+# the `screenshots` branch; `comment` gets pull-requests: write; `gate` gets
+# none. ARTIFACTS_TOKEN (optional) is passed to screenshots.yml and record.yml
+# for the permanent copies on daydaze-artifacts. Of the jobs only `gate`
+# (named screenshot-review) is a required check. Nothing calls this file.
 on:
   pull_request:
     branches: [main]

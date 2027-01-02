@@ -2,6 +2,11 @@ name: Dependency review
 # Blocks a pull request that adds or bumps a dependency with a known high or
 # critical vulnerability (GitHub's advisory database), before it reaches main.
 # Complements `npm audit` in ci.yml, which only audits what main already has.
+# Not a required check, no secrets. Runs only when package.json or the
+# lockfile change, so other PRs take no runner. contents: read is enough for
+# the checkout and the action (it reads GitHub's dependency graph with the
+# default token). Both actions are pinned by SHA (the trailing comment is the
+# release). Nothing calls this file.
 on:
   pull_request:
     branches: [main]

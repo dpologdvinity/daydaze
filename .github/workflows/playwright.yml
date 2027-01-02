@@ -21,6 +21,13 @@ name: Tests
 # online-test.yml and sw-test.yml follow the same rule: on a PR this workflow's
 # `online` and `sw` jobs call them (workflow_call) when the PR opts in and
 # touches what they exercise; their own triggers are push to main and manual.
+# Permissions: the workflow default is contents: read and pull-requests: read;
+# `plan` alone adds pull-requests: write (sticky comment) and actions: read
+# (downloading main's test map), and `nightly` alone adds issues: write. No
+# secrets beyond the default GITHUB_TOKEN. Required checks are lint, test,
+# build, screenshot-review and gitleaks: nothing here is required, although
+# `browser-tests` is the single aggregate a future gate would use. Called by
+# nothing; it calls online-test.yml and sw-test.yml (the `online` and `sw` jobs).
 on:
   push:
     branches: [main]
@@ -298,8 +305,11 @@ jobs:
         with:
           name: shard-test-map
           path: /tmp/test-map
+      # A cold npm ci can stall on the registry; cap it well below the job limit.
       - timeout-minutes: 10
         run: npm ci
+      # Cache Playwright's browser download, keyed on the lockfile (a Playwright
+      # bump changes the key); the install step below runs only on a miss.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
@@ -329,7 +339,8 @@ jobs:
           path: test-map/
           retention-days: 30
           if-no-files-found: ignore
-  # Single required check aggregating plan and the dynamic browser shard matrix.
+  # One aggregate check for plan and the dynamic browser shard matrix, so a
+  # caller never has to name shards (it is not in main's required list today).
   browser-tests:
     needs: [plan, browser]
     # When plan decided nothing runs, there is nothing to aggregate: skip
@@ -366,6 +377,7 @@ jobs:
     permissions:
       contents: read
     steps:
+      # A failed plan must fail this job, not skip the minigames suite silently.
       - if: needs.plan.result != 'success'
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -374,6 +386,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Same browser cache as the `browser` job.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
@@ -382,6 +395,7 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
+      # The minigames Playwright config (test:e2e); the client suite is in `browser`.
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}

@@ -251,7 +251,6 @@ every non-test file in it was read and its README exists.
 ## Not covered by this pass
 
 - `.agents/skills/`: vendored third-party skills (see `NOTICE.md`); left untouched on purpose.
-- `.github/workflows/`: the workflows `playwright`, `online-test`, `sw-test`, `pr-screenshots`, `autofix`, `auto-assign`, `dependabot-automerge`, `dependency-review`, `issue-status`, `pr-labels` and `pr-title`, plus `workflows/README.md` and `pull_request_template.md`, still need their comment pass (they were being edited by CI PRs).
 - Markdown prose under `docs/` (guides, specs, plans) was not read line by line.
 - Generated mocap files (`src/game/dance/mocap*.ts`) were read in large chunks and not edited, because regeneration would overwrite edits.
 - The `art/` credit checks were keyword greps, not per-asset.
