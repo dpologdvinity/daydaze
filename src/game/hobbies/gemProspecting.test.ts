@@ -24,7 +24,6 @@ import {
   specimenVariety,
   surveyNote,
   type GemJournal,
-  type VarietyId,
 } from "./gemProspecting.ts";
 
 const CLEAN = 50;
