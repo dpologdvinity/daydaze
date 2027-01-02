@@ -28,7 +28,6 @@ import {
   recipeFor,
   restyleBottle,
   type BrewRequest,
-  type PerfumeryJournal,
   type RecipeId,
 } from "./perfumery.ts";
 
