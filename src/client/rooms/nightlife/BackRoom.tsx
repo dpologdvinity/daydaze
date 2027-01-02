@@ -7,6 +7,8 @@
 // come from the room's game module. The west lounge's south wall carries a
 // Meshy sunburst fireplace.
 
+import { afterHoursStatus } from "../../../game/venues/nightlife/afterHours.ts";
+import { useCityHour } from "../../city/weather/daylight.ts";
 import { Suspense, useMemo, type JSX } from "react";
 import {
   ARMCHAIR,
@@ -78,6 +80,7 @@ const SHELF_ROWS = SHELVES.map((y) => ({
  * bulbs, a piano in the corner and Odette mixing.
  */
 export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
+  const afterHours = afterHoursStatus("amber-door", useCityHour());
   const hexMap = useMemo(() => hexTileMap(x1 - x0, z1 - z0), []);
   const room = useMemo(() => {
     const kit = new Kit();
@@ -103,7 +106,7 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
       <hemisphereLight args={["#ffd8b0", "#2a1410", 0.3]} />
       <pointLight
         position={[-1, 2.2, -3.4]}
-        color="#ffb24a"
+        color={afterHours.theme?.color ?? "#ffb24a"}
         intensity={8}
         distance={11}
       />

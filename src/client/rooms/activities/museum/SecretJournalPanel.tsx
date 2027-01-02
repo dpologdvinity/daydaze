@@ -98,6 +98,13 @@ export function SecretJournalPanel({
               ))}
             </ol>
             {!next && <p role="status">Keepsake: {chain.reward}</p>}
+            {!next && id === "lantern" && (
+              <p>
+                After-hours entrance clues are on Nightlife Row. Look for the
+                amber lantern behind the Back Room or the blue lamp farther down
+                Bassline’s alley.
+              </p>
+            )}
           </section>
         );
       })}

@@ -7,6 +7,8 @@
 // hotspot at the decks ("warehouse-decks" in src/game/hotspots.ts) is offered
 // by ui/panels/VenueGames.tsx, not drawn here.
 
+import { afterHoursStatus } from "../../../game/venues/nightlife/afterHours.ts";
+import { useCityHour } from "../../city/weather/daylight.ts";
 import { setGraded } from "./lightGrade.ts";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
@@ -431,6 +433,7 @@ function Benches() {
 
 /** Four lights: hemisphere fill, the container spot, the red dance-floor point (throbs unless reduced motion) and a warm bar light. */
 function Lights() {
+  const afterHours = afterHoursStatus("steel-door", useCityHour());
   const calm = useReducedMotion();
   const red = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
@@ -453,7 +456,7 @@ function Lights() {
       <pointLight
         ref={red}
         position={[DANCE[0], 3.6, DANCE[1]]}
-        color={RED}
+        color={afterHours.theme?.color ?? RED}
         intensity={5}
         distance={10}
       />

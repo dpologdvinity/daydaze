@@ -72,6 +72,7 @@ function toKebab(stem: string): string {
  * src/client/ui/. Maps filenames or relative paths to their open-state shots.
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
+  "AfterHoursPanel.tsx": ["after-hours-amber", "after-hours-cobalt"],
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": [
     "apartment-photos",

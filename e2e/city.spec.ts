@@ -1671,6 +1671,39 @@ async function walkPlayerTo(page: Page, [x, z]: readonly [number, number]) {
   );
 }
 
+test("after-hours amber door is found on foot, enters the Back Room and returns to the street @city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=city&at=154.5,-62&time=20:00`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.getByRole("button", { name: "After-hours clues" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enter hidden door" }),
+  ).toHaveCount(0);
+  // Walk the paved rear court; the entrance action remains hidden until within two meters.
+  await walkPlayerTo(page, [151, -62]);
+  await page
+    .getByRole("button", { name: "Enter hidden door" })
+    .click({ timeout: 120_000 });
+  await expect(roomTitle(page)).toHaveText("The Back Room", {
+    timeout: 120_000,
+  });
+  await expect
+    .poll(async () => (await readSave(page)).afterHoursVisits)
+    .toContain("amber-door");
+  await page.getByRole("button", { name: "Deal in with Odette" }).click();
+  const cards = page.getByRole("region", { name: "Crazy Eights" });
+  await expect(cards).toContainText("Odette holds 5");
+  await cards.getByRole("button", { name: "Fold" }).click();
+  await walkPlayerTo(page, [0, 5.6]);
+  await expect(roomTitle(page)).toHaveText("Nightlife Row", {
+    timeout: 120_000,
+  });
+});
+
 // Walk toward a door portal while the clock is paused. Each fastForward(250)
 // advances one frame capped at PlayerController's MAX_CATCH_UP (0.25 s), so
 // even an injured player (0.65x speed) crosses the portal in a few frames

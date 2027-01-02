@@ -90,6 +90,7 @@ export interface SavedGame {
   inventory?: Record<string, number>;
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
+  afterHoursVisits?: string[];
   settings?: { graphics?: { preset: string; shadows: boolean } };
 }
 

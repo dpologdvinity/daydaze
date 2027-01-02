@@ -31,10 +31,10 @@ chalkboard menus drawn into some builds are not tier-aware.
 - `VioletHour.tsx`: cocktail room with a small dance floor.
 - `LaNoche.tsx`: Latin club with a band stage.
 - `Orbit.tsx`: space-station club.
-- `Warehouse.tsx`: Bassline techno warehouse.
+- `Warehouse.tsx`: Bassline techno warehouse, with the rotating after-hours deck lighting.
 - `Karaoke.tsx`: Koreatown-style singing room.
 - `ArcadeBar.tsx`: Player 2 arcade bar with playable cabinets.
-- `BackRoom.tsx`: hidden speakeasy.
+- `BackRoom.tsx`: hidden speakeasy; the optional rear-court lantern entrance opens nightly with amber or violet lighting.
 - `JazzClub.tsx`: Midnight Horn basement-style jazz club.
 - `RooftopBar.tsx`: Skylark rooftop bar.
 - `TikiBar.tsx`: Coconut Grove tiki bar.
