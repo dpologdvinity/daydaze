@@ -2,6 +2,7 @@
 // with the D1 migrations applied: first-contact seeding, graded writes with
 // their weekly rows, lost races (a stale write must change nothing, not even
 // the boards), and the weekly boards.
+import { purchaseApartment } from "../../src/game/home/propertyCatalog.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -2930,4 +2931,47 @@ test("shift replay reads progress and receipt from one consistent snapshot", asy
   assert.equal(replay.result.gained, 40);
   assert.equal(replay.state.xp.hustle, 40);
   assert.equal(replay.rev, 1);
+});
+
+test("paid apartment ownership and its furnishings survive a stale account upload without double XP", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "owner", "Mango Fan");
+  const save = { ...createDefaultSave("Mango Fan"), coins: 600 };
+  const initial = await persistAccountSave(db, "owner", "Mango Fan", save, NOW);
+  assert.ok(initial !== "busy");
+  const bought = purchaseApartment(initial, NOW + 1);
+  assert.ok(bought);
+  const first = await persistAccountSave(
+    db,
+    "owner",
+    "Mango Fan",
+    bought,
+    NOW + 1,
+  );
+  assert.ok(first !== "busy");
+  assert.equal(first.coins, 100);
+  assert.equal(first.progression.xp.hustle, 100);
+  assert.equal(first.stash["wall-neon"], 1);
+  const stale = await persistAccountSave(
+    db,
+    "owner",
+    "Mango Fan",
+    initial,
+    NOW + 2,
+  );
+  assert.ok(stale !== "busy");
+  assert.equal(stale.coins, 100);
+  assert.equal(stale.progression.xp.hustle, 100);
+  assert.ok(stale.holdings?.apartment);
+  const repeat = await persistAccountSave(
+    db,
+    "owner",
+    "Mango Fan",
+    bought,
+    NOW + 3,
+  );
+  assert.ok(repeat !== "busy");
+  assert.equal(repeat.coins, 100);
+  assert.deepEqual(repeat.progression.hobbies, ["property:apartment"]);
+  sqlite.close();
 });

@@ -5,6 +5,7 @@ import {
   HOLDINGS,
   type HoldingsState,
 } from "../economy/holdings.ts";
+import { FURNITURE_IDS } from "./decor.ts";
 import type { Stash } from "./stash.ts";
 
 /** The three home tiers in the existing property price table. */
@@ -29,6 +30,29 @@ export function withOwnerFurnishings(
     result[id] = 1;
   }
   return result;
+}
+
+/** Reapply a newly purchased owner's furnishings to a fetched same-profile
+ * stash. Carry local edits to individual items, while preserving unrelated
+ * cloud stock and treating the package as one idempotent grant.
+ */
+export function mergePropertyFurnishings(
+  base: PropertyWallet,
+  current: PropertyWallet,
+  cloud: PropertyWallet,
+): Stash {
+  const granted = withOwnerFurnishings(base.stash, current.holdings);
+  const local = withOwnerFurnishings(current.stash, current.holdings);
+  const remote = withOwnerFurnishings(cloud.stash, current.holdings);
+  let merged = remote;
+  for (const id of FURNITURE_IDS) {
+    const count = local[id];
+    if (count === granted[id] || count === remote[id]) continue;
+    if (merged === remote) merged = { ...remote };
+    if (count === undefined) delete merged[id];
+    else merged[id] = count;
+  }
+  return merged;
 }
 
 /** Wallet comparison for a real or planned property; the latter can't be purchased yet. */

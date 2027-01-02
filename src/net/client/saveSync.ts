@@ -4,6 +4,7 @@
 // Used by the client's save loop; api.ts does the actual PUT/GET.
 import { HOLDINGS } from "../../game/economy/holdings.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
+import { mergePropertyFurnishings } from "../../game/home/propertyCatalog.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
@@ -135,7 +136,13 @@ export function mergePlayerCloudSave(
   cloud: SaveV1,
   serverOwned: readonly string[] = [],
 ): { save: SaveV1; dirty: boolean } {
-  const merged = mergeCloudSave(base, current, cloud, [
+  const samePlayer = sameSaveIdentity(current, cloud);
+  const localPurchase =
+    !base.holdings?.apartment && !!current.holdings?.apartment;
+  // Reapply a new same-profile property's package and other edited items to
+  // the cloud stash. A different profile receives neither the property nor
+  // its furnishings; ordinary stash merges continue through mergeCloudSave.
+  const mergedBase = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
     ...serverOwned,
@@ -143,8 +150,17 @@ export function mergePlayerCloudSave(
     "carMeets",
     "coins",
     "courier",
-    ...(!sameSaveIdentity(current, cloud) ? ["holdings"] : []),
+    ...(!samePlayer ? ["holdings"] : []),
+    ...(localPurchase ? ["stash"] : []),
   ]);
+  const stash =
+    samePlayer && localPurchase
+      ? mergePropertyFurnishings(base, current, cloud)
+      : mergedBase.save.stash;
+  const merged =
+    stash === mergedBase.save.stash
+      ? mergedBase
+      : { save: { ...mergedBase.save, stash }, dirty: true };
   const sameAccount = current.name === cloud.name;
   let coins = cloud.coins;
   let courier = cloud.courier;
@@ -173,10 +189,7 @@ export function mergePlayerCloudSave(
         // Two devices can buy the same apartment during a fetch. The cloud
         // balance already includes this one-time debit.
         const duplicatePurchase =
-          sameSaveIdentity(current, cloud) &&
-          !base.holdings?.apartment &&
-          current.holdings?.apartment &&
-          cloud.holdings?.apartment;
+          samePlayer && localPurchase && !!cloud.holdings?.apartment;
         const reconciled = Math.max(
           0,
           cloud.coins +

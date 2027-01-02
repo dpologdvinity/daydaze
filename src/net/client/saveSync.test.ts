@@ -426,4 +426,53 @@ test("simultaneous apartment purchases do not debit the fetched wallet twice", (
     createDefaultSave("Other"),
   );
   assert.equal(switched.save.holdings, undefined);
+  assert.deepEqual(switched.save.stash, createDefaultSave("Other").stash);
+});
+
+test("a property purchase during a same-account fetch preserves the server's other furnishings", () => {
+  const base = { ...createDefaultSave("Mango"), coins: 600 };
+  const current = purchaseApartment(base, 1);
+  assert.ok(current);
+  // The server had another purchase before the local apartment purchase.
+  const cloud = {
+    ...base,
+    stash: { ...base.stash, "wall-neon": 3, "coffee-table": 1 },
+    coins: 550,
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(merged.save.coins, 50);
+  assert.ok(merged.save.holdings?.apartment);
+  assert.equal(merged.save.stash["wall-neon"], 3);
+  assert.equal(merged.save.stash["coffee-table"], 1);
+  assert.equal(merged.save.stash["sofa-corner"], 1);
+});
+
+test("a property purchase retains both unrelated local and remote furnishing edits", () => {
+  const base = { ...createDefaultSave("Mango"), coins: 600 };
+  const bought = purchaseApartment(base, 1);
+  assert.ok(bought);
+  const current = { ...bought, coins: 50, stash: { ...bought.stash, lamp: 2 } };
+  const cloud = {
+    ...base,
+    coins: 550,
+    stash: { ...base.stash, "coffee-table": 1 },
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(merged.save.coins, 0);
+  assert.equal(merged.save.stash.lamp, 2);
+  assert.equal(merged.save.stash["coffee-table"], 1);
+  assert.equal(merged.save.stash["sofa-corner"], 1);
+});
+
+test("an existing owner keeps ordinary stash edits without another purchase merge", () => {
+  const base = purchaseApartment(
+    { ...createDefaultSave("Mango"), coins: 700 },
+    1,
+  );
+  assert.ok(base);
+  const current = { ...base, coins: 175, stash: { ...base.stash, lamp: 2 } };
+  const merged = mergePlayerCloudSave(base, current, base);
+  assert.equal(merged.save.coins, 175);
+  assert.equal(merged.save.stash.lamp, 2);
+  assert.equal(merged.save.holdings?.apartment?.updatedAt, 1);
 });
