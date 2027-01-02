@@ -4680,6 +4680,28 @@ const SHOTS: {
     },
   },
   {
+    // Planned annual calendar in the existing date preview, with weekly events intact.
+    name: "annual-festival-calendar",
+    query: "room=city&date=2027-10-31",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
+      );
+      await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
+        timeout: 120_000,
+      });
+      const cal = page.getByRole("region", { name: "Annual festivals" });
+      await expect(cal).toBeVisible();
+      await expect(cal).toContainText("Haunted October");
+      await cal.scrollIntoViewIfNeeded();
+    },
+  },
+  {
     // collections dialog showing photo album places and closet sets
     name: "collections",
     query: "room=city",
