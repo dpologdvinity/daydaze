@@ -94,7 +94,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
-  "Collections.tsx": ["collections", "fish-journal"],
+  "Collections.tsx": ["collections", "fish-journal", "collection-catalog"],
+  "CollectionCatalog.tsx": ["collection-catalog"],
   "CropMasteryList.tsx": ["farm-mastery", "garden-mastery"],
   "CraftRecords.tsx": ["clay-day-crafting"],
   "CityFindJournal.tsx": ["city-find-low"],
@@ -690,6 +691,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/streak/, "streak-panel"],
   // collections rules
   [/^src\/game\/collections/, "collections"],
+  [/^src\/game\/economy\/collectionCatalog\.ts$/, "collection-catalog"],
   // shop rules
   [/^src\/game\/shop/, "shop-panel"],
   // trivia night's themes, double final, teams and scoreboard

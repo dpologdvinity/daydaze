@@ -350,6 +350,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "city-map",
     "event-calendar",
     "collections",
+    "collection-catalog",
     "fish-journal",
     "graphics-menu",
     "streak-panel",
@@ -391,9 +392,18 @@ test("on-demand UI panels map to their respective shots", () => {
     pickShots(["src/client/ui/panels/EventCalendar.tsx"], known),
     ["event-calendar"],
   );
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/CollectionCatalog.tsx"], known),
+    ["collection-catalog"],
+  );
+  assert.deepEqual(
+    pickShots(["src/game/economy/collectionCatalog.ts"], known),
+    ["collection-catalog"],
+  );
   assert.deepEqual(pickShots(["src/client/ui/panels/Collections.tsx"], known), [
     "collections",
     "fish-journal",
+    "collection-catalog",
   ]);
   assert.deepEqual(
     pickShots(["src/client/ui/menus/GraphicsPanel.tsx"], known),
