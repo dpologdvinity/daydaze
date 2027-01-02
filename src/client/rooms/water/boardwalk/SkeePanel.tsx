@@ -6,10 +6,61 @@
 // ticking clock).
 
 import { Panel } from "../../../ui/kit/index.ts";
-import type { JSX } from "react";
+import { useEffect, useMemo, type JSX } from "react";
 import { BALLS, total } from "../../../../game/minigames/skeeBall.ts";
-import { useNow, usePressKeys } from "../../shared/useNow.ts";
-import { aimNow, leave, powerNow, press, skee, start } from "./session.ts";
+import { useEndOnUnmount, useNow, usePressKeys } from "../../shared/useNow.ts";
+import { activeTier } from "../../../../game/core/age.ts";
+import {
+  FESTIVALS,
+  type FestivalDefinition,
+} from "../../../../game/events/festivals/registry.ts";
+import {
+  activityOffer,
+  admitFestivalRun,
+  type FestivalEntry,
+} from "../../../../game/events/festivals/activities.ts";
+import {
+  readCityDateSnapshot,
+  subscribeDevDate,
+  useCityDateSnapshot,
+  type CityDateSnapshot,
+} from "../../../city/weather/season.ts";
+import {
+  aimNow,
+  festivalRemainingMs,
+  leave,
+  leaveFestival,
+  powerNow,
+  press,
+  skee,
+  start,
+  startFestival,
+  syncFestivalClock,
+} from "./session.ts";
+
+/** The existing room panel is mounted only inside the Boardwalk Arcade. */
+function festivalEntry(
+  snapshot: CityDateSnapshot,
+  tier = activeTier(),
+): FestivalEntry {
+  return {
+    room: "boardwalk-arcade",
+    tier,
+    nowMs: snapshot.nowMs,
+    mode: snapshot.source === "live" ? "live" : "preview",
+    includePlanned: import.meta.env?.DEV === true,
+  };
+}
+
+function enterFestival(definitions: readonly FestivalDefinition[]) {
+  const run = admitFestivalRun(
+    "fair-skee-ball",
+    festivalEntry(readCityDateSnapshot()),
+    crypto.randomUUID(),
+    definitions,
+  );
+  if (run) startFestival(performance.now(), run);
+}
 
 // Button label per phase while a game is running ("over" has its own button).
 const ACTION: Record<string, string> = {
@@ -23,10 +74,45 @@ const ACTION: Record<string, string> = {
  * clock in their phase and are frozen afterward. Note the score and ball count
  * include the ball being rolled (the session records a roll when it is thrown,
  * not when it lands). */
-export function SkeePanel(): JSX.Element {
+export function SkeePanel({
+  definitions = FESTIVALS,
+}: { definitions?: readonly FestivalDefinition[] } = {}): JSX.Element {
   const s = skee.use();
   const playing = s.phase !== "off";
   const now = useNow(playing && s.phase !== "over");
+  const snapshot = useCityDateSnapshot();
+  const tier = activeTier();
+  const offer = useMemo(
+    () =>
+      activityOffer(
+        "fair-skee-ball",
+        festivalEntry(snapshot, tier),
+        definitions,
+      ),
+    [snapshot, tier, definitions],
+  );
+  // A real venue exit abandons this round, while StrictMode remounts retain it.
+  useEndOnUnmount(leaveFestival, skee);
+  useEffect(
+    () => subscribeDevDate(() => syncFestivalClock(performance.now())),
+    [],
+  );
+  // Periodic clock correction can shorten a live run before the next press.
+  useEffect(() => {
+    syncFestivalClock(performance.now());
+  }, [snapshot]);
+  const challenge = offer && (
+    <>
+      <p className="game-call">
+        {offer.activity.title} · {offer.activity.round.target} points in{" "}
+        {offer.activity.maximumRoundMs / 60_000} minutes.
+        {snapshot.source !== "live" && " Preview · no progression."}
+      </p>
+      <button type="button" onClick={() => enterFestival(definitions)}>
+        Play festival challenge
+      </button>
+    </>
+  );
   usePressKeys(playing && s.phase !== "over", (t) => press(t), leave);
   if (!playing)
     return (
@@ -42,6 +128,15 @@ export function SkeePanel(): JSX.Element {
         >
           Play Skee-Ball
         </button>
+        {challenge}
+        {s.festival?.state === "aborted" && (
+          <p role="status">
+            {s.festival.reason === "expired"
+              ? "Festival challenge time expired."
+              : "Festival challenge ended."}{" "}
+            Start a new round when available.
+          </p>
+        )}
       </Panel>
     );
   const aim = s.phase === "aim" ? aimNow(now) : s.aim;
@@ -73,6 +168,22 @@ export function SkeePanel(): JSX.Element {
               ? "Stop the arrow where you want it."
               : "Now the power."}
       </p>
+      {s.festival?.state === "running" && (
+        <p aria-live="off">
+          {s.festival.context.mode === "preview"
+            ? "Preview · "
+            : "Festival challenge · "}
+          {Math.ceil(festivalRemainingMs(now) / 1000)} seconds left
+        </p>
+      )}
+      {s.festival?.state === "completed" && (
+        <p>
+          {s.festival.context.mode === "preview"
+            ? "Preview result · "
+            : "Festival result · "}
+          {s.festival.receipt.qualified ? "Target reached!" : "Target missed."}
+        </p>
+      )}
       <label className="game-meter">
         Aim
         <meter
@@ -94,7 +205,7 @@ export function SkeePanel(): JSX.Element {
           className="game-main"
           onClick={() => start(performance.now())}
         >
-          Play again
+          {s.festival ? "Play regular game" : "Play again"}
         </button>
       ) : (
         <button
@@ -106,6 +217,7 @@ export function SkeePanel(): JSX.Element {
           {ACTION[s.phase]}
         </button>
       )}
+      {s.phase === "over" && challenge}
       <button type="button" onClick={leave}>
         Walk away
       </button>

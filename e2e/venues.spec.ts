@@ -732,6 +732,37 @@ test("the Boardwalk Arcade: a Skee-Ball roll scores and the next ball comes", as
   expect(errors).toEqual([]);
 });
 
+test("the Boardwalk Arcade: festival preview uses the permanent lane and reload abandons the round", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&room=boardwalk-arcade&date=2027-07-15`);
+  const panel = page.getByRole("region", { name: "Skee-Ball" });
+  await expect(panel).toContainText("180 points in 2 minutes", {
+    timeout: 150_000,
+  });
+  await expect(panel).toContainText("Preview · no progression");
+  await panel.getByRole("button", { name: "Play festival challenge" }).click();
+  await expect(panel).toContainText(/Preview · \d+ seconds left/);
+  await panel.getByRole("button", { name: "Set aim" }).click();
+  await panel.getByRole("button", { name: "Roll!" }).click();
+  await expect(panel.getByLabel("Score")).toContainText("Ball 2/9", {
+    timeout: 60_000,
+  });
+  await page.reload();
+  await expect(
+    panel.getByRole("button", { name: "Play festival challenge" }),
+  ).toBeVisible({ timeout: 150_000 });
+  await expect(
+    panel.getByRole("button", { name: "Play Skee-Ball" }),
+  ).toBeVisible();
+  await expect(panel.getByLabel("Score")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Play Skee-Ball" }).click();
+  await expect(panel.getByLabel("Score")).toContainText("Ball 1/9");
+  expect(errors).toEqual([]);
+});
+
 test("Swell Surf Co.: paddle out and the ride clock runs", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);

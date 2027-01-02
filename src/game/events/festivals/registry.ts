@@ -8,61 +8,21 @@ import type { Neighborhood } from "../../city/buildings/buildingTypes.ts";
 import { SHOW_LENGTH } from "../../city/events/fireworks.ts";
 import { PARADE_SECONDS } from "../../city/events/parade.ts";
 import type { CivilTime, WeekOrdinal } from "./civilDate.ts";
+import { activityReferencesFor } from "./activityRegistry.ts";
 import type { DateBoundary, DateRange, DateRule } from "./dateRules.ts";
 
-/** Stable IDs for annual passport and activity records, independent of theme versions. */
-export const FESTIVAL_IDS = [
-  "boardwalk-fair",
-  "haunted-october",
-  "halloween-night",
-  "winter-rink-market",
-  "lunar-new-year",
-  "valentine-masquerade",
-  "carnival",
-  "flower-festival",
-  "cherry-blossom",
-  "st-patricks-hunt",
-  "easter-hunt",
-  "earth-day",
-  "fashion-week",
-  "pride",
-  "beach-festival",
-  "fireworks-festival",
-  "mermaid-festival",
-  "outdoor-music",
-  "oktoberfest",
-  "night-food",
-  "harvest-market",
-  "holiday-market",
-  "city-lights",
-  "new-years-eve",
-  "city-anniversary",
-  "yacht-week",
-  "film-festival",
-  "comic-convention",
-  "midnight-shopping",
-  "formal-weekend",
-  "food-truck-championship",
-  "beauty-expo",
-  "car-culture",
-  "pet-festival",
-  "art-festival",
-  "sports-championship",
-  "retro-weekend",
-  "mystery-weekend",
-  "meteor-shower",
-  "traveling-attractions",
-] as const;
-export type FestivalId = (typeof FESTIVAL_IDS)[number];
+export {
+  FESTIVAL_IDS,
+  type FestivalId,
+  type FestivalReference,
+} from "./ids.ts";
+import type { FestivalId, FestivalReference } from "./ids.ts";
 export type FestivalStatus = "planned" | "enabled";
 
 /** Existing place candidates; exact entrances and footprints belong to the content slice. */
 export type FestivalLocation =
   | { kind: "room"; room: RoomId }
   | { kind: "neighborhood"; neighborhood: Neighborhood };
-
-/** A reference to a registered activity or vendor, including its own age gate. */
-export type FestivalReference = { id: string; minimumTier: ContentTier };
 
 /** Decor channels may compose; within one channel the higher priority wins. */
 export type FestivalDecorChannel =
@@ -178,7 +138,7 @@ function planned(
       priority,
       minimumTier: "teen",
     })),
-    activities: [],
+    activities: activityReferencesFor(id),
     vendors: [],
     sessions,
   };
