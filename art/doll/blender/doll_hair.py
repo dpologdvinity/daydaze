@@ -939,6 +939,8 @@ def _finish(ctx, parts, scalp):
         if not sid.endswith("@lo"):
             ob, shift = hair_roots.apply(ctx, ob, sid, scalp)
             print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
+        if sid == "barbarian-long" and ctx.SUFFIX == "" and np.isfinite(refit_hair.FULL):
+            refit_hair.clear_barbarian_collar(ob)
         if sid == "barbarian-long" and ob.data.shape_keys:
             # The fitted root cap brings its own facial keys. The runtime
             # already prunes these from all hair meshes.
