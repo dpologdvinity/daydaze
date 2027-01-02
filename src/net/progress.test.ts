@@ -121,3 +121,25 @@ test("a board has ranked entries and the caller's own line", () => {
   ])
     assert.equal(parseBoard(bad), null, JSON.stringify(bad));
 });
+
+test("account achievement receipts are validated in progress replies", () => {
+  assert.deepEqual(
+    parseProgress({ ...progress, achievementClaims: ["first-game"] }),
+    { ...progress, achievementClaims: ["first-game"] },
+  );
+  assert.equal(
+    parseProgress({ ...progress, achievementClaims: ["unknown"] }),
+    null,
+  );
+  assert.equal(
+    parseProgress({ ...progress, achievementClaims: "first-game" }),
+    null,
+  );
+  assert.equal(
+    parseProgress({
+      ...progress,
+      achievementClaims: ["first-game", "first-game"],
+    }),
+    null,
+  );
+});

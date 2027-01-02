@@ -406,3 +406,15 @@ test("queued shifts preserve immutable payload on duplicate ID, never evict unpa
   assert.ok(head);
   assert.equal(dequeueShift(queue, head).length, 25);
 });
+
+test("account achievement receipts update even without XP changes", () => {
+  const save = createDefaultSave("Kai");
+  const progress = {
+    xp: save.progression.xp,
+    title: null,
+    achievementClaims: ["first-game"],
+  };
+  const next = adoptServerProgress(save, progress);
+  assert.deepEqual(next.achievements?.accountClaims, ["first-game"]);
+  assert.equal(adoptServerProgress(next, progress), next);
+});

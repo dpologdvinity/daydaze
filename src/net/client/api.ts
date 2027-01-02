@@ -330,6 +330,14 @@ export function createApi({
         JSON.stringify({ game, score }),
         (text) => parseScoreOutcome(parseJson(text)),
       ),
+    /** Claim an achievement verified by server-owned game and visit records. */
+    claimAchievement: (id: string) =>
+      call(
+        "POST",
+        "/api/progress/achievement",
+        JSON.stringify({ id }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
     /** Entering a place: its first-visit XP, once. */
     visit: (roomId: RoomId) =>
       call("POST", "/api/progress/visit", JSON.stringify({ roomId }), (text) =>

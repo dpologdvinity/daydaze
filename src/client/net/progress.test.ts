@@ -63,6 +63,7 @@ if (IN_ONLINE_CHILD) {
     reportEventNights,
     reportLift,
     reportScore,
+    reportAchievementClaim,
     reportTitle,
     reportCourierFinish,
     reportCityEvent,
@@ -814,6 +815,42 @@ if (IN_ONLINE_CHILD) {
     grade: "S" as const,
     best: false,
     capped,
+  });
+
+  test("achievement claim requires the same signed-in account and adopts the server receipt", async () => {
+    const progress = session.progress;
+    const original = progress.claimAchievement;
+    const receipts: string[][] = [];
+    const adopt = (result: { achievementClaims?: string[] }) =>
+      void receipts.push(result.achievementClaims ?? []);
+    try {
+      setAccount(guest);
+      assert.equal(await reportAchievementClaim("first-game", adopt), false);
+      setAccount(runner);
+      progress.claimAchievement = async () => ({
+        ok: true,
+        value: { ...outcome(1), achievementClaims: ["first-game"] },
+      });
+      assert.equal(await reportAchievementClaim("first-game", adopt), true);
+      assert.deepEqual(receipts, [["first-game"]]);
+      progress.claimAchievement = async () => ({
+        ok: false,
+        status: 422,
+        error: "unearned",
+      });
+      assert.equal(await reportAchievementClaim("first-game", adopt), false);
+      progress.claimAchievement = async () => {
+        setAccount(guest);
+        return {
+          ok: true,
+          value: { ...outcome(2), achievementClaims: ["first-game"] },
+        };
+      };
+      assert.equal(await reportAchievementClaim("first-game", adopt), false);
+      assert.deepEqual(receipts, [["first-game"]]);
+    } finally {
+      progress.claimAchievement = original;
+    }
   });
 
   test("a finished game's score reaches the server and the prize card", async () => {

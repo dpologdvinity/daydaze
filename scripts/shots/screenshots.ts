@@ -4745,6 +4745,23 @@ const SHOTS: {
     },
   },
   {
+    name: "achievements",
+    query: "room=city",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/state/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Achievements' }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Achievements" }),
+      ).toBeVisible({ timeout: 120_000 });
+    },
+  },
+  {
     name: "fish-journal",
     query: "room=city",
     act: async (page) => {

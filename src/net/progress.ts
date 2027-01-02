@@ -3,6 +3,7 @@
 // the rest of the API (see client/api.ts); anything off is refused as null.
 // Pure parsers and types shared with the Worker; no network access here.
 
+import { cleanAchievementIds } from "../game/economy/achievementProgress.ts";
 import { LADDERS, type Ladder } from "../game/progression/progression.ts";
 import {
   COURIER_DROPS,
@@ -20,6 +21,7 @@ export type ServerProgress = {
   /** Committed progress row revision, monotonically increasing per account;
    * absent on replies from older paths. */
   rev?: number;
+  achievementClaims?: string[];
 };
 
 /** Error code returned (HTTP 409) when a shift arrives inside the account cooldown. */
@@ -108,11 +110,23 @@ export function parseProgress(value: unknown): ServerProgress | null {
     !whole(dailyXpLeft)
   )
     return null;
-  if (!f.has("rev"))
-    return { xp: { street, fame, hustle }, title, dailyXpLeft };
+  const rawClaims = f.get("achievementClaims");
+  const achievementClaims = cleanAchievementIds(rawClaims);
+  if (
+    f.has("achievementClaims") &&
+    (!Array.isArray(rawClaims) || achievementClaims.length !== rawClaims.length)
+  )
+    return null;
+  const base = {
+    xp: { street, fame, hustle },
+    title,
+    dailyXpLeft,
+    ...(f.has("achievementClaims") ? { achievementClaims } : {}),
+  };
+  if (!f.has("rev")) return base;
   const rev = f.get("rev");
   if (!whole(rev)) return null;
-  return { xp: { street, fame, hustle }, title, dailyXpLeft, rev };
+  return { ...base, rev };
 }
 
 /** `POST /api/progress/score`. */

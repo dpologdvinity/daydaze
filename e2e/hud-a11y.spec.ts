@@ -640,6 +640,19 @@ test("collections: the album counts places, a full set pays, stickers show grade
   await expect(
     pier.getByRole("listitem").filter({ hasText: "Sea bass" }),
   ).toContainText("Undiscovered");
+  await panel.getByRole("button", { name: "Achievements" }).click();
+  const milestones = panel.getByRole("region", { name: "Achievements" });
+  const first = milestones
+    .getByRole("listitem")
+    .filter({ hasText: "Press Start" });
+  await first.getByRole("button", { name: "Claim 10 XP" }).click();
+  await expect(first).toContainText("Reward claimed");
+  await first.getByRole("button", { name: "Equip", exact: true }).click();
+  await expect(first.getByRole("button", { name: "Unequip" })).toBeVisible();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.locator(".nametag .achievement-badge")).toHaveText(
+    "Press Start",
+  );
 });
 
 test("a part of the game that fails to load offers a reload, not a blank page", async ({

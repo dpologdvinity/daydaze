@@ -36,6 +36,7 @@ import {
   parseCredentials,
   parseLookParam,
   parseScoreSubmission,
+  parseAchievementClaim,
   parseTitleChoice,
   parseCityEvent,
   parseCourierSettle,
@@ -593,4 +594,13 @@ test("a mature hobby save with full confirmed histories fits the upload limit an
   const raw = serializeSave(save);
   assert.ok(new TextEncoder().encode(raw).length < MAX_SAVE_BYTES);
   assert.deepEqual(parseSave(raw, save.name), save);
+});
+
+test("achievement claims accept only known milestone ids", () => {
+  assert.equal(
+    parseAchievementClaim({ id: "first-game", xp: 999999 }),
+    "first-game",
+  );
+  assert.equal(parseAchievementClaim({ id: "bad" }), null);
+  assert.equal(parseAchievementClaim(null), null);
 });

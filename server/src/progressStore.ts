@@ -8,6 +8,10 @@
 // if the row is still at the revision (`rev`) it was read at.
 
 import {
+  mergeAchievementProgress,
+  withAccountAchievementClaims,
+} from "../../src/game/economy/achievementProgress.ts";
+import {
   COURIER_DURATION,
   validCourierRoute,
   type CourierResult,
@@ -119,9 +123,9 @@ export async function loadProgress(
     .prepare(
       `INSERT OR IGNORE INTO progress
        (user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
-        city, events, challenges, shifts, shift_at, lifted, hobbies, day, day_xp,
+        city, events, challenges, shifts, shift_at, lifted, hobbies, achievement_claims, day, day_xp,
         rev, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
     )
     .bind(
       userId,
@@ -138,6 +142,7 @@ export async function loadProgress(
       seed.shiftAt,
       JSON.stringify(seed.lifted),
       JSON.stringify(seed.hobbies),
+      JSON.stringify(seed.achievementClaims ?? []),
       Date.now(),
     )
     .run();
@@ -257,7 +262,7 @@ async function write(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
               visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
-              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, day = ?, day_xp = ?,
+              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, achievement_claims = ?, day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -275,6 +280,7 @@ async function write(
         next.shiftAt,
         JSON.stringify(next.lifted),
         JSON.stringify(next.hobbies),
+        JSON.stringify(next.achievementClaims ?? []),
         next.day,
         next.dayXp,
         now,
@@ -614,21 +620,28 @@ export async function persistAccountSaveWithRev(
       save.photoAssignments ?? [],
     );
     // Client-created photo journals are collectibles, not authoritative XP events.
-    const owned = {
-      ...confirmHobbyScores(
-        adoptHobbyPrizeState(
-          base,
-          {
-            ...scored.state,
-            hobbyCoins: priorCoins + rewardCoins,
-          },
-          true,
-        ),
+    const owned = withAccountAchievementClaims(
+      mergeAchievementProgress(
+        {
+          ...confirmHobbyScores(
+            adoptHobbyPrizeState(
+              base,
+              {
+                ...scored.state,
+                hobbyCoins: priorCoins + rewardCoins,
+              },
+              true,
+            ),
+          ),
+          ...(carMeets ? { carMeets } : {}),
+          ...(photoAssignments.length ? { photoAssignments } : {}),
+          progression: progressionOf(scored.state),
+        },
+        stored ?? base,
+        false,
       ),
-      ...(carMeets ? { carMeets } : {}),
-      ...(photoAssignments.length ? { photoAssignments } : {}),
-      progression: progressionOf(scored.state),
-    };
+      scored.state.achievementClaims ?? [],
+    );
     const hobbyXp = {
       street: (paid.xp.street ?? 0) + (scored.xp.street ?? 0),
       fame: (paid.xp.fame ?? 0) + (scored.xp.fame ?? 0),

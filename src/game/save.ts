@@ -11,6 +11,11 @@ import {
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
+import {
+  cleanAchievementProgress,
+  mergeAchievementProgress,
+  type AchievementProgress,
+} from "./economy/achievementProgress.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
 import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
 import {
@@ -177,6 +182,8 @@ export type SaveV1 = {
   courier: CourierSave;
   /** Each game's personal best. */
   bests: Bests;
+  /** Permanent earned achievements, claims, and equipped badge. */
+  achievements?: AchievementProgress;
   /** Today's challenges already reached. */
   challenges: ChallengeSave;
   progression: Progression;
@@ -464,6 +471,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     crime: validateCrime(save.get("crime")),
     courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
+    ...(() => {
+      const achievements = cleanAchievementProgress(save.get("achievements"));
+      return achievements ? { achievements } : {};
+    })(),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
@@ -530,7 +541,11 @@ export function adoptStoredSave(
   // A different player's save (another profile) replaces ours outright;
   // the same player's save is merged so neither tab loses hobby progress.
   if (!sameSaveIdentity(stored, current)) return stored;
-  let merged = mergeHobbyRecords(stored, current);
+  let merged = mergeAchievementProgress(
+    mergeHobbyRecords(stored, current),
+    current,
+    guestPhotoRewards,
+  );
   // If the other tab lacks cooking or craft runs we have, carry over the
   // material stocks too, so merged records never outrun their ingredients.
   if (

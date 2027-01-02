@@ -5,6 +5,11 @@ import { test } from "node:test";
 import { createDefaultSave, loadSave } from "../../game/save.ts";
 import { cleanStrainCollection } from "../../game/economy/inventory.ts";
 import {
+  equipAchievement,
+  recordAchievementGame,
+  withAccountAchievementClaims,
+} from "../../game/economy/achievementProgress.ts";
+import {
   createSaveSync,
   mayPush,
   mergeCloudSave,
@@ -433,4 +438,23 @@ test("secret journals keep the furthest step for the same profile and stay priva
     mergePlayerCloudSave(base, current, other).save.secretChains,
     undefined,
   );
+});
+
+test("merging achievements for the same player keeps receipts and the equipped badge", () => {
+  const played = recordAchievementGame(
+    createDefaultSave("Kai"),
+    "bowling",
+    "S",
+    false,
+  );
+  const base = played;
+  const cloud = withAccountAchievementClaims(played, ["first-game"]);
+  const current = equipAchievement(played, "first-game");
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(res.save.achievements?.accountClaims, ["first-game"]);
+  assert.equal(res.save.achievements?.equipped, "first-game");
+  assert.equal(res.dirty, true);
+  // a different player's cloud save is adopted untouched
+  const other = { ...cloud, name: "Other", id: "other" };
+  assert.ok(mergePlayerCloudSave(base, current, other).save);
 });

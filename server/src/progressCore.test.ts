@@ -4,6 +4,7 @@ import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
+import { recordAchievementGame } from "../../src/game/economy/achievementProgress.ts";
 import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
@@ -60,6 +61,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyAchievementClaim,
   applyHobbyMilestones,
   applyShift,
   applyTitle,
@@ -1374,6 +1376,57 @@ test("secret chain pays its known Fame milestone exactly once for an account", (
   assert.equal(first.xp.fame, 50);
   assert.ok(first.state.hobbies.includes("secret:lantern"));
   assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+});
+
+test("account achievements pay only verified evidence and repeat claims are idempotent", () => {
+  const base = freshState();
+  assert.equal(applyAchievementClaim(base, "first-game"), null);
+  const played = applyScore(base, "bowling", 300, NOW);
+  assert.ok(played);
+  const claim = applyAchievementClaim(played.state, "first-game");
+  assert.ok(claim);
+  assert.equal(claim.xp, 10);
+  assert.equal(claim.state.xp.hustle, played.state.xp.hustle + 10);
+  const repeat = applyAchievementClaim(claim.state, "first-game");
+  assert.ok(repeat);
+  assert.equal(repeat.state, claim.state);
+  assert.equal(repeat.xp, 0);
+  assert.equal(applyAchievementClaim(played.state, "unknown"), null);
+});
+
+test("guest achievement claims are seeded, merged and parsed only when evidenced", () => {
+  const save = recordAchievementGame(
+    createDefaultSave("Mango"),
+    "bowling",
+    "S",
+    false,
+  );
+  save.bests = { bowling: 150 };
+  if (!save.achievements) throw new Error("achievements expected");
+  // unknown ids are normally cleaned on load, so force a raw list here
+  save.achievements.claimed = ["first-game", "games-1000", "unknown"];
+  // seeding keeps only claims the server's own records prove
+  assert.deepEqual(seedState(save).achievementClaims, ["first-game"]);
+  // importing unions them with existing receipts, without paying twice
+  const account = { ...freshState(), achievementClaims: ["first-game"] };
+  assert.equal(importGuestProgress(account, save).achievementClaims?.length, 1);
+  const fresh = importGuestProgress(freshState(), save);
+  assert.deepEqual(fresh.achievementClaims, ["first-game"]);
+  // a stored receipt list parses, dropping unknown ids
+  const parsed = parseProgressRow({
+    street_xp: 0,
+    fame_xp: 0,
+    hustle_xp: 0,
+    title: null,
+    visited: "[]",
+    bests: "{}",
+    day: 0,
+    day_xp: 0,
+    achievement_claims: '["first-game","nope"]',
+    shift_at: 0,
+    rev: 1,
+  });
+  assert.deepEqual(parsed?.state.achievementClaims, ["first-game"]);
 });
 
 test("each rotating pop-up pays its ladder once only while reachable and live", () => {

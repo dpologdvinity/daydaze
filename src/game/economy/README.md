@@ -8,21 +8,22 @@ validators here (see `../save.ts`).
 
 ## Modules
 
-| File                                                              | What it does                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `wallet.ts`                                                       | Coin balance validation and the starting amount.                                     |
-| `prizes.ts`                                                       | Minigame prize tiers, personal bests and payouts.                                    |
-| `shifts.ts`                                                       | Paid shifts worked, per job.                                                         |
-| `careers.ts`                                                      | Career ranks derived from lifetime shifts, raises and promotions.                    |
-| `contracts.ts`                                                    | The contracts board: seeded picks, goals and XP per ladder.                          |
-| `challenges.ts`                                                   | Daily challenges and the day counter.                                                |
-| `shop.ts`                                                         | Shop catalog, prices, purchases and worn-item gating.                                |
-| `holdings.ts`                                                     | Owned properties and businesses: income over time, upgrades, staff.                  |
-| `inventory.ts`                                                    | The 18+ pouch, strain collection and the daily gift.                                 |
-| `orders.ts`                                                       | Order tickets for service minigames.                                                 |
-| `collections.ts`                                                  | Closet sets, visited places and set rewards.                                         |
-| `consign.ts`, `consignSync.ts`                                    | Gallery consignment of fired pots and the daily ledger.                              |
-| `achievementCatalog.ts`, `achievementTypes.ts`, `achievements.ts` | Achievement catalog, shared types, and the stats engine (not wired to the save yet). |
-| `records.ts`                                                      | Records bought at Vinyl Vault.                                                       |
-| `vending.ts`                                                      | Vending machine stock and purchases.                                                 |
-| `streak.ts`, `streakCalendar.ts`, `streakSave.ts`                 | The daily streak, its calendar and its save shape.                                   |
+| File                                                              | What it does                                                                            |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `wallet.ts`                                                       | Coin balance validation and the starting amount.                                        |
+| `prizes.ts`                                                       | Minigame prize tiers, personal bests and payouts.                                       |
+| `shifts.ts`                                                       | Paid shifts worked, per job.                                                            |
+| `careers.ts`                                                      | Career ranks derived from lifetime shifts, raises and promotions.                       |
+| `contracts.ts`                                                    | The contracts board: seeded picks, goals and XP per ladder.                             |
+| `challenges.ts`                                                   | Daily challenges and the day counter.                                                   |
+| `shop.ts`                                                         | Shop catalog, prices, purchases and worn-item gating.                                   |
+| `holdings.ts`                                                     | Owned properties and businesses: income over time, upgrades, staff.                     |
+| `inventory.ts`                                                    | The 18+ pouch, strain collection and the daily gift.                                    |
+| `orders.ts`                                                       | Order tickets for service minigames.                                                    |
+| `collections.ts`                                                  | Closet sets, visited places and set rewards.                                            |
+| `consign.ts`, `consignSync.ts`                                    | Gallery consignment of fired pots and the daily ledger.                                 |
+| `achievementProgress.ts`                                          | Saved achievement milestones, evidence validation, reward receipts and badge selection. |
+| `achievementCatalog.ts`, `achievementTypes.ts`, `achievements.ts` | Achievement catalog, shared types, and the stats engine.                                |
+| `records.ts`                                                      | Records bought at Vinyl Vault.                                                          |
+| `vending.ts`                                                      | Vending machine stock and purchases.                                                    |
+| `streak.ts`, `streakCalendar.ts`, `streakSave.ts`                 | The daily streak, its calendar and its save shape.                                      |

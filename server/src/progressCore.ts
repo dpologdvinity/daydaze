@@ -4,6 +4,11 @@
 // numbers that feed the weekly boards. Pure: the D1 adapter lives in
 // progressStore.ts.
 
+import {
+  cleanAchievementIds,
+  verifiedAchievementStats,
+  verifiedAchievementReward,
+} from "../../src/game/economy/achievementProgress.ts";
 import { mayEnter } from "../../src/game/core/age.ts";
 import {
   cleanChallenges,
@@ -146,6 +151,8 @@ export type ProgressState = {
   lifted: string[];
   /** Paid hobby milestones, independently of the client save. */
   hobbies: string[];
+  /** Claimed achievement bonuses, separate from client cosmetic badges. */
+  achievementClaims?: string[];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -239,6 +246,27 @@ function payCapped(
   return {
     state: { ...paid.state, day, dayXp: paidToday + paid.xp },
     xp: paid.xp,
+  };
+}
+
+/** Verifies a claimed milestone against account-owned evidence. Replays return
+ * the committed receipt with no further XP, even after a lost response. */
+export function applyAchievementClaim(state: ProgressState, id: string) {
+  const reward = verifiedAchievementReward(
+    verifiedAchievementStats(state.bests, state.visited),
+    id,
+  );
+  if (!reward) return null;
+  if (state.achievementClaims?.includes(id))
+    return { state, ladder: reward.ladder, xp: 0 };
+  const paid = withXp(state, reward.ladder, reward.xp);
+  return {
+    ...paid,
+    ladder: reward.ladder,
+    state: {
+      ...paid.state,
+      achievementClaims: [...(state.achievementClaims ?? []), id],
+    },
   };
 }
 
@@ -921,6 +949,9 @@ export function seedState(save: SaveV1 | null): ProgressState {
     lifted: cleanLifted(Object.keys(save.crime.stolen)),
     hobbies: earnedGuestHobbies(save),
     bests: { ...save.bests },
+    ...(save.achievements?.claimed.length
+      ? { achievementClaims: verifiedGuestAchievementClaims(save) }
+      : {}),
   };
 }
 
@@ -984,6 +1015,12 @@ export function importGuestProgress(
     ...state.hobbies,
     ...earnedGuestHobbies(save),
   ]);
+  const achievementClaims = [
+    ...new Set([
+      ...(state.achievementClaims ?? []),
+      ...verifiedGuestAchievementClaims(save),
+    ]),
+  ];
   const merged: ProgressState = {
     ...state,
     xp,
@@ -992,6 +1029,7 @@ export function importGuestProgress(
     city,
     lifted,
     hobbies,
+    ...(achievementClaims.length ? { achievementClaims } : {}),
   };
   const titled =
     merged.title === null ? applyTitle(merged, save.progression.title) : null;
@@ -1003,6 +1041,7 @@ export function importGuestProgress(
     next.visited.length === state.visited.length &&
     next.lifted.length === state.lifted.length &&
     next.hobbies.length === state.hobbies.length &&
+    achievementClaims.length === (state.achievementClaims?.length ?? 0) &&
     JSON.stringify(next.city) === JSON.stringify(state.city) &&
     JSON.stringify(next.xp) === JSON.stringify(state.xp) &&
     JSON.stringify(next.bests) === JSON.stringify(state.bests);
@@ -1061,6 +1100,9 @@ export function parseProgressRow(
   )
     return null;
   const visited = parseJson(f.get("visited"));
+  const achievementClaims = cleanAchievementIds(
+    parseJson(f.get("achievement_claims")),
+  );
   const state: ProgressState = {
     ...freshState(),
     xp: { street, fame, hustle },
@@ -1072,6 +1114,7 @@ export function parseProgressRow(
     shiftAt,
     lifted: cleanLifted(parseJson(f.get("lifted"))),
     hobbies: cleanHobbyClaims(parseJson(f.get("hobbies"))),
+    ...(achievementClaims.length ? { achievementClaims } : {}),
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,
@@ -1112,4 +1155,12 @@ export function applyHobbyMilestones(
     xp[milestone.ladder] = (xp[milestone.ladder] ?? 0) + paid.xp;
   }
   return { state: next, xp };
+}
+
+/** Guest signup already imports XP, so retain evidenced bonus claims as receipts. */
+function verifiedGuestAchievementClaims(save: SaveV1): string[] {
+  const stats = verifiedAchievementStats(save.bests, save.visited);
+  return (save.achievements?.claimed ?? []).filter(
+    (id) => verifiedAchievementReward(stats, id) !== null,
+  );
 }

@@ -62,7 +62,7 @@ import { onlineSession } from "./session.ts";
  * `rev`) into the local save. Every report takes one and calls it with the
  * server's reply, unless the reply is stale or the account changed. */
 export type Adopt = (
-  server: Pick<ServerProgress, "xp" | "title"> & {
+  server: Pick<ServerProgress, "xp" | "title" | "achievementClaims"> & {
     hobbies?: string[];
     rev?: number;
   },
@@ -109,6 +109,23 @@ async function forAccount<T>(
     () => (current() === id ? call() : Promise.resolve(SWITCHED)),
     sleep,
   );
+}
+
+/** Retrying a verified achievement claim is safe because the server keeps its receipt. */
+export async function reportAchievementClaim(
+  id: string,
+  adopt: Adopt,
+): Promise<boolean> {
+  const session = onlineSession();
+  const accountId = current();
+  if (!session || !accountId) return false;
+  const adoptNow = inOrder(accountId, adopt);
+  const result = await forAccount(accountId, () =>
+    session.progress.claimAchievement(id),
+  );
+  if (!result.ok || current() !== accountId) return false;
+  adoptNow(result.value);
+  return true;
 }
 
 /** Scores that failed with a transient error (offline, 429, 409, 5xx) and are

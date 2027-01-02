@@ -312,3 +312,13 @@ test("putSave sets keepalive only when asked and the body fits", async () => {
     [undefined, true, undefined],
   );
 });
+
+test("claiming an achievement posts its id and refuses a malformed reply", async () => {
+  const { fetch, calls } = fakeFetch(() => json({}));
+  const api = createApi({ fetch });
+  assert.equal((await api.claimAchievement("first-game")).ok, false);
+  assert.deepEqual(
+    calls.map(({ url, init }) => [init.method, url, init.body]),
+    [["POST", "/api/progress/achievement", '{"id":"first-game"}']],
+  );
+});
