@@ -36,6 +36,7 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/hud/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
+import { useOnlineConnection } from "./net/useOnlineConnection.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
 import { booth } from "./net/photoBoothStore.ts";
@@ -721,15 +722,7 @@ export function App() {
   const venue = useVenue(here.room);
   // The first-night social option requires a live connection, not just the
   // online URL flag (which remains set if the server is unreachable).
-  const [nightOnline, setNightOnline] = useState(false);
-  useEffect(() => {
-    const session = onlineSession();
-    if (!session) return;
-    const refresh = () => setNightOnline(session.status() === "open");
-    const off = session.on("status", refresh);
-    refresh();
-    return off;
-  }, []);
+  const nightOnline = useOnlineConnection(onlineSession());
   const photoDistrict = useNeighborhood();
   const captureLocation = useRef({ venue, district: photoDistrict });
   captureLocation.current = { venue, district: photoDistrict };

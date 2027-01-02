@@ -1662,7 +1662,14 @@ test("the first-night record round-trips, is cleaned, and old saves have none", 
     done: false,
   });
   const old = JSON.stringify({ version: 1, name: "Old Timer", coins: 50 });
-  assert.equal(loadSave(old, "x").firstNight, undefined);
+  const legacy = loadSave(old, "x");
+  assert.equal(legacy.onboarded, true);
+  assert.equal(legacy.firstNight, undefined);
+  const dismissed = { ...picked, firstNight: { path: null, done: false } };
+  assert.deepEqual(
+    loadSave(serializeSave(dismissed), "x").firstNight,
+    dismissed.firstNight,
+  );
   const bad = JSON.stringify({ ...fresh, firstNight: { path: "x", done: 1 } });
   assert.equal(loadSave(bad, "x").firstNight, undefined);
 });
@@ -1691,4 +1698,18 @@ test("a night finished in the other tab stays finished after adopting its save",
   );
   assert.ok(kept);
   assert.deepEqual(kept.firstNight, { path: "hustle", done: true });
+  const completedElsewhere = adoptStoredSave(
+    open,
+    serializeSave(finished),
+    "x",
+  );
+  assert.ok(completedElsewhere);
+  assert.deepEqual(completedElsewhere.firstNight, finished.firstNight);
+  const stalePick = adoptStoredSave(
+    finished,
+    serializeSave({ ...open, coins: 999 }),
+    "x",
+  );
+  assert.ok(stalePick);
+  assert.deepEqual(stalePick.firstNight, finished.firstNight);
 });

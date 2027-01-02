@@ -13,7 +13,12 @@ import {
 } from "./firstNight.ts";
 import { ROOMS } from "./rooms.ts";
 import { PRIZE_GAMES } from "./economy/prizes.ts";
-import { GAME_LADDERS } from "./progression/prizeRewards.ts";
+import {
+  applyPrize,
+  GAME_LADDERS,
+  scorePrize,
+} from "./progression/prizeRewards.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
 import { VENUE_PLACES } from "./city/places.ts";
 import { ADULT_ROOMS } from "./core/age.ts";
 import { BUILDINGS, CITY_AREA, CITY_SPAWN } from "./city/layout.ts";
@@ -128,4 +133,34 @@ test("withNightDone updates a save-shaped object only when the night finishes", 
   assert.equal(withNightDone(picked, "hoops"), picked);
   const none: { coins: number; firstNight?: FirstNight } = { coins: 5 };
   assert.equal(withNightDone(none, "karaoke"), none);
+});
+
+test("every path's ordinary prize and completion survive one save write, without a starter bonus", () => {
+  for (const path of NIGHT_PATHS) {
+    const fresh = { ...createDefaultSave("Guest"), onboarded: true };
+    const picked = {
+      ...fresh,
+      firstNight: pickNightPath(undefined, path.ladder),
+    };
+    const interrupted = loadSave(serializeSave(picked), "Guest");
+    assert.deepEqual(interrupted.firstNight, {
+      path: path.ladder,
+      done: false,
+    });
+    // Even a low score pays the ordinary game prize and completes the night.
+    const result = scorePrize(interrupted, path.game, 0, 0);
+    assert.ok(result);
+    const ordinary = applyPrize(interrupted, path.game, result);
+    const finished = withNightDone(ordinary, path.game);
+    assert.deepEqual(finished, {
+      ...ordinary,
+      firstNight: { path: path.ladder, done: true },
+    });
+    const reloaded = loadSave(serializeSave(finished), "Guest");
+    assert.deepEqual(reloaded.firstNight, finished.firstNight);
+    assert.equal(reloaded.coins, ordinary.coins);
+    assert.deepEqual(reloaded.progression, ordinary.progression);
+    assert.deepEqual(reloaded.bests, ordinary.bests);
+    assert.equal(withNightDone(reloaded, path.game), reloaded);
+  }
 });
