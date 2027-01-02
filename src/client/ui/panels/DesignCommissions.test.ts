@@ -149,9 +149,7 @@ describe("DesignCommissions", () => {
       }),
     );
     const click = (name: string | RegExp) =>
-      rtl.fireEvent.click(
-        view.getByRole("button", { name, exact: typeof name === "string" }),
-      );
+      rtl.fireEvent.click(view.getByRole("button", { name }));
     click("Design commissions");
     click("Start Rose-hour lounge");
     click(/^Velvet sofa \(/);
