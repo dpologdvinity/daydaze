@@ -924,3 +924,22 @@ test("bakery mechanics and canvas select the active cake workshop shot", () => {
     ["cake-workshop"],
   );
 });
+
+test("plaza pop-up scene and schedule map to each actual live occurrence", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  const popups = [
+    "city-street-performer",
+    "city-traveling-merchant",
+    "city-popup-party",
+  ];
+  for (const file of [
+    "src/client/city/events/PopUpEvents.tsx",
+    "src/game/city/events/popups.ts",
+    "src/game/city/events/popupMerchant.ts",
+  ])
+    assert.deepEqual(pickShots([file], known), popups);
+  const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
+  for (const shot of popups) assert.ok(panel.includes(shot), shot);
+});

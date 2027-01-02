@@ -395,7 +395,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   courtside:
     "The Courtside Club. Play seven points against the club pro: swing as the ball reaches you, and a perfect swing deep in a rally is a winner.",
   marina:
-    "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
+    "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Talk to the harbormaster for the derby, or see Coral at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
   "boxing-gym":

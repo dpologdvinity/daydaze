@@ -17,6 +17,8 @@ import { soldCount } from "../../../game/economy/consign.ts";
 import { galleryConsign } from "../activities/gallery/consignSession.ts";
 import { pottery } from "../activities/pottery/session.ts";
 import { PotMesh } from "../activities/pottery/PotMesh.tsx";
+import { derbyDesk } from "../water/marina/derbyDesk.ts";
+import { hasDerbyTrophy } from "../../../game/events/contests.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   FURNITURE_CATALOG,
@@ -718,6 +720,26 @@ const SHELF_SLOT_X = [-0.33, -0.11, 0.11, 0.33] as const;
 const SHELF_TIER_Y = [0, 0.5] as const;
 const SHELF_POT_SCALE = 0.17;
 
+/** Small gold Marina Derby cup displayed on the apartment shelf once won. */
+function DerbyTrophy() {
+  return (
+    <group position={[0.42, 0.01, 0]} name="derby-trophy">
+      <mesh position={[0, 0.025, 0]} material={GOLD}>
+        <boxGeometry args={[0.1, 0.05, 0.1]} />
+      </mesh>
+      <mesh position={[0, 0.08, 0]} material={GOLD}>
+        <cylinderGeometry args={[0.018, 0.026, 0.07, 10]} />
+      </mesh>
+      <mesh position={[0, 0.155, 0]} material={GOLD}>
+        <cylinderGeometry args={[0.058, 0.032, 0.09, 12]} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]} rotation-x={Math.PI / 2} material={GOLD}>
+        <torusGeometry args={[0.056, 0.008, 8, 16]} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Small shelf card shown when consigned pots have sold at Gallery 44. */
 function SoldShelfCard({ count }: { count: number }) {
   const label =
@@ -748,12 +770,15 @@ function SoldShelfCard({ count }: { count: number }) {
 }
 
 /** All fired ceramics (`pots`, up to SHELF_CAP = 8) arranged across one or two
- * shelves beside the window. Also shows a reminder card when pieces have sold
- * at Gallery 44 (never auto-pays on load). Publishes `data-pottery-piece`,
- * `data-shelf-pots`, `data-consigned`, and `data-consigned-sold` for tests. */
+ * shelves beside the window, plus the gold Marina Derby trophy once won and a
+ * reminder card when pieces have sold at Gallery 44 (never auto-pays on load).
+ * Publishes `data-pottery-piece`, `data-shelf-pots`, `data-derby-trophy`,
+ * `data-consigned`, and `data-consigned-sold` for tests. */
 function PotteryShelf() {
   const { pots } = pottery.use();
+  const { contests } = derbyDesk.use();
   const { consigned, nowOffsetMs } = galleryConsign.use();
+  const trophy = hasDerbyTrophy(contests);
   const { gl } = useThree();
   const sold = soldCount(consigned, Date.now() + nowOffsetMs);
   useEffect(() => {
@@ -762,16 +787,20 @@ function PotteryShelf() {
       gl.domElement.dataset.potteryPiece = latest.target;
       gl.domElement.dataset.shelfPots = String(pots.length);
     }
+    if (trophy) {
+      gl.domElement.dataset.derbyTrophy = "true";
+    }
     gl.domElement.dataset.consigned = String(consigned.pieces.length);
     gl.domElement.dataset.consignedSold = String(sold);
     return () => {
       delete gl.domElement.dataset.potteryPiece;
       delete gl.domElement.dataset.shelfPots;
+      delete gl.domElement.dataset.derbyTrophy;
       delete gl.domElement.dataset.consigned;
       delete gl.domElement.dataset.consignedSold;
     };
-  }, [pots, consigned.pieces.length, sold, gl]);
-  if (pots.length === 0 && sold === 0) return null;
+  }, [pots, trophy, consigned.pieces.length, sold, gl]);
+  if (pots.length === 0 && !trophy && sold === 0) return null;
   const tiers = pots.length > 4 ? [0, 1] : [0];
   return (
     <group position={[0.5, 1.35, -2.8]} name="apartment-pottery">
@@ -801,6 +830,7 @@ function PotteryShelf() {
           </group>
         );
       })}
+      {trophy && <DerbyTrophy />}
       {sold > 0 && <SoldShelfCard count={sold} />}
     </group>
   );

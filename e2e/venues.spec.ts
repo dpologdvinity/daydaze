@@ -1741,6 +1741,74 @@ test("the marina: cast, strike, and the catch is called", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("Marina Derby: low-tier budget with six NPCs, enter, fish and place", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const errors = collectErrors(page);
+  await seedSave(page, { coins: 100 });
+  await page.goto(`${LOW}&room=marina&contest=marina-derby`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+
+  // Low-tier render budget check while the harbormaster + 5 anglers are active.
+  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
+  const budget = await page.evaluate(() => {
+    const dd: unknown = Reflect.get(window, "__dd");
+    if (typeof dd !== "object" || dd === null) {
+      throw new Error("missing __dd");
+    }
+    const renderer: unknown = Reflect.get(dd, "renderer");
+    if (typeof renderer !== "object" || renderer === null) {
+      throw new Error("missing __dd.renderer");
+    }
+    const info: unknown = Reflect.get(renderer, "info");
+    if (typeof info !== "object" || info === null) {
+      throw new Error("missing __dd.renderer.info");
+    }
+    const render: unknown = Reflect.get(info, "render");
+    if (typeof render !== "object" || render === null) {
+      throw new Error("missing __dd.renderer.info.render");
+    }
+    const calls: unknown = Reflect.get(render, "calls");
+    const triangles: unknown = Reflect.get(render, "triangles");
+    return {
+      calls: typeof calls === "number" ? calls : -1,
+      triangles: typeof triangles === "number" ? triangles : -1,
+    };
+  });
+  expect(budget.calls).toBeGreaterThanOrEqual(0);
+  expect(budget.calls).toBeLessThan(250);
+  expect(budget.triangles).toBeGreaterThanOrEqual(0);
+  expect(budget.triangles).toBeLessThan(600_000);
+
+  // Open Derby tab, enter the derby, verify data-derby="entered".
+  await page.getByRole("tab", { name: "Derby" }).click();
+  const derbyPanel = page.getByRole("region", { name: "Marina Derby" });
+  await expect(derbyPanel).toHaveAttribute("data-derby", "open");
+  await derbyPanel.getByRole("button", { name: /^Enter / }).click();
+  await expect(derbyPanel).toHaveAttribute("data-derby", "entered");
+
+  // Switch back to Fishing and complete a 5-cast trip.
+  await page.getByRole("tab", { name: "Fishing" }).click();
+  const fishingPanel = page.getByRole("region", { name: "Fishing" });
+  await fishingPanel.getByRole("button", { name: "Go fishing" }).click();
+  const actionBtn = fishingPanel.getByRole("button", {
+    name: /^(Cast|Strike!)$/,
+  });
+  const goFishingBtn = fishingPanel.getByRole("button", { name: "Go fishing" });
+  await expect(async () => {
+    if (await goFishingBtn.isVisible()) return;
+    if (await actionBtn.isVisible()) await actionBtn.click({ timeout: 15_000 });
+    throw new Error("derby fishing trip still running");
+  }).toPass({ timeout: 240_000, intervals: [300] });
+
+  // Verify Derby result card reports done + a valid 1-6 placing.
+  await page.getByRole("tab", { name: "Derby" }).click();
+  await expect(derbyPanel).toHaveAttribute("data-derby", "done");
+  await expect(derbyPanel).toHaveAttribute("data-derby-place", /^[1-6]$/);
+  expect(errors).toEqual([]);
+});
+
 test("the boardwalk pier: cast and leave fishing", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
