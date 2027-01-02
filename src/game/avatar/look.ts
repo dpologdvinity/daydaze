@@ -67,6 +67,9 @@ export const SKINS = [
  * the closet offers "original" for it (see `hasOriginalHairColor`).
  */
 export const HAIR_STYLES = [
+  { id: "swept-spikes", sourceColor: true, label: "Swept spikes" },
+  { id: "sleek-back-crop", sourceColor: true, label: "Sleek back crop" },
+  { id: "soft-swept-bob", sourceColor: true, label: "Soft swept bob" },
   { id: "waves", sourceColor: true, label: "Glossy waves" },
   { id: "ponytail", label: "Snatched pony" },
   { id: "buns", label: "Double buns" },
