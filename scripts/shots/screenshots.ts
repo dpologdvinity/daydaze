@@ -1175,6 +1175,119 @@ function sceneStats(raw: string): { calls: number; tris: number } {
 /** The shot registry: one entry per named shot (the tokens `shot-plan.ts` and PR shot
  * requests refer to). Entries are plain objects or built by the helpers above
  * (strips, sheets, lineup shots). The runner at the bottom of this file drives them. */
+/** A controlled room snapshot for review captures only. The running marker
+ * and lobby come from the same protocol the live two-player browser test uses. */
+function museumRelayReview(phase: "lobby" | "running") {
+  const self = "g_" + "a".repeat(20);
+  const peer = "g_" + "b".repeat(20);
+  return {
+    query: "room=city&at=-262,15.9&online=1&join=city.1&quality=low&time=12:00",
+    before: async (page: Page) => {
+      await page.route("**/api/**", (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === "/api/me")
+          return route.fulfill({
+            json: { id: self, name: "Dusty", isGuest: true, isAdmin: false },
+          });
+        if (pathname === "/api/rooms/city")
+          return route.fulfill({
+            json: { pick: 1, copies: [{ copy: 1, count: 1, full: false }] },
+          });
+        return route.fulfill({ status: 404, body: "{}" });
+      });
+      await page.routeWebSocket(/\/ws\/room\/city\/\d+/, (socket) => {
+        socket.onMessage((raw) => {
+          if (typeof raw !== "string") return;
+          const message: unknown = JSON.parse(raw);
+          if (!message || typeof message !== "object" || !("type" in message))
+            return;
+          if (message.type === "join") {
+            socket.send(
+              JSON.stringify({
+                type: "snapshot",
+                roomId: "city",
+                entities: [
+                  {
+                    id: peer,
+                    x: -265,
+                    z: 19.2,
+                    yaw: 0,
+                    action: "idle",
+                    timestamp: Date.now(),
+                  },
+                ],
+                time: Date.now(),
+              }),
+            );
+            socket.send(
+              JSON.stringify({
+                type: "profile",
+                roomId: "city",
+                id: peer,
+                name: "Vela",
+                look: DEFAULT_LOOK,
+              }),
+            );
+          } else if (message.type === "activity") {
+            socket.send(
+              JSON.stringify({
+                type: "activity-state",
+                roomId: "city",
+                epoch: "museum-review",
+                session: {
+                  id: 1,
+                  round: 1,
+                  mode: "museum-relay",
+                  host: self,
+                  phase,
+                  deadline:
+                    Date.now() + (phase === "running" ? 30_000 : 120_000),
+                  members: [
+                    {
+                      id: self,
+                      role: "west-gallery",
+                      ready: true,
+                      completed: false,
+                    },
+                    {
+                      id: peer,
+                      role: "east-gallery",
+                      ready: true,
+                      completed: false,
+                    },
+                  ],
+                  result: null,
+                },
+                invite: null,
+              }),
+            );
+          }
+        });
+      });
+    },
+    act: async (page: Page) => {
+      await expect(page.locator("canvas")).toHaveAttribute(
+        "data-walk-in",
+        "museum",
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/net/session.ts').then(m => m.onlineSession()?.sendActivity({ action: 'sync' }))",
+      );
+      const panel = page.getByRole("dialog", { name: "Museum Relay" });
+      await expect(panel).toBeVisible({ timeout: 120_000 });
+      if (phase === "running")
+        await expect(
+          panel.getByRole("button", { name: "Walk to checkpoint" }),
+        ).toBeEnabled({ timeout: 120_000 });
+      else
+        await expect(
+          panel.getByRole("button", { name: "Start round" }),
+        ).toBeEnabled({ timeout: 120_000 });
+    },
+  };
+}
+
 const SHOTS: {
   name: string;
   query: string;
@@ -2294,6 +2407,8 @@ const SHOTS: {
   },
   { name: "skate-diner", query: "room=skate-diner&time=12:00&date=2026-12-23" },
   { name: "museum", query: "room=museum" },
+  { name: "museum-relay-lobby", ...museumRelayReview("lobby") },
+  { name: "museum-relay-round", ...museumRelayReview("running") },
   {
     name: "museum-donations",
     query: "room=museum&quality=low&at=-2.9,3.6",

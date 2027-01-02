@@ -782,3 +782,54 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+/* Museum Relay sits apart from the exhibit controls. A compact, scrollable
+   body keeps the actual 3D gallery and checkpoint path available. */
+.ui-panel.museum-relay-panel {
+  position: fixed;
+  top: 96px;
+  bottom: auto;
+  left: var(--gutter);
+  right: auto;
+  width: min(340px, calc(100vw - 2 * var(--gutter)));
+  max-height: min(66vh, 520px);
+}
+.museum-relay-panel .relay-round {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+.museum-relay-panel .relay-members {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.museum-relay-panel .relay-members li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-bottom: 1px solid var(--hairline);
+  padding: 0.4rem 0;
+}
+.museum-relay-panel .relay-hint,
+.museum-relay-panel .relay-members span {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+.museum-relay-panel .relay-peers {
+  display: grid;
+  gap: 0.3rem;
+}
+.museum-relay-panel .relay-clock {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .ui-panel.museum-relay-panel:not(.ui-sheet) {
+    top: calc(var(--gutter) + env(safe-area-inset-top));
+    max-height: 45dvh;
+    z-index: calc(var(--z-panel) + 1);
+  }
+}

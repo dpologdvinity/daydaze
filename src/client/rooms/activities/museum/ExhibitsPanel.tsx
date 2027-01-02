@@ -5,6 +5,8 @@ import { useEffect, type JSX } from "react";
 import { EXHIBITS } from "../../../../game/venues/outdoors/museum.ts";
 import { useEndOnUnmount } from "../../shared/useNow.ts";
 import { playMuseumCue, preloadMuseumSounds } from "./museumAudio.ts";
+import { ONLINE } from "../../../net/session.ts";
+import { openMuseumRelay } from "../../../net/museumRelay.ts";
 import { look, tour } from "./tour.ts";
 
 // Module-level so its identity is stable for `useEndOnUnmount`.
@@ -35,6 +37,11 @@ export function ExhibitsPanel(): JSX.Element {
       className="game-panel museum-panel"
       aria-label="Exhibits"
     >
+      {ONLINE && focus === null && (
+        <button type="button" onClick={() => openMuseumRelay()}>
+          Museum Relay
+        </button>
+      )}
       {exhibit && focus !== null ? (
         <>
           <p className="game-call">

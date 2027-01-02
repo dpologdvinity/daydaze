@@ -730,6 +730,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/net\/TogetherPanel/, "together-invite"],
   [/^src\/client\/net\/CookOffInvite/, "cook-off-invite"],
   [/^src\/client\/net\/(PeerCard|peerCard)/, "peer-card"],
+  [
+    /^src\/client\/net\/(MuseumRelayPanel|museumRelay)/,
+    ["museum-relay-lobby", "museum-relay-round"],
+  ],
+  [
+    /^src\/client\/rooms\/activities\/museum\/MuseumRelayMarkers/,
+    ["museum-relay-round"],
+  ],
   // the dispensary menu and the pouch
   [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them

@@ -21,6 +21,9 @@ import { offerRide } from "./ride.ts";
 import { askToRace } from "./raceFriend.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";
+import { useWalkInVenue } from "../city/here.ts";
+import { relayPeers } from "../../net/museumRelay.ts";
+import { openMuseumRelay } from "./museumRelay.ts";
 import { mute, peerCard } from "./peerCard.ts";
 
 /** The report and ban reasons offered, sent to the server as plain text. */
@@ -39,6 +42,7 @@ const REASONS = [
  * note rather than throwing (`run`). Renders nothing while no card is open. */
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
+  const venue = useWalkInVenue();
   const { list } = friends.use();
   const fightVenue = useFightVenue();
   const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
@@ -75,6 +79,15 @@ export function PeerCard(): JSX.Element | null {
   };
   const muted = mutes.includes(open.id);
   const pronouns = session?.remotePlayers.get(open.id)?.look?.pronouns;
+  const relayEligible =
+    venue === "museum" &&
+    session?.status() === "open" &&
+    session.room()?.roomId === "city" &&
+    relayPeers(
+      session.remotePlayers.values(),
+      session.identity()?.id ?? null,
+      mutes,
+    ).some((peer) => peer.id === targetId);
   return (
     <Panel
       title={`${open.name}'s card`}
@@ -101,6 +114,17 @@ export function PeerCard(): JSX.Element | null {
           })
         }
       />
+      {relayEligible && (
+        <button
+          type="button"
+          onClick={() => {
+            openMuseumRelay(targetId);
+            close();
+          }}
+        >
+          Museum Relay with {targetName}
+        </button>
+      )}
       {friendship(list, open.id) === "friend" && (
         <button
           type="button"
