@@ -93,7 +93,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "wispy-bob": ["1", "chin", "none", "wispy", "loose"],
   "round-bob": ["1", "chin", "none", "blunt", "loose"],
   "swept-lob": ["2a", "chin", "left", "side-swept", "loose"],
-  "curly-top-bun": ["2a", "short", "none", "none", "tied"],
+  "curly-top-bun": ["2a", "short", "none", "none", "bun"],
   waves: ["2b", "mid-back", "middle", "none", "loose"],
   ponytail: ["1", "mid-back", "none", "none", "tied"],
   buns: ["1", "shoulder", "middle", "none", "bun"],
