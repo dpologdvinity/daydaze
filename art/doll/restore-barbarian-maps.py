@@ -36,6 +36,12 @@ def restore(path, textures):
     binary = original[28 + length:]
     match_source_color(doc)
     if textures is None:
+        # The distant model is a solid envelope, whereas the source consists
+        # of overlapping transparent cards. The source cutouts are retained
+        # on near hair but would punch unrelated holes in the envelope.
+        material = next(m for m in doc["materials"] if m["name"] == "hair_original_barbarian-long_0")
+        material["alphaMode"] = "OPAQUE"
+        material["pbrMetallicRoughness"]["baseColorFactor"][3] = 1
         write_glb(path, doc, binary)
         return
     replacements = []
@@ -94,7 +100,7 @@ def restore(path, textures):
 
 
 if __name__ == "__main__":
-    # Distant models retain their small atlases, only adjusting the root tint.
+    # Distant models retain their small atlases and use the solid envelope.
     folder = None if sys.argv[1] == "--color-only" else Path(sys.argv[1])
     for filename in sys.argv[2:]:
         restore(Path(filename), folder)

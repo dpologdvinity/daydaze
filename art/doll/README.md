@@ -105,7 +105,8 @@ triangles respectively with their small texture atlases. If a trial
 optimizer converted the source PNGs, restore them using
 `restore-barbarian-maps.py <source textures directory> <near GLBs>`.
 Run `restore-barbarian-maps.py --color-only <distant GLBs>` to match the
-distant root tint while keeping the smaller texture maps.
+distant root tint and keep the silhouette opaque while retaining the smaller
+texture maps.
 Generate the texture-only 1k twins with `hair-texture-variant.mjs` before
 running `split-large-hair-glb.py` on each near file and each 1k twin.
 The generated `-geometry.bin` companions must ship beside their GLBs;
