@@ -159,6 +159,12 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Game_8r, CC-BY: retain all nineteen authored sculpt chunks and maps.
+    "barbarian-long": {
+        "src": "hair-sketchfab-game-8r-hair-barbarianstylzed-free-44dda",
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "grow": 1.0, "lift": 0.003,
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
