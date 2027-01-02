@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # check-group.sh <main-sha> [<head-sha>...]: checks the combination the merge
 # train would land. In a temporary worktree at <main-sha> it merges each head
-# in order (none: main alone), then runs the commands of the required `ci`
-# jobs (lint, test, build in .github/workflows/ci.yml; a unit test keeps the
-# two lists equal): `npm ci`, the lint steps, `npm run test:coverage` (with its
+# in order (none: main alone), then runs the blocking commands of the required
+# `ci` jobs (lint, test, build in .github/workflows/ci.yml, skipping steps
+# marked `continue-on-error: true`; a unit test keeps the two lists equal):
+# `npm ci`, the lint steps, `npm run test:coverage` (with its
 # coverage thresholds), `npm run build` and `npm run perf:budget`. Exits 0 only
 # when every step passes. It runs on a clean CI checkout (so `npm ci` belongs
 # here) and removes the worktree on exit.
@@ -104,7 +105,7 @@ step npm run lint:md
 step npm run lint:dead
 step npm run lint:headers
 step npm run lint:deps
-step npm run lint:spelling
+# lint:spelling is advisory in ci.yml (continue-on-error: true) and excluded from verify
 step npm run format:check
 step npm run typecheck
 # the test job
