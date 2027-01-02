@@ -51,3 +51,18 @@ test("a bulky garment scales the fit without changing source geometry", () => {
   );
   assert.equal(source.getAttribute("position").getX(0), 0);
 });
+
+test("a collar drop moves all base positions downward without altering normals or sliders", () => {
+  const mesh = fixture();
+  const source = mesh.geometry;
+  applyJewelryFit(mesh, "over_top", 1, -0.012);
+  assert.ok(
+    Math.abs(mesh.geometry.getAttribute("position").getY(0) - 0.988) < 1e-6,
+  );
+  assert.equal(mesh.geometry.getAttribute("normal").getY(0), 1);
+  assert.equal(source.getAttribute("position").getY(0), 1);
+  assert.equal(
+    mesh.geometry.morphAttributes.position?.[1]?.getY(0),
+    source.morphAttributes.position?.[1]?.getY(0),
+  );
+});

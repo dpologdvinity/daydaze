@@ -11,6 +11,7 @@ export function applyJewelryFit(
   mesh: SkinnedMesh,
   fit: JewelryFit | null,
   scale = 1,
+  verticalOffset = 0,
 ) {
   if (fit === null || !mesh.geometry.morphTargetsRelative) return;
   const key = mesh.morphTargetDictionary?.[fit];
@@ -25,7 +26,9 @@ export function applyJewelryFit(
     for (let i = 0; i < base.count; i++) {
       for (let c = 0; c < 3; c++)
         positions[i * 3 + c] =
-          base.getComponent(i, c) + delta.getComponent(i, c) * scale;
+          base.getComponent(i, c) +
+          delta.getComponent(i, c) * scale +
+          (kind === "position" && c === 1 ? verticalOffset : 0);
     }
     geometry.setAttribute(kind, new Float32BufferAttribute(positions, 3));
   }

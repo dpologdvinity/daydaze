@@ -6,6 +6,7 @@ import { JEWELRY } from "./jewelry.ts";
 import {
   isJewelryFitProfiles,
   jewelryFitScale,
+  jewelryFitVerticalOffset,
   jewelryFit,
   type JewelryFitProfile,
 } from "./jewelryFit.ts";
@@ -259,4 +260,92 @@ test("bulky sleeves and chest thickness scale existing fit targets", () => {
   assert.equal(jewelryFitScale("over_sleeve", "wristL", {}, thick), 1);
   assert.equal(jewelryFitScale("over_top", "chest", {}, thick), 1);
   assert.equal(jewelryFitScale("over_outer", "chest", {}, thick), 1);
+});
+
+test("short collars clear a high neckline without changing an open neck", () => {
+  const maleHigh: JewelryFitProfile = {
+    ...profile,
+    drops: {
+      "velvet-choker": 0.002,
+      "chain-choker": -0.001,
+      heart: 0.06,
+      solitaire: 0.027,
+    },
+    garments: {
+      ...profile.garments,
+      "velour-hoodie": {
+        neckline: 0,
+        sleeveL: true,
+        sleeveR: true,
+        neckClearance: 0.02,
+        wristClearanceL: 0,
+        wristClearanceR: 0,
+      },
+    },
+  };
+  assert.equal(
+    jewelryFit("chain-choker", "neck", hoodie, maleHigh),
+    "over_top",
+  );
+  assert.equal(
+    jewelryFitVerticalOffset("velvet-choker", "neck", hoodie, maleHigh),
+    -0.018,
+  );
+  assert.equal(
+    jewelryFitVerticalOffset("chain-choker", "neck", hoodie, maleHigh),
+    -0.021,
+  );
+  assert.equal(
+    jewelryFitVerticalOffset("solitaire", "chest", hoodie, maleHigh),
+    -0.018,
+  );
+  assert.equal(jewelryFitVerticalOffset("heart", "chest", hoodie, maleHigh), 0);
+  assert.ok(
+    jewelryFitScale("over_top", "neck", hoodie, maleHigh, -0.018) > 2.5,
+  );
+  assert.equal(
+    jewelryFitVerticalOffset("velvet-choker", "neck", bandeau, maleHigh),
+    0,
+  );
+  const highOuter: JewelryFitProfile = {
+    ...maleHigh,
+    garments: {
+      ...maleHigh.garments,
+      puffer: {
+        neckline: -0.005,
+        sleeveL: true,
+        sleeveR: true,
+        neckClearance: 0.04,
+        wristClearanceL: 0.03,
+        wristClearanceR: 0.03,
+      },
+    },
+  };
+  assert.equal(
+    jewelryFitVerticalOffset(
+      "solitaire",
+      "chest",
+      { ...hoodie, ...puffer },
+      highOuter,
+    ),
+    -0.013,
+  );
+
+  assert.equal(
+    jewelryFitVerticalOffset("solitaire", "chest", tee, maleHigh),
+    -0.025,
+  );
+  assert.equal(
+    jewelryFitVerticalOffset("solitaire", "wristL", hoodie, maleHigh),
+    0,
+  );
+  assert.equal(
+    jewelryFitVerticalOffset(
+      "solitaire",
+      "chest",
+      { ...hoodie, ...puffer },
+      maleHigh,
+    ),
+    -0.018,
+  );
 });

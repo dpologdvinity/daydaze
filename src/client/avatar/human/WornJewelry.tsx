@@ -18,6 +18,7 @@ import {
   isJewelryFitProfiles,
   jewelryFit,
   jewelryFitScale,
+  jewelryFitVerticalOffset,
   type JewelryFitProfiles,
   type JewelryFitProfile,
 } from "../../../game/avatar/jewelryFit.ts";
@@ -232,11 +233,17 @@ function buildJewelry(
     const fit = profile
       ? jewelryFit(file.piece, file.slot, wear, profile)
       : null;
+    const verticalOffset = profile
+      ? jewelryFitVerticalOffset(file.piece, file.slot, wear, profile)
+      : 0;
     for (const mesh of rebound(scene, bones)) {
       applyJewelryFit(
         mesh,
         fit,
-        fit && profile ? jewelryFitScale(fit, file.slot, wear, profile) : 1,
+        fit && profile
+          ? jewelryFitScale(fit, file.slot, wear, profile, verticalOffset)
+          : 1,
+        verticalOffset,
       );
       const role = Array.isArray(mesh.material) ? "" : mesh.material.name;
       // The lace's holes and detail come from its original UV texture.

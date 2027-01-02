@@ -1549,7 +1549,13 @@ function Lab() {
                       })
                     : undefined
                 }
-                seed={shot === "builds" || hairReviewPair ? 0 : i}
+                seed={
+                  shot === "builds" ||
+                  hairReviewPair ||
+                  shot.startsWith("jewel-fit-")
+                    ? 0
+                    : i
+                }
                 body={
                   shot === "builds"
                     ? { ...bodyParams, weight: i * 50 }
