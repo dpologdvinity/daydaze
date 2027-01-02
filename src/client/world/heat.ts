@@ -13,6 +13,7 @@ import {
   courierDeliveryHeat,
   courierHeatFloor,
 } from "../../game/city/events/courier.ts";
+import { alarmHeat } from "../../game/heist/stealth.ts";
 import { courierDesk } from "../city/events/courierDesk.ts";
 import type { JailSave } from "../../game/jail/jail.ts";
 import { createStore } from "../rooms/shared/store.ts";
@@ -79,5 +80,11 @@ export function courierHeat(): void {
 /** Ease heat after a successful courier delivery. */
 export function lowerCourierHeat(): void {
   heat.state = courierDeliveryHeat(heat.state);
+  publish(wantedHud.get().inSight);
+}
+
+/** Raise wanted heat to at least `minStars` when a venue heist alarm trips. */
+export function heistAlarmHeat(minStars = 3): void {
+  heat.state = alarmHeat(heat.state, minStars);
   publish(wantedHud.get().inSight);
 }

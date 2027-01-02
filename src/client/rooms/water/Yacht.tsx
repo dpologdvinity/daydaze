@@ -46,6 +46,7 @@ import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
 import { buildYachtExtras } from "./yacht/build.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
+import { VenueHeist } from "../shared/GuardCone.tsx";
 
 // ─── palette ────────────────────────────────────────────────────────────────
 // Materials built once at module load, shared and never disposed.
@@ -657,7 +658,7 @@ function BarSign(): JSX.Element {
  */
 export function Yacht({
   onPick,
-  player: _,
+  player,
 }: {
   onPick: PickHandler;
   player: Player;
@@ -857,6 +858,9 @@ export function Yacht({
 
         {/* NPCs: captain, crew, DJ, dancers */}
         <YachtNpcs />
+
+        {/* Backroom cabin vault stealth heist */}
+        <VenueHeist room="yacht" player={player} />
       </group>
 
       {/* Portal pads (gangway exit on the stern) */}
