@@ -362,6 +362,15 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
     },
+    # Replace the generated Coils style with MotionStudioArts' short
+    # fuzzy coily hair, including its authored scalp and original textures.
+    "coils": {
+        "src": "hair-sketchfab-motionstudioarts-black-short-hairs-fuzzy-v2-b9519",
+        "ref": ["Object_6"], "cap": ["Sclup"], "underlay_cap": True,
+        "probe_cap": False, "textures": True, "original_maps": True,
+        "authored_normals": True, "tris": FULL, "lift": 0.003,
+        "crown_ease": 0.12,
+    },
     # Brown Kink Hairs 08: three authored FiberMesh layers over a scalp shell.
     "kinky-puff": {
         "src": "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b",

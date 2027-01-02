@@ -747,7 +747,6 @@ def _edges(ctx, solid):
 # volume (lift off the scalp); ids match HAIR_STYLES in src/game/avatar/look.ts
 STRAND_STYLES = {
     "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
-    "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),
     # a defined twist-out: loose spirals with lift, to the shoulder
     "twist-out": dict(length=0.3, count=480, curl=0.03, wave=0.02, volume=2.2),
 }
@@ -935,6 +934,8 @@ def _finish(ctx, parts, scalp):
             out.append(_spiral_distance_twin(ob))
         if sid == "high-pony":
             out.append(_spiral_distance_twin(ob, sid, 0.035))
+        if sid == "coils":
+            out.append(_spiral_distance_twin(ob, sid, 0.0065))
         if sid == "kinky-puff":
             out.append(_spiral_distance_twin(ob, sid, 0.0085))
         if sid == "mid-curly":
