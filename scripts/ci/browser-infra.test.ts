@@ -7,8 +7,9 @@ import { TOPICS, touches } from "./browser-infra.ts";
 
 test("test infrastructure is recognized", () => {
   for (const file of [
-    "e2e/city.spec.ts",
     "e2e/config/playwright.config.ts",
+    "e2e/client-helpers.ts",
+    "e2e/test-map.ts",
     ".github/workflows/playwright.yml",
     ".github/workflows/online-test.yml",
     ".github/actions/install-chromium/action.yml",
@@ -20,8 +21,11 @@ test("test infrastructure is recognized", () => {
   }
 });
 
-test("game code, docs and unrelated workflows are not infrastructure", () => {
+test("game code, individual specs, docs and unrelated workflows are not infrastructure", () => {
   for (const file of [
+    "e2e/city.spec.ts",
+    "e2e/venues.spec.ts",
+    "e2e/apartment-civic.spec.ts",
     "src/client/city/Street.tsx",
     "docs/agents/README.md",
     ".github/workflows/ci.yml",
@@ -36,7 +40,7 @@ test("game code, docs and unrelated workflows are not infrastructure", () => {
 
 test("one infrastructure file among others is enough", () => {
   assert.equal(
-    touches(["src/a.ts", " e2e/venues.spec.ts "], TOPICS.infra),
+    touches(["src/a.ts", " e2e/client-helpers.ts "], TOPICS.infra),
     true,
   );
 });
