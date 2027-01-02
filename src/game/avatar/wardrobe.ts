@@ -2031,11 +2031,11 @@ export function wearOf(look: {
   return decodeWear(look.wear) ?? outfitWear(look.outfit, look.outfitColor);
 }
 
-/** Render-only fitted shorts for short or open-front dresses whose hems can
+/** Render-only fitted shorts for the short sundress, whose hem can
  * lift in seated poses. Saved wear and the closet slot rules stay independent. */
 export function liningOf(wear: Wear): Worn | undefined {
   const dress = wear.dress;
-  if (wear.bottom || (dress?.id !== "sundress" && dress?.id !== "bathrobe")) {
+  if (wear.bottom || dress?.id !== "sundress") {
     return undefined;
   }
   return { id: "bikini-bottom-one", color: dress.color };
