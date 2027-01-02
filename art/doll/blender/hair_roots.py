@@ -69,6 +69,8 @@ SKIP = {
     "braided-mohawk",
     # The VP08 taper already includes a scalp layer.
     "curly-taper",
+    # The MotionStudioArts curls include their own textured scalp shell.
+    "spiral-curls",
     *hair_built.STYLE_IDS,
 }
 

@@ -24,6 +24,7 @@ export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
   "sidebob",
   "slick-back",
   "slick-pony",
+  "spiral-curls",
   "swept",
   "textured",
   "top-knot",

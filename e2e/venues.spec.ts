@@ -18,6 +18,8 @@
 // 18+ rooms add `?adult=1` (the dev flag; AGENTS.md age rules). Each test
 // asserts no console or page errors where it calls `collectErrors`.
 import { expect, test } from "@playwright/test";
+import { dayOf } from "../src/game/economy/challenges.ts";
+import { itemLabel, thriftFind } from "../src/game/economy/shop.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
@@ -949,30 +951,41 @@ test("Espresso Lab: the shift that reaches a new rank posts a promotion", async 
   expect(errors).toEqual([]);
 });
 
-test("Thrift Temple: buy a vintage dye and wear it", async ({ page }) => {
+// Thrift Temple sells only its find of the day (a half-price boutique outfit
+// that rotates with the real UTC day; shop-locked dyes are free, #1832), so
+// the tests look the find up instead of naming an item.
+const thriftDayFind = () => {
+  const item = thriftFind(dayOf(Date.now()));
+  return { item, label: itemLabel(item) };
+};
+
+test("Thrift Temple: buy the find of the day and wear it", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
+  const { item, label } = thriftDayFind();
+  await seedSave(page, { coins: 500 });
   await page.goto(`${LOW}&room=thrift-temple&time=12:00&date=2026-12-23`);
   await page
     .getByRole("button", { name: "Shop at Thrift Temple" })
     .click({ timeout: 150_000 });
   const shop = page.getByRole("dialog", { name: "Thrift Temple" });
-  const row = shop.getByRole("listitem").filter({ hasText: "Mustard" });
+  const row = shop.getByRole("listitem").filter({ hasText: label });
   await row.getByRole("button", { name: "Buy" }).click();
   await expect(row.getByRole("button", { name: "Wear" })).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("daydaze-save-v1") ?? ""),
     )
-    .toContain("#c9a227");
+    .toContain(`"${item.id}"`);
   expect(errors).toEqual([]);
 });
 
-test("Thrift Temple: pocketing a dye starts a pursuit that can end in jail", async ({
+test("Thrift Temple: pocketing the find starts a pursuit that can end in jail", async ({
   page,
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
+  const { item, label } = thriftDayFind();
   await page.goto(
     `${LOW}&room=thrift-temple&time=12:00&date=2026-12-23&debug=1`,
   );
@@ -980,8 +993,8 @@ test("Thrift Temple: pocketing a dye starts a pursuit that can end in jail", asy
     .getByRole("button", { name: "Shop at Thrift Temple" })
     .click({ timeout: 150_000 });
   const shop = page.getByRole("dialog", { name: "Thrift Temple" });
-  await shop.getByRole("button", { name: "Pocket Olive" }).click();
-  const lift = shop.getByRole("region", { name: "Lifting Olive" });
+  await shop.getByRole("button", { name: `Pocket ${label}` }).click();
+  const lift = shop.getByRole("region", { name: `Lifting ${label}` });
   // the clerk faces the floor one turn in six, and not this one
   await expect(lift.getByRole("list", { name: "Who's looking" })).toContainText(
     "away",
@@ -990,13 +1003,13 @@ test("Thrift Temple: pocketing a dye starts a pursuit that can end in jail", asy
   await lift.getByRole("button", { name: "Walk out" }).click();
   await expect(shop.getByRole("status")).toContainText("You walked out with");
   await lift.getByRole("button", { name: "Back to the shelves" }).click();
-  const row = shop.getByRole("listitem").filter({ hasText: "Olive" });
+  const row = shop.getByRole("listitem").filter({ hasText: label });
   await expect(row.getByRole("button", { name: "Wear" })).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("daydaze-save-v1") ?? ""),
     )
-    .toContain('"stolen":{"#6b7a2a":"thrift-store"}');
+    .toContain(`"stolen":{"${item.id}":"thrift-store"}`);
   await expect(
     page.getByRole("status", { name: "Wanted level" }),
   ).toContainText("2 of 5 stars");

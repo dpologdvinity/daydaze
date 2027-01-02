@@ -7,6 +7,10 @@
 # fixed automatically. The name must stay exactly "autofix.ci": the app uses
 # it to identify the workflow.
 name: autofix.ci
+# Permissions: contents: read only. The push back to the PR is made by the
+# autofix.ci GitHub App (the last step), not by this token, so the job needs
+# no write scope and no repository secret. The per-ref concurrency group
+# cancels a run superseded by a newer push. Nothing calls this file.
 on:
   pull_request:
     branches: [main]

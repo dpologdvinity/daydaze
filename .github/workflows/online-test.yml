@@ -7,6 +7,9 @@ name: online-test
 # cancels: one run executes, one waits and older waiting runs are dropped, so a
 # burst of merges costs two runs and the last tests main's head (the runner
 # budget, docs/agents/README.md). nightly-online.yml still runs nightly on main.
+# Not a required check. Permissions: contents: read; no secrets (the Worker
+# runs locally, with no Cloudflare credentials). Called by playwright.yml
+# (the `online` job) and nightly-online.yml runs the same suite on a schedule.
 on:
   push:
     branches: [main]
@@ -34,6 +37,8 @@ permissions:
   contents: read
 jobs:
   online-shard:
+    # Two shards of the online suite; fail-fast is off so one red shard still
+    # lets the other finish and upload its report.
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +52,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Local composite action: Playwright Chromium with apt retries (issue #841).
       - uses: ./.github/actions/install-chromium
       # Leave time to upload traces when the browser step runs out of time.
       - timeout-minutes: 32

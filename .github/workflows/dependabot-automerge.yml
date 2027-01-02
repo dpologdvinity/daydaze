@@ -7,6 +7,12 @@ name: Dependabot auto-merge
 # pull_request_target gives Dependabot's PR a token that can enable auto-merge;
 # the job never checks out or runs the PR's code, and uses no third-party
 # actions (so there is nothing to pin).
+# Not a required check and no secrets: the default GITHUB_TOKEN arms
+# auto-merge. The workflow-level `permissions: {}` drops every scope; only the
+# job below asks for contents: write and pull-requests: write, which
+# `gh pr merge --auto` needs. The `if:` pins the PR to a same-repository
+# Dependabot npm branch titled for the minor-and-patch group, so nothing a
+# human or a fork opens can reach the merge command. Nothing calls this file.
 on:
   pull_request_target:
     branches: [main]

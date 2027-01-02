@@ -7,6 +7,8 @@ name: sw-test
 # never cancels: one run executes, one waits and older waiting runs are
 # dropped, so a burst of merges costs two runs (docs/agents/README.md, "Runner
 # budget").
+# Not a required check. Permissions: contents: read; no secrets. Called by
+# playwright.yml (the `sw` job) on opted-in pull requests.
 on:
   push:
     branches: [main]
@@ -41,7 +43,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Exact lockfile install; the suite builds and previews the production client itself.
       - run: npm ci
+      # Local composite action: Playwright Chromium with apt retries (issue #841).
       - uses: ./.github/actions/install-chromium
       - run: npm run test:e2e:sw
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

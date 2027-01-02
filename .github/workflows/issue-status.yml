@@ -12,6 +12,12 @@ name: issue-status
 # pull_request_target gives the job a token that may label; it checks out
 # only main's scripts/issue-status.sh, never the PR's code, and PR bodies are
 # read only through env and the API.
+# Not a required check, no secrets: the default GITHUB_TOKEN labels. The
+# workflow-level `permissions: {}` drops every scope; each job asks only for
+# what it uses (issues: write to label, pull-requests: read to list the PRs
+# that link the issue). Jobs: `linked` extracts the issue numbers from the PR
+# body, `from-pull-request` recomputes each of them, `from-issue` handles the
+# issue's own events. Nothing calls this file.
 on:
   issues:
     types: [opened, reopened, closed]
