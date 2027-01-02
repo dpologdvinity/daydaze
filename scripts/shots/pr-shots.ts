@@ -95,6 +95,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "city-storm",
     "city-blackout",
   ],
+  "PopupPerformance.tsx": ["city-street-performer", "city-flashmob"],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections", "fish-journal"],

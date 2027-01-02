@@ -524,3 +524,18 @@ header.venue {
     right: calc(16px + env(safe-area-inset-right));
   }
 }
+
+/* The same text cue is readable without sound or animation. */
+.popup-performance {
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid rgb(255 207 106 / 0.45);
+  border-radius: 9px;
+}
+
+.popup-performance-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

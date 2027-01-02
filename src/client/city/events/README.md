@@ -48,3 +48,12 @@ every three slots; the plaza location and stock are deterministic.
 offers a location, countdown and action. Signed-in attendance uses the
 existing city-event progress endpoint. The traveling merchant sells one
 personal, half-price wardrobe find through the current thrift wallet rules.
+
+Sidewalk Spotlight and Plaza Afterglow now offer a four-cue routine within
+8 m of the host. Every client reads the same wall-clock cue, and each opt-in
+player visibly performs their chosen moves using ordinary replicated avatar
+motion, including offline solo play. Moving away, closing the card, changing
+connection, leaving the city or the end of the occurrence clears the routine.
+The short percussive backing uses the music bus and fades with distance.
+Completion opens the existing once-per-occurrence attendance claim. There is
+no group score or extra reward, and replay is available without additional XP.

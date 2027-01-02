@@ -18,6 +18,7 @@
 // Naming: `tagOnA` is the peer name tag shown on A's screen (that is, B's tag
 // as A sees it); `tagOnB` is A's tag as seen on B's screen.
 import { dockAction } from "./dock.ts";
+import { popupSlotFrom, popupSite } from "../src/game/city/events/popups.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 /** Init script: the first-visit walkthrough would cover the HUD, so mark it done. */
@@ -808,4 +809,36 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
     timeout: 120_000,
   });
   await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
+});
+
+test("two plaza party players opt into the same visible dance routine", async ({
+  browser,
+}) => {
+  const slot = popupSlotFrom("popup-party", 1000);
+  const [x, z] = popupSite(slot).where;
+  const a = await player(browser, "&popup-party=20", `room=city&at=${x},${z}`);
+  const b = await player(
+    browser,
+    "&popup-party=20",
+    `room=city&at=${x + 2},${z}`,
+  );
+  const partyA = a.getByRole("status", { name: "Plaza Afterglow" });
+  const partyB = b.getByRole("status", { name: "Plaza Afterglow" });
+  const peerA = a.locator(".peer-tag");
+  const peerB = b.locator(".peer-tag");
+  await expect(peerA).toHaveCount(1, { timeout: 120_000 });
+  await expect(peerB).toHaveCount(1, { timeout: 120_000 });
+  await partyA.getByRole("button", { name: "Join the routine" }).click();
+  await partyB.getByRole("button", { name: "Join the routine" }).click();
+  await expect(peerA).toHaveAttribute("data-doing", "dance", {
+    timeout: 60_000,
+  });
+  await expect(peerB).toHaveAttribute("data-doing", "dance", {
+    timeout: 60_000,
+  });
+  await partyA.getByRole("button", { name: "Leave routine" }).click();
+  await expect(peerB).toHaveAttribute("data-doing", "idle", {
+    timeout: 60_000,
+  });
+  await expect(peerA).toHaveAttribute("data-doing", "dance");
 });

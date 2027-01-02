@@ -181,7 +181,7 @@ import { playSoundFile } from "../audio/soundFiles.ts";
 import { isPopupKind } from "../game/city/events/popups.ts";
 import { buyPopupItem } from "../game/city/events/popupMerchant.ts";
 import { popupClocks } from "./city/events/eventClocks.ts";
-import { playCheer, playFanfare } from "../audio/worldSounds.ts";
+import { playFanfare } from "../audio/worldSounds.ts";
 import {
   applyPrize,
   finishShift,
@@ -1392,6 +1392,15 @@ export function App() {
   const tag = useRef<HTMLDivElement>(null);
   const [mood, setMood] = useState<Mood>("idle");
   const [dance, setDance] = useState<DanceMoveId>("groove");
+  // Plaza routine moves use the ordinary replicated avatar dance state.
+  const performPopupMove = useCallback((move: DanceMoveId | null) => {
+    if (move === null)
+      setMood((current) => (current === "dance" ? "idle" : current));
+    else {
+      setDance(move);
+      setMood("dance");
+    }
+  }, []);
   const [holds, setHolds] = useState<Holds>(DEFAULT_HOLDS);
   const [view, setView] = useState<View>(flags.view ?? "room");
   const [chat, setChat] = useState<{ text: string; at: number } | null>(null);
@@ -2248,6 +2257,8 @@ export function App() {
                 venue === "city" && !driving.session && !driving.passenger
               }
               claimed={save.progression.city}
+              onPerformanceMove={performPopupMove}
+              performanceConnected={nightOnline}
               wardrobe={save.wardrobe}
               coins={save.coins}
               onBuy={(event, id) => {
@@ -2308,8 +2319,6 @@ export function App() {
                         : current,
                     );
                   }
-                  if (event.kind === "street-performer") playCheer(0.5);
-                  if (event.kind === "popup-party") setMood("dance");
                   return;
                 }
                 setSave((s) => rewardCityEvent(s, event));
