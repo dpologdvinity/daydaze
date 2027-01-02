@@ -33,7 +33,11 @@ import {
   cleanSecretJournal,
   type SecretJournal,
 } from "./hobbies/secretChains.ts";
-import { cleanPerfumery, type PerfumeryJournal } from "./hobbies/perfumery.ts";
+import {
+  cleanPerfumery,
+  missingPerfumeryRuns,
+  type PerfumeryJournal,
+} from "./hobbies/perfumery.ts";
 import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -229,7 +233,7 @@ export type SaveV1 = {
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
   /** The Blowout Bar's fragrances: collected bottles, the worn one and commissions done. */
-  perfumery?: PerfumeryJournal;
+  perfumery?: PerfumeryJournal | undefined;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -540,13 +544,15 @@ export function adoptStoredSave(
   // material stocks too, so merged records never outrun their ingredients.
   if (
     missingCookingRuns(current.cooking, merged.cooking) ||
-    missingCraftRuns(current.crafts, merged.crafts)
+    missingCraftRuns(current.crafts, merged.crafts) ||
+    missingPerfumeryRuns(current.perfumery, stored.perfumery)
   ) {
     const materials = mergeHobbyUpload(stored, current, false);
     merged = {
       ...merged,
       cooking: materials.cooking,
       crafts: materials.crafts,
+      perfumery: materials.perfumery,
       pots: materials.pots,
       pottery: materials.pottery,
       farm: { ...merged.farm, groceries: materials.farm.groceries },

@@ -24,6 +24,11 @@ import {
   type Face,
 } from "../../src/game/avatar/look.ts";
 import { GARMENTS } from "../../src/game/avatar/wardrobe.ts";
+import {
+  brewFragrance,
+  equipFragrance,
+  RECIPES,
+} from "../../src/game/hobbies/perfumery.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import { SEATS, homeSeats } from "../../src/game/seats.ts";
 import { CHAT_GROUPS } from "../../src/game/city/crowd/chatGroups.ts";
@@ -2317,6 +2322,40 @@ const SHOTS: {
     },
   },
   { name: "salon", query: "room=salon&time=12:00&date=2026-12-23" },
+  {
+    name: "salon-fragrance",
+    query: "room=salon&time=12:00&date=2026-12-23",
+    live: true,
+    act: async (page) => {
+      const save = createDefaultSave("Dusty");
+      for (const crop of RECIPES.dewdrop.notes) save.garden.produce[crop] = 3;
+      const brew = brewFragrance(
+        save,
+        {
+          notes: RECIPES.dewdrop.notes,
+          balance: RECIPES.dewdrop.balance,
+          color: "rose-quartz",
+          first: 0,
+          second: 0,
+        },
+        "shot-fragrance",
+      );
+      if (!brew.ok) throw new Error("Could not prepare fragrance preview");
+      const equipped = equipFragrance(brew.save, "dewdrop");
+      if (!equipped) throw new Error("Could not equip fragrance preview");
+      await page.evaluate(
+        (data) => localStorage.setItem("daydaze-save-v1", data),
+        serializeSave({ ...equipped, onboarded: true }),
+      );
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Blend a fragrance" })
+        .click({ timeout: 150_000 });
+      await page
+        .getByRole("button", { name: "Stop wearing Morning Dewdrop" })
+        .waitFor();
+    },
+  },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
   {

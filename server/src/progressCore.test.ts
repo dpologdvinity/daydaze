@@ -2,6 +2,7 @@
 // personal bests, weekly boards and the first import of a local save.
 import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
 import { test } from "node:test";
+import { RECIPES } from "../../src/game/hobbies/perfumery.ts";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
 import {
@@ -1380,15 +1381,15 @@ test("secret chain pays its known Fame milestone exactly once for an account", (
 test("perfumery pays recipe, mastery and commission milestones once for an account", () => {
   const save = createDefaultSave("Mango");
   save.perfumery = {
-    recipes: {
-      dewdrop: {
-        brews: 6,
-        stars: 3,
-        color: "rose-quartz",
-        first: 0,
-        second: 0,
-      },
-    },
+    recipes: {},
+    receipts: Array.from({ length: 6 }, (_, index) => ({
+      id: `brew-${index}`,
+      recipe: "dewdrop",
+      balance: RECIPES.dewdrop.balance,
+      color: "rose-quartz",
+      first: 0,
+      second: 0,
+    })),
     equipped: null,
     commissions: ["garden-wedding", "sweet-shop"],
   };

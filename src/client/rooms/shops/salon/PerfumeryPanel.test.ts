@@ -9,7 +9,7 @@ import {
   NOTE_FAMILY,
   RECIPES,
   RECIPE_IDS,
-  brewFragrance,
+  brewFragrance as brew,
   equipFragrance,
   fulfillCommission,
   restyleBottle,
@@ -17,6 +17,13 @@ import {
   type BrewResult,
   type RecipeId,
 } from "../../../../game/hobbies/perfumery.ts";
+
+let brewNumber = 0;
+const brewFragrance = <T extends Parameters<typeof brew>[0]>(
+  save: T,
+  request: unknown,
+  id = `test-brew-${++brewNumber}`,
+) => brew(save, request, id);
 import { GARDEN_CROP_IDS } from "../../../../game/venues/outdoors/garden.ts";
 import { createDefaultSave, type SaveV1 } from "../../../../game/save.ts";
 

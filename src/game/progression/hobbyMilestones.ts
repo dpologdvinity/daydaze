@@ -68,7 +68,10 @@ import {
   MASTER_BREWS,
   RECIPE_IDS,
   commissionReady,
-  mergePerfumery,
+  cleanPerfumery,
+  mergePerfumerySave,
+  missingPerfumeryRuns,
+  refundPerfumeryRuns,
   type PerfumeryJournal,
 } from "../hobbies/perfumery.ts";
 
@@ -93,7 +96,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
-    perfumery?: PerfumeryJournal;
+    perfumery?: PerfumeryJournal | undefined;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -178,6 +181,7 @@ function cropMilestones<T extends CropId | GardenCropId>(
 function perfumeryMilestones(
   journal: PerfumeryJournal | undefined,
 ): HobbyMilestone[] {
+  journal = cleanPerfumery(journal);
   if (!journal) return [];
   return [
     ...RECIPE_IDS.flatMap((id): HobbyMilestone[] => {
@@ -334,9 +338,28 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
   incoming: HobbyRecords,
   known?: KnownHobbyReceipt,
 ): T {
+  // Harvest reconciliation caps a receipt by the incoming stock. Restore
+  // spends that will be replayed, so a freshly harvested crop used in the
+  // same upload remains available for the corresponding validated receipt.
+  const cropSource = missingPerfumeryRuns(incoming.perfumery, base.perfumery)
+    ? refundPerfumeryRuns(
+        refundCraftRuns(
+          refundCookingRuns(
+            incoming,
+            base.cooking,
+            incoming.cooking,
+            known ? (id) => known("home-cooking", id) : undefined,
+          ),
+          base.crafts,
+          incoming.crafts,
+          known ? (id) => known("crafting", id) : undefined,
+        ),
+        base.perfumery,
+      )
+    : incoming;
   const crops = mergeCropRecords(
     mergeRestorationProjects(base, incoming),
-    incoming,
+    cropSource,
   );
   const fishJournal = mergeFishJournals(
     crops.fishJournal,
@@ -352,10 +375,8 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
-  const perfumery = mergePerfumery(crops.perfumery, incoming.perfumery);
   const merged =
     secretChains === crops.secretChains &&
-    perfumery === crops.perfumery &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
     finds === crops.finds &&
@@ -368,7 +389,6 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
-          ...(perfumery ? { perfumery } : {}),
         };
   const cooked = mergeCookingSave(
     merged,
@@ -376,10 +396,13 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     known ? (id) => known("home-cooking", id) : undefined,
   );
   return mergeMuseumDonations(
-    mergeCraftSave(
-      cooked,
-      incoming.crafts,
-      known ? (id) => known("crafting", id) : undefined,
+    mergePerfumerySave(
+      mergeCraftSave(
+        cooked,
+        incoming.crafts,
+        known ? (id) => known("crafting", id) : undefined,
+      ),
+      incoming.perfumery,
     ),
     incoming,
   );
@@ -393,10 +416,13 @@ export function rebaseHobbyMaterials<T extends HobbyRecords>(
   accepted: T,
 ): T {
   if (current === accepted) return current;
-  const refunded = refundCraftRuns(
-    refundCookingRuns(current, uploaded.cooking, current.cooking),
-    uploaded.crafts,
-    current.crafts,
+  const refunded = refundPerfumeryRuns(
+    refundCraftRuns(
+      refundCookingRuns(current, uploaded.cooking, current.cooking),
+      uploaded.crafts,
+      current.crafts,
+    ),
+    uploaded.perfumery,
   );
   const groceries = { ...accepted.farm.groceries };
   const produce = { ...accepted.garden.produce };
@@ -438,6 +464,7 @@ export function rebaseHobbyMaterials<T extends HobbyRecords>(
       ...current,
       cooking: accepted.cooking,
       crafts: accepted.crafts,
+      perfumery: accepted.perfumery,
       pots,
       pottery: pots.at(-1) ?? null,
       farm: { ...current.farm, groceries },
@@ -446,8 +473,10 @@ export function rebaseHobbyMaterials<T extends HobbyRecords>(
     current.cooking,
     (id) => handledRecipes.has(id),
   );
-  const reconciled = mergeCraftSave(cooked, current.crafts, (id) =>
-    handledCrafts.has(id),
+  const reconciled = mergePerfumerySave(
+    mergeCraftSave(cooked, current.crafts, (id) => handledCrafts.has(id)),
+    current.perfumery,
+    new Set(uploaded.perfumery?.receipts?.map((entry) => entry.id)),
   );
   if (reconciled.pots.length <= SHELF_CAP) return reconciled;
   const kept = reconciled.pots.slice(-SHELF_CAP);
@@ -476,7 +505,44 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   const knownCraft = known ? (id: string) => known("crafting", id) : undefined;
   if (hobbiesOnly)
     return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
-  const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
+  // Reconstruct from the canonical pantry whenever the two ledgers differ.
+  // Harvest receipts replay before cooking, crafting and perfumery, so a new
+  // brew can use a crop harvested in the same upload. Existing debits stay paid.
+  if (
+    missingPerfumeryRuns(incoming.perfumery, stored.perfumery) ||
+    missingPerfumeryRuns(stored.perfumery, incoming.perfumery) ||
+    JSON.stringify(stored.perfumery?.receipts) !==
+      JSON.stringify(incoming.perfumery?.receipts)
+  ) {
+    const base = {
+      ...incoming,
+      cooking: stored.cooking,
+      crafts: stored.crafts,
+      perfumery: stored.perfumery,
+      pots: stored.pots,
+      pottery: stored.pottery,
+      pet,
+      farm: {
+        ...incoming.farm,
+        groceries: stored.farm.groceries,
+        harvests: stored.farm.harvests,
+      },
+      garden: {
+        ...incoming.garden,
+        produce: stored.garden.produce,
+        harvests: stored.garden.harvests,
+      },
+    };
+    return mergeHobbyRecords(
+      mergeHobbyRecords(base, { ...stored, pet }, known),
+      { ...incoming, pet },
+      known,
+    );
+  }
+  const merged = mergeHobbyRecords(
+    { ...incoming, pet },
+    { ...stored, pet, perfumery: incoming.perfumery },
+  );
   const cookingCheckpoint = historyCheckpoint(
     stored.cooking.sequence,
     stored.cooking.history,

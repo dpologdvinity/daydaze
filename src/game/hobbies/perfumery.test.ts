@@ -15,7 +15,7 @@ import {
   RECIPE_IDS,
   balanceStars,
   bottleName,
-  brewFragrance,
+  brewFragrance as brew,
   cleanPerfumery,
   commissionReady,
   equipFragrance,
@@ -23,19 +23,29 @@ import {
   hintFor,
   masteryLevel,
   themesOf,
-  mergePerfumery,
+  mergePerfumerySave,
+  missingPerfumeryRuns,
   recipeFor,
   restyleBottle,
   type BrewRequest,
   type PerfumeryJournal,
   type RecipeId,
 } from "./perfumery.ts";
+
+let brewNumber = 0;
+const brewFragrance = <T extends Parameters<typeof brew>[0]>(
+  save: T,
+  request: unknown,
+  id = `test-brew-${++brewNumber}`,
+) => brew(save, request, id);
 import { GARDEN_CROP_IDS } from "../venues/outdoors/garden.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import { payHobbyMilestones } from "../progression/hobbyRewards.ts";
 import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
+  mergeHobbyUpload,
+  rebaseHobbyMaterials,
 } from "../progression/hobbyMilestones.ts";
 
 const pick = (id: RecipeId): BrewRequest => ({
@@ -371,8 +381,7 @@ test("cleanPerfumery drops junk, clamps, and derives commissions from bottles", 
     commissions: [COMMISSIONS[0].id, COMMISSIONS[0].id, "made-up", 7],
   });
   assert.ok(cleaned);
-  assert.deepEqual(Object.keys(cleaned.recipes), [id]);
-  assert.equal(cleaned.recipes[id]?.brews, MAX_BREWS);
+  assert.deepEqual(Object.keys(cleaned.recipes), []);
   assert.equal(cleaned.equipped, null);
   assert.deepEqual(
     cleaned.commissions,
@@ -384,16 +393,10 @@ test("cleanPerfumery keeps a valid equipped recipe and satisfied commissions", (
   const commission = COMMISSIONS[0];
   const id = RECIPE_IDS.find((r) => themesOf(r).includes(commission.theme));
   assert.ok(id);
+  const brewed = brewFragrance(stocked(), pick(id));
+  assert.ok(brewed.ok);
   const cleaned = cleanPerfumery({
-    recipes: {
-      [id]: {
-        brews: 2,
-        stars: 3,
-        color: BOTTLE_COLORS[0].id,
-        first: 0,
-        second: 0,
-      },
-    },
+    ...brewed.save.perfumery,
     equipped: id,
     commissions: [commission.id],
   });
@@ -405,78 +408,37 @@ test("cleanPerfumery keeps a valid equipped recipe and satisfied commissions", (
   assert.deepEqual(notArrays, { recipes: {}, equipped: null, commissions: [] });
 });
 
-test("mergePerfumery keeps the furthest progress, the base's wear and all commissions", () => {
+test("mergePerfumerySave replays unseen IDs, charges produce and preserves style and wear", () => {
   const id = RECIPE_IDS[0];
   const other = RECIPE_IDS[1];
-  const base: PerfumeryJournal = {
-    recipes: {
-      [id]: { brews: 2, stars: 1, color: "rose-quartz", first: 0, second: 0 },
-    },
-    equipped: id,
-    commissions: [],
-  };
-  const incoming: PerfumeryJournal = {
-    recipes: {
-      [id]: {
-        brews: 5,
-        stars: 3,
-        color: BOTTLE_COLORS[3].id,
-        first: 2,
-        second: 2,
-      },
-      [other]: {
-        brews: 1,
-        stars: 2,
-        color: BOTTLE_COLORS[0].id,
-        first: 0,
-        second: 0,
-      },
-    },
-    equipped: other,
-    commissions: [COMMISSIONS[1].id],
-  };
-  const merged = mergePerfumery(base, incoming);
-  assert.ok(merged && merged !== base);
-  assert.equal(merged.recipes[id]?.brews, 5);
-  assert.equal(merged.recipes[id]?.stars, 3);
-  assert.equal(merged.recipes[id]?.color, BOTTLE_COLORS[3].id);
-  assert.equal(merged.recipes[other]?.brews, 1);
-  assert.equal(merged.equipped, id);
-  assert.deepEqual(merged.commissions, [COMMISSIONS[1].id]);
-  // merging is idempotent and keeps the base reference when nothing is new
-  assert.equal(mergePerfumery(merged, incoming), merged);
-  assert.equal(mergePerfumery(merged, base), merged);
-  assert.equal(mergePerfumery(undefined, incoming), incoming);
-  assert.equal(mergePerfumery(base, undefined), base);
-  assert.equal(mergePerfumery(undefined, undefined), undefined);
-  // a base without wear takes the incoming one if it is collected
-  const bare = mergePerfumery({ ...base, equipped: null }, incoming);
-  assert.equal(bare?.equipped, other);
-  // equal brews keep the base's bottle styling
-  const tie = mergePerfumery(
-    {
-      recipes: {
-        [id]: { brews: 2, stars: 1, color: "rose-quartz", first: 0, second: 0 },
-      },
-      equipped: null,
-      commissions: [],
-    },
-    {
-      recipes: {
-        [id]: {
-          brews: 2,
-          stars: 3,
-          color: BOTTLE_COLORS[4].id,
-          first: 1,
-          second: 1,
-        },
-      },
-      equipped: null,
-      commissions: [],
-    },
+  const start = stocked();
+  const first = brewFragrance(start, pick(id));
+  const second = brewFragrance(start, pick(other));
+  assert.ok(first.ok && second.ok);
+  const styled = restyleBottle(second.save, other, BOTTLE_COLORS[3].id, 2, 2);
+  assert.ok(styled);
+  const worn = equipFragrance(styled, other);
+  assert.ok(worn);
+  const merged = mergePerfumerySave(first.save, worn.perfumery);
+  assert.equal(merged.perfumery?.recipes[id]?.brews, 1);
+  assert.equal(merged.perfumery?.recipes[other]?.brews, 1);
+  assert.equal(merged.perfumery?.recipes[other]?.color, BOTTLE_COLORS[3].id);
+  assert.equal(merged.perfumery?.equipped, other);
+  for (const crop of RECIPES[other].notes)
+    assert.equal(
+      merged.garden.produce[crop],
+      first.save.garden.produce[crop] - 1,
+    );
+  assert.equal(mergePerfumerySave(merged, worn.perfumery), merged);
+  assert.equal(mergePerfumerySave(merged), merged);
+  assert.equal(
+    missingPerfumeryRuns(first.save.perfumery, merged.perfumery),
+    false,
   );
-  assert.equal(tie?.recipes[id]?.color, "rose-quartz");
-  assert.equal(tie?.recipes[id]?.stars, 3);
+  assert.equal(
+    missingPerfumeryRuns(merged.perfumery, first.save.perfumery),
+    true,
+  );
 });
 
 test("milestones pay discovery, mastery and commissions exactly once", () => {
@@ -539,7 +501,143 @@ test("merging hobby records unions two tabs' fragrance journals", () => {
     Object.keys(merged.perfumery?.recipes ?? {}).sort(),
     [RECIPE_IDS[0], RECIPE_IDS[1]].sort(),
   );
-  // the base save's own garden stock is kept, not the incoming tab's
-  assert.equal(merged.garden.produce.rose, a.save.garden.produce.rose);
+  for (const crop of RECIPES[RECIPE_IDS[1]].notes)
+    assert.equal(merged.garden.produce[crop], a.save.garden.produce[crop] - 1);
   assert.equal(mergeHobbyRecords(merged, merged).perfumery, merged.perfumery);
+});
+
+test("brew receipts are unique and cannot be replayed for a second debit", () => {
+  const id = RECIPE_IDS[0];
+  const first = brewFragrance(stocked(), pick(id), "brew-1");
+  assert.ok(first.ok);
+  assert.equal(first.save.perfumery?.receipts?.[0]?.id, "brew-1");
+  assert.deepEqual(brewFragrance(first.save, pick(id), "brew-1"), {
+    ok: false,
+    reason: "invalid",
+  });
+  assert.deepEqual(brewFragrance(first.save, pick(id), ""), {
+    ok: false,
+    reason: "invalid",
+  });
+});
+
+test("load derives counts and stars from valid distinct receipts, ignoring forged aggregates", () => {
+  const id = RECIPE_IDS[0];
+  const first = brewFragrance(stocked(), pick(id), "brew-1");
+  assert.ok(first.ok);
+  const journal = first.save.perfumery;
+  assert.ok(journal);
+  const forged = cleanPerfumery({
+    ...journal,
+    receipts: [
+      ...(journal.receipts ?? []),
+      ...(journal.receipts ?? []),
+      { id: "garbage" },
+    ],
+    recipes: { [id]: { ...journal.recipes[id], brews: 9, stars: 1 } },
+  });
+  assert.equal(forged?.recipes[id]?.brews, 1);
+  assert.equal(forged?.recipes[id]?.stars, 3);
+  assert.deepEqual(cleanPerfumery({ recipes: journal.recipes })?.recipes, {});
+});
+
+test("account reconciliation charges concurrent distinct brews and refuses an overdraw", () => {
+  const start = stocked();
+  const id = RECIPE_IDS[0];
+  for (const crop of RECIPES[id].notes) start.garden.produce[crop] = 2;
+  const a = brewFragrance(start, pick(id));
+  const b = brewFragrance(start, pick(id));
+  const c = brewFragrance(start, pick(id));
+  assert.ok(a.ok && b.ok && c.ok);
+  const first = mergeHobbyUpload(start, a.save, false);
+  const second = mergeHobbyUpload(first, b.save, false);
+  assert.equal(second.perfumery?.recipes[id]?.brews, 2);
+  const rejected = mergeHobbyUpload(second, c.save, false);
+  assert.equal(rejected.perfumery?.recipes[id]?.brews, 2);
+  for (const crop of RECIPES[id].notes)
+    assert.equal(rejected.garden.produce[crop], 0);
+  const retry = mergeHobbyUpload(rejected, b.save, false);
+  assert.deepEqual(retry.perfumery, rejected.perfumery);
+  assert.deepEqual(retry.garden.produce, rejected.garden.produce);
+  const reply = rebaseHobbyMaterials(c.save, c.save, rejected);
+  assert.deepEqual(reply.perfumery, rejected.perfumery);
+  assert.deepEqual(reply.garden.produce, rejected.garden.produce);
+});
+
+test("a same-upload harvest funds a brew once and the receipt can survive reload", () => {
+  const stored = createDefaultSave("Mango Fan");
+  const local = structuredClone(stored);
+  const id = RECIPE_IDS[0];
+  for (const [plot, crop] of RECIPES[id].notes.entries()) {
+    local.garden.produce[crop] = 1;
+    local.garden.harvests.push({ plot, crop, plantedAt: 100, yield: 1 });
+  }
+  const brewed = brewFragrance(local, pick(id));
+  assert.ok(brewed.ok);
+  const accepted = mergeHobbyUpload(stored, brewed.save, false);
+  assert.equal(accepted.perfumery?.recipes[id]?.brews, 1);
+  for (const crop of RECIPES[id].notes)
+    assert.equal(accepted.garden.produce[crop], 0);
+  const loaded = loadSave(serializeSave(accepted), "Mango Fan");
+  assert.deepEqual(loaded.perfumery, accepted.perfumery);
+  assert.deepEqual(
+    mergeHobbyUpload(loaded, brewed.save, true).garden.produce,
+    accepted.garden.produce,
+  );
+});
+
+test("post-upload edits replay without resurrecting a refused brew", () => {
+  const stored = stocked();
+  const recipe = RECIPE_IDS[0];
+  for (const crop of RECIPES[recipe].notes) stored.garden.produce[crop] = 0;
+  const local = stocked();
+  const refused = brewFragrance(local, pick(recipe));
+  assert.ok(refused.ok);
+  const accepted = mergeHobbyUpload(stored, refused.save, false);
+  assert.equal(accepted.perfumery, undefined);
+  const later = brewFragrance(refused.save, pick(RECIPE_IDS[1]));
+  assert.ok(later.ok);
+  const rebased = rebaseHobbyMaterials(refused.save, later.save, accepted);
+  assert.equal(rebased.perfumery?.recipes[recipe], undefined);
+  for (const receipt of rebased.perfumery?.receipts ?? [])
+    assert.notEqual(receipt.id, refused.save.perfumery?.receipts?.[0]?.id);
+});
+
+test("an account keeps the accepted receipt payload when the same ID is forged", () => {
+  const id = RECIPE_IDS[0];
+  const first = brewFragrance(stocked(), pick(id), "same-id");
+  const forged = brewFragrance(stocked(), pick(RECIPE_IDS[1]), "same-id");
+  assert.ok(first.ok && forged.ok);
+  const merged = mergeHobbyUpload(first.save, forged.save, false);
+  assert.equal(merged.perfumery?.recipes[id]?.brews, 1);
+  assert.equal(merged.perfumery?.recipes[RECIPE_IDS[1]], undefined);
+  assert.deepEqual(merged.garden.produce, first.save.garden.produce);
+});
+
+test("receipt cleaning validates payloads, caps each recipe and keeps its best stars", () => {
+  const recipe = RECIPE_IDS[0];
+  const request = pick(recipe);
+  const receipts = Array.from({ length: MAX_BREWS + 2 }, (_, index) => ({
+    ...request,
+    recipe,
+    id: `brew-${index}`,
+    balance: index === 0 ? RECIPES[recipe].balance : "deep",
+  }));
+  const journal = cleanPerfumery({
+    receipts: [{ ...receipts[0], balance: "invalid" }, ...receipts],
+    recipes: { [recipe]: { color: "invalid", first: -1, second: 1 } },
+  });
+  assert.equal(journal?.recipes[recipe]?.brews, MAX_BREWS);
+  assert.equal(journal?.recipes[recipe]?.stars, 3);
+  assert.equal(journal?.receipts?.length, MAX_BREWS);
+});
+
+test("empty receipt ledgers cannot acquire an aggregate bottle through merge", () => {
+  const save = stocked();
+  const journal = cleanPerfumery({
+    recipes: { dewdrop: { brews: 9, stars: 3 } },
+  });
+  assert.equal(mergePerfumerySave(save, journal), save);
+  assert.equal(missingPerfumeryRuns(journal), false);
+  assert.equal(missingPerfumeryRuns(undefined, journal), false);
 });

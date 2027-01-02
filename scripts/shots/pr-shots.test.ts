@@ -922,3 +922,16 @@ test("plaza pop-up scene and schedule map to each actual live occurrence", () =>
   const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
   for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });
+
+test("fragrance panel and bottle changes request the equipped salon shot", () => {
+  assert.deepEqual(
+    pickShots(
+      [
+        "src/client/rooms/shops/salon/PerfumeryPanel.tsx",
+        "src/client/rooms/shops/salon/PerfumeBottle.tsx",
+      ],
+      ["salon", "salon-fragrance"],
+    ),
+    ["salon-fragrance"],
+  );
+});

@@ -5,7 +5,7 @@
 // (original color and preset name) and raises mastery; a fragrance can be worn
 // as a cosmetic profile choice and shown to a themed commission. Pure: the
 // journal is saved with the player (`SaveV1.perfumery`), cleaned on load by
-// cleanPerfumery, merged across tabs by mergePerfumery, and its XP is paid by
+// cleanPerfumery, merged across tabs by mergePerfumerySave, and its XP is paid by
 // the shared hobby milestone ledger (progression/hobbyMilestones.ts), never
 // from stored amounts. No free text is ever accepted: every label is built
 // from the preset word lists below, so nothing unsafe can be saved or shown.
@@ -237,9 +237,17 @@ export type BottleEntry = {
   first: number;
   second: number;
 };
-/** The saved perfumery: collected bottles by recipe, the worn one and the
- * fulfilled commissions. At most 8 bottles and 4 commissions. */
+/** One immutable action ID and its validated recipe and balance. */
+export type BrewReceipt = Omit<BottleEntry, "brews" | "stars"> & {
+  id: string;
+  recipe: RecipeId;
+  balance: Balance;
+};
+
+/** The saved perfumery: at most 72 receipts, 8 derived bottles and 4 commissions. */
 export type PerfumeryJournal = {
+  /** Every accepted brew, bounded by the recipe mastery caps. */
+  receipts?: BrewReceipt[];
   recipes: Partial<Record<RecipeId, BottleEntry>>;
   equipped: RecipeId | null;
   commissions: string[];
@@ -271,8 +279,8 @@ const isWordIndex = (
   Number.isInteger(value) &&
   value >= 0 &&
   value < list.length;
-const isStars = (value: unknown): value is 1 | 2 | 3 =>
-  value === 1 || value === 2 || value === 3;
+const isReceiptId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 
 /** "Velvet Hour": the preset name for two word indices, or null when either is out of range. */
 export function bottleName(first: number, second: number): string | null {
@@ -365,14 +373,16 @@ function nearestMatch(notes: readonly GardenCropId[]): number {
  * Returns a new save; the input is never changed.
  */
 export function brewFragrance<
-  T extends { garden: GardenSave; perfumery?: PerfumeryJournal },
->(save: T, request: unknown): BrewResult<T> {
+  T extends { garden: GardenSave; perfumery?: PerfumeryJournal | undefined },
+>(save: T, request: unknown, id: unknown): BrewResult<T> {
   const read = readRequest(request);
-  if (!read) return { ok: false, reason: "invalid" };
+  if (!read || !isReceiptId(id)) return { ok: false, reason: "invalid" };
   const recipe = recipeFor(read.notes);
   if (!recipe)
     return { ok: false, reason: "unknown", near: nearestMatch(read.notes) };
   const journal = save.perfumery ?? blank();
+  if (journal.receipts?.some((entry) => entry.id === id))
+    return { ok: false, reason: "invalid" };
   const before = journal.recipes[recipe];
   if (before && before.brews >= MAX_BREWS)
     return { ok: false, reason: "mastered" };
@@ -395,6 +405,10 @@ export function brewFragrance<
       garden: { ...save.garden, produce },
       perfumery: {
         ...journal,
+        receipts: [
+          ...(journal.receipts ?? []),
+          { id, recipe, balance: read.balance, ...read.entry },
+        ],
         recipes: { ...journal.recipes, [recipe]: entry },
       },
     },
@@ -413,7 +427,9 @@ const blank = (): PerfumeryJournal => ({
 });
 
 /** Restyles a collected bottle's color and name for free; null when the recipe is not collected or a choice is invalid. */
-export function restyleBottle<T extends { perfumery?: PerfumeryJournal }>(
+export function restyleBottle<
+  T extends { perfumery?: PerfumeryJournal | undefined },
+>(
   save: T,
   id: unknown,
   color: unknown,
@@ -436,10 +452,9 @@ export function restyleBottle<T extends { perfumery?: PerfumeryJournal }>(
 }
 
 /** Wears a collected fragrance (or none with null). Null when the recipe is not collected; the same save when nothing changes. */
-export function equipFragrance<T extends { perfumery?: PerfumeryJournal }>(
-  save: T,
-  id: unknown,
-): T | null {
+export function equipFragrance<
+  T extends { perfumery?: PerfumeryJournal | undefined },
+>(save: T, id: unknown): T | null {
   if (id === null) {
     if (!save.perfumery || save.perfumery.equipped === null) return save;
     return { ...save, perfumery: { ...save.perfumery, equipped: null } };
@@ -467,10 +482,9 @@ export function commissionReady(
 }
 
 /** Hands in a commission once; null when unknown, already done or no bottle qualifies. XP is paid by the hobby ledger. */
-export function fulfillCommission<T extends { perfumery?: PerfumeryJournal }>(
-  save: T,
-  id: unknown,
-): T | null {
+export function fulfillCommission<
+  T extends { perfumery?: PerfumeryJournal | undefined },
+>(save: T, id: unknown): T | null {
   const journal = save.perfumery;
   if (typeof id !== "string" || !journal) return null;
   if (journal.commissions.includes(id) || !commissionReady(journal, id))
@@ -481,99 +495,135 @@ export function fulfillCommission<T extends { perfumery?: PerfumeryJournal }>(
   };
 }
 
-/** A bottle from untrusted data, or null; brews clamp to 1..MAX_BREWS. */
-function cleanEntry(value: unknown): BottleEntry | null {
-  if (!isRecord(value)) return null;
-  const { brews, stars, color, first, second } = value;
-  if (typeof brews !== "number" || !Number.isInteger(brews) || brews < 1)
+/** Reads an immutable brew receipt; counts and stars are derived from its recipe and balance. */
+function cleanReceipt(value: unknown): BrewReceipt | null {
+  if (!isRecord(value) || !isReceiptId(value.id) || !isRecipeId(value.recipe))
     return null;
-  if (!isStars(stars) || !isColorId(color)) return null;
-  if (!isWordIndex(first, NAME_FIRST) || !isWordIndex(second, NAME_SECOND))
-    return null;
-  return { brews: Math.min(brews, MAX_BREWS), stars, color, first, second };
+  const read = readRequest({ ...value, notes: RECIPES[value.recipe].notes });
+  return read
+    ? {
+        id: value.id,
+        recipe: value.recipe,
+        balance: read.balance,
+        ...read.entry,
+      }
+    : null;
 }
 
-/**
- * A journal from untrusted data, or undefined when it is not an object.
- * Unknown recipes and malformed bottles are dropped; the worn fragrance must
- * be collected; a commission is kept once and only while a qualifying bottle
- * exists, so a forged list can never claim a reward.
- */
-export function cleanPerfumery(value: unknown): PerfumeryJournal | undefined {
-  if (!isRecord(value)) return undefined;
-  const source = isRecord(value.recipes) ? value.recipes : {};
-  const recipes: PerfumeryJournal["recipes"] = {};
+/** Keep valid appearance and commission choices for bottles actually collected. */
+function applyIntent(
+  journal: PerfumeryJournal,
+  source: Record<string, unknown>,
+): PerfumeryJournal {
+  const entries = isRecord(source.recipes) ? source.recipes : {};
+  const recipes = { ...journal.recipes };
   for (const id of RECIPE_IDS) {
-    const entry = cleanEntry(source[id]);
-    if (entry) recipes[id] = entry;
+    const entry = recipes[id];
+    const style = entries[id];
+    if (!entry || !isRecord(style)) continue;
+    const { color, first, second } = style;
+    if (
+      isColorId(color) &&
+      isWordIndex(first, NAME_FIRST) &&
+      isWordIndex(second, NAME_SECOND)
+    )
+      recipes[id] = { ...entry, color, first, second };
   }
   const equipped =
-    isRecipeId(value.equipped) && recipes[value.equipped]
-      ? value.equipped
-      : null;
-  const journal: PerfumeryJournal = { recipes, equipped, commissions: [] };
-  const claimed = Array.isArray(value.commissions) ? value.commissions : [];
-  for (const { id } of COMMISSIONS) {
-    if (claimed.includes(id) && commissionReady(journal, id))
-      journal.commissions.push(id);
-  }
-  return journal;
-}
-
-/**
- * Merges two copies of the same player's journal (tabs or devices): the
- * larger brew count and star rating per bottle (the styling of the side with
- * more brews), every fulfilled commission, and the base's worn fragrance when
- * it is still collected. Returns `base` itself when nothing is new.
- */
-export function mergePerfumery(
-  base?: PerfumeryJournal,
-  incoming?: PerfumeryJournal,
-): PerfumeryJournal | undefined {
-  if (!base) return incoming;
-  if (!incoming) return base;
-  const recipes: PerfumeryJournal["recipes"] = {};
-  for (const id of RECIPE_IDS) {
-    const mine = base.recipes[id];
-    const theirs = incoming.recipes[id];
-    if (!mine || !theirs) {
-      const only = mine ?? theirs;
-      if (only) recipes[id] = only;
-      continue;
-    }
-    const styled = theirs.brews > mine.brews ? theirs : mine;
-    recipes[id] = {
-      ...styled,
-      brews: Math.max(mine.brews, theirs.brews),
-      stars: mine.stars >= theirs.stars ? mine.stars : theirs.stars,
-    };
-  }
-  const worn = base.equipped ?? incoming.equipped;
-  const equipped = worn && recipes[worn] ? worn : null;
+    source.equipped === null
+      ? null
+      : isRecipeId(source.equipped) && recipes[source.equipped]
+        ? source.equipped
+        : journal.equipped;
+  const merged = { ...journal, recipes, equipped };
+  const claimed = Array.isArray(source.commissions) ? source.commissions : [];
   const commissions = COMMISSIONS.map((c) => c.id).filter(
-    (id) => base.commissions.includes(id) || incoming.commissions.includes(id),
+    (id) =>
+      (journal.commissions.includes(id) || claimed.includes(id)) &&
+      commissionReady(merged, id),
   );
-  const merged: PerfumeryJournal = { recipes, equipped, commissions };
-  return sameJournal(merged, base) ? base : merged;
+  return { ...merged, commissions };
 }
 
-/** Whether two journals hold the same data, ignoring key and list order. */
-function sameJournal(a: PerfumeryJournal, b: PerfumeryJournal): boolean {
-  return (
-    a.equipped === b.equipped &&
-    a.commissions.length === b.commissions.length &&
-    a.commissions.every((id) => b.commissions.includes(id)) &&
-    RECIPE_IDS.every((id) => {
-      const x = a.recipes[id];
-      const y = b.recipes[id];
-      if (!x || !y) return x === y;
-      return (
-        x.brews === y.brews &&
-        x.stars === y.stars &&
-        x.color === y.color &&
-        x.first === y.first &&
-        x.second === y.second
-      );
-    })
+/** Validate the bounded ledger, reconstructing mastery from its distinct receipts. */
+export function cleanPerfumery(value: unknown): PerfumeryJournal | undefined {
+  if (!isRecord(value)) return undefined;
+  const journal = blank();
+  const receipts: BrewReceipt[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(value.receipts)) {
+    // Eight recipes have at most nine brews each, so the entire ledger fits.
+    for (const raw of value.receipts.slice(0, RECIPE_IDS.length * MAX_BREWS)) {
+      const receipt = cleanReceipt(raw);
+      if (!receipt || seen.has(receipt.id)) continue;
+      const prior = journal.recipes[receipt.recipe];
+      if (prior && prior.brews >= MAX_BREWS) continue;
+      const { color, first, second, balance, recipe } = receipt;
+      const stars = balanceStars(balance, RECIPES[recipe].balance);
+      journal.recipes[recipe] = {
+        color,
+        first,
+        second,
+        brews: (prior?.brews ?? 0) + 1,
+        stars: prior && prior.stars > stars ? prior.stars : stars,
+      };
+      seen.add(receipt.id);
+      receipts.push(receipt);
+    }
+  }
+  return applyIntent(
+    { ...journal, ...(receipts.length ? { receipts } : {}) },
+    value,
   );
+}
+
+/** Replay unseen receipts against the base's actual inventory. A refused brew
+ * never changes the journal or stock. `handled` skips receipts already sent
+ * in an upload when replaying later edits over an account response. */
+export function mergePerfumerySave<
+  T extends { garden: GardenSave; perfumery?: PerfumeryJournal | undefined },
+>(
+  base: T,
+  incoming?: PerfumeryJournal,
+  handled: ReadonlySet<string> = new Set(),
+): T {
+  if (!incoming) return base;
+  let result = base;
+  for (const receipt of incoming.receipts ?? []) {
+    if (handled.has(receipt.id)) continue;
+    const brewed = brewFragrance(
+      result,
+      { ...receipt, notes: RECIPES[receipt.recipe].notes },
+      receipt.id,
+    );
+    if (brewed.ok) result = brewed.save;
+  }
+  if (!result.perfumery) return result;
+  const journal = applyIntent(result.perfumery, incoming);
+  return JSON.stringify(journal) === JSON.stringify(result.perfumery)
+    ? result
+    : { ...result, perfumery: journal };
+}
+
+/** Compare ledgers by immutable brew ID. */
+export function missingPerfumeryRuns(
+  source?: PerfumeryJournal,
+  target?: PerfumeryJournal,
+): boolean {
+  const ids = new Set(target?.receipts?.map((entry) => entry.id));
+  return source?.receipts?.some((entry) => !ids.has(entry.id)) ?? false;
+}
+
+/** Undo only local debits for recipes absent from the comparison baseline,
+ * so later edits can be replayed against confirmed garden stock. */
+export function refundPerfumeryRuns<
+  T extends { garden: GardenSave; perfumery?: PerfumeryJournal | undefined },
+>(save: T, before?: PerfumeryJournal): T {
+  const ids = new Set(before?.receipts?.map((entry) => entry.id));
+  const novel = save.perfumery?.receipts?.filter((entry) => !ids.has(entry.id));
+  if (!novel?.length) return save;
+  const produce = { ...save.garden.produce };
+  for (const receipt of novel)
+    for (const crop of RECIPES[receipt.recipe].notes) produce[crop] += 1;
+  return { ...save, garden: { ...save.garden, produce } };
 }

@@ -2560,11 +2560,13 @@ export function App() {
               produce={save.garden.produce}
               journal={save.perfumery}
               onBrew={(request) => {
-                const result = brewFragrance(save, request);
+                const receiptId = crypto.randomUUID();
+                const result = brewFragrance(save, request, receiptId);
                 if (result.ok) {
                   const { signupPending } = account.get();
                   setSave((s) => {
-                    const next = brewFragrance(s, request);
+                    if (!sameSaveIdentity(s, save)) return s;
+                    const next = brewFragrance(s, request, receiptId);
                     return next.ok
                       ? payHobbyMilestones(next.save, signupPending)
                       : s;
@@ -2577,12 +2579,21 @@ export function App() {
                 return result;
               }}
               onRestyle={(id, color, first, second) =>
-                setSave((s) => restyleBottle(s, id, color, first, second) ?? s)
+                setSave((s) =>
+                  sameSaveIdentity(s, save)
+                    ? (restyleBottle(s, id, color, first, second) ?? s)
+                    : s,
+                )
               }
-              onEquip={(id) => setSave((s) => equipFragrance(s, id) ?? s)}
+              onEquip={(id) =>
+                setSave((s) =>
+                  sameSaveIdentity(s, save) ? (equipFragrance(s, id) ?? s) : s,
+                )
+              }
               onCommission={(id) => {
                 const { signupPending } = account.get();
                 setSave((s) => {
+                  if (!sameSaveIdentity(s, save)) return s;
                   const next = fulfillCommission(s, id);
                   return next ? payHobbyMilestones(next, signupPending) : s;
                 });
