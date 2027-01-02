@@ -151,4 +151,58 @@ describe("PotteryPanel shelf", () => {
     const view = rtl.render(h(panelMod.PotteryPanel));
     assert.match(view.container.textContent ?? "", /Glazed bowl, 100\/100/);
   });
+
+  test("throw, glaze, and firing phases update the session", () => {
+    session.pottery.set({ phase: "idle" });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    rtl.fireEvent.click(view.getByRole("button", { name: "vase" }));
+    rtl.fireEvent.click(view.getByRole("button", { name: "Throw a pot" }));
+    assert.equal(session.pottery.get().phase, "throw");
+    assert.equal(session.pottery.get().target, "vase");
+
+    // adjust band, radius, and height sliders
+    rtl.fireEvent.change(view.getByLabelText(/Band/), {
+      target: { value: "2" },
+    });
+    rtl.fireEvent.change(view.getByLabelText("Left radius"), {
+      target: { value: "0.45" },
+    });
+    rtl.fireEvent.change(view.getByLabelText("Right radius"), {
+      target: { value: "0.45" },
+    });
+    rtl.fireEvent.change(view.getByLabelText("Pot height"), {
+      target: { value: "1.1" },
+    });
+    assert.equal(session.pottery.get().clay.left[2], 0.45);
+    assert.equal(session.pottery.get().clay.height, 1.1);
+
+    // proceed to glaze, switch glaze, return to throw, back to glaze, fire
+    rtl.fireEvent.click(view.getByRole("button", { name: "Ready to glaze" }));
+    assert.equal(session.pottery.get().phase, "glaze");
+    rtl.fireEvent.click(view.getByRole("button", { name: "Sea glass" }));
+    assert.equal(session.pottery.get().glaze, GLAZES[1].color);
+    rtl.fireEvent.click(view.getByRole("button", { name: "Back to shaping" }));
+    assert.equal(session.pottery.get().phase, "throw");
+    rtl.fireEvent.click(view.getByRole("button", { name: "Ready to glaze" }));
+    rtl.fireEvent.click(view.getByRole("button", { name: "Fire in the kiln" }));
+    assert.equal(session.pottery.get().phase, "firing");
+    assert.match(view.container.textContent ?? "", /Firing in the kiln/);
+
+    rtl.fireEvent.click(view.getByRole("button", { name: "Leave the wheel" }));
+    assert.equal(session.pottery.get().phase, "idle");
+  });
+
+  test("collapsed wall shows Fresh clay button that resets the wheel", () => {
+    const thin = {
+      left: Array<number>(8).fill(0.95),
+      right: Array<number>(8).fill(0.95),
+      height: 1.5,
+    };
+    session.pottery.set({ phase: "throw", clay: thin, target: "bowl" });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    assert.match(view.container.textContent ?? "", /collapsed/);
+    rtl.fireEvent.click(view.getByRole("button", { name: "Fresh clay" }));
+    assert.equal(session.pottery.get().phase, "throw");
+    assert.equal(session.pottery.get().clay.height, 0.9);
+  });
 });
