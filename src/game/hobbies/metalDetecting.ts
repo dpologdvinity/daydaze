@@ -333,11 +333,10 @@ export function activeSitesForDay(
           condition === "any" ||
           item.condition === condition),
     );
-    const fallback = TREASURES.filter((item) => item.terrain === terrain);
-    const source = pool.length > 0 ? pool : fallback;
+    // Every terrain has unconditional entries, so the conditioned pool is never empty.
     return sites.map((site) => ({
       site,
-      treasure: source[hashSeed(`${safeDay}:loot:${site.id}`) % source.length],
+      treasure: pool[hashSeed(`${safeDay}:loot:${site.id}`) % pool.length],
     }));
   };
   return [...pickTerrain("beach"), ...pickTerrain("park")];
@@ -652,4 +651,48 @@ export function mergeMetalDetecting(
     return base;
   }
   return { detectorOwned, journal, siteCooldowns, totalDigs };
+}
+
+/** Rain takes precedence on wet nights; snow is not a rain-triggered condition. */
+export function detectorCondition(
+  hour: number,
+  rain: number,
+  snow: boolean,
+): DigCondition {
+  if (!snow && rain >= 0.2) return "rain";
+  return hour < 6 || hour >= 20 ? "night" : "clear";
+}
+
+/** An interrupted probe loses its claim on the site immediately. */
+export function canContinueDig(
+  dig: DigSession,
+  position: Vec2 | null,
+  active: readonly ActiveDigSite[],
+  state: MetalDetectingSave,
+  now: number,
+): boolean {
+  if (!position) return false;
+  const signal = signalFor(position, active, state, now);
+  return signal.inReach && signal.siteId === dig.siteId;
+}
+
+/** A recovery must come from a completed probe session at the live position. */
+export function recoverCompletedDig(
+  state: MetalDetectingSave,
+  dig: DigSession,
+  position: Vec2 | null,
+  active: readonly ActiveDigSite[],
+  now: number,
+): RecoveryResult {
+  if (
+    !position ||
+    dig.status !== "succeeded" ||
+    dig.hits !== DIG_HITS_REQUIRED ||
+    dig.step !== dig.hits + dig.misses ||
+    dig.step > DIG_STEPS ||
+    dig.misses < 0
+  ) {
+    return { state, treasure: null, isNew: false };
+  }
+  return recoverTreasure(state, dig.siteId, position, active, now);
 }

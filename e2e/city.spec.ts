@@ -29,6 +29,8 @@ import {
 import { findPursuitSpawn } from "../src/game/wanted/pursuitSpawn.ts";
 import { soundsFor } from "../src/audio/ambience.ts";
 import { STREET_LOOP_IDS } from "../src/audio/soundIds.ts";
+import { activeSitesForDay } from "../src/game/hobbies/metalDetecting.ts";
+import { dayOf } from "../src/game/economy/challenges.ts";
 import { dockAction } from "./dock.ts";
 import {
   LOW,
@@ -1343,6 +1345,72 @@ test("band shell: between sets the band is off and the card says when the next o
     { timeout: 60_000 },
   );
   expect(errors).toEqual([]);
+});
+
+test("metal detector recovers a buried treasure and donates it after reload", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const now = new Date("2027-01-02T12:00:00Z");
+  await page.clock.setFixedTime(now);
+  const target = activeSitesForDay(dayOf(now.getTime()), "clear")[0];
+  const [x, z] = target.site.position;
+  await page.goto(`${LOW}&room=city&at=${x},${z}&time=12:00&weather=clear`, {
+    timeout: 150_000,
+  });
+  await (await dockAction(page, "Get detector")).click();
+  const detector = page.getByRole("region", { name: "Metal detector" });
+  await detector.getByRole("button", { name: "Claim free detector" }).click();
+  await expect(detector.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "100",
+    { timeout: 150_000 },
+  );
+  await detector.getByRole("button", { name: "Dig here" }).click();
+  // Use the actual visible probe timing meter. The DOM click runs during
+  // the matching animation frame so software-renderer stalls cannot miss it.
+  for (let probe = 0; probe < 2; probe++) {
+    await page.waitForFunction(
+      () => {
+        const cursor = document.querySelector<HTMLElement>(".md-dig-cursor");
+        const sweet = document.querySelector<HTMLElement>(".md-dig-sweet");
+        const button = [...document.querySelectorAll("button")].find(
+          (candidate) => candidate.textContent?.trim() === "Probe now",
+        );
+        if (!cursor || !sweet || !button) return false;
+        const position = parseFloat(cursor.style.left);
+        const start = parseFloat(sweet.style.left);
+        const width = parseFloat(sweet.style.width);
+        if (position < start + 2 || position > start + width - 2) return false;
+        button.click();
+        return true;
+      },
+      null,
+      { timeout: 30_000 },
+    );
+    if (probe === 0) await expect(detector).toContainText("Hits 1 / 2");
+  }
+  await expect
+    .poll(() => readSave(page).then((save) => save.metalDetecting?.journal))
+    .toContain(target.treasure.id);
+  await page.reload();
+  await (await dockAction(page, "Metal detector")).click();
+  await expect(detector).toContainText(target.treasure.title);
+  await expect(detector.getByRole("button", { name: "Dig here" })).toHaveCount(
+    0,
+  );
+  await page.goto(`${STILL}&room=museum`, { timeout: 150_000 });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  await page
+    .getByRole("button", { name: `Donate ${target.treasure.title}` })
+    .click();
+  await expect
+    .poll(() => readSave(page).then((save) => save.donations))
+    .toContain(`treasure:${target.treasure.id}`);
+  expect((await readSave(page)).metalDetecting?.totalDigs).toBe(1);
 });
 
 test("city finds: pick up a sidewalk discovery and retain it after reload", async ({

@@ -15,7 +15,15 @@ export function MetalDetectorAction() {
             ? "Metal detector"
             : "Get detector"
       }
-      onClick={() => metalDetectingDesk.set({ open: !open })}
+      onClick={() => {
+        const position = open
+          ? null
+          : (metalDetectingDesk.get().readPosition?.() ?? null);
+        metalDetectingDesk.set({
+          open: !open,
+          position: position ? [position[0], position[1]] : null,
+        });
+      }}
     />
   );
 }

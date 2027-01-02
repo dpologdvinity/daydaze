@@ -128,6 +128,14 @@ test("daily rotation is deterministic and varies with day and conditions", () =>
   );
   assert.ok(rainPool.size > 0);
   assert.ok(nightPool.size > 0);
+  const allLoot = new Set(
+    Array.from({ length: 60 }, (_, i) =>
+      (["clear", "rain", "night"] as const).flatMap((condition) =>
+        activeSitesForDay(200 + i, condition).map((entry) => entry.treasure.id),
+      ),
+    ).flat(),
+  );
+  assert.equal(allLoot.size, TREASURES.length);
   // Negative/NaN day falls back deterministically to day 0.
   assert.deepEqual(
     activeSitesForDay(Number.NaN, "any"),
@@ -527,4 +535,86 @@ test("treasures integrate with museum donations, hobby milestones, and profile-s
   const adopted = adoptStoredSave(tabA, serializeSave(tabB), "Finder");
   assert.ok(adopted);
   assert.deepEqual(adopted.metalDetecting?.journal, [t2.id, t1.id].sort());
+});
+
+test("live conditions and a completed in-reach dig are required for recovery", async () => {
+  const { detectorCondition, canContinueDig, recoverCompletedDig } =
+    await import("./metalDetecting.ts");
+  assert.equal(detectorCondition(12, 0, false), "clear");
+  assert.equal(detectorCondition(23, 0, false), "night");
+  assert.equal(detectorCondition(5, 0, false), "night");
+  assert.equal(detectorCondition(2, 0.8, false), "rain");
+  assert.equal(detectorCondition(12, 0.8, true), "clear");
+  const active = activeSitesForDay(9, "night");
+  const first = active[0];
+  const state = claimDetector(emptyMetalDetecting());
+  const now = 42;
+  let dig = createDigSession(first.site.id, 7);
+  assert.equal(
+    canContinueDig(dig, first.site.position, active, state, now),
+    true,
+  );
+  assert.equal(canContinueDig(dig, null, active, state, now), false);
+  assert.equal(canContinueDig(dig, [0, 0], active, state, now), false);
+  assert.equal(
+    recoverCompletedDig(state, dig, first.site.position, active, now).treasure,
+    null,
+  );
+  for (let i = 0; i < 2; i++) {
+    const spot = digSweetSpot(dig, dig.step);
+    dig = probeDig(dig, (spot.min + spot.max) / 2);
+  }
+  assert.equal(
+    recoverCompletedDig(state, dig, null, active, now).treasure,
+    null,
+  );
+  assert.equal(
+    recoverCompletedDig(state, dig, [0, 0], active, now).treasure,
+    null,
+  );
+  assert.equal(
+    recoverCompletedDig(
+      state,
+      { ...dig, hits: 0 },
+      first.site.position,
+      active,
+      now,
+    ).treasure,
+    null,
+  );
+  const found = recoverCompletedDig(
+    state,
+    dig,
+    first.site.position,
+    active,
+    now,
+  );
+  assert.equal(found.treasure?.id, first.treasure.id);
+  assert.equal(
+    canContinueDig(dig, first.site.position, active, found.state, now),
+    false,
+  );
+  assert.equal(
+    recoverCompletedDig(found.state, dig, first.site.position, active, now)
+      .treasure,
+    null,
+  );
+});
+
+test("malformed optional fields and stale identical journals merge without changes", () => {
+  assert.equal(createDigSession("beach-1", Number.NaN).seed, 0);
+  const empty = emptyMetalDetecting();
+  assert.deepEqual(
+    cleanMetalDetecting({ totalDigs: "bad", journal: "bad" }),
+    empty,
+  );
+  const unclaimed = { ...empty, journal: [TREASURES[0].id], totalDigs: 1 };
+  assert.equal(mergeMetalDetecting(unclaimed, unclaimed)?.detectorOwned, false);
+  assert.equal(
+    mergeMetalDetecting(unclaimed, {
+      ...unclaimed,
+      siteCooldowns: { bad: 1000 },
+    }),
+    unclaimed,
+  );
 });

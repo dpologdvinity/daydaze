@@ -188,16 +188,29 @@ export function CityFinds({ player }: { player: Player }) {
       current.collect?.(item.id, player.walk.pos);
     };
     cityFindDesk.set({ take });
+    metalDetectingDesk.set({
+      readPosition: () => (canCollect(player, venue) ? player.walk.pos : null),
+    });
     return () => {
       cityFindDesk.set({ near: null, take: null });
-      metalDetectingDesk.set({ position: null });
+      lastDetectorPos.current[0] = NaN;
+      metalDetectingDesk.set({
+        open: false,
+        position: null,
+        readPosition: null,
+      });
     };
   }, [player, venue]);
   useFrame(() => {
     const px = player.walk.pos[0];
     const pz = player.walk.pos[1];
-    if (
-      canCollect(player, venue) &&
+    const detector = metalDetectingDesk.get();
+    const eligible = detector.open && canCollect(player, venue);
+    if (!eligible && detector.position) {
+      lastDetectorPos.current[0] = NaN;
+      metalDetectingDesk.set({ position: null });
+    } else if (
+      eligible &&
       (Math.abs(px - lastDetectorPos.current[0]) > 0.25 ||
         Math.abs(pz - lastDetectorPos.current[1]) > 0.25 ||
         Number.isNaN(lastDetectorPos.current[0]))

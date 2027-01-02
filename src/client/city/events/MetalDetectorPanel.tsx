@@ -6,6 +6,7 @@ import { useEffect, useState, type JSX } from "react";
 import { dayOf } from "../../../game/economy/challenges.ts";
 import {
   activeSitesForDay,
+  canContinueDig,
   createDigSession,
   DIG_HITS_REQUIRED,
   DIG_STEPS,
@@ -46,13 +47,29 @@ export function MetalDetectorPanel(): JSX.Element | null {
   const [dig, setDig] = useState<DigSession | null>(null);
   const [cursor, setCursor] = useState(0);
   const [lastResult, setLastResult] = useState<string | null>(null);
-
-  const now = Date.now();
+  const [now, setNow] = useState(Date.now);
   const active = activeSitesForDay(dayOf(now), condition);
   const signal =
     position && state.detectorOwned
       ? signalFor(position, active, state, now)
       : signalFor([1e6, 1e6], active, state, now);
+
+  // Cooldown and daily rotation update even while the player stands still.
+  useEffect(() => {
+    if (!open) return;
+    const update = () => setNow(Date.now());
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [open]);
+
+  // Closing the dock disclosure, changing venue, leaving the site or losing
+  // the active ticket cancels the probe immediately.
+  const validDig =
+    dig && open && canContinueDig(dig, position, active, state, now);
+  useEffect(() => {
+    if (dig && !validDig) setDig(null);
+  }, [dig, validDig]);
 
   // Optional procedural ping cadence while panel is open and unmuted.
   useEffect(() => {
@@ -67,7 +84,7 @@ export function MetalDetectorPanel(): JSX.Element | null {
 
   // Animate the probe cursor cleanly while a skill dig is active.
   useEffect(() => {
-    if (!dig || dig.status !== "active") return;
+    if (!dig || !validDig || dig.status !== "active") return;
     if (typeof window.requestAnimationFrame !== "function") return;
     let raf = 0;
     const start = performance.now();
@@ -78,7 +95,7 @@ export function MetalDetectorPanel(): JSX.Element | null {
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [dig]);
+  }, [dig, validDig]);
 
   if (!open) return null;
 
@@ -89,13 +106,19 @@ export function MetalDetectorPanel(): JSX.Element | null {
   };
 
   const strikeProbe = () => {
-    if (!dig || dig.status !== "active" || !position || !recover) return;
+    if (!dig || !validDig || dig.status !== "active" || !recover) return;
+    const live = metalDetectingDesk.get().readPosition?.() ?? null;
+    if (!canContinueDig(dig, live, active, state, Date.now())) {
+      setDig(null);
+      setLastResult("Dig interrupted. Return to the site.");
+      return;
+    }
     const prevHits = dig.hits;
     const next = probeDig(dig, cursor);
     const hit = next.hits > prevHits;
     if (!muted) playDigProbe(hit);
     if (next.status === "succeeded") {
-      const found = recover(dig.siteId, position);
+      const found = recover(next);
       setLastResult(
         found
           ? `Recovered ${found.title}!`
@@ -114,7 +137,9 @@ export function MetalDetectorPanel(): JSX.Element | null {
 
   const foundSet = new Set(state.journal);
   const sweetSpot =
-    dig && dig.status === "active" ? digSweetSpot(dig, dig.step) : null;
+    dig && validDig && dig.status === "active"
+      ? digSweetSpot(dig, dig.step)
+      : null;
 
   return (
     <Panel
@@ -173,8 +198,9 @@ export function MetalDetectorPanel(): JSX.Element | null {
             />
           </div>
           <p>
-            Audio cue: {muted ? "Off (visual mode)" : "On"} · Active sites
-            rotate daily across Beachside and Uptown Park.
+            Audio cue: {muted ? "Off (visual mode)" : "On"} · {condition}{" "}
+            conditions · Active sites rotate daily across Beachside and Uptown
+            Park.
           </p>
 
           {dig && sweetSpot ? (
