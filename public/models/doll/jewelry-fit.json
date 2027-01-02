@@ -1,943 +1,2126 @@
 {
   "": {
     "garments": {
-      "sport-crop": { "neckline": 0.055, "sleeveL": false, "sleeveR": false },
-      "bandeau": { "neckline": 0.19, "sleeveL": false, "sleeveR": false },
-      "tee": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
-      "scoop-tee": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
-      "blouse": { "neckline": 0.095, "sleeveL": true, "sleeveR": true },
-      "velour-hoodie": { "neckline": -0.005, "sleeveL": true, "sleeveR": true },
-      "baby-tee": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "corset": { "neckline": 0.175, "sleeveL": false, "sleeveR": false },
-      "tube-top": { "neckline": 0.155, "sleeveL": false, "sleeveR": false },
+      "sport-crop": {
+        "neckline": 0.055,
+        "neckClearance": 0.033,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "bandeau": {
+        "neckline": 0.19,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "tee": {
+        "neckline": 0.04,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "scoop-tee": {
+        "neckline": 0.04,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "blouse": {
+        "neckline": 0.095,
+        "neckClearance": 0.024,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.01,
+        "wristClearanceR": 0.014
+      },
+      "velour-hoodie": {
+        "neckline": -0.005,
+        "neckClearance": 0.03,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.02,
+        "wristClearanceR": 0.02
+      },
+      "baby-tee": {
+        "neckline": 0.01,
+        "neckClearance": 0.022,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "corset": {
+        "neckline": 0.175,
+        "neckClearance": 0.021,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "tube-top": {
+        "neckline": 0.155,
+        "neckClearance": 0.021,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "cropped-hoodie": {
         "neckline": -0.005,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "denim-shirt": { "neckline": 0.065, "sleeveL": false, "sleeveR": false },
-      "striped-shirt": { "neckline": 0.04, "sleeveL": true, "sleeveR": true },
-      "white-tee": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "suit-jacket": { "neckline": 0, "sleeveL": true, "sleeveR": true },
-      "classic-tee": { "neckline": 0.02, "sleeveL": false, "sleeveR": false },
-      "lace-tee": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
+      "denim-shirt": {
+        "neckline": 0.065,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "striped-shirt": {
+        "neckline": 0.04,
+        "neckClearance": 0.036,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.022,
+        "wristClearanceR": 0.021
+      },
+      "white-tee": {
+        "neckline": 0.01,
+        "neckClearance": 0.034,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "suit-jacket": {
+        "neckline": 0,
+        "neckClearance": 0.038,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.02
+      },
+      "classic-tee": {
+        "neckline": 0.02,
+        "neckClearance": 0.013,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "lace-tee": {
+        "neckline": 0.04,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "boat-neck-tee": {
         "neckline": 0.045,
+        "neckClearance": 0.005,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "crop-tee": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
-      "team-tee": { "neckline": -0.005, "sleeveL": false, "sleeveR": false },
+      "crop-tee": {
+        "neckline": 0.04,
+        "neckClearance": 0.013,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "team-tee": {
+        "neckline": -0.005,
+        "neckClearance": 0.013,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "football-jersey": {
         "neckline": 0.045,
+        "neckClearance": 0.005,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "racer-tank": { "neckline": 0.085, "sleeveL": false, "sleeveR": false },
-      "giraffe-tank": { "neckline": 0.135, "sleeveL": false, "sleeveR": false },
+      "racer-tank": {
+        "neckline": 0.085,
+        "neckClearance": 0.009,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "giraffe-tank": {
+        "neckline": 0.135,
+        "neckClearance": 0.029,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "spaghetti-tank": {
         "neckline": 0.175,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "camisole": { "neckline": 0.115, "sleeveL": false, "sleeveR": false },
+      "camisole": {
+        "neckline": 0.115,
+        "neckClearance": 0.015,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "tie-front-shirt": {
         "neckline": 0.015,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "puff-sleeve-top": {
         "neckline": 0.15,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "polo": { "neckline": 0.015, "sleeveL": false, "sleeveR": false },
-      "button-up": { "neckline": 0.005, "sleeveL": true, "sleeveR": true },
-      "barong": { "neckline": 0.005, "sleeveL": true, "sleeveR": true },
+      "polo": {
+        "neckline": 0.015,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "button-up": {
+        "neckline": 0.005,
+        "neckClearance": 0.024,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.013
+      },
+      "barong": {
+        "neckline": 0.005,
+        "neckClearance": 0.024,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.013
+      },
       "gingham-blouse": {
         "neckline": -0.035,
+        "neckClearance": 0.073,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "peasant-blouse": { "neckline": 0.1, "sleeveL": false, "sleeveR": false },
-      "lace-up-blouse": { "neckline": 0.215, "sleeveL": true, "sleeveR": true },
+      "peasant-blouse": {
+        "neckline": 0.1,
+        "neckClearance": 0.012,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "lace-up-blouse": {
+        "neckline": 0.215,
+        "neckClearance": 0.037,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.031,
+        "wristClearanceR": 0.031
+      },
       "cold-shoulder-top": {
         "neckline": 0.12,
+        "neckClearance": 0.037,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.018,
+        "wristClearanceR": 0.018
       },
-      "kimona": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
-      "filipiniana": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
+      "kimona": {
+        "neckline": 0.095,
+        "neckClearance": 0.018,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "filipiniana": {
+        "neckline": 0.095,
+        "neckClearance": 0.018,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "fisherman-sweater": {
         "neckline": 0.005,
+        "neckClearance": 0.014,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.009,
+        "wristClearanceR": 0.009
       },
-      "knit-sweater": { "neckline": -0.01, "sleeveL": true, "sleeveR": true },
-      "cable-sweater": { "neckline": 0.02, "sleeveL": true, "sleeveR": true },
+      "knit-sweater": {
+        "neckline": -0.01,
+        "neckClearance": 0.023,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.016,
+        "wristClearanceR": 0.016
+      },
+      "cable-sweater": {
+        "neckline": 0.02,
+        "neckClearance": 0.023,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.016,
+        "wristClearanceR": 0.016
+      },
       "slouchy-sweatshirt": {
         "neckline": 0.03,
+        "neckClearance": 0.033,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.025
       },
-      "zip-hoodie": { "neckline": 0.105, "sleeveL": true, "sleeveR": true },
-      "turtleneck": { "neckline": -0.03, "sleeveL": true, "sleeveR": true },
-      "bustier": { "neckline": 0.21, "sleeveL": false, "sleeveR": false },
+      "zip-hoodie": {
+        "neckline": 0.105,
+        "neckClearance": 0.074,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.033,
+        "wristClearanceR": 0.027
+      },
+      "turtleneck": {
+        "neckline": -0.03,
+        "neckClearance": 0.01,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.016
+      },
+      "bustier": {
+        "neckline": 0.21,
+        "neckClearance": 0.005,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "halter-neck-top": {
         "neckline": -0.02,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "butterfly-halter": {
         "neckline": 0.1,
+        "neckClearance": 0.018,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "handkerchief-top": {
         "neckline": 0.12,
+        "neckClearance": 0.037,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "sequin-butterfly-top": {
         "neckline": 0.12,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sequin-halter": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
-      "satin-halter": { "neckline": 0.035, "sleeveL": false, "sleeveR": false },
-      "sports-bra": { "neckline": 0.055, "sleeveL": false, "sleeveR": false },
-      "mock-neck-top": { "neckline": -0.03, "sleeveL": true, "sleeveR": true },
-      "bow-camisole": { "neckline": 0.21, "sleeveL": false, "sleeveR": false },
+      "sequin-halter": {
+        "neckline": 0.04,
+        "neckClearance": 0.053,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "satin-halter": {
+        "neckline": 0.035,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "sports-bra": {
+        "neckline": 0.055,
+        "neckClearance": 0.007,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "mock-neck-top": {
+        "neckline": -0.03,
+        "neckClearance": 0.034,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.024
+      },
+      "bow-camisole": {
+        "neckline": 0.21,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "satin-bralette": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "fitted-top": { "neckline": 0.17, "sleeveL": false, "sleeveR": false },
+      "fitted-top": {
+        "neckline": 0.17,
+        "neckClearance": 0.03,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "high-neck-crop": {
         "neckline": -0.02,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "sleeveless-crop": {
         "neckline": 0.12,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "lara-tank": { "neckline": 0.115, "sleeveL": false, "sleeveR": false },
-      "ladies-tank": { "neckline": 0.175, "sleeveL": false, "sleeveR": false },
-      "ribbed-tank": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
-      "v-neck-top": { "neckline": 0.2, "sleeveL": false, "sleeveR": false },
+      "lara-tank": {
+        "neckline": 0.115,
+        "neckClearance": 0.024,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "ladies-tank": {
+        "neckline": 0.175,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "ribbed-tank": {
+        "neckline": 0.095,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "v-neck-top": {
+        "neckline": 0.2,
+        "neckClearance": 0.03,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "gathered-bandeau": {
         "neckline": 0.155,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "basic-top": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "cutoff-tee": { "neckline": 0.06, "sleeveL": false, "sleeveR": false },
-      "plain-tee": { "neckline": 0.055, "sleeveL": false, "sleeveR": false },
-      "maria-top": { "neckline": 0.15, "sleeveL": false, "sleeveR": false },
+      "basic-top": {
+        "neckline": 0.01,
+        "neckClearance": 0.007,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "cutoff-tee": {
+        "neckline": 0.06,
+        "neckClearance": 0.024,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "plain-tee": {
+        "neckline": 0.055,
+        "neckClearance": 0.006,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "maria-top": {
+        "neckline": 0.15,
+        "neckClearance": 0.032,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "short-sleeve-blouse": {
         "neckline": 0.045,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "scrub-top": { "neckline": 0.08, "sleeveL": false, "sleeveR": false },
-      "camo-tee": { "neckline": 0.025, "sleeveL": false, "sleeveR": false },
+      "scrub-top": {
+        "neckline": 0.08,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "camo-tee": {
+        "neckline": 0.025,
+        "neckClearance": 0.031,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "striped-long-sleeve": {
         "neckline": 0.05,
+        "neckClearance": 0.003,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.003,
+        "wristClearanceR": 0.003
       },
-      "heart-crop": { "neckline": 0.11, "sleeveL": false, "sleeveR": false },
+      "heart-crop": {
+        "neckline": 0.11,
+        "neckClearance": 0.009,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "fitted-long-sleeve": {
         "neckline": 0.04,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sash-tunic": { "neckline": 0.05, "sleeveL": false, "sleeveR": false },
-      "waist-corset": { "neckline": 0.17, "sleeveL": false, "sleeveR": false },
+      "sash-tunic": {
+        "neckline": 0.05,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "waist-corset": {
+        "neckline": 0.17,
+        "neckClearance": 0.008,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "elvs-crude-t-shirt-male": {
         "neckline": 0.07,
+        "neckClearance": 0.009,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "joepal-crude-t-shirt-female": {
         "neckline": 0.065,
+        "neckClearance": 0.016,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "namuhekam-male-polo-shirt": {
         "neckline": 0.015,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "skalldyrssuppe-tube-top-funky-colors": {
         "neckline": 0.11,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-basic-tucked-t-shirt": {
         "neckline": 0.02,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-bodice-style-top": {
         "neckline": 0.21,
+        "neckClearance": 0.005,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-camisole-top": {
         "neckline": 0.115,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-fisherman-sweater": {
         "neckline": 0.005,
+        "neckClearance": 0.014,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.009,
+        "wristClearanceR": 0.009
       },
       "toigo-keyhole-tank-top": {
         "neckline": 0.135,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-turtleneck-halter-top": {
         "neckline": -0.02,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-hooded-sweat-jacket1": {
         "neckline": 0.1,
+        "neckClearance": 0.074,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
       },
       "elvs-male-boho-top1": {
         "neckline": 0.19,
+        "neckClearance": 0.015,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.038,
+        "wristClearanceR": 0.029
       },
       "elvs-male-shirt-tie-tucked1": {
         "neckline": 0,
+        "neckClearance": 0.043,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.013
       },
       "elvs-male-shirt-untucked-bd1": {
         "neckline": 0.005,
+        "neckClearance": 0.024,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.013
       },
       "ews-striped-shirt": {
         "neckline": 0.045,
+        "neckClearance": 0.005,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.004,
+        "wristClearanceR": 0.004
       },
       "janexx-old-female-sweater": {
         "neckline": 0.03,
+        "neckClearance": 0.033,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.025
       },
       "mindfront-cardigan-long-open-front": {
         "neckline": 0.08,
+        "neckClearance": 0.029,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.057,
+        "wristClearanceR": 0.057
       },
       "mindfront-knitted-sweater-01": {
         "neckline": -0.01,
+        "neckClearance": 0.023,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.016,
+        "wristClearanceR": 0.016
       },
       "mindfront-knitted-sweater-02": {
         "neckline": 0.02,
+        "neckClearance": 0.023,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.016,
+        "wristClearanceR": 0.016
       },
       "mindfront-lusekofta": {
         "neckline": 0.045,
+        "neckClearance": 0.039,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
       },
       "punkduck-lace-up-blouse": {
         "neckline": 0.215,
+        "neckClearance": 0.037,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.031,
+        "wristClearanceR": 0.031
       },
       "punkduck-off-shoulder-long-sleeve-top": {
         "neckline": 0.12,
+        "neckClearance": 0.037,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.018,
+        "wristClearanceR": 0.018
       },
       "drednicolson-asymmetric-tunic-and-sash": {
         "neckline": 0.05,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "drednicolson-short-tail-camo-tee": {
         "neckline": 0.025,
+        "neckClearance": 0.031,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-disco-top2": {
         "neckline": 0.04,
+        "neckClearance": 0.053,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-disco-top-1-butterfly": {
         "neckline": 0.12,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ladies-tank1": {
         "neckline": 0.175,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-athletic-tank1": {
         "neckline": 0.135,
+        "neckClearance": 0.037,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-muscle-shirt1": {
         "neckline": 0.1,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-tankshirt1": {
         "neckline": 0.035,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ruffle-sleeve-peasant-blouse-1": {
         "neckline": 0.1,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-tank-top-01": {
         "neckline": 0.085,
+        "neckClearance": 0.009,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-high-neck-crop-top": {
         "neckline": -0.02,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-retro-top": {
         "neckline": 0.15,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sleeveless-crop-top": {
         "neckline": 0.115,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sleeveless-shirt": {
         "neckline": 0.015,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-spaghetti-strap-tank-top": {
         "neckline": 0.175,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-tube-top": {
         "neckline": 0.125,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-v-neck-top": {
         "neckline": 0.2,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "aethelraed-flapper-dress": {
         "neckline": 0.02,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-kimono": {
         "neckline": 0.205,
+        "neckClearance": 0.041,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.033,
+        "wristClearanceR": 0.028
       },
       "toigo-bodice-dress-with-lace-ruffle-skirt": {
         "neckline": 0.17,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-camisole-dress-with-full-skirt": {
         "neckline": 0.125,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-cut-out-dress": {
         "neckline": 0.155,
+        "neckClearance": 0.019,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.009
       },
       "toigo-dress-with-tiered-skirt": {
         "neckline": -0.02,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-knee-length": {
         "neckline": 0.185,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-midi": {
         "neckline": 0.185,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-with-fluted-skirt": {
         "neckline": 0.185,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-keyhole-neck-dress": {
         "neckline": 0.135,
+        "neckClearance": 0.024,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-shift-dress": {
         "neckline": 0.11,
+        "neckClearance": 0.041,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-strapless-ruffle-top-dress": {
         "neckline": 0.17,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "wdg-mycenaean-tunic": {
         "neckline": 0.035,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-crochet-baby-doll": {
         "neckline": 0.15,
+        "neckClearance": 0.04,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-double-handkerchief-halter-dress": {
         "neckline": 0.255,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fashion-stylized-qipoa": {
         "neckline": -0.005,
+        "neckClearance": 0.028,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-frilled-party-dress": {
         "neckline": 0.105,
+        "neckClearance": 0.038,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-hippy-dress": {
         "neckline": 0.21,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-leather-dress": {
         "neckline": 0.075,
+        "neckClearance": 0.031,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-off-shoulder-dress": {
         "neckline": 0.13,
+        "neckClearance": 0.043,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress1": {
         "neckline": 0.18,
+        "neckClearance": 0.031,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress2": {
         "neckline": 0.355,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress3": {
         "neckline": 0.15,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress4": {
         "neckline": 0.045,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress5": {
         "neckline": 0.265,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress6": {
         "neckline": 0.01,
+        "neckClearance": 0.023,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.036,
+        "wristClearanceR": 0.042
       },
       "elvs-goddess-dress7": {
         "neckline": 0,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress8": {
         "neckline": 0.125,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-knee-length": {
         "neckline": 0.27,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-long": {
         "neckline": 0.27,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-mini": {
         "neckline": 0.26,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-tiered": {
         "neckline": 0.25,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ladies-apron": {
         "neckline": 0.06,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-simple-60s-dress": {
         "neckline": 0.115,
+        "neckClearance": 0.015,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.043,
+        "wristClearanceR": 0.045
       },
       "elvs-simple-fashion-dress-1": {
         "neckline": -0.02,
+        "neckClearance": 0.042,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-simple-fashion-dress-2": {
         "neckline": -0.01,
+        "neckClearance": 0.042,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-ballet-dress-the-swan": {
         "neckline": 0.145,
-        "sleeveL": true,
-        "sleeveR": true
+        "neckClearance": 0.019,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-01": {
         "neckline": 0.06,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-02": {
         "neckline": 0.145,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-03": {
         "neckline": 0.14,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-04": {
         "neckline": 0.005,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-05": {
         "neckline": -0.005,
+        "neckClearance": 0.028,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.012
       },
       "mindfront-f-dress-06": {
         "neckline": 0.265,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-07": {
         "neckline": 0.045,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-08": {
         "neckline": 0.2,
+        "neckClearance": 0.024,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-09": {
         "neckline": 0.245,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.01,
+        "wristClearanceR": 0.01
       },
       "mindfront-f-dress-10": {
         "neckline": -0.02,
+        "neckClearance": 0.024,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.007
       },
       "mindfront-f-dress-11": {
         "neckline": 0.05,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-black-cocktail-dress": {
         "neckline": 0.075,
+        "neckClearance": 0.04,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-evening-gown": {
         "neckline": 0.04,
+        "neckClearance": 0.047,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-figure-skating-dress": {
         "neckline": 0.04,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-medieval-dress": {
         "neckline": 0.095,
+        "neckClearance": 0.018,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.024,
+        "wristClearanceR": 0.024
       },
       "punkduck-middle-length-qipao": {
         "neckline": 0,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-tube-dress": {
         "neckline": 0.12,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-winter-coat": {
         "neckline": 0.11,
+        "neckClearance": 0.049,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.048,
+        "wristClearanceR": 0.057
       },
       "wolgade-female-top-01": {
         "neckline": 0.17,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-bow-front-bra": {
         "neckline": 0.215,
+        "neckClearance": 0.014,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-bikini-01": {
         "neckline": 0.18,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-babydoll": {
         "neckline": 0.195,
+        "neckClearance": 0.006,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bandeau-bikini-bra": {
         "neckline": 0.19,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bandeau-bra": {
         "neckline": 0.19,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bikini02-bra": {
         "neckline": 0.23,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-brazilian-bikini-bra": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-french-lingerie-bra": {
         "neckline": 0.205,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-frill-bikini-top": {
         "neckline": 0.15,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sport-bra": {
         "neckline": 0.08,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-all-tied-up-bikini": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-bandeau-swimwear-top-1": {
         "neckline": 0.155,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-camisole1": {
         "neckline": 0.21,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-vintage-swimwear1-50s-strapless": {
         "neckline": 0.14,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "joepal-plain-bra": {
         "neckline": 0.215,
+        "neckClearance": 0.006,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-one-piece-swimsuit-01": {
         "neckline": 0.205,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-female-strapless-bodysuit": {
         "neckline": 0.13,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-halterneck-romper": {
         "neckline": 0.05,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-one-piece-bikini01": {
         "neckline": 0.15,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-shapewear": {
         "neckline": 0.265,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sequin-gown": { "neckline": 0.19, "sleeveL": false, "sleeveR": false },
-      "sundress": { "neckline": 0.175, "sleeveL": false, "sleeveR": false },
-      "overalls": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
+      "sequin-gown": {
+        "neckline": 0.19,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "sundress": {
+        "neckline": 0.175,
+        "neckClearance": 0.021,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "overalls": {
+        "neckline": 0.01,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "ruffle-sundress": {
         "neckline": 0.17,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "skater-dress": { "neckline": 0.125, "sleeveL": false, "sleeveR": false },
-      "cut-out-dress": { "neckline": 0.155, "sleeveL": true, "sleeveR": true },
+      "skater-dress": {
+        "neckline": 0.125,
+        "neckClearance": 0.015,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "cut-out-dress": {
+        "neckline": 0.155,
+        "neckClearance": 0.019,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.009
+      },
       "tiered-dress": {
         "neckline": -0.025,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "sequin-bodycon": {
         "neckline": 0.025,
+        "neckClearance": 0.031,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "shift-dress": { "neckline": 0.11, "sleeveL": false, "sleeveR": false },
+      "shift-dress": {
+        "neckline": 0.11,
+        "neckClearance": 0.041,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "strapless-ruffle-dress": {
         "neckline": 0.17,
+        "neckClearance": 0.029,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "halter-gown": { "neckline": 0.185, "sleeveL": false, "sleeveR": false },
+      "halter-gown": {
+        "neckline": 0.185,
+        "neckClearance": 0.022,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "keyhole-dress": {
         "neckline": 0.135,
+        "neckClearance": 0.024,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "halter-dress": { "neckline": 0.185, "sleeveL": false, "sleeveR": false },
+      "halter-dress": {
+        "neckline": 0.185,
+        "neckClearance": 0.022,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "midi-halter-dress": {
         "neckline": 0.185,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "ballgown": { "neckline": 0.095, "sleeveL": true, "sleeveR": true },
-      "flapper-dress": { "neckline": 0.02, "sleeveL": false, "sleeveR": false },
-      "sixties-dress": { "neckline": 0.115, "sleeveL": true, "sleeveR": true },
+      "ballgown": {
+        "neckline": 0.095,
+        "neckClearance": 0.056,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.023
+      },
+      "flapper-dress": {
+        "neckline": 0.02,
+        "neckClearance": 0.029,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "sixties-dress": {
+        "neckline": 0.115,
+        "neckClearance": 0.015,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.043,
+        "wristClearanceR": 0.045
+      },
       "high-neck-dress": {
         "neckline": -0.01,
+        "neckClearance": 0.042,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "evening-gown": { "neckline": 0.04, "sleeveL": false, "sleeveR": false },
+      "evening-gown": {
+        "neckline": 0.04,
+        "neckClearance": 0.047,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "cocktail-dress": {
         "neckline": 0.075,
+        "neckClearance": 0.04,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "tube-dress": { "neckline": 0.12, "sleeveL": false, "sleeveR": false },
+      "tube-dress": {
+        "neckline": 0.12,
+        "neckClearance": 0.027,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "puff-sleeve-maxi": {
         "neckline": 0.18,
+        "neckClearance": 0.039,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.009,
+        "wristClearanceR": 0.009
       },
       "babydoll-dress": {
         "neckline": 0.15,
+        "neckClearance": 0.04,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "hoodie-dress": { "neckline": 0.04, "sleeveL": true, "sleeveR": true },
-      "romper": { "neckline": 0.055, "sleeveL": false, "sleeveR": false },
+      "hoodie-dress": {
+        "neckline": 0.04,
+        "neckClearance": 0.026,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.024,
+        "wristClearanceR": 0.03
+      },
+      "romper": {
+        "neckline": 0.055,
+        "neckClearance": 0.033,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "halter-jumpsuit": {
         "neckline": 0.255,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "harem-jumpsuit": {
         "neckline": 0.125,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "skinsuit": { "neckline": -0.03, "sleeveL": true, "sleeveR": true },
+      "skinsuit": {
+        "neckline": -0.03,
+        "neckClearance": 0.018,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.01,
+        "wristClearanceR": 0.01
+      },
       "classic-bodysuit": {
         "neckline": -0.025,
+        "neckClearance": 0.007,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
       },
       "strapless-bodysuit": {
         "neckline": 0.13,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "short-bodysuit": { "neckline": 0.1, "sleeveL": false, "sleeveR": false },
-      "catsuit": { "neckline": -0.02, "sleeveL": true, "sleeveR": true },
+      "short-bodysuit": {
+        "neckline": 0.1,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "catsuit": {
+        "neckline": -0.02,
+        "neckClearance": 0.01,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.008,
+        "wristClearanceR": 0.008
+      },
       "water-polo-swimsuit": {
         "neckline": 0.015,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "tennis-dress": { "neckline": 0.12, "sleeveL": false, "sleeveR": false },
+      "tennis-dress": {
+        "neckline": 0.12,
+        "neckClearance": 0.019,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "mini-dress-one": {
         "neckline": 0.23,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mini-dress-two": {
         "neckline": 0.185,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mini-dress-three": {
         "neckline": 0.005,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "fashion-dress": {
         "neckline": -0.02,
+        "neckClearance": 0.042,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mini-halter-dress": {
         "neckline": 0.26,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "leotard": { "neckline": 0.15, "sleeveL": false, "sleeveR": false },
+      "leotard": {
+        "neckline": 0.15,
+        "neckClearance": 0.009,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "lifeguard-swimsuit": {
         "neckline": 0.15,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "wrestling-singlet": {
         "neckline": 0.075,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "coveralls": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "santa-dress": { "neckline": 0.15, "sleeveL": false, "sleeveR": false },
+      "coveralls": {
+        "neckline": 0.01,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "santa-dress": {
+        "neckline": 0.15,
+        "neckClearance": 0.018,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "vintage-sweater-dress": {
         "neckline": 0.04,
+        "neckClearance": 0.041,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "long-sleeve-bodysuit": {
         "neckline": -0.025,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "square-neck-bodysuit": {
         "neckline": 0.15,
+        "neckClearance": 0.002,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "short-sleeve-bodysuit": {
         "neckline": 0.015,
+        "neckClearance": 0.003,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "gloved-bodysuit": {
         "neckline": -0.005,
+        "neckClearance": 0.001,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
       },
       "high-neck-bodysuit": {
         "neckline": -0.015,
+        "neckClearance": 0.003,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
       },
       "cap-sleeve-bodysuit": {
         "neckline": -0.015,
+        "neckClearance": 0.003,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "crew-neck-bodysuit": {
         "neckline": 0.035,
+        "neckClearance": 0.002,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.002,
+        "wristClearanceR": 0.002
       },
       "tee-and-shorts-set": {
         "neckline": 0.025,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "pajama-set": { "neckline": 0.02, "sleeveL": true, "sleeveR": true },
-      "fur-jacket": { "neckline": 0, "sleeveL": false, "sleeveR": false },
-      "fur-wrap": { "neckline": -0.005, "sleeveL": true, "sleeveR": true },
-      "puffer": { "neckline": 0.17, "sleeveL": true, "sleeveR": true },
-      "denim-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "varsity-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "moto-jacket": { "neckline": -0.01, "sleeveL": true, "sleeveR": true },
-      "track-jacket": { "neckline": -0.01, "sleeveL": true, "sleeveR": true },
-      "bomber": { "neckline": -0.01, "sleeveL": true, "sleeveR": true },
-      "courier-jacket": { "neckline": -0.01, "sleeveL": true, "sleeveR": true },
-      "windbreaker": { "neckline": -0.005, "sleeveL": true, "sleeveR": true },
-      "blazer": { "neckline": 0.235, "sleeveL": true, "sleeveR": true },
+      "pajama-set": {
+        "neckline": 0.02,
+        "neckClearance": 0.028,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.038,
+        "wristClearanceR": 0.034
+      },
+      "fur-jacket": {
+        "neckline": 0,
+        "neckClearance": 0.041,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "fur-wrap": {
+        "neckline": -0.005,
+        "neckClearance": 0.049,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "puffer": {
+        "neckline": 0.17,
+        "neckClearance": 0.067,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.062,
+        "wristClearanceR": 0.061
+      },
+      "denim-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.045
+      },
+      "varsity-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.045
+      },
+      "moto-jacket": {
+        "neckline": -0.01,
+        "neckClearance": 0.034,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "track-jacket": {
+        "neckline": -0.01,
+        "neckClearance": 0.034,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "bomber": {
+        "neckline": -0.01,
+        "neckClearance": 0.034,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "courier-jacket": {
+        "neckline": -0.01,
+        "neckClearance": 0.034,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "windbreaker": {
+        "neckline": -0.005,
+        "neckClearance": 0.064,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.047,
+        "wristClearanceR": 0.046
+      },
+      "blazer": {
+        "neckline": 0.235,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
       "double-breasted-blazer": {
         "neckline": 0.115,
+        "neckClearance": 0.06,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
       },
-      "trench-coat": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "quilted-puffer": { "neckline": 0.025, "sleeveL": true, "sleeveR": true },
-      "duffle-coat": { "neckline": 0.03, "sleeveL": true, "sleeveR": true },
-      "shearling-coat": { "neckline": 0.11, "sleeveL": true, "sleeveR": true },
-      "bolero": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "long-cardigan": { "neckline": 0.08, "sleeveL": true, "sleeveR": true },
-      "nordic-cardigan": { "neckline": 0.03, "sleeveL": true, "sleeveR": true },
-      "kimono": { "neckline": 0.195, "sleeveL": true, "sleeveR": true },
-      "leather-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "hooded-cardigan": { "neckline": 0.02, "sleeveL": true, "sleeveR": true },
-      "goth-jacket": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "waistcoat": { "neckline": 0.23, "sleeveL": false, "sleeveR": false }
+      "trench-coat": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.047,
+        "wristClearanceR": 0.051
+      },
+      "quilted-puffer": {
+        "neckline": 0.025,
+        "neckClearance": 0.043,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "duffle-coat": {
+        "neckline": 0.03,
+        "neckClearance": 0.05,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.051,
+        "wristClearanceR": 0.058
+      },
+      "shearling-coat": {
+        "neckline": 0.11,
+        "neckClearance": 0.049,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.048,
+        "wristClearanceR": 0.057
+      },
+      "bolero": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "long-cardigan": {
+        "neckline": 0.08,
+        "neckClearance": 0.029,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.057,
+        "wristClearanceR": 0.057
+      },
+      "nordic-cardigan": {
+        "neckline": 0.03,
+        "neckClearance": 0.041,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "kimono": {
+        "neckline": 0.195,
+        "neckClearance": 0.041,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.052,
+        "wristClearanceR": 0.053
+      },
+      "leather-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
+      "hooded-cardigan": {
+        "neckline": 0.02,
+        "neckClearance": 0.033,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
+      },
+      "goth-jacket": {
+        "neckline": 0.01,
+        "neckClearance": 0.031,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "waistcoat": {
+        "neckline": 0.23,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      }
     },
     "drops": {
       "velvet-choker": 0.01,
@@ -967,949 +2150,2132 @@
   },
   "-m": {
     "garments": {
-      "sport-crop": { "neckline": 0.1, "sleeveL": false, "sleeveR": false },
-      "bandeau": { "neckline": 0.21, "sleeveL": false, "sleeveR": false },
-      "tee": { "neckline": 0.075, "sleeveL": false, "sleeveR": false },
-      "scoop-tee": { "neckline": 0.075, "sleeveL": false, "sleeveR": false },
-      "blouse": { "neckline": 0.15, "sleeveL": true, "sleeveR": true },
-      "velour-hoodie": { "neckline": 0, "sleeveL": false, "sleeveR": false },
-      "baby-tee": { "neckline": 0.015, "sleeveL": false, "sleeveR": false },
-      "corset": { "neckline": 0.2, "sleeveL": false, "sleeveR": false },
-      "tube-top": { "neckline": 0.18, "sleeveL": false, "sleeveR": false },
-      "cropped-hoodie": { "neckline": 0, "sleeveL": false, "sleeveR": false },
-      "denim-shirt": { "neckline": 0.115, "sleeveL": false, "sleeveR": false },
-      "striped-shirt": { "neckline": 0.09, "sleeveL": true, "sleeveR": true },
-      "white-tee": { "neckline": 0.045, "sleeveL": false, "sleeveR": false },
-      "suit-jacket": { "neckline": 0.03, "sleeveL": true, "sleeveR": true },
-      "classic-tee": { "neckline": 0.06, "sleeveL": false, "sleeveR": false },
-      "lace-tee": { "neckline": 0.075, "sleeveL": false, "sleeveR": false },
-      "boat-neck-tee": { "neckline": 0.08, "sleeveL": false, "sleeveR": false },
-      "crop-tee": { "neckline": 0.08, "sleeveL": false, "sleeveR": false },
-      "team-tee": { "neckline": 0.025, "sleeveL": false, "sleeveR": false },
+      "sport-crop": {
+        "neckline": 0.1,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "bandeau": {
+        "neckline": 0.21,
+        "neckClearance": 0.01,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "tee": {
+        "neckline": 0.075,
+        "neckClearance": 0.017,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "scoop-tee": {
+        "neckline": 0.075,
+        "neckClearance": 0.017,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "blouse": {
+        "neckline": 0.15,
+        "neckClearance": 0.018,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.014
+      },
+      "velour-hoodie": {
+        "neckline": 0,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "baby-tee": {
+        "neckline": 0.015,
+        "neckClearance": 0.012,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "corset": {
+        "neckline": 0.2,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "tube-top": {
+        "neckline": 0.18,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "cropped-hoodie": {
+        "neckline": 0,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "denim-shirt": {
+        "neckline": 0.115,
+        "neckClearance": 0.018,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "striped-shirt": {
+        "neckline": 0.09,
+        "neckClearance": 0.031,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.025,
+        "wristClearanceR": 0.024
+      },
+      "white-tee": {
+        "neckline": 0.045,
+        "neckClearance": 0.028,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "suit-jacket": {
+        "neckline": 0.03,
+        "neckClearance": 0.039,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.019
+      },
+      "classic-tee": {
+        "neckline": 0.06,
+        "neckClearance": 0.014,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "lace-tee": {
+        "neckline": 0.075,
+        "neckClearance": 0.027,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "boat-neck-tee": {
+        "neckline": 0.08,
+        "neckClearance": 0.005,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "crop-tee": {
+        "neckline": 0.08,
+        "neckClearance": 0.013,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "team-tee": {
+        "neckline": 0.025,
+        "neckClearance": 0.016,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "football-jersey": {
         "neckline": 0.08,
+        "neckClearance": 0.005,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "racer-tank": { "neckline": 0.13, "sleeveL": false, "sleeveR": false },
-      "giraffe-tank": { "neckline": 0.185, "sleeveL": false, "sleeveR": false },
+      "racer-tank": {
+        "neckline": 0.13,
+        "neckClearance": 0.01,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "giraffe-tank": {
+        "neckline": 0.185,
+        "neckClearance": 0.012,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "spaghetti-tank": {
         "neckline": 0.205,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "camisole": { "neckline": 0.17, "sleeveL": false, "sleeveR": false },
+      "camisole": {
+        "neckline": 0.17,
+        "neckClearance": 0.008,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "tie-front-shirt": {
         "neckline": 0.065,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "puff-sleeve-top": {
         "neckline": 0.195,
+        "neckClearance": 0.025,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "polo": { "neckline": 0.055, "sleeveL": false, "sleeveR": false },
-      "button-up": { "neckline": 0.04, "sleeveL": true, "sleeveR": true },
-      "barong": { "neckline": 0.04, "sleeveL": true, "sleeveR": true },
+      "polo": {
+        "neckline": 0.055,
+        "neckClearance": 0.019,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "button-up": {
+        "neckline": 0.04,
+        "neckClearance": 0.026,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.015
+      },
+      "barong": {
+        "neckline": 0.04,
+        "neckClearance": 0.026,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.015
+      },
       "gingham-blouse": {
         "neckline": -0.015,
+        "neckClearance": 0.075,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "peasant-blouse": {
         "neckline": 0.15,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "lace-up-blouse": { "neckline": 0.24, "sleeveL": true, "sleeveR": true },
+      "lace-up-blouse": {
+        "neckline": 0.24,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.035,
+        "wristClearanceR": 0.032
+      },
       "cold-shoulder-top": {
         "neckline": 0.175,
+        "neckClearance": 0.031,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.008,
+        "wristClearanceR": 0.014
       },
-      "kimona": { "neckline": 0.145, "sleeveL": false, "sleeveR": false },
-      "filipiniana": { "neckline": 0.145, "sleeveL": false, "sleeveR": false },
+      "kimona": {
+        "neckline": 0.145,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "filipiniana": {
+        "neckline": 0.145,
+        "neckClearance": 0.02,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "fisherman-sweater": {
         "neckline": 0.04,
+        "neckClearance": 0.016,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
       },
-      "knit-sweater": { "neckline": 0.02, "sleeveL": true, "sleeveR": true },
-      "cable-sweater": { "neckline": 0.055, "sleeveL": true, "sleeveR": true },
+      "knit-sweater": {
+        "neckline": 0.02,
+        "neckClearance": 0.014,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.017
+      },
+      "cable-sweater": {
+        "neckline": 0.055,
+        "neckClearance": 0.014,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.017
+      },
       "slouchy-sweatshirt": {
         "neckline": 0.07,
+        "neckClearance": 0.029,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.019
       },
-      "zip-hoodie": { "neckline": 0.16, "sleeveL": true, "sleeveR": true },
-      "turtleneck": { "neckline": -0.005, "sleeveL": true, "sleeveR": true },
-      "bustier": { "neckline": 0.24, "sleeveL": false, "sleeveR": false },
+      "zip-hoodie": {
+        "neckline": 0.16,
+        "neckClearance": 0.069,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.02,
+        "wristClearanceR": 0.028
+      },
+      "turtleneck": {
+        "neckline": -0.005,
+        "neckClearance": 0.011,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.016
+      },
+      "bustier": {
+        "neckline": 0.24,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "halter-neck-top": {
         "neckline": 0.005,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "butterfly-halter": {
         "neckline": 0.155,
+        "neckClearance": 0.02,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "handkerchief-top": {
         "neckline": 0.17,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "sequin-butterfly-top": {
         "neckline": 0.175,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sequin-halter": { "neckline": 0.08, "sleeveL": false, "sleeveR": false },
-      "satin-halter": { "neckline": 0.075, "sleeveL": false, "sleeveR": false },
-      "sports-bra": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
-      "mock-neck-top": { "neckline": 0, "sleeveL": true, "sleeveR": true },
-      "bow-camisole": { "neckline": 0.235, "sleeveL": false, "sleeveR": false },
+      "sequin-halter": {
+        "neckline": 0.08,
+        "neckClearance": 0.045,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "satin-halter": {
+        "neckline": 0.075,
+        "neckClearance": 0.018,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "sports-bra": {
+        "neckline": 0.095,
+        "neckClearance": 0.008,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "mock-neck-top": {
+        "neckline": 0,
+        "neckClearance": 0.029,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.029
+      },
+      "bow-camisole": {
+        "neckline": 0.235,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "satin-bralette": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "fitted-top": { "neckline": 0.205, "sleeveL": false, "sleeveR": false },
+      "fitted-top": {
+        "neckline": 0.205,
+        "neckClearance": 0.024,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "high-neck-crop": {
         "neckline": 0.01,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "sleeveless-crop": {
         "neckline": 0.17,
+        "neckClearance": 0.009,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "lara-tank": { "neckline": 0.165, "sleeveL": false, "sleeveR": false },
-      "ladies-tank": { "neckline": 0.21, "sleeveL": false, "sleeveR": false },
-      "ribbed-tank": { "neckline": 0.15, "sleeveL": false, "sleeveR": false },
-      "v-neck-top": { "neckline": 0.225, "sleeveL": false, "sleeveR": false },
+      "lara-tank": {
+        "neckline": 0.165,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "ladies-tank": {
+        "neckline": 0.21,
+        "neckClearance": 0.019,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "ribbed-tank": {
+        "neckline": 0.15,
+        "neckClearance": 0.015,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "v-neck-top": {
+        "neckline": 0.225,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "gathered-bandeau": {
         "neckline": 0.2,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "basic-top": { "neckline": 0.18, "sleeveL": false, "sleeveR": false },
-      "cutoff-tee": { "neckline": 0.105, "sleeveL": false, "sleeveR": false },
-      "plain-tee": { "neckline": 0.1, "sleeveL": false, "sleeveR": false },
-      "maria-top": { "neckline": 0.195, "sleeveL": false, "sleeveR": false },
+      "basic-top": {
+        "neckline": 0.18,
+        "neckClearance": 0.004,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "cutoff-tee": {
+        "neckline": 0.105,
+        "neckClearance": 0.015,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "plain-tee": {
+        "neckline": 0.1,
+        "neckClearance": 0.006,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "maria-top": {
+        "neckline": 0.195,
+        "neckClearance": 0.025,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "short-sleeve-blouse": {
         "neckline": 0.08,
+        "neckClearance": 0.016,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "scrub-top": { "neckline": 0.13, "sleeveL": false, "sleeveR": false },
-      "camo-tee": { "neckline": 0.06, "sleeveL": false, "sleeveR": false },
+      "scrub-top": {
+        "neckline": 0.13,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "camo-tee": {
+        "neckline": 0.06,
+        "neckClearance": 0.026,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "striped-long-sleeve": {
         "neckline": 0.085,
+        "neckClearance": 0.004,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.003,
+        "wristClearanceR": 0.003
       },
-      "heart-crop": { "neckline": 0.165, "sleeveL": false, "sleeveR": false },
+      "heart-crop": {
+        "neckline": 0.165,
+        "neckClearance": 0.007,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "fitted-long-sleeve": {
         "neckline": 0.085,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sash-tunic": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
-      "waist-corset": { "neckline": 0.205, "sleeveL": false, "sleeveR": false },
+      "sash-tunic": {
+        "neckline": 0.095,
+        "neckClearance": 0.021,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "waist-corset": {
+        "neckline": 0.205,
+        "neckClearance": 0.013,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "elvs-crude-t-shirt-male": {
         "neckline": 0.11,
+        "neckClearance": 0.01,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "joepal-crude-t-shirt-female": {
         "neckline": 0.11,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "namuhekam-male-polo-shirt": {
         "neckline": 0.055,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "skalldyrssuppe-tube-top-funky-colors": {
         "neckline": 0.165,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-basic-tucked-t-shirt": {
         "neckline": 0.06,
+        "neckClearance": 0.014,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-bodice-style-top": {
         "neckline": 0.24,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-camisole-top": {
         "neckline": 0.17,
+        "neckClearance": 0.008,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-fisherman-sweater": {
         "neckline": 0.04,
+        "neckClearance": 0.016,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
       },
       "toigo-keyhole-tank-top": {
         "neckline": 0.185,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-turtleneck-halter-top": {
         "neckline": 0.005,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-hooded-sweat-jacket1": {
         "neckline": 0.155,
+        "neckClearance": 0.069,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
       },
       "elvs-male-boho-top1": {
         "neckline": 0.22,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.043,
+        "wristClearanceR": 0.033
       },
       "elvs-male-shirt-tie-tucked1": {
         "neckline": 0.03,
+        "neckClearance": 0.042,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.015
       },
       "elvs-male-shirt-untucked-bd1": {
         "neckline": 0.04,
+        "neckClearance": 0.026,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.012,
+        "wristClearanceR": 0.015
       },
       "ews-striped-shirt": {
         "neckline": 0.085,
+        "neckClearance": 0.005,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.004,
+        "wristClearanceR": 0.004
       },
       "janexx-old-female-sweater": {
         "neckline": 0.07,
+        "neckClearance": 0.029,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.023,
+        "wristClearanceR": 0.019
       },
       "mindfront-cardigan-long-open-front": {
         "neckline": 0.135,
+        "neckClearance": 0.028,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
       },
       "mindfront-knitted-sweater-01": {
         "neckline": 0.02,
+        "neckClearance": 0.014,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.017
       },
       "mindfront-knitted-sweater-02": {
         "neckline": 0.055,
+        "neckClearance": 0.014,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.017,
+        "wristClearanceR": 0.017
       },
       "mindfront-lusekofta": {
         "neckline": 0.09,
+        "neckClearance": 0.02,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.013,
+        "wristClearanceR": 0.013
       },
       "punkduck-lace-up-blouse": {
         "neckline": 0.24,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.035,
+        "wristClearanceR": 0.032
       },
       "punkduck-off-shoulder-long-sleeve-top": {
         "neckline": 0.175,
+        "neckClearance": 0.031,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.008,
+        "wristClearanceR": 0.014
       },
       "drednicolson-asymmetric-tunic-and-sash": {
         "neckline": 0.095,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "drednicolson-short-tail-camo-tee": {
         "neckline": 0.06,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-disco-top2": {
         "neckline": 0.08,
+        "neckClearance": 0.045,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-disco-top-1-butterfly": {
         "neckline": 0.175,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ladies-tank1": {
         "neckline": 0.21,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-athletic-tank1": {
         "neckline": 0.185,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-muscle-shirt1": {
         "neckline": 0.15,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-male-tankshirt1": {
         "neckline": 0.07,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ruffle-sleeve-peasant-blouse-1": {
         "neckline": 0.15,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-tank-top-01": {
         "neckline": 0.13,
+        "neckClearance": 0.01,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-high-neck-crop-top": {
         "neckline": 0.01,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-retro-top": {
         "neckline": 0.195,
+        "neckClearance": 0.025,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sleeveless-crop-top": {
         "neckline": 0.17,
+        "neckClearance": 0.009,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sleeveless-shirt": {
         "neckline": 0.065,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-spaghetti-strap-tank-top": {
         "neckline": 0.205,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-tube-top": {
         "neckline": 0.18,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-v-neck-top": {
         "neckline": 0.225,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "aethelraed-flapper-dress": {
         "neckline": 0.055,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-kimono": {
         "neckline": 0.25,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.035,
+        "wristClearanceR": 0.057
       },
       "toigo-bodice-dress-with-lace-ruffle-skirt": {
         "neckline": 0.205,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-camisole-dress-with-full-skirt": {
         "neckline": 0.175,
+        "neckClearance": 0.006,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-cut-out-dress": {
         "neckline": 0.195,
+        "neckClearance": 0.01,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.006,
+        "wristClearanceR": 0.006
       },
       "toigo-dress-with-tiered-skirt": {
         "neckline": 0.005,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-knee-length": {
         "neckline": 0.215,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-midi": {
         "neckline": 0.215,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-halter-dress-with-fluted-skirt": {
         "neckline": 0.215,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-keyhole-neck-dress": {
         "neckline": 0.185,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-shift-dress": {
         "neckline": 0.165,
+        "neckClearance": 0.028,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "toigo-strapless-ruffle-top-dress": {
         "neckline": 0.205,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "wdg-mycenaean-tunic": {
         "neckline": 0.075,
+        "neckClearance": 0.01,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-crochet-baby-doll": {
         "neckline": 0.19,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-double-handkerchief-halter-dress": {
         "neckline": 0.31,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fashion-stylized-qipoa": {
         "neckline": 0.03,
+        "neckClearance": 0.025,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-frilled-party-dress": {
         "neckline": 0.16,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-hippy-dress": {
         "neckline": 0.24,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-leather-dress": {
         "neckline": 0.125,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-fringe-off-shoulder-dress": {
         "neckline": 0.18,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress1": {
         "neckline": 0.21,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress2": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress3": {
         "neckline": 0.195,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress4": {
         "neckline": 0.085,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress5": {
         "neckline": 0.31,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress6": {
         "neckline": 0.045,
+        "neckClearance": 0.017,
         "sleeveL": true,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0.018,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress7": {
         "neckline": 0.04,
+        "neckClearance": 0.034,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-goddess-dress8": {
         "neckline": 0.175,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-knee-length": {
         "neckline": 0.32,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-long": {
         "neckline": 0.325,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-mini": {
         "neckline": 0.305,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-halter-dress-tiered": {
         "neckline": 0.29,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-ladies-apron": {
         "neckline": 0.105,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-simple-60s-dress": {
         "neckline": 0.17,
+        "neckClearance": 0.014,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.047,
+        "wristClearanceR": 0.048
       },
       "elvs-simple-fashion-dress-1": {
         "neckline": 0.01,
+        "neckClearance": 0.034,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-simple-fashion-dress-2": {
         "neckline": 0.02,
+        "neckClearance": 0.034,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-ballet-dress-the-swan": {
         "neckline": 0.19,
-        "sleeveL": true,
-        "sleeveR": true
+        "neckClearance": 0.016,
+        "sleeveL": false,
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0.042
       },
       "mindfront-f-dress-01": {
         "neckline": 0.105,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-02": {
         "neckline": 0.19,
+        "neckClearance": 0.023,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-03": {
         "neckline": 0.19,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-04": {
         "neckline": 0.04,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-05": {
         "neckline": 0.035,
+        "neckClearance": 0.02,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
       },
       "mindfront-f-dress-06": {
         "neckline": 0.32,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-07": {
         "neckline": 0.085,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-08": {
         "neckline": 0.23,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-dress-09": {
         "neckline": 0.295,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
       },
       "mindfront-f-dress-10": {
         "neckline": 0.005,
+        "neckClearance": 0.017,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.007
       },
       "mindfront-f-dress-11": {
         "neckline": 0.09,
+        "neckClearance": 0.008,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-black-cocktail-dress": {
         "neckline": 0.12,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-evening-gown": {
         "neckline": 0.075,
+        "neckClearance": 0.044,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-figure-skating-dress": {
         "neckline": 0.08,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-medieval-dress": {
         "neckline": 0.15,
+        "neckClearance": 0.008,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.027,
+        "wristClearanceR": 0.027
       },
       "punkduck-middle-length-qipao": {
         "neckline": 0.045,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-tube-dress": {
         "neckline": 0.175,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-winter-coat": {
         "neckline": 0.165,
+        "neckClearance": 0.041,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.048,
+        "wristClearanceR": 0.047
       },
       "wolgade-female-top-01": {
         "neckline": 0.205,
+        "neckClearance": 0.024,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-bow-front-bra": {
         "neckline": 0.24,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-bikini-01": {
         "neckline": 0.215,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-babydoll": {
         "neckline": 0.225,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bandeau-bikini-bra": {
         "neckline": 0.225,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bandeau-bra": {
         "neckline": 0.22,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-bikini02-bra": {
         "neckline": 0.265,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-brazilian-bikini-bra": {
         "neckline": 0.275,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-french-lingerie-bra": {
         "neckline": 0.235,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-frill-bikini-top": {
         "neckline": 0.195,
+        "neckClearance": 0.021,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-sport-bra": {
         "neckline": 0.125,
+        "neckClearance": 0.014,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-all-tied-up-bikini": {
         "neckline": null,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-bandeau-swimwear-top-1": {
         "neckline": 0.2,
+        "neckClearance": 0.026,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-camisole1": {
         "neckline": 0.235,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "elvs-vintage-swimwear1-50s-strapless": {
         "neckline": 0.185,
+        "neckClearance": 0.03,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "joepal-plain-bra": {
         "neckline": 0.24,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mindfront-f-one-piece-swimsuit-01": {
         "neckline": 0.23,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-female-strapless-bodysuit": {
         "neckline": 0.185,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-halterneck-romper": {
         "neckline": 0.095,
+        "neckClearance": 0.027,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-one-piece-bikini01": {
         "neckline": 0.195,
+        "neckClearance": 0.018,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "punkduck-shapewear": {
         "neckline": 0.31,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sequin-gown": { "neckline": 0.21, "sleeveL": false, "sleeveR": false },
-      "sundress": { "neckline": 0.2, "sleeveL": false, "sleeveR": false },
-      "overalls": { "neckline": 0.045, "sleeveL": false, "sleeveR": false },
+      "sequin-gown": {
+        "neckline": 0.21,
+        "neckClearance": 0.01,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "sundress": {
+        "neckline": 0.2,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "overalls": {
+        "neckline": 0.045,
+        "neckClearance": 0.028,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "ruffle-sundress": {
         "neckline": 0.205,
+        "neckClearance": 0.013,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "skater-dress": { "neckline": 0.175, "sleeveL": false, "sleeveR": false },
-      "cut-out-dress": { "neckline": 0.195, "sleeveL": true, "sleeveR": true },
-      "tiered-dress": { "neckline": 0.005, "sleeveL": false, "sleeveR": false },
+      "skater-dress": {
+        "neckline": 0.175,
+        "neckClearance": 0.006,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "cut-out-dress": {
+        "neckline": 0.195,
+        "neckClearance": 0.01,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.006,
+        "wristClearanceR": 0.006
+      },
+      "tiered-dress": {
+        "neckline": 0.005,
+        "neckClearance": 0.014,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "sequin-bodycon": {
         "neckline": 0.065,
+        "neckClearance": 0.032,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "shift-dress": { "neckline": 0.165, "sleeveL": false, "sleeveR": false },
+      "shift-dress": {
+        "neckline": 0.165,
+        "neckClearance": 0.028,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "strapless-ruffle-dress": {
         "neckline": 0.205,
+        "neckClearance": 0.019,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "halter-gown": { "neckline": 0.215, "sleeveL": false, "sleeveR": false },
+      "halter-gown": {
+        "neckline": 0.215,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "keyhole-dress": {
         "neckline": 0.185,
+        "neckClearance": 0.015,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "halter-dress": { "neckline": 0.215, "sleeveL": false, "sleeveR": false },
+      "halter-dress": {
+        "neckline": 0.215,
+        "neckClearance": 0.011,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "midi-halter-dress": {
         "neckline": 0.215,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "ballgown": { "neckline": 0.145, "sleeveL": true, "sleeveR": true },
+      "ballgown": {
+        "neckline": 0.145,
+        "neckClearance": 0.059,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.016,
+        "wristClearanceR": 0.027
+      },
       "flapper-dress": {
         "neckline": 0.055,
+        "neckClearance": 0.022,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "sixties-dress": { "neckline": 0.17, "sleeveL": true, "sleeveR": true },
+      "sixties-dress": {
+        "neckline": 0.17,
+        "neckClearance": 0.014,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.047,
+        "wristClearanceR": 0.048
+      },
       "high-neck-dress": {
         "neckline": 0.02,
+        "neckClearance": 0.034,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "evening-gown": { "neckline": 0.075, "sleeveL": false, "sleeveR": false },
+      "evening-gown": {
+        "neckline": 0.075,
+        "neckClearance": 0.044,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "cocktail-dress": {
         "neckline": 0.15,
+        "neckClearance": 0.036,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "tube-dress": { "neckline": 0.175, "sleeveL": false, "sleeveR": false },
+      "tube-dress": {
+        "neckline": 0.175,
+        "neckClearance": 0.021,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "puff-sleeve-maxi": {
         "neckline": 0.21,
+        "neckClearance": 0.027,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.007,
+        "wristClearanceR": 0.007
       },
       "babydoll-dress": {
         "neckline": 0.19,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "hoodie-dress": { "neckline": 0.085, "sleeveL": true, "sleeveR": true },
-      "romper": { "neckline": 0.095, "sleeveL": false, "sleeveR": false },
+      "hoodie-dress": {
+        "neckline": 0.085,
+        "neckClearance": 0.019,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.029,
+        "wristClearanceR": 0.037
+      },
+      "romper": {
+        "neckline": 0.095,
+        "neckClearance": 0.027,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "halter-jumpsuit": {
         "neckline": 0.31,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "harem-jumpsuit": {
         "neckline": 0.175,
+        "neckClearance": 0.006,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "skinsuit": { "neckline": 0, "sleeveL": true, "sleeveR": true },
-      "classic-bodysuit": { "neckline": 0, "sleeveL": true, "sleeveR": true },
+      "skinsuit": {
+        "neckline": 0,
+        "neckClearance": 0.008,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.011,
+        "wristClearanceR": 0.011
+      },
+      "classic-bodysuit": {
+        "neckline": 0,
+        "neckClearance": 0.008,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
+      },
       "strapless-bodysuit": {
         "neckline": 0.185,
+        "neckClearance": 0.017,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "short-bodysuit": {
         "neckline": 0.155,
+        "neckClearance": 0.012,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "catsuit": { "neckline": 0.005, "sleeveL": true, "sleeveR": true },
+      "catsuit": {
+        "neckline": 0.005,
+        "neckClearance": 0.012,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.01,
+        "wristClearanceR": 0.01
+      },
       "water-polo-swimsuit": {
         "neckline": 0.055,
+        "neckClearance": 0.018,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "tennis-dress": { "neckline": 0.17, "sleeveL": false, "sleeveR": false },
+      "tennis-dress": {
+        "neckline": 0.17,
+        "neckClearance": 0.009,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "mini-dress-one": {
         "neckline": 0.265,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mini-dress-two": {
         "neckline": 0.215,
+        "neckClearance": 0.004,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "mini-dress-three": {
         "neckline": 0.07,
+        "neckClearance": 0.016,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "fashion-dress": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
+      "fashion-dress": {
+        "neckline": 0.01,
+        "neckClearance": 0.034,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "mini-halter-dress": {
         "neckline": 0.305,
+        "neckClearance": 0,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "leotard": { "neckline": 0.195, "sleeveL": false, "sleeveR": false },
+      "leotard": {
+        "neckline": 0.195,
+        "neckClearance": 0.01,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "lifeguard-swimsuit": {
         "neckline": 0.195,
+        "neckClearance": 0.014,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "wrestling-singlet": {
         "neckline": 0.12,
+        "neckClearance": 0.011,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "coveralls": { "neckline": 0.045, "sleeveL": false, "sleeveR": false },
-      "santa-dress": { "neckline": 0.19, "sleeveL": false, "sleeveR": false },
+      "coveralls": {
+        "neckline": 0.045,
+        "neckClearance": 0.028,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "santa-dress": {
+        "neckline": 0.19,
+        "neckClearance": 0.008,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
       "vintage-sweater-dress": {
         "neckline": 0.075,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "long-sleeve-bodysuit": {
         "neckline": 0,
+        "neckClearance": 0,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "square-neck-bodysuit": {
         "neckline": 0.195,
+        "neckClearance": 0.003,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "short-sleeve-bodysuit": {
         "neckline": 0.05,
+        "neckClearance": 0.003,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "gloved-bodysuit": {
         "neckline": 0.025,
+        "neckClearance": 0.001,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
       },
       "high-neck-bodysuit": {
         "neckline": 0.01,
+        "neckClearance": 0.003,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.001,
+        "wristClearanceR": 0.001
       },
       "cap-sleeve-bodysuit": {
         "neckline": 0.01,
+        "neckClearance": 0.003,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
       "crew-neck-bodysuit": {
         "neckline": 0.075,
+        "neckClearance": 0.003,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.002,
+        "wristClearanceR": 0.002
       },
       "tee-and-shorts-set": {
         "neckline": 0.06,
+        "neckClearance": 0.033,
         "sleeveL": false,
-        "sleeveR": false
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
       },
-      "pajama-set": { "neckline": 0.06, "sleeveL": true, "sleeveR": true },
-      "fur-jacket": { "neckline": 0.01, "sleeveL": false, "sleeveR": false },
-      "fur-wrap": { "neckline": 0.005, "sleeveL": false, "sleeveR": false },
-      "puffer": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "denim-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "varsity-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "moto-jacket": { "neckline": 0.015, "sleeveL": true, "sleeveR": true },
-      "track-jacket": { "neckline": 0.015, "sleeveL": true, "sleeveR": true },
-      "bomber": { "neckline": 0.015, "sleeveL": true, "sleeveR": true },
-      "courier-jacket": { "neckline": 0.015, "sleeveL": true, "sleeveR": true },
-      "windbreaker": { "neckline": 0.03, "sleeveL": true, "sleeveR": true },
-      "blazer": { "neckline": 0.28, "sleeveL": true, "sleeveR": true },
+      "pajama-set": {
+        "neckline": 0.06,
+        "neckClearance": 0.024,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.043
+      },
+      "fur-jacket": {
+        "neckline": 0.01,
+        "neckClearance": 0.031,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "fur-wrap": {
+        "neckline": 0.005,
+        "neckClearance": 0.04,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "puffer": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.055,
+        "wristClearanceR": 0.054
+      },
+      "denim-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
+      "varsity-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
+      "moto-jacket": {
+        "neckline": 0.015,
+        "neckClearance": 0.031,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "track-jacket": {
+        "neckline": 0.015,
+        "neckClearance": 0.031,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "bomber": {
+        "neckline": 0.015,
+        "neckClearance": 0.031,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "courier-jacket": {
+        "neckline": 0.015,
+        "neckClearance": 0.031,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.046
+      },
+      "windbreaker": {
+        "neckline": 0.03,
+        "neckClearance": 0.064,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
+      "blazer": {
+        "neckline": 0.28,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
       "double-breasted-blazer": {
         "neckline": 0.165,
+        "neckClearance": 0.056,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
       },
-      "trench-coat": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "quilted-puffer": { "neckline": 0.065, "sleeveL": true, "sleeveR": true },
-      "duffle-coat": { "neckline": 0.08, "sleeveL": true, "sleeveR": true },
-      "shearling-coat": { "neckline": 0.165, "sleeveL": true, "sleeveR": true },
-      "bolero": { "neckline": null, "sleeveL": true, "sleeveR": true },
-      "long-cardigan": { "neckline": 0.135, "sleeveL": true, "sleeveR": true },
+      "trench-coat": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.048,
+        "wristClearanceR": 0.047
+      },
+      "quilted-puffer": {
+        "neckline": 0.065,
+        "neckClearance": 0.046,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.047
+      },
+      "duffle-coat": {
+        "neckline": 0.08,
+        "neckClearance": 0.056,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.053,
+        "wristClearanceR": 0.051
+      },
+      "shearling-coat": {
+        "neckline": 0.165,
+        "neckClearance": 0.041,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.048,
+        "wristClearanceR": 0.047
+      },
+      "bolero": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
+      "long-cardigan": {
+        "neckline": 0.135,
+        "neckClearance": 0.028,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.046
+      },
       "nordic-cardigan": {
         "neckline": 0.075,
+        "neckClearance": 0.031,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
       },
-      "kimono": { "neckline": 0.245, "sleeveL": true, "sleeveR": true },
-      "leather-jacket": { "neckline": null, "sleeveL": true, "sleeveR": true },
+      "kimono": {
+        "neckline": 0.245,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.046,
+        "wristClearanceR": 0.057
+      },
+      "leather-jacket": {
+        "neckline": null,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.047,
+        "wristClearanceR": 0.047
+      },
       "hooded-cardigan": {
         "neckline": 0.145,
+        "neckClearance": 0.03,
         "sleeveL": true,
-        "sleeveR": true
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.045
       },
-      "goth-jacket": { "neckline": 0.045, "sleeveL": false, "sleeveR": false },
-      "waistcoat": { "neckline": 0.285, "sleeveL": false, "sleeveR": false }
+      "goth-jacket": {
+        "neckline": 0.045,
+        "neckClearance": 0.029,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      },
+      "waistcoat": {
+        "neckline": 0.285,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": false,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0
+      }
     },
     "drops": {
       "velvet-choker": 0.002,
       "pearl-choker": 0.003,
       "tennis-choker": 0.001,
-      "chain-choker": 0,
+      "chain-choker": -0.001,
       "cuban": 0.01,
       "herringbone": 0.009,
       "collar-torque": 0.012,
@@ -1919,7 +4285,7 @@
       "solitaire": 0.027,
       "heart": 0.061,
       "locket": 0.136,
-      "name-plate": 0.029,
+      "name-plate": 0.028,
       "pearl-strand": 0.139,
       "layered": 0.106,
       "star": 0.063,
