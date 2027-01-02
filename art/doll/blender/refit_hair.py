@@ -62,6 +62,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           applies one per-axis adjustment to the entire source sculpt
 #   rigid_head: bind a sculpt to the head bone and fade skin morphs away
 #           from the scalp so loose locks keep their shape when the head turns
+#   rear_drape: smoothly blends long rear locks into the upper spine so they
+#           fall across the back as the head pitches, keeping the crown rigid
 #   raise_fringe: (meters up, expected island count) lifts separate short
 #           forehead locks together, preserving their triangles and UVs
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
@@ -397,7 +399,7 @@ STYLES: dict[str, dict] = {
     "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     # The source styles share a head frame, with row translations along X.
     # Zero crown ease and the affine skull fit preserve the source triangles.
-    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "raise_fringe": (0.035, 11), "affine_fit": (1.0, 1.12, 1.0, 0.0, -0.012, -0.005), "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
+    "face-frame": {"src": MICCALL, "head": "Object_8", "shift": (200.0, 0.0, 0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.12, "crown_ease": 0.0, "smooth_body": True, "rear_clear": 0.04, "rigid_head": True, "rear_drape": True, "raise_fringe": (0.035, 11), "affine_fit": (1.0, 1.12, 1.0, 0.0, -0.012, -0.005), "offset": (0.0, 0.0, 0.012), "keep": ["Object_14"]},
     "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
     "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
@@ -1206,7 +1208,19 @@ def build_style(ctx, sid, opts):
         # to neighboring neck points buckles the layers whenever the head
         # turns; keep only local shape adaptation around the scalp.
         weights = np.zeros_like(weights)
-        weights[:, ctx.BONES.index(ctx.HEAD)] = 1.0
+        head_index = ctx.BONES.index(ctx.HEAD)
+        weights[:, head_index] = 1.0
+        if opts.get("rear_drape"):
+            # Blend the long rear fall to one upper-spine bone through a
+            # continuous height/depth gradient. This lets the lower locks
+            # follow the shoulders while preserving the source bind shape,
+            # the front fringe and the crown's rigid fit.
+            head_height = ctx.to_blender(ctx.ENDS[ctx.HEAD][0])[0][2]
+            down = np.clip((head_height - 0.005 - co[:, 2]) / 0.20, 0, 1)
+            behind = np.clip((co[:, 1] - 0.040) / 0.09, 0, 1)
+            drape = 0.90 * down * down * (3 - 2 * down) * behind * behind * (3 - 2 * behind)
+            weights[:, head_index] = 1.0 - drape
+            weights[:, ctx.BONES.index("mixamorig:Spine2")] = drape
         distance = np.array([hit[2] for hit in hits])
         adapt = np.clip((0.05 - distance) / 0.04, 0, 1)
         adapt = adapt * adapt * (3 - 2 * adapt)
