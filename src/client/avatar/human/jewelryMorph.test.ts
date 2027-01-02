@@ -41,3 +41,13 @@ test("missing or unselected fit leaves cached geometry shared", () => {
   applyJewelryFit(mesh, "over_outer");
   assert.equal(mesh.geometry, source);
 });
+
+test("a bulky garment scales the fit without changing source geometry", () => {
+  const mesh = fixture();
+  const source = mesh.geometry;
+  applyJewelryFit(mesh, "over_top", 3);
+  assert.ok(
+    Math.abs(mesh.geometry.getAttribute("position").getX(0) - 0.3) < 1e-6,
+  );
+  assert.equal(source.getAttribute("position").getX(0), 0);
+});

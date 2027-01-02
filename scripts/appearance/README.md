@@ -26,7 +26,11 @@ pieces. Recompute the garment measurements from the shipped models with
 changing a top, dress, outer or necklace. It writes
 `public/models/doll/jewelry-fit.json` for both bodies. Neckline depth is
 measured down from the neck joint: a crew neck is shallow and a strapless
-opening is deep. Wrist coverage samples the wrist and upper strap edge.
+opening is deep. Wrist coverage samples the wrist and upper strap edge. The chosen fit
+scales with the measured garment thickness to clear bulky puffers and cuffs.
+Necklace morphs retain their original vertical drop and move the chain and
+rigid pendants outward, because shortening the drop during inflated-skin
+drape hid pendants at high necklines in the first visual trial.
 
 Inspect `jewelry-over-neck`, `jewelry-over-neck-men`,
 `jewelry-over-wrist` and `jewelry-over-wrist-men` alongside the existing
