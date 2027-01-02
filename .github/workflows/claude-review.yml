@@ -1,4 +1,3 @@
-name: Claude review
 # An automatic AI code review, since CodeRabbit and Sourcery are suspended. It
 # runs once when a same-repository pull request is opened or marked ready (not
 # on every push: each review spends the owner's Claude subscription, so ask for
@@ -15,6 +14,7 @@ name: Claude review
 #   context, never a shell command here. Read-only checkout; the job can comment
 #   but cannot push (contents: read).
 # Secrets: CLAUDE_CODE_OAUTH_TOKEN (shared with claude.yml).
+name: Claude review
 on:
   pull_request:
     branches: [main]
@@ -27,11 +27,13 @@ permissions:
   actions: read
 jobs:
   review:
-    # Skip drafts, forks, and the bots whose PRs are not ours to review.
+    # Owner-authored, same-repository, non-draft PRs only. Gating on the PR
+    # author (not github.actor, who may be whoever marked it ready) skips bot PRs
+    # and stops a collaborator's PRs from spending the owner's Claude quota.
     if: |
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]' && github.actor != 'autofix-ci[bot]'
+      github.event.pull_request.user.login == 'dpologdvinity' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # One review per PR; a newer event replaces a run still in progress.
@@ -39,12 +41,17 @@ jobs:
       group: claude-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      # Full history is not needed: `gh pr diff` reads the diff from the API.
-      # The checkout gives the model AGENTS.md and the files around the diff.
+      # The base commit, not the PR's merge ref: the review rules in AGENTS.md
+      # come from main, so a PR cannot weaken the rules used to review it. The
+      # diff itself comes from `gh pr diff`. Full history is not needed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 1
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        # The allowed `gh` commands need a token; the job's own token is enough.
+        env:
+          GH_TOKEN: ${{ github.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allow_fork_prs: "false"
