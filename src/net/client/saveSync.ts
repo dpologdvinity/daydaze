@@ -6,6 +6,7 @@ import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
+import { mergePerfumery } from "../../game/hobbies/perfumery.ts";
 import { mergeSecretJournals } from "../../game/hobbies/secretChains.ts";
 
 /** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
@@ -142,6 +143,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "perfumery",
     "coins",
     "courier",
   ]);
@@ -215,6 +217,11 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  // Fragrances are permanent too: same-player journals merge, never replace.
+  const perfumery = sameSaveIdentity(current, cloud)
+    ? mergePerfumery(cloud.perfumery, current.perfumery)
+    : cloud.perfumery;
+  const perfumeryDirty = perfumery !== cloud.perfumery;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -226,7 +233,8 @@ export function mergePlayerCloudSave(
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !perfumeryDirty
   )
     return merged;
   return {
@@ -237,6 +245,7 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(perfumery ? { perfumery } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -245,6 +254,7 @@ export function mergePlayerCloudSave(
       strainsDirty,
       meetsDirty,
       secretsDirty,
+      perfumeryDirty,
       photosDirty,
     ].some(Boolean),
   };

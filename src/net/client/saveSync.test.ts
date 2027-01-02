@@ -434,3 +434,38 @@ test("secret journals keep the furthest step for the same profile and stay priva
     undefined,
   );
 });
+
+test("a same-profile cloud merge keeps the furthest fragrance journal", () => {
+  const bottle = (brews: number) => ({
+    brews,
+    stars: 2 as const,
+    color: "rose-quartz",
+    first: 0,
+    second: 0,
+  });
+  const base = { ...createDefaultSave("Mango"), profileId: "same-profile" };
+  const current = {
+    ...base,
+    perfumery: {
+      recipes: { dewdrop: bottle(4) },
+      equipped: null,
+      commissions: [],
+    },
+  };
+  const cloud = {
+    ...base,
+    perfumery: {
+      recipes: { dewdrop: bottle(1) },
+      equipped: null,
+      commissions: [],
+    },
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(merged.save.perfumery?.recipes.dewdrop?.brews, 4);
+  assert.equal(merged.dirty, true);
+  const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
+  assert.equal(
+    mergePlayerCloudSave(base, current, other).save.perfumery,
+    undefined,
+  );
+});

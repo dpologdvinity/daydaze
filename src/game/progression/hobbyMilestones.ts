@@ -63,6 +63,14 @@ import {
   SECRET_CHAIN_IDS,
   type SecretJournal,
 } from "../hobbies/secretChains.ts";
+import {
+  COMMISSIONS,
+  MASTER_BREWS,
+  RECIPE_IDS,
+  commissionReady,
+  mergePerfumery,
+  type PerfumeryJournal,
+} from "../hobbies/perfumery.ts";
 
 /** Hustle XP for finishing a restoration project. */
 export const ANTIQUE_RESTORATION_XP = 20;
@@ -85,6 +93,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    perfumery?: PerfumeryJournal;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -117,6 +126,11 @@ knownClaims.add(CABINET_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 knownClaims.add(FIRST_BOUQUET);
 for (const id of SECRET_CHAIN_IDS) knownClaims.add(`secret:${id}`);
+for (const id of RECIPE_IDS) {
+  knownClaims.add(`perfume:recipe:${id}`);
+  knownClaims.add(`perfume:master:${id}`);
+}
+for (const { id } of COMMISSIONS) knownClaims.add(`perfume:commission:${id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 /** The claim ids read from storage: strings of known milestones, no repeats. */
@@ -158,6 +172,32 @@ function cropMilestones<T extends CropId | GardenCropId>(
   return result;
 }
 
+/** Perfumery claims: Hustle XP for each recipe discovered and for mastering
+ * it, Fame XP for each commission handed in (only while a bottle still
+ * qualifies, so a forged list pays nothing). */
+function perfumeryMilestones(
+  journal: PerfumeryJournal | undefined,
+): HobbyMilestone[] {
+  if (!journal) return [];
+  return [
+    ...RECIPE_IDS.flatMap((id): HobbyMilestone[] => {
+      const entry = journal.recipes[id];
+      if (!entry) return [];
+      return [
+        { id: `perfume:recipe:${id}`, xp: 15, ladder: "hustle" },
+        ...(entry.brews >= MASTER_BREWS
+          ? [{ id: `perfume:master:${id}`, xp: 25, ladder: "hustle" as const }]
+          : []),
+      ];
+    }),
+    ...COMMISSIONS.flatMap(({ id }): HobbyMilestone[] =>
+      journal.commissions.includes(id) && commissionReady(journal, id)
+        ? [{ id: `perfume:commission:${id}`, xp: 40, ladder: "fame" }]
+        : [],
+    ),
+  ];
+}
+
 /** Every milestone the records have earned so far, paid or not (Hustle for
  * crops, bouquet, restorations and finds; Fame for museum donations). */
 export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
@@ -196,6 +236,7 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
         ? [{ id: `secret:${id}`, xp: 50, ladder: "fame" }]
         : [],
     ),
+    ...perfumeryMilestones(save.perfumery),
     ...save.donations.flatMap((id): HobbyMilestone[] =>
       eligible.has(id)
         ? [{ id: `donation:${id}`, xp: DONATION_XP, ladder: "fame" }]
@@ -311,8 +352,10 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const perfumery = mergePerfumery(crops.perfumery, incoming.perfumery);
   const merged =
     secretChains === crops.secretChains &&
+    perfumery === crops.perfumery &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
     finds === crops.finds &&
@@ -325,6 +368,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(perfumery ? { perfumery } : {}),
         };
   const cooked = mergeCookingSave(
     merged,
