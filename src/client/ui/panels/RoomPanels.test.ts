@@ -57,7 +57,24 @@ describe("LazyPanel isolates failed chunk loads", () => {
     assert.ok(view.getByTestId("game-world"));
     assert.equal(view.getByTestId("game-world").textContent, "World alive");
     assert.equal(view.getAllByRole("alert").length, 1);
-    assert.ok(view.getByRole("button", { name: "Reload" }));
+    const reload = view.getByRole("button", { name: "Reload" });
+    let reloaded = false;
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "location");
+    Object.defineProperty(globalThis, "location", {
+      configurable: true,
+      value: {
+        reload: () => {
+          reloaded = true;
+        },
+      },
+    });
+    try {
+      rtl.fireEvent.click(reload);
+      assert.equal(reloaded, true);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "location", previous);
+      else Reflect.deleteProperty(globalThis, "location");
+    }
   });
 
   test("LazyPanel with onContinue exposes a Continue button on failure", async () => {
@@ -81,5 +98,41 @@ describe("LazyPanel isolates failed chunk loads", () => {
     });
     rtl.fireEvent.click(view.getByRole("button", { name: "Continue" }));
     assert.equal(continued, 1);
+  });
+
+  test("a critical heading survives a pending or failed venue chunk without duplication", async () => {
+    const h = react.createElement;
+    let resolveVenue: (() => void) | undefined;
+    const Venue = react.lazy(
+      () =>
+        new Promise<{ default: () => ReturnType<typeof h> }>((resolve) => {
+          resolveVenue = () =>
+            resolve({ default: () => h("h1", null, "Water Park") });
+        }),
+    );
+    const title = h("h1", null, "Water Park");
+    const loading = rtl.render(
+      h(boundary.LazyPanel, { fallback: title, children: h(Venue) }),
+    );
+    assert.equal(
+      loading.getByRole("heading", { level: 1 }).textContent,
+      "Water Park",
+    );
+    assert.ok(resolveVenue);
+    await rtl.act(async () => resolveVenue?.());
+    assert.equal(loading.getAllByRole("heading", { level: 1 }).length, 1);
+    loading.unmount();
+
+    const Broken = react.lazy(() =>
+      Promise.reject(new Error("venue chunk failed")),
+    );
+    const failed = rtl.render(
+      h(boundary.LazyPanel, { fallback: title, children: h(Broken) }),
+    );
+    await rtl.waitFor(() => assert.ok(failed.getByRole("alert")));
+    assert.equal(
+      failed.getByRole("heading", { level: 1 }).textContent,
+      "Water Park",
+    );
   });
 });
