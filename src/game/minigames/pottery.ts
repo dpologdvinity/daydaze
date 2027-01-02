@@ -171,3 +171,26 @@ export function cleanPots(value: unknown, legacy?: unknown): FiredPot[] {
   const single = cleanPot(legacy);
   return single ? [single] : [];
 }
+
+/** Appends a newly fired pot when the shelf has room (`< SHELF_CAP`). Returns
+ * `null` when full so the caller asks the player before replacing anything. */
+export function addPotToShelf(
+  pots: readonly FiredPot[],
+  pot: FiredPot,
+): FiredPot[] | null {
+  if (pots.length >= SHELF_CAP) return null;
+  return [...pots, pot];
+}
+
+/** Replaces `pots[index]` with `pot` and moves `pot` to the end so the newest
+ * piece stays last (matching `save.pottery`, which mirrors `pots.at(-1)`).
+ * Returns `null` if `index` is not a valid integer slot. */
+export function replacePotOnShelf(
+  pots: readonly FiredPot[],
+  index: number,
+  pot: FiredPot,
+): FiredPot[] | null {
+  if (!Number.isInteger(index) || index < 0 || index >= pots.length)
+    return null;
+  return [...pots.slice(0, index), ...pots.slice(index + 1), pot];
+}

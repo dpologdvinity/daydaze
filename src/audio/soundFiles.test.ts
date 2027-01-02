@@ -8,6 +8,7 @@ import {
   playControlledSoundFile,
   playSoundFile,
   preloadSounds,
+  setAmbienceDuck,
   setFileAmbience,
   setLoop,
 } from "./soundFiles.ts";
@@ -280,4 +281,29 @@ test("file ambience ignores superseded loads and routes music separately", async
   park.alreadyStopped = true;
   await setFileAmbience({});
   assert.deepEqual(park.stops, [0]);
+});
+
+test("setAmbienceDuck scales non-music ambience loops without touching music beds", async (t) => {
+  const { sources, setState } = useAudio(t, []);
+  setState("running");
+  await setFileAmbience({ "music-boardwalk": 0.2, park: 0.4 });
+  const music = sources.find((source) =>
+    Object.is(source.target?.target, getSharedAudioBus().getMusicDestination()),
+  );
+  const park = sources.find((source) =>
+    Object.is(source.target?.target, getSharedAudioBus().getSfxDestination()),
+  );
+  assert.ok(music?.target instanceof FakeGain);
+  assert.ok(park?.target instanceof FakeGain);
+
+  setAmbienceDuck(0.5);
+  assert.deepEqual(park.target.changes.at(-1), [0.2, 5, 0.5]);
+  // music bed stays untouched
+  assert.deepEqual(music.target.changes, [[0.2, 5, 0.5]]);
+
+  // restoring to 1 brings the park bed back to full level
+  setAmbienceDuck(1);
+  assert.deepEqual(park.target.changes.at(-1), [0.4, 5, 0.5]);
+  // clean up
+  await setFileAmbience({});
 });

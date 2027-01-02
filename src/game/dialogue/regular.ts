@@ -649,4 +649,17 @@ export const regularBank: RoleBank = {
     "Another {drink}? Respect. Let's make the night last.",
     "Order something sweet for the table and I'll cover the next round.",
   ],
+  "state-high": [
+    "Pull up a stool, {name}. The jukebox sounds extra good tonight, right?",
+    "Wait, what was my story? It had a pool cue and a... nah, it's gone now.",
+    "You're grinning at the ceiling lamp like it just cracked a joke. Love that.",
+    "Slow blinks and a big smile. Grab some chips before I eat them all.",
+    "The corner booth is super soft if your legs feel heavy. Go claim it.",
+    "I was gonna tell you the best part about... huh. Lost it. Nice song, though.",
+    "Time gets weird on this stool too. Sit down, sip water, let the track play.",
+    "Cotton mouth? Ask the bar for ice water with lime, it hits different.",
+    "You look completely unbothered right now. Honestly, teach me your ways.",
+    "So the trick to a bank shot is... wait, what were we talking about?",
+    "Stick around for a mellow song or two. Nobody's rushing out tonight.",
+  ],
 };

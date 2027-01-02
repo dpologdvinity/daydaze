@@ -129,7 +129,7 @@ export function Pottery({
     invalidate();
   }, [state, invalidate]);
   // leaving the room abandons the session
-  useEffect(() => () => pottery.set({ phase: "idle" }), []);
+  useEffect(() => () => pottery.set({ phase: "idle", pendingPot: null }), []);
   return (
     <>
       <group ref={room} />

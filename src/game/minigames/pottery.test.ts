@@ -2,18 +2,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  SHELF_CAP,
   TARGETS,
-  freshClay,
-  shapeClay,
-  scorePot,
-  thicknessAt,
+  addPotToShelf,
   cleanPot,
+  freshClay,
+  replacePotOnShelf,
+  scorePot,
+  shapeClay,
+  thicknessAt,
   type Clay,
+  type FiredPot,
 } from "./pottery.ts";
 
 function targetClay(target: keyof typeof TARGETS): Clay {
   const t = TARGETS[target];
   return { left: [...t.radii], right: [...t.radii], height: t.height };
+}
+
+function makePot(
+  target: keyof typeof TARGETS = "bowl",
+  glaze = "#d58256",
+): FiredPot {
+  const clay = targetClay(target);
+  return { clay, target, glaze, score: scorePot(clay, target).score };
 }
 
 test("all target shapes score perfectly and have safe walls", () => {
@@ -97,4 +109,52 @@ test("saved pieces are validated, copied and stripped of arbitrary fields", () =
     },
   ])
     assert.equal(cleanPot(value), null);
+});
+
+test("addPotToShelf appends under SHELF_CAP, returns null when full, and never mutates", () => {
+  const first = makePot("bowl", "#d58256");
+  const second = makePot("mug", "#68b5a4");
+  const start: FiredPot[] = [first];
+  const added = addPotToShelf(start, second);
+  assert.deepEqual(added, [first, second]);
+  assert.deepEqual(start, [first]);
+
+  const full = Array.from({ length: SHELF_CAP }, (_, i) =>
+    makePot(i % 2 === 0 ? "bowl" : "vase"),
+  );
+  const fullCopy = structuredClone(full);
+  assert.equal(addPotToShelf(full, second), null);
+  assert.deepEqual(full, fullCopy);
+});
+
+test("replacePotOnShelf removes the chosen slot, appends newest last, and rejects bad indices", () => {
+  const shelf = [
+    makePot("bowl", "#d58256"),
+    makePot("mug", "#68b5a4"),
+    makePot("vase", "#edbd69"),
+  ];
+  const before = structuredClone(shelf);
+  const nextPot = makePot("mug", "#456c96");
+
+  const replaced = replacePotOnShelf(shelf, 1, nextPot);
+  assert.deepEqual(replaced, [shelf[0], shelf[2], nextPot]);
+  assert.deepEqual(shelf, before);
+
+  // Replacing the first or last slot preserves relative order of the rest.
+  assert.deepEqual(replacePotOnShelf(shelf, 0, nextPot), [
+    shelf[1],
+    shelf[2],
+    nextPot,
+  ]);
+  assert.deepEqual(replacePotOnShelf(shelf, 2, nextPot), [
+    shelf[0],
+    shelf[1],
+    nextPot,
+  ]);
+
+  for (const bad of [-1, 3, 1.5, NaN, Infinity]) {
+    assert.equal(replacePotOnShelf(shelf, bad, nextPot), null);
+  }
+  assert.equal(replacePotOnShelf([], 0, nextPot), null);
+  assert.deepEqual(shelf, before);
 });

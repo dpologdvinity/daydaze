@@ -7,7 +7,9 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { newWanderGoal, wanderGoal } from "../../game/dance/idleWander.ts";
+import { npcGlancing } from "../../game/effects/substances.ts";
 import type { WalkState } from "../avatar/Doll.tsx";
+import { liveParanoia } from "../effects/high.ts";
 import { useReducedMotion } from "../motion.ts";
 import { stepSceneNpcActor } from "./npcSolids.ts";
 import { playerSpot } from "./playerSpot.ts";
@@ -70,10 +72,18 @@ export function useWander(
     node.getWorldPosition(world);
     const px = playerSpot.x - world.x;
     const pz = playerSpot.z - world.z;
+    const dist = Math.hypot(px, pz);
+    const sameFloor = Math.abs(playerSpot.y - world.y) < 1.5;
     if (
-      facePlayer &&
-      Math.hypot(px, pz) < FACE_PLAYER &&
-      Math.abs(playerSpot.y - world.y) < 1.5
+      sameFloor &&
+      ((facePlayer && dist < FACE_PLAYER) ||
+        npcGlancing(
+          clock.elapsedTime,
+          seed,
+          FACE_PLAYER,
+          dist,
+          liveParanoia.glanceChance,
+        ))
     ) {
       // aim in the parent's frame: world bearing minus the parent's yaw
       parent.getWorldQuaternion(quat);

@@ -17,6 +17,7 @@ MODELS=(
   "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b 0a77bd1b218249f6a423e877a4d7fc90"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
+  "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe c24fec4d976341c9a709b9be98a69e77"
   "hair-sketchfab-teacherap123-braids-5f4e4 5f4e4ae2c6bb40aebfaf509c50b72029"
   "hair-sketchfab-comfdespl-low-poly-hair-88abf 88abf81caf904c0abcfb3f75a3d4d7ca"
   "hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7 c63a74cf3b3246d2a56911353a535df8"
