@@ -1355,6 +1355,8 @@ export function App() {
     setSave((s) => ({ ...s, settings: { ...s.settings, effects } }));
   const setHighAudio = (highAudio: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, highAudio } }));
+  const setSoftParanoia = (softParanoia: boolean) =>
+    setSave((s) => ({ ...s, settings: { ...s.settings, softParanoia } }));
   const setGraphics = (graphics: Graphics) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, graphics } }));
   // signed in, every change goes up to the account a few seconds later.
@@ -1848,6 +1850,7 @@ export function App() {
           holds={holds}
           effects={save.settings.effects}
           highAudio={save.settings.highAudio}
+          softParanoia={save.settings.softParanoia}
           // walking ends a dance, so the Dance mood drops back to idle
           onMove={() => setMood((m) => (m === "dance" ? "idle" : m))}
           view={view}
@@ -2194,6 +2197,8 @@ export function App() {
           setEffects={setEffects}
           highAudio={save.settings.highAudio}
           setHighAudio={setHighAudio}
+          softParanoia={save.settings.softParanoia}
+          setSoftParanoia={setSoftParanoia}
           view={view}
           setView={setView}
           panelOpen={save.settings.panelOpen}
