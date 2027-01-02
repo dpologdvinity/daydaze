@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { JEWELRY } from "./jewelry.ts";
 import {
   isJewelryFitProfiles,
+  jewelryFitScale,
   jewelryFit,
   type JewelryFitProfile,
 } from "./jewelryFit.ts";
@@ -12,10 +13,38 @@ import { GARMENTS, type Wear } from "./wardrobe.ts";
 
 const profile: JewelryFitProfile = {
   garments: {
-    tee: { neckline: 0.02, sleeveL: false, sleeveR: false },
-    bandeau: { neckline: 0.16, sleeveL: false, sleeveR: false },
-    "velour-hoodie": { neckline: 0.08, sleeveL: true, sleeveR: true },
-    puffer: { neckline: 0.03, sleeveL: true, sleeveR: false },
+    tee: {
+      neckline: 0.02,
+      sleeveL: false,
+      sleeveR: false,
+      neckClearance: 0.012,
+      wristClearanceL: 0,
+      wristClearanceR: 0,
+    },
+    bandeau: {
+      neckline: 0.16,
+      sleeveL: false,
+      sleeveR: false,
+      neckClearance: 0.012,
+      wristClearanceL: 0,
+      wristClearanceR: 0,
+    },
+    "velour-hoodie": {
+      neckline: 0.08,
+      sleeveL: true,
+      sleeveR: true,
+      neckClearance: 0.025,
+      wristClearanceL: 0.02,
+      wristClearanceR: 0.02,
+    },
+    puffer: {
+      neckline: 0.03,
+      sleeveL: true,
+      sleeveR: false,
+      neckClearance: 0.012,
+      wristClearanceL: 0,
+      wristClearanceR: 0,
+    },
   },
   drops: { heart: 0.13, "velvet-choker": -0.01 },
 };
@@ -40,7 +69,14 @@ test("a necklace lifts over the outermost layer that covers its drop", () => {
     ...profile,
     garments: {
       ...profile.garments,
-      puffer: { neckline: null, sleeveL: true, sleeveR: true },
+      puffer: {
+        neckline: null,
+        sleeveL: true,
+        sleeveR: true,
+        neckClearance: 0,
+        wristClearanceL: 0.025,
+        wristClearanceR: 0.025,
+      },
     },
   };
   assert.equal(
@@ -141,7 +177,14 @@ test("a dress's exact opening depth and unknown garments are handled", () => {
     ...profile,
     garments: {
       ...profile.garments,
-      sundress: { neckline: 0.13, sleeveL: false, sleeveR: false },
+      sundress: {
+        neckline: 0.13,
+        sleeveL: false,
+        sleeveR: false,
+        neckClearance: 0.012,
+        wristClearanceL: 0,
+        wristClearanceR: 0,
+      },
     },
   };
   assert.equal(
@@ -185,4 +228,26 @@ test("both body profiles measure every top, dress, outer and neck piece", () => 
       if (piece.kind === "collar" || piece.kind === "necklace")
         assert.notEqual(profile.drops[piece.id], undefined, piece.id + suffix);
   }
+});
+
+test("bulky sleeves and chest thickness scale existing fit targets", () => {
+  const thick: JewelryFitProfile = {
+    ...profile,
+    garments: {
+      ...profile.garments,
+      puffer: {
+        neckline: 0.03,
+        sleeveL: true,
+        sleeveR: true,
+        neckClearance: 0.06,
+        wristClearanceL: 0.03,
+        wristClearanceR: 0.04,
+      },
+    },
+  };
+  assert.equal(jewelryFitScale("over_top", "chest", tee, thick), 1);
+  assert.ok(jewelryFitScale("over_outer", "chest", puffer, thick) > 1.5);
+  assert.equal(jewelryFitScale("over_sleeve", "wristL", puffer, thick), 4);
+  assert.equal(jewelryFitScale("over_sleeve", "wristR", puffer, thick), 5.25);
+  assert.equal(jewelryFitScale("over_sleeve", "wristL", {}, thick), 1);
 });

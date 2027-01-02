@@ -1201,29 +1201,37 @@ FIT_STANDOFFS = {
 }
 
 
-def fit_offset(body, p, standoff):
-    """Move an existing source point outward by its nearest skin normal."""
+def fit_offset(body, p, standoff, kind):
+    """Keep a necklace's original drop while moving it out of the clothing.
+    In Blender's horizontal plane, radial clearance avoids pulling a chain
+    or rigid pendant upward into the neckline on the larger male body.
+    """
+    if kind in ("collar", "necklace"):
+        neck = body.end("mixamorig:Neck")
+        radial = np.array([p[0] - neck[0], p[1] - neck[1], 0.0])
+        return unit(radial) * standoff if np.linalg.norm(radial) > 1e-6 else np.zeros(3)
     loc, normal, _i, _d = body.bvh.find_nearest(Vector(p))
     return np.asarray(normal) * standoff if loc is not None else np.zeros(3)
 
 
 def fit_keys(body, anchors, ob, piece, side, mesh):
-    """Build a matching-topology drape on an inflated skin for each layer.
+    """Preserve all original vertices on every clothing-fit target.
 
-    A beaded or linked ring can have a different link count after expansion.
-    Preserve its exact existing topology in that case, moving rigid pinned
-    parts with their pins and loose vertices along the surrounding skin.
+    The wrist's section-radius expansion keeps a watch strap circular. For
+    neck pieces, retain the existing drop and move pins and chain points
+    radially outward, so a thick garment cannot shorten a pendant into its
+    collar. A linked wrist piece whose count changes retains its topology.
     """
-    for name, standoff in FIT_STANDOFFS.get(PIECES[piece], ()):
-        variant = build_piece(body.over(standoff), anchors, piece, side)
+    kind = PIECES[piece]
+    for name, standoff in FIT_STANDOFFS.get(kind, ()):
+        variant = build_piece(body.over(standoff), anchors, piece, side) if kind == "wrist" else None
         if variant is not None and variant.verts.shape == mesh.verts.shape and variant.f == mesh.f:
             coordinates = variant.verts
         else:
-            print(f"  {piece} {name}: preserving original topology with source-point clearance", flush=True)
             groups = np.concatenate(mesh.group)
-            pin_shifts = [fit_offset(body, pin, standoff) for pin in mesh.pins]
+            pin_shifts = [fit_offset(body, pin, standoff, kind) for pin in mesh.pins]
             coordinates = np.array([
-                p + (pin_shifts[g] if g >= 0 else fit_offset(body, p, standoff))
+                p + (pin_shifts[g] if g >= 0 else fit_offset(body, p, standoff, kind))
                 for p, g in zip(mesh.verts, groups, strict=True)
             ])
         assert len(coordinates) == len(ob.data.vertices)
@@ -1238,7 +1246,7 @@ def imported_fit_keys(body, ob, kind):
     regenerating or changing the source topology."""
     base = np.array([v.co[:] for v in ob.data.vertices])
     for name, standoff in FIT_STANDOFFS.get(kind, ()):
-        coordinates = np.array([p + fit_offset(body, p, standoff) for p in base])
+        coordinates = np.array([p + fit_offset(body, p, standoff, kind) for p in base])
         key = ob.shape_key_add(name=name, from_mix=False)
         key.data.foreach_set("co", coordinates.ravel())
         key.value = 0

@@ -83,47 +83,57 @@ function frontRows(body: Mesh[], neck: Vector3) {
 /** Measure the uppermost continuous center-front cloth below the neck joint.
  * Ignore back-only intersections and sparse drawstrings by requiring coverage
  * on two of three nearby front rays on consecutive 5 mm rows. */
-function neckline(
-  garment: Mesh[],
-  rows: ReturnType<typeof frontRows>,
-): number | null {
+function neckline(garment: Mesh[], rows: ReturnType<typeof frontRows>) {
   const direction = new Vector3(0, 0, -1);
   let covered = false;
+  let opening: number | null = null;
+  let clearance = 0;
   for (const { depth, samples } of rows) {
-    const hits = samples.filter(({ at, skin }) => {
-      if (skin === undefined) return false;
+    const hits = samples.flatMap(({ at, skin }) => {
+      if (skin === undefined) return [];
       const cloth = hit(garment, at, direction);
-      return cloth !== undefined && cloth <= skin + 0.002;
+      return cloth !== undefined && cloth <= skin + 0.002 ? [skin - cloth] : [];
     });
     const row = hits.length >= 2;
-    if (covered && row) return Math.round((depth - 0.005) * 1000) / 1000;
+    if (covered && row && opening === null)
+      opening = Math.round((depth - 0.005) * 1000) / 1000;
+    if (row && depth < 0.22) clearance = Math.max(clearance, ...hits);
     covered = row;
   }
-  return null;
+  return {
+    neckline: opening,
+    neckClearance: Math.round(clearance * 1000) / 1000,
+  };
 }
 
-/** Sleeve must surround the same wrist section used by jewelry.py. Shoot from
- * the center of the wrist and count cloth hits a few cm from the skin. */
-function sleeve(garment: Mesh[], hand: Vector3, fore: Vector3): boolean {
+/** Sleeve thickness from skin at watch-band and bracelet sections. Count
+ * rays around the wrist to avoid treating another garment part as a cuff. */
+function sleeve(garment: Mesh[], body: Mesh[], hand: Vector3, fore: Vector3) {
   const axis = hand.clone().sub(fore).normalize();
   const u = new Vector3(0, 0, 1).cross(axis).normalize();
   const v = axis.clone().cross(u);
-  // A watch's strap spans the section 18 mm above the joint; a sleeve
-  // that reaches its upper edge also overlaps the piece.
+  let covered = false;
+  let clearance = 0;
   for (const back of [0.012, 0.026]) {
     const at = hand.clone().addScaledVector(axis, -back);
-    let coverage = 0;
+    const hits: number[] = [];
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4;
       const direction = u
         .clone()
         .multiplyScalar(Math.cos(angle))
         .addScaledVector(v, Math.sin(angle));
-      if (hit(garment, at, direction, 0.085) !== undefined) coverage++;
+      const skin = hit(body, at, direction, 0.085);
+      const cloth = hit(garment, at, direction, 0.085);
+      if (skin !== undefined && cloth !== undefined && cloth >= skin - 0.002)
+        hits.push(cloth - skin);
     }
-    if (coverage >= 4) return true;
+    if (hits.length >= 4) {
+      covered = true;
+      clearance = Math.max(clearance, ...hits);
+    }
   }
-  return false;
+  return { covered, clearance: Math.round(clearance * 1000) / 1000 };
 }
 
 /** Front-most low point includes pendants, measured below the neck joint. */
@@ -163,10 +173,14 @@ for (const suffix of ["", "-m"]) {
       continue;
     const asset = garmentAsset(garment.slot, garment.id);
     const { surfaces } = await readModel(`${asset.model}${suffix}.glb`);
+    const l = sleeve(surfaces, body.surfaces, ...left);
+    const r = sleeve(surfaces, body.surfaces, ...right);
     const coverage: GarmentCoverage = {
-      neckline: neckline(surfaces, rows),
-      sleeveL: sleeve(surfaces, ...left),
-      sleeveR: sleeve(surfaces, ...right),
+      ...neckline(surfaces, rows),
+      sleeveL: l.covered,
+      sleeveR: r.covered,
+      wristClearanceL: l.clearance,
+      wristClearanceR: r.clearance,
     };
     profile.garments[garment.id] = coverage;
     for (const mesh of surfaces) mesh.geometry.dispose();

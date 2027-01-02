@@ -7,7 +7,11 @@ import type { JewelryFit } from "../../../game/avatar/jewelryFit.ts";
 /** Select a relative glTF fit target by name and add its delta to a private
  * geometry copy. Fit keys on the copy remain at weight zero: the geometry
  * already carries the displacement, while body shape sliders remain live. */
-export function applyJewelryFit(mesh: SkinnedMesh, fit: JewelryFit | null) {
+export function applyJewelryFit(
+  mesh: SkinnedMesh,
+  fit: JewelryFit | null,
+  scale = 1,
+) {
   if (fit === null || !mesh.geometry.morphTargetsRelative) return;
   const key = mesh.morphTargetDictionary?.[fit];
   if (key === undefined || !mesh.geometry.morphAttributes.position?.[key])
@@ -21,7 +25,7 @@ export function applyJewelryFit(mesh: SkinnedMesh, fit: JewelryFit | null) {
     for (let i = 0; i < base.count; i++) {
       for (let c = 0; c < 3; c++)
         positions[i * 3 + c] =
-          base.getComponent(i, c) + delta.getComponent(i, c);
+          base.getComponent(i, c) + delta.getComponent(i, c) * scale;
     }
     geometry.setAttribute(kind, new Float32BufferAttribute(positions, 3));
   }

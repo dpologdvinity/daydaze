@@ -10,6 +10,9 @@ export type GarmentCoverage = {
   neckline: number | null;
   sleeveL: boolean;
   sleeveR: boolean;
+  neckClearance: number;
+  wristClearanceL: number;
+  wristClearanceR: number;
 };
 
 /** Each body has its own measured coverage and necklace/choker drop. */
@@ -44,6 +47,31 @@ export function jewelryFit(
   return null;
 }
 
+/** Scale the fit target by the measured thickness of the covering garment.
+ * Template targets provide 15/40 mm at the neck and 8 mm at the wrist;
+ * keep a 2 mm margin over the actual cloth, including bulky cuffs. */
+export function jewelryFitScale(
+  fit: JewelryFit,
+  slot: JewelrySlot,
+  wear: Wear,
+  profile: JewelryFitProfile,
+): number {
+  const outer = wear.outer && profile.garments[wear.outer.id];
+  const under = wear.dress ?? wear.top;
+  const inner = under && profile.garments[under.id];
+  if (fit === "over_sleeve") {
+    const side = slot === "wristL" ? "wristClearanceL" : "wristClearanceR";
+    return Math.max(
+      1,
+      (Math.max(outer?.[side] ?? 0, inner?.[side] ?? 0) + 0.002) / 0.008,
+    );
+  }
+  const thickness =
+    fit === "over_outer" ? outer?.neckClearance : inner?.neckClearance;
+  const nominal = fit === "over_outer" ? 0.04 : 0.015;
+  return Math.max(1, ((thickness ?? 0) + 0.002) / nominal);
+}
+
 /** Both shipped body profiles, fetched once by the renderer. */
 export type JewelryFitProfiles = {
   "": JewelryFitProfile;
@@ -63,7 +91,13 @@ function isCoverage(value: unknown): value is GarmentCoverage {
     "sleeveL" in value &&
     typeof value.sleeveL === "boolean" &&
     "sleeveR" in value &&
-    typeof value.sleeveR === "boolean"
+    typeof value.sleeveR === "boolean" &&
+    "neckClearance" in value &&
+    finite(value.neckClearance) &&
+    "wristClearanceL" in value &&
+    finite(value.wristClearanceL) &&
+    "wristClearanceR" in value &&
+    finite(value.wristClearanceR)
   );
 }
 
