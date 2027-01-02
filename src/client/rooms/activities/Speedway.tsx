@@ -78,7 +78,11 @@ import { SponsorSignage } from "./speedway/SponsorSignage.tsx";
 import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
 import { startTestDrive } from "../../../game/speedway/testDrive.ts";
-import { testDriveDesk } from "./speedway/testDriveDesk.ts";
+import {
+  clearTestDriveOnUnmount,
+  prepareTestDriveLoaner,
+  testDriveDesk,
+} from "./speedway/testDriveDesk.ts";
 import { resolveDriveRequest } from "./speedway/driveRequest.ts";
 import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
@@ -347,7 +351,7 @@ export function Speedway({
       window.clearInterval(id);
       live.current = false;
       pinkSlipDesk.set({ sceneMount: null });
-      testDriveDesk.set({ loaner: false });
+      clearTestDriveOnUnmount(framed.current);
       cashBumpers();
       settlePending();
       if (pinkSession.current) {
@@ -402,7 +406,10 @@ export function Speedway({
       } else {
         const started = setupFor(request);
         if (started) {
-          if (request === "test-drive") driving.friendRace = null;
+          if (request === "test-drive") {
+            prepareTestDriveLoaner();
+            driving.friendRace = null;
+          }
           driving.session = started.session;
           if (request === "race-pink-slip")
             pinkSession.current = started.session;

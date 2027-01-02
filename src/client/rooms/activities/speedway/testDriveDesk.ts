@@ -18,6 +18,19 @@ export function selectTestDrive(id: string): boolean {
 
 /** Request a trial at the Speedway (the scene validates the model again). */
 export function requestTestDrive(): void {
-  testDriveDesk.set({ loaner: true });
   driving.request = "test-drive";
+  prepareTestDriveLoaner();
+}
+
+/** When the track accepts the request, guarantee the model is mounted even
+ * if the controls fired before the scene first appeared. */
+export function prepareTestDriveLoaner(): void {
+  if (!testDriveDesk.get().loaner) testDriveDesk.set({ loaner: true });
+}
+
+/** StrictMode and a suspended scene can clean up before the first frame. A
+ * pending request retained by the track must keep its model selection too. */
+export function clearTestDriveOnUnmount(framed: boolean): void {
+  if (framed || driving.request !== "test-drive")
+    testDriveDesk.set({ loaner: false });
 }

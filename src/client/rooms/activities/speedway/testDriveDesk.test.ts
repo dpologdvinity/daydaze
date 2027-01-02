@@ -5,6 +5,8 @@ import {
   testDriveDesk,
   selectTestDrive,
   requestTestDrive,
+  clearTestDriveOnUnmount,
+  prepareTestDriveLoaner,
 } from "./testDriveDesk.ts";
 import { driving } from "../../../world/driving.ts";
 
@@ -20,6 +22,28 @@ test("selecting and requesting a loaner validates the road model", () => {
     assert.equal(testDriveDesk.get().loaner, true);
   } finally {
     testDriveDesk.set(original);
+    driving.request = request;
+  }
+});
+
+test("a first-mount cleanup cannot discard the pending loaner before the track renders", () => {
+  const previous = testDriveDesk.get();
+  const request = driving.request;
+  try {
+    requestTestDrive();
+    clearTestDriveOnUnmount(false);
+    assert.equal(testDriveDesk.get().loaner, true);
+    clearTestDriveOnUnmount(true);
+    assert.equal(testDriveDesk.get().loaner, false);
+    prepareTestDriveLoaner();
+    assert.equal(testDriveDesk.get().loaner, true);
+    prepareTestDriveLoaner();
+    requestTestDrive();
+    driving.request = null;
+    clearTestDriveOnUnmount(false);
+    assert.equal(testDriveDesk.get().loaner, false);
+  } finally {
+    testDriveDesk.set(previous);
     driving.request = request;
   }
 });

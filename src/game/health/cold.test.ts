@@ -55,6 +55,7 @@ import {
   feverPatchActive,
   grabTissue,
   clearImmunity,
+  isForcedDown,
   isImmune,
   npcCoversSneeze,
   runFluTest,
@@ -1090,4 +1091,127 @@ test("clearImmunity drops only the immunity window", () => {
   const out = clearImmunity(sick);
   assert.equal(out.immuneUntil, null);
   assert.deepEqual({ ...out, immuneUntil: 5000 }, sick);
+});
+
+test("coldRoll falls back to 0.5 when global crypto is absent", () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  Object.defineProperty(globalThis, "crypto", {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+  try {
+    assert.equal(coldRoll(), 0.5);
+  } finally {
+    if (desc) Object.defineProperty(globalThis, "crypto", desc);
+  }
+});
+
+test("createGermCloud and germCloudChance reject invalid yaw, time, life, and radius", () => {
+  assert.equal(
+    createGermCloud({
+      fromPos: [0, 0],
+      fromYaw: Number.NaN,
+      now: 1000,
+      severity: "mild",
+      source: "sneeze",
+      indoor: false,
+      sneezerMasked: false,
+    }),
+    null,
+  );
+  assert.equal(
+    createGermCloud({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      now: Number.POSITIVE_INFINITY,
+      severity: "mild",
+      source: "cough",
+      indoor: false,
+      sneezerMasked: false,
+    }),
+    null,
+  );
+  const badLife: GermCloud = {
+    severity: "mild",
+    pos: [0, 0],
+    radius: 2,
+    createdAt: 1000,
+    expiresAt: 1000,
+    peakChance: 0.5,
+    indoor: false,
+    source: "sneeze",
+  };
+  assert.equal(germCloudChance(badLife, [0, 0], 1000, false), 0);
+  assert.equal(
+    germCloudChance(
+      { ...badLife, expiresAt: 5000, radius: 0 },
+      [0, 0],
+      2000,
+      false,
+    ),
+    0,
+  );
+});
+
+test("coldStage, isForcedDown, feverLevel, and shouldSneeze handle edge phases and fallbacks", () => {
+  const now = 1_000_000;
+  // missing severity defaults to mild when infected/symptoms/ends windows are set
+  const noSev = {
+    ...DEFAULT_COLD,
+    infectedAt: now - 20_000,
+    severity: null,
+    symptomsAt: now - 10_000,
+    endsAt: now + 60_000,
+  };
+  assert.equal(coldStage(noSev, now), "mild");
+
+  // resting with flu below WAKE_ENERGY forces down
+  const flu = startColdNow(DEFAULT_COLD, now, "flu");
+  assert.equal(
+    isForcedDown({ ...flu, resting: true, energy: WAKE_ENERGY - 1 }, now + 1),
+    true,
+  );
+  assert.equal(
+    isForcedDown({ ...flu, resting: true, energy: WAKE_ENERGY }, now + 1),
+    false,
+  );
+
+  // tapering phase lowers fever and slows sneezing
+  const endsAt = flu.endsAt ?? now + 100_000;
+  const symptomsAt = flu.symptomsAt ?? now;
+  const taperingAt = symptomsAt + (endsAt - symptomsAt) * 0.9;
+  assert.equal(symptomPhase(flu, taperingAt), "tapering");
+  assert.ok(
+    feverLevel(flu, taperingAt) <
+      feverLevel(flu, symptomsAt + (endsAt - symptomsAt) * 0.5),
+  );
+  // Elapsed since symptomsAt exceeds scaled * 1.4, so sneezing is guaranteed
+  assert.equal(
+    shouldSneeze({ ...flu, lastSneezeAt: null }, taperingAt, () => 0.99),
+    true,
+  );
+  assert.equal(
+    shouldSneeze(
+      { ...flu, lastSneezeAt: null, symptomsAt: null },
+      taperingAt,
+      () => 0.99,
+    ),
+    false,
+  );
+
+  // repeat exposure while sick escalates mild cold to severe and keeps valid end time
+  const mild = startColdNow(DEFAULT_COLD, now, "mild");
+  const exposed = exposeToCold(mild, now + 1000, 0.5, "severe");
+  assert.equal(exposed.severity, "severe");
+  assert.ok(exposed.endsAt !== null && exposed.endsAt > now);
+});
+
+test("care purchases return null when at cap or broke", () => {
+  const fullDrops = { ...DEFAULT_COLD, coughDrops: COUGH_DROP_MAX };
+  assert.equal(buyCoughDrops(fullDrops, 10_000), null);
+  const fullPatches = { ...DEFAULT_COLD, feverPatches: FEVER_PATCH_MAX };
+  assert.equal(buyFeverPatches(fullPatches, 10_000), null);
+  assert.equal(buyFeverPatches(DEFAULT_COLD, 0), null);
+  assert.equal(takeMedicine(DEFAULT_COLD, 1_000_000, 10_000), null);
 });
