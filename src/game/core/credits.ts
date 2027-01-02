@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape. Face-framing long uses the shared source head frame and intact fringe lock adjustment (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",

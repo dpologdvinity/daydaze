@@ -97,9 +97,12 @@ SKIP = {
 #   tie:   (meters back, meters up) from the head joint: where the hair is
 #          gathered, so the cap's hairs run back to it (default: combed
 #          out from the crown's whorl)
+#   front_hairline: additional forehead scalp coverage in meters
 #   tone:  the cap's gray; apply() sets it from the style's own strand
 #          texture (tone()), so the cap is the same hair under the tint
 ROOTS = {
+    # Fill source scalp openings without compressing the original side locks.
+    "face-frame": dict(settle=False, babies=0, tone=1.0, front_hairline=0.006),
     # Fill the source scalp opening without pulling the authored high pony locks.
     "high-bun-pony": dict(settle=False, babies=0, tone=1.0, tie=(0.07, 0.07)),
     # tied back: a ponytail's band, a low tail at the nape, slicked back
@@ -284,6 +287,7 @@ def texture(scalp, opts, size=1024, seed=31):
     h = h + 0.0012 * (hair_built._noise((size, size), 9, rng) - 0.5)
     # it thins into skin over 6 mm at the forehead, wider at the nape
     a = np.degrees(np.abs(phi))
+    h += opts.get("front_hairline", 0.0) * _smooth((75 - a) / 35)
     band = 0.006 + 0.004 * _smooth((90 - a) / 60)
     density = _smooth(h / band)
     cover = opts.get("cover")
