@@ -159,6 +159,13 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    # Marc Sawyer, CC-BY: gathered ponytail with its original cards and tie.
+    "high-pony": {
+        "src": "hair-sketchfab-whitewashstudio-ponytail-hair-for-character-8ddc5",
+        "textures": True,
+        "original_maps": True,
+        "swing": (0.0, 0.07, 0.07),
+    },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
@@ -973,8 +980,9 @@ def build_style(ctx, sid, opts):
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
                             node.image.pack()
-                # Keep the bow identifiable for independent accessory tinting.
-                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                # Keep source accessories identifiable for independent tinting.
+                material_name = original_material.name.split(".", 1)[0]
+                if (sid == "bow-braids" and material_name == "NoColor") or (sid == "high-pony" and material_name == "Metal"):
                     m.name += "_tie"
             elif px is not None:
                 if opts.get("original_maps"):

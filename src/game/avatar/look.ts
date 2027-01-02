@@ -135,7 +135,7 @@ export const HAIR_STYLES = [
   { id: "spiky-pony", label: "Spiky high pony" },
   { id: "layered-long", sourceColor: true, label: "Layered waves" },
   { id: "sleek-side", sourceColor: true, label: "Side-swept long" },
-  { id: "high-pony", label: "High ponytail" },
+  { id: "high-pony", sourceColor: true, label: "High ponytail" },
   { id: "twin-tails", label: "Twin tails" },
   { id: "lob", sourceColor: true, label: "Curled-under bob" },
   { id: "blunt-bob", sourceColor: true, label: "Blunt bob" },
