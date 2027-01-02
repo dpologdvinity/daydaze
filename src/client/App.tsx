@@ -203,6 +203,7 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
+import { galleryConsign } from "./rooms/activities/gallery/consignSession.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
@@ -1494,6 +1495,30 @@ export function App() {
         })),
     });
     return () => pottery.set({ commit: null });
+  }, []);
+  // Gallery 44 consignment desk reads the saved shelf pots, consigned state,
+  // and coins and writes them back in one save update.
+  useEffect(
+    () =>
+      galleryConsign.set({
+        pots: save.pots,
+        consigned: save.consigned,
+        coins: save.coins,
+      }),
+    [save.pots, save.consigned, save.coins],
+  );
+  useEffect(() => {
+    galleryConsign.set({
+      commit: (next) =>
+        setSave((s) => ({
+          ...s,
+          pots: next.pots,
+          pottery: next.pots.at(-1) ?? null,
+          consigned: next.consigned,
+          coins: next.coins,
+        })),
+    });
+    return () => galleryConsign.set({ commit: null });
   }, []);
   // Petal & Stem's panel reads the saved bouquet and coins and writes them back
   useEffect(
