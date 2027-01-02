@@ -100,8 +100,12 @@ if (IN_ONLINE_CHILD) {
         finish({ ok: false, status: 0, error: "network" });
       });
       assert.match(m.q.getByRole("status").textContent ?? "", /unavailable/);
-      rtl.fireEvent.click(m.q.getByRole("button", { name: "Refresh" }));
-      await m.q.findByText("Karaoke Loft");
+      // The mock resolves immediately. Flush the click and its async state
+      // update together so a busy test host cannot run the query before React.
+      await rtl.act(async () => {
+        rtl.fireEvent.click(m.q.getByRole("button", { name: "Refresh" }));
+      });
+      assert.ok(m.q.getByText("Karaoke Loft"));
       assert.match(
         m.q.getByRole("status").textContent ?? "",
         /Live public counts/,
