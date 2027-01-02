@@ -101,6 +101,69 @@ test("validates the downloaded fit profiles before use", () => {
   );
 });
 
+test("invalid profile fields and entries are rejected", () => {
+  for (const invalid of [
+    {},
+    { "-m": profile },
+    { "": null, "-m": profile },
+    { "": { garments: null, drops: {} }, "-m": profile },
+    { "": { garments: "x", drops: {} }, "-m": profile },
+    { "": { garments: {}, drops: null }, "-m": profile },
+    { "": { garments: {}, drops: "x" }, "-m": profile },
+    { "": { garments: {}, drops: { heart: Infinity } }, "-m": profile },
+    { "": { garments: { tee: null }, drops: {} }, "-m": profile },
+    {
+      "": { garments: { tee: { sleeveL: true, sleeveR: true } }, drops: {} },
+      "-m": profile,
+    },
+    {
+      "": { garments: { tee: { neckline: 0, sleeveR: true } }, drops: {} },
+      "-m": profile,
+    },
+    {
+      "": { garments: { tee: { neckline: 0, sleeveL: true } }, drops: {} },
+      "-m": profile,
+    },
+    {
+      "": {
+        garments: { tee: { neckline: 0, sleeveL: true, sleeveR: "x" } },
+        drops: {},
+      },
+      "-m": profile,
+    },
+    { "": profile, "-m": {} },
+  ])
+    assert.equal(isJewelryFitProfiles(invalid), false);
+});
+
+test("a dress's exact opening depth and unknown garments are handled", () => {
+  const withDress: JewelryFitProfile = {
+    ...profile,
+    garments: {
+      ...profile.garments,
+      sundress: { neckline: 0.13, sleeveL: false, sleeveR: false },
+    },
+  };
+  assert.equal(
+    jewelryFit(
+      "heart",
+      "chest",
+      { dress: { id: "sundress", color: "#ffffff" } },
+      withDress,
+    ),
+    "over_top",
+  );
+  assert.equal(
+    jewelryFit(
+      "heart",
+      "chest",
+      { top: { id: "blouse", color: "#ffffff" } },
+      withDress,
+    ),
+    null,
+  );
+});
+
 test("both body profiles measure every top, dress, outer and neck piece", () => {
   const data: unknown = JSON.parse(
     readFileSync(
