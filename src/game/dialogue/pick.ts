@@ -87,7 +87,7 @@ export type PickArgs = {
   role: DialogueRole;
   situation: DialogueSituation;
   /** Optional situations tried after `situation` (and colder greetings) before `tapped`/`idle`. */
-  fallback?: readonly DialogueSituation[];
+  fallback?: readonly DialogueSituation[] | undefined;
   context?: DialogueContext;
   rng: Rng;
   recent?: RecentLines;
