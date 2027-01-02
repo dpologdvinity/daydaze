@@ -744,7 +744,6 @@ def _edges(ctx, solid):
 # volume (lift off the scalp); ids match HAIR_STYLES in src/game/avatar/look.ts
 STRAND_STYLES = {
     "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
-    "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),
     # a defined twist-out: loose spirals with lift, to the shoulder
     "twist-out": dict(length=0.3, count=480, curl=0.03, wave=0.02, volume=2.2),
 }
@@ -894,14 +893,14 @@ def _spiral_layer(ob, cap):
     return twin
 
 
-def _spiral_distance_twin(ob):
+def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
     """Keep the 1,242 scalp triangles and simplify only the detached curls."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
     # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
-    _decimate_hair(strands, 0.02)
+    _decimate_hair(strands, ratio)
     twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
 
@@ -923,6 +922,8 @@ def _finish(ctx, parts, scalp):
             out.append(_taper_distance_twin(ctx, ob))
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "coils":
+            out.append(_spiral_distance_twin(ob, sid, 0.0065))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
