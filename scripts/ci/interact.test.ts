@@ -1,5 +1,5 @@
-// Tests for the merge train's footprints and the interaction rule that decides
-// which pull requests may land as one group (scripts/merge-train/interact.ts).
+// Tests for change footprints and the interaction rule used by catch-up test
+// selection (scripts/ci/interact.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestMapEntry } from "../select-tests.ts";
