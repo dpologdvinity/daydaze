@@ -6,6 +6,9 @@
 // Polled twice a second; only the city shows it. Mounted by `App.tsx`.
 
 import { useEffect, useState } from "react";
+import { popupSite, isPopupKind } from "../../../game/city/events/popups.ts";
+import { popupStock } from "../../../game/city/events/popupMerchant.ts";
+import { itemLabel } from "../../../game/economy/shop.ts";
 import { CloseIcon } from "../icons.tsx";
 import {
   loadDialogue,
@@ -35,6 +38,7 @@ import {
   heistClock,
   stormClock,
   blackoutClock,
+  popupClocks,
 } from "../../city/events/eventClocks.ts";
 import { playerSpot } from "../../world/playerSpot.ts";
 
@@ -46,6 +50,7 @@ const CLOCKS = {
   celebrity: celebrityClock,
   storm: stormClock,
   blackout: blackoutClock,
+  ...popupClocks,
 };
 // Display names for the ladder each event pays into.
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
@@ -98,13 +103,16 @@ type Offer = { event: CityEvent; meters: number; near: boolean };
 function currentOffer(
   claimed: Progression["city"],
   dismissed: ReadonlySet<string>,
+  wardrobe: readonly string[],
 ): Offer | null {
   const live: CityEvent[] = [];
   for (const kind of CITY_EVENT_KINDS) {
     const event = cityEventAt(kind, CLOCKS[kind]());
     if (
       event &&
-      (claimed[kind] ?? -1) < event.slot &&
+      ((claimed[kind] ?? -1) < event.slot ||
+        (kind === "traveling-merchant" &&
+          !wardrobe.includes(popupStock(event.slot).id))) &&
       !dismissed.has(`${kind}:${event.slot}`)
     )
       live.push(event);
@@ -122,10 +130,15 @@ function currentOffer(
 
 /** Join only if the event is still live and the player still in range now;
  * the offer on screen can be up to half a second old. */
-function joinIfStill(event: CityEvent, onJoin: (event: CityEvent) => void) {
+function joinIfStill(
+  event: CityEvent,
+  onJoin: (event: CityEvent) => void | Promise<void>,
+) {
   const at: [number, number] = [playerSpot.x, playerSpot.z];
-  if (stillJoinable(event, at, CLOCKS[event.kind]())) onJoin(event);
+  if (stillJoinable(event, at, CLOCKS[event.kind]())) void onJoin(event);
 }
+
+const EMPTY_WARDROBE: readonly string[] = [];
 
 /**
  * `inCity` gates everything; `claimed` is the save's per-kind last-claimed
@@ -136,10 +149,16 @@ export function CityEventPopup({
   inCity,
   claimed,
   onJoin,
+  wardrobe = EMPTY_WARDROBE,
+  coins = 0,
+  onBuy,
 }: {
   inCity: boolean;
   claimed: Progression["city"];
-  onJoin: (event: CityEvent) => void;
+  onJoin: (event: CityEvent) => void | Promise<void>;
+  wardrobe?: readonly string[];
+  coins?: number;
+  onBuy?: (event: CityEvent, id: string) => void;
 }) {
   // The offer on screen, refreshed every 500 ms.
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -153,23 +172,28 @@ export function CityEventPopup({
     // Keep the old object when nothing visible changed, so React skips the re-render.
     const poll = () =>
       setOffer((was) => {
-        const next = currentOffer(claimed, dismissed);
+        const next = currentOffer(claimed, dismissed, wardrobe);
         return was &&
           next &&
           was.event.kind === next.event.kind &&
           was.event.slot === next.event.slot &&
           was.meters === next.meters &&
-          was.near === next.near
+          was.near === next.near &&
+          Math.ceil(was.event.left / 15) === Math.ceil(next.event.left / 15)
           ? was
           : next;
       });
     poll();
     const timer = window.setInterval(poll, 500);
     return () => window.clearInterval(timer);
-  }, [inCity, claimed, dismissed]);
+  }, [inCity, claimed, dismissed, wardrobe]);
   if (!offer) return null;
   const { event, meters, near } = offer;
   const def = CITY_EVENTS[event.kind];
+  const stock =
+    event.kind === "traveling-merchant" ? popupStock(event.slot) : null;
+  const joined = (claimed[event.kind] ?? -1) >= event.slot;
+  const owned = stock !== null && wardrobe.includes(stock.id);
   const dismiss = () =>
     setDismissed((d) => new Set(d).add(`${event.kind}:${event.slot}`));
   return (
@@ -191,24 +215,45 @@ export function CityEventPopup({
         </button>
       </div>
       <span>{def.blurb}</span>
+      {isPopupKind(event.kind) && (
+        <span>
+          {popupSite(event.slot).name}. Ends in about{" "}
+          {Math.ceil(event.left / 15) * 15}s.
+        </span>
+      )}
+      {stock && (
+        <span>
+          {itemLabel(stock)} · {stock.price} coins {owned ? "· Owned" : ""}
+        </span>
+      )}
       <CrowdLine
         key={`${event.kind}:${event.slot}`}
         kind={event.kind}
         slot={event.slot}
       />
       <span>
-        {near ? "You're right there." : `${meters} m away.`} Join for{" "}
-        {CITY_EVENT_XP[event.kind]}{" "}
-        {LADDER_NAMES[CITY_EVENT_LADDER[event.kind]]} XP.
+        {near ? "You're right there." : `${meters} m away.`}{" "}
+        {joined ? "Joined." : "Join for"}{" "}
+        {!joined &&
+          `${CITY_EVENT_XP[event.kind]} ${LADDER_NAMES[CITY_EVENT_LADDER[event.kind]]} XP.`}
       </span>
       <span className="city-event-actions">
         <button
           type="button"
-          disabled={!near}
+          disabled={!near || joined}
           onClick={() => joinIfStill(event, onJoin)}
         >
-          {def.join ?? "Join"}
+          {joined ? "Joined" : (def.join ?? "Join")}
         </button>
+        {stock && onBuy && (
+          <button
+            type="button"
+            disabled={!near || owned || coins < stock.price}
+            onClick={() => joinIfStill(event, () => onBuy(event, stock.id))}
+          >
+            {owned ? "Owned" : coins < stock.price ? "Need coins" : "Buy find"}
+          </button>
+        )}
         <button type="button" onClick={dismiss}>
           Not now
         </button>
