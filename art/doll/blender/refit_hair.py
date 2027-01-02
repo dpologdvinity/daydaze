@@ -39,6 +39,7 @@ from mathutils.kdtree import KDTree
 
 import proxies
 import ribbons
+import split_vp08
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the downloads (git-ignored), one folder per model; fetch_hair.sh fills it
@@ -94,6 +95,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   cards:  untextured strand cards (their atlas didn't ship) get the strand
 #           image with its soft alpha laid along each card (card_uvs), so
 #           their edges and tips feather instead of cutting off hard
+#   authored_normals: preserve the source's split corner normals after fitting
 #   crown_ease: local expansion of the crown before smoothed skin clearance
 #   fringe: height above the eyes where front locks start to shorten
 #   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
@@ -261,12 +263,36 @@ STYLES: dict[str, dict] = {
     # (Messy fringe), 05 (collection 01's undercut swoop) and 08 (its
     # curly top)
     **{
-        sid: {"src": VP08, "file": "split/cuts.glb", "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
+        sid: {"src": VP08, "file": split_vp08.CUTS_FILE, "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
         for sid, n in (
             ("long-half-up", "01"),
             ("viking-undercut", "03"),
             ("slicked-flow", "11"),
         )
+    },
+    # Keep the authored opaque braid and expose the shaved sides of figure 00.
+    "braided-mohawk": {
+        "src": VP08,
+        "file": split_vp08.CUTS_FILE,
+        "keep": ["hair_00"],
+        "head": "head_00",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
+    },
+    # Keep the source taper's opaque scalp layer and curl cards together.
+    "curly-taper": {
+        "src": VP08,
+        "file": split_vp08.CUTS_FILE,
+        "keep": ["hair_06"],
+        "head": "head_06",
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+        "tris": FULL,
+        "lift": 0.003,
     },
     # MotionStudioArts, CC-BY: the source Sclup mesh fits the curls and stays
     # under them. Keep both original materials and every FiberMesh strand.
@@ -284,6 +310,7 @@ STYLES: dict[str, dict] = {
         "lift": 0.003,
         "textures": True,
         "original_maps": True,
+        "authored_normals": True,
     },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
@@ -634,9 +661,7 @@ def prepare_sources():
     if requested and not requested & vp08:
         return
     folder = os.path.join(DOWNLOADS, VP08)
-    if not os.path.isfile(os.path.join(folder, "split", "cuts.glb")):
-        import split_vp08
-
+    if not os.path.isfile(os.path.join(folder, split_vp08.CUTS_FILE)):
         split_vp08.split(folder)
 
 
@@ -684,7 +709,7 @@ def load(src, opts):
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
         normals = (
             np.array([(normal_matrix @ corner.vector).normalized()[:] for corner in me.corner_normals])
-            if opts.get("cards")
+            if opts.get("cards") or opts.get("authored_normals")
             else None
         )
         # one piece per material, so a mesh's cards and cap stay apart

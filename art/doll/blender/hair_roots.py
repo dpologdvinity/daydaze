@@ -63,6 +63,10 @@ SKIP = {
     # These source fits already supply their own hairlines at the part and nape.
     "choppy-half-bun",
     "swept-curls",
+    # The VP08 mohawk source deliberately shows the shaved sides of the scalp.
+    "braided-mohawk",
+    # The VP08 taper already includes a scalp layer.
+    "curly-taper",
     # The MotionStudioArts curls include their own textured scalp shell.
     "spiral-curls",
     *hair_built.STYLE_IDS,
