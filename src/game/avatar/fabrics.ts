@@ -101,8 +101,10 @@ export const FABRICS: readonly Fabric[] = [
     label: "Sequin",
     kind: "file",
     surface: true,
-    repeat: 6,
-    feel: { roughness: 0.35, metalness: 0.75 },
+    // The individual discs should read at arm's length. Its packed roughness
+    // already supplies the shine variation, so keep the multiplier moderate.
+    repeat: 3,
+    feel: { roughness: 0.8, metalness: 0.65 },
   },
   {
     id: "corduroy",

@@ -6310,15 +6310,19 @@ const SHOTS: {
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
   // over a top, legwear under a skirt; body, then in motion
-  lineupShot("doll-fabric-materials", `wears=${FABRIC_WEARS}&studio=1`, "body"),
+  lineupShot(
+    "doll-fabric-materials",
+    `wears=${FABRIC_WEARS}&studio=1&cam=0,0.95,4.2&target=0,0.85,0`,
+    "body",
+  ),
   lineupShot(
     "doll-fabric-men",
-    `wears=${FABRIC_WEARS.replace("~satin", "~silk")}&studio=1&men=1`,
+    `wears=${FABRIC_WEARS.replace("~satin", "~silk")}&studio=1&men=1&cam=0,0.95,4.2&target=0,0.85,0`,
     "men",
   ),
   lineupShot(
     "doll-fabric-low",
-    `wears=${FABRIC_WEARS}&studio=1&quality=low`,
+    `wears=${FABRIC_WEARS}&studio=1&quality=low&cam=0,0.95,4.2&target=0,0.85,0`,
     "body",
   ),
   lineupShot(
