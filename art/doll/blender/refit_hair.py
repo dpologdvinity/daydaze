@@ -312,6 +312,21 @@ STYLES: dict[str, dict] = {
         "original_maps": True,
         "authored_normals": True,
     },
+    # MotionStudioArts' Free Curly Hairs 01: two strand layers and the
+    # authored Sclup underlay. This unverified trial retains all geometry.
+    "curl-shag": {
+        "src": "hair-sketchfab-motionstudioarts-free-curly-hairs-01-b075e",
+        "crown_ease": 0.12,
+        "ref": ["Object_4"],
+        "cap": ["Sclup"],
+        "probe_cap": False,
+        "underlay_cap": True,
+        "tris": FULL,
+        "lift": 0.003,
+        "textures": True,
+        "original_maps": True,
+        "authored_normals": True,
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and
