@@ -67,7 +67,7 @@ const HARBORMASTER_LOOK: Look = {
 // Handwritten fictional anglers standing along the cross dock during a derby.
 const ANGLERS: readonly { name: string; look: Look }[] = (
   [
-    ["Marge", "#e5b89a", "bun", "#c9c4be", "blouse", "#f28482"],
+    ["Marge", "#e5b89a", "buns", "#c9c4be", "blouse", "#f28482"],
     ["Tomasz", "#d4a688", "crop", "#5a3c28", "shorts", "#4a6fa5"],
     ["Nadia", "#6b4226", "coils", "#1b1014", "shorts", "#3fe0d0"],
     ["Jun-ho", "#e8c4a8", "crop", "#1b1014", "blouse", "#8ab17d"],
