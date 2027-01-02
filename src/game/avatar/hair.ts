@@ -82,6 +82,18 @@ type Family = "loose" | "tied" | "bun" | "set" | "crop" | "shaved" | "covered";
  * not compile until it has a row.
  */
 const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
+  "sleek-side-bob": ["1", "chin", "left", "none", "loose"],
+  "flip-layers": ["2a", "shoulder", "middle", "none", "loose"],
+  "swoop-bob": ["2a", "chin", "left", "side-swept", "loose"],
+  "center-bob": ["1", "chin", "middle", "none", "loose"],
+  "loose-braids": ["2a", "shoulder", "middle", "none", "set"],
+  "fringe-bob": ["1", "chin", "none", "blunt", "loose"],
+  "flared-bob": ["2a", "chin", "middle", "none", "loose"],
+  "long-bangs": ["1", "mid-back", "none", "blunt", "loose"],
+  "wispy-bob": ["1", "chin", "none", "wispy", "loose"],
+  "round-bob": ["1", "chin", "none", "blunt", "loose"],
+  "swept-lob": ["2a", "chin", "left", "side-swept", "loose"],
+  "curly-top-bun": ["2a", "short", "none", "none", "bun"],
   waves: ["2b", "mid-back", "middle", "none", "loose"],
   ponytail: ["1", "mid-back", "none", "none", "tied"],
   buns: ["1", "shoulder", "middle", "none", "bun"],

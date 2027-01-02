@@ -4467,12 +4467,20 @@ export const CREDITS: readonly {
           "MotionStudioArts' model is fitted to both bodies as Spiral curls. The close-up fits retain all 77,242 source triangles and the original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "12 Real-time woman Hairstyles collection 02",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cdcc0d801e01485fa918738199f3ebd4",
+        usedFor:
+          "Eight additional cuts (Sleek side bob, Flipped layers, Swoop bob, Center bob, Loose braids, Fringe bob, Flared bob, Long hair with bangs) fitted to both bodies with full authored geometry and original untextured material (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "12 Real-time woman Hairstyles collection 09",
         author: "Vincent Page",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/a2464050ef6f447dbff9ecde1fdb36ca",
         usedFor:
-          "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+          "Nine hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails, Wispy bob, Round bob, Swept lob and Curled top bun). The four new cuts retain the untextured original material and all distinct source triangles, fitted by their own mannequin head frame (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Hairstyle-Two-Girlish-Pigtails",
