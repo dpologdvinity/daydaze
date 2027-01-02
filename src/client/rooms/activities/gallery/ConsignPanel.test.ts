@@ -141,7 +141,9 @@ describe("ConsignPanel", () => {
       assert.match(view.container.textContent ?? "", /m left/);
     });
     assert.equal(
-      view.getByLabelText("Gallery 44 consignment").getAttribute("data-consigned"),
+      view
+        .getByLabelText("Gallery 44 consignment")
+        .getAttribute("data-consigned"),
       "3",
     );
   });
