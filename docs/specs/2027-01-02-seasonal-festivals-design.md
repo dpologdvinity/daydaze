@@ -1,6 +1,6 @@
 # Annual festivals and seasonal city life
 
-**Status:** Not started. Specification for #2369, pending owner review.
+**Status:** Not started. Design approved by the owner on 2027-01-02 (#2369).
 
 Design and phased release plan for [#214](https://github.com/dpologdvinity/daydaze/issues/214).
 The approved January 2027 scope expands the summer fair, Haunted October and
@@ -59,7 +59,12 @@ split modules as the registry grows.
 - `CivilDate` is a validated Gregorian year, month and day in New York.
   `DateRule` is a finite discriminated union of a fixed month/day range,
   relative-to-holiday offsets, ordinal weekday ranges and a recurring
-  seasonal list. Each definition enumerates its recurrence rules.
+  seasonal list. Its civil boundary rules support month/day,
+  `endOfMonth(month, yearOffset)`, first through fifth or last weekday of
+  a month, and signed day offsets from a named holiday or other resolved
+  anchor. Explicit year offsets describe cross-year windows. Resolve
+  endpoints before converting to instants. Each definition enumerates
+  its recurrence rules.
 - `FestivalDefinition` has stable `FestivalId`, public title, recurrence,
   minimum tier, typed location references, a list of activity and vendor IDs,
   planned/enabled status, public decor channels with priorities and optional
@@ -98,12 +103,25 @@ explicit final-night closing time can extend an occurrence beyond its last
 displayed opening date, as for midnight shopping. Publish that closing time
 and use it as the authoritative cutoff.
 
-Reuse the Chinese lunar calendar lookup used by `season.ts`, based on UTC noon
-representing the New York civil day. Derive the first lunar month's first
-through fifteenth days, handling leap-month labels correctly. Derive Western
-(Gregorian) Easter with a deterministic computus and Carnival from its offsets.
-Do not hardcode this year's movable dates. The cherry blossom event uses a
-fictional fixed city window and does not promise real-world bloom timing.
+Keep the Chinese lunar calendar rule used by `season.ts`, with the first
+lunar month's first through fifteenth days. The current Intl conversion
+can disagree between calendar data versions. Node 26/ICU 78.3 returned
+February 7 for the first lunar day of 2027, while the published Chinese
+calendar has February 6. Use shared verified civil anchors for launch
+years 2025–2035 from the
+[Hong Kong Observatory conversion tables](https://www.weather.gov.hk/en/gts/time/conversion.htm)
+(including the [2027 table](https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2027e.pdf)).
+Extend the anchor coverage before live future years are reached. Live
+festival eligibility excludes lunar occurrences outside verified coverage.
+For provisional farther-date previews reuse Intl at UTC noon representing
+the New York civil day, handling leap-month labels correctly. The
+seasonal dressing and festival registry use the same anchor helper.
+Respect distinctive cultural dates within the wider festival program
+when traditions differ, including Korean New Year (Seollal). Derive
+Western (Gregorian) Easter with a deterministic computus and Carnival
+from its offsets. Use recurring multi-year data rules. The cherry blossom
+event uses a fictional fixed city window without promising real-world bloom
+timing.
 
 The registry distinguishes planned from enabled entries. Enable an occurrence
 only once its actual discovery route, decor, activities and rewards are
@@ -144,9 +162,16 @@ over longer festival overlays, then broad festivity decor, then ambient
 seasonal dressings. Design stall positions to coexist where possible, and
 reserve nonconflicting stage or parade route sessions ahead of time.
 
-Ordinary weekly nights retain their music and dialogue precedence. A
-deliberately hosted festival session can override that room's stage during
-its reserved interval, then restore the weekly theme. Never create parallel
+Ordinary weekly nights retain their music and dialogue precedence. Add a pure
+`resolveStage(room, weeklyNowMs, festivalNowMs, tier, activeSessions)` function
+whose single `StageOwner` result is a hosted festival session, the existing
+winning weekly night, or the ordinary venue program. A festival session
+wins only if explicitly reserved, eligible and active at that venue. For
+conflicting reservations choose their explicit priority and stable session
+ID. Otherwise defer to the existing weekly selector at its own UTC instant.
+All music, decor and dialogue for that stage use the same result. On
+festival-session end, expiry, leave, or preview reset, recompute against the
+current weekly clock and restore its current theme. Never create parallel
 overlapping sound sources for the same stage. A scheduled festival fireworks
 or parade show uses an explicit city-session clock and the existing render
 machinery; if a baseline show occupies the same resource, render it once and
@@ -234,9 +259,14 @@ for rounds begun within the window. Settlement deadline is the earlier of
 entry plus permitted duration and cutoff plus grace. Shorter session
 intervals use their own end. Longer races or tournaments declare their
 bounded finishing policy and display last entry/last call accordingly.
-Completion exactly at the deadline is rejected. An admitted round that
-finishes in grace belongs to its original occurrence, including across
-midnight and a year boundary. An expired round ends safely, without
+Completion exactly at the deadline is rejected. The deadline gates the
+validated gameplay completion timestamp. If completion was timely, its
+immutable receipt remains committable and retryable after that deadline
+and the prize redemption tail. A late retry must present the existing
+server-recorded or locally durable completion; it cannot invent a fresh
+outcome after the deadline. An admitted round that finishes in grace
+belongs to its original occurrence, including across midnight and a year
+boundary. An expired round ends safely, without
 removing the player's access to the permanent activity. Store a committed
 terminal outcome before showing prizes. Closing the result card, rerendering
 or replaying its callback cannot grant again. A load after an interrupted
@@ -277,13 +307,29 @@ whose January/February activities belong to the preceding December start.
 The passport lists earned stamps, activity progress and discovered events,
 separately from its archived years, and makes clear when an event is closed.
 
-Guest progression stays local. Signed-in online festival balances, claims,
-voting and shared goals require server authority as in section 5. Ordinary
-cloud save field merge must never turn an offline save, a guest, a preview
-or a duplicated device balance into authoritative online currency. A future
-account transfer of guest progress requires an explicit trusted migration
-policy; absent that, keep guest receipts local. Do not union mutable balances
-or overwrite a newer server revision with a stale save.
+Guest progression stays local, including XP from the existing pure
+progression reward helpers. Signed-in account XP already has server
+authority via `progressSync.ts`. Award festival XP to a signed-in account
+only through the authoritative progression receipt/revision transaction.
+The separate festival ledger records participation and its receipt, and
+the signed-in client adopts the returned canonical XP rather than applying
+a second local XP grant. Signed-in practice without verified settlement
+can display scores but cannot change account XP or festival balances.
+
+The #2373 save slice updates validation and the existing profile-checked
+persist/adopt/merge paths in `save.ts` and `App.tsx`. Provide a transactional
+same-profile merge for the festival field. Under the lock or equivalent
+transaction, re-read the latest persisted record, validate and deduplicate
+immutable receipt IDs, reconcile claims once, and apply resulting balance,
+XP and ownership deltas to the latest record as one update. Preserve
+unrelated newer fields. A stale snapshot cannot replace the current
+festival balance. An account merge adopts the newest canonical server
+revision for server-owned fields, with pending retries kept separate.
+
+Signed-in online festival balances, claims, voting and shared goals require
+server authority as in section 5. A future account transfer of guest
+progress requires an explicit trusted migration policy. Until then, guest
+receipts remain local and are ineligible for authoritative account grants.
 
 ### Earned tickets, prizes and stalls (#2374)
 
@@ -318,13 +364,18 @@ return the same receipt on an exact retry. Duplicate permanent ownership
 must not double-spend. Use per-player stock limits at first, avoiding global
 scarcity. Temporary food vendors and themed menus reuse ordinary order and
 needs systems where appropriate, with separate exclusive seasonal stock.
-Tickets stop accepting new ordinary earns or spending at the event cutoff
-except for explicitly admitted completion grace. A prize stall may offer a
-fixed 24-hour redemption-only tail via the passport, allowing a late terminal
-receipt to be used. The in-world stall clears at cutoff. Archive totals and
-unspent balance after the tail, with no conversion to regular coins or future
-festival balances. Display the expiration before earning and purchasing.
-Earned ownership and titles remain available after expiry.
+New earning runs and in-world vendors close at cutoff. Timely admitted
+completions remain eligible through their declared grace, and their durable
+receipts can settle after expiry as described in #2372. Offer a fixed
+24-hour redemption-only tail via the passport. It controls new spend
+requests only. A valid purchase already committed before expiry returns
+the same grant receipt on a retry, including after the tail. Archive totals
+and unspent balance after the tail, with no conversion to regular coins or
+future festival balances. A pending timely completion confirmed after the
+tail updates its archived earned total and grants any direct prize/XP.
+Its archived tickets do not reopen spending. Display the expiry and pending
+receipt status before earning and purchasing. Earned ownership and titles
+remain available after expiry.
 
 No real-money wagering, loot boxes, random paid draws, cash-out, teen
 gambling, or trading festival currency. Rewards remain purely in-game.
@@ -391,7 +442,7 @@ long-running windows and one that crosses years.
 | #2387 | `pride`, June 1–30                                                                                                   | Existing Pride decor and boardwalk parade, rooftop/city club celebrations, rainbow Roller Rink, vendors and inclusive dance/social goals. Keep `prideNight` and parade quick cycle timing; reserve headline parade for last Saturday of June, 18:00.                                                                            |
 | #2388 | `beach-festival`, August 1–15; `fireworks-festival`, July 3–5; `mermaid-festival`, August 16–22                      | Beachside and Surf Shack volleyball, sandcastles, surfing and parties; waterfront scheduled fireworks at 21:00 on July 4; Mermaid Cove, Open Water and Reef Dive underwater treasure and apparel. Reuse respective sports, dive and fireworks systems.                                                                          |
 | #2389 | `outdoor-music`, third Friday of August through Sunday                                                               | Park BandShell, separate themed stage areas, Music Studio and suitable hangout/camping places, DJ sets, scheduled performances and dancing. Reuse dance-off and audio bus, keep stage sound proximity and crowd budgets.                                                                                                        |
-| #2390 | `oktoberfest`, September 20–October 5; `night-food`, October 8–10; `harvest-market`, November 1–9                    | Farm, Uptown Farmers Market, Night Market and dining venues. Distinct seasonal stalls, food challenges, produce, meals and bands; mocktails and foods in public tier. Game's fictional Oktoberfest window; research authentic traditions. Coordinate #215 and #880.                                                             |
+| #2390 | `oktoberfest`, September 20–October 5; `night-food`, October 8–10; `harvest-market`, November 1–9                    | Farm, Uptown Farmers Market, Night Market and dining venues. Distinct seasonal stalls, food challenges, produce, meals and bands; mocktails and foods in public tier. Oktoberfest uses the game's fictional window and alcohol-free public presentation. Research authentic traditions. Coordinate #215 and #880.               |
 | #2391 | `holiday-market`, December 1–January 6; `city-lights`, December 15–January 6; `new-years-eve`, December 31–January 1 | Plaza market, tree, illuminated neighborhood displays and home decor, Secret Santa/gifts where #2411 permits. Lights festival walking/photo trail. Synchronized New Year's countdown at 23:59 December 31, midnight fireworks and recap at the waterfront/plaza. Inclusive presentation; reuse seasonal dressing and fireworks. |
 
 On overlap, the Christmas/holiday market and rink market have different
@@ -410,7 +461,7 @@ farm, floral and cookery activities.
 | #2393 | `yacht-week`, first Friday of May through following Thursday                                                          | Marina, Yacht and existing boat routes; yacht parties, sailing race with safe start/finish/rescue, fashion shows and luxury rewards. Reuse existing travel and yacht schedules.                                                                                                                                                                                                                                |
 | #2394 | `film-festival`, first Friday of February through Sunday; `comic-convention`, first Friday of November through Sunday | Drive-in, screening venue and arcade/convention spaces: red carpets, screenings, celebrity appearances, original cosplay, collectibles, games and photo opportunities. Use original/authorized films, designs and characters.                                                                                                                                                                                  |
 | #2396 | `midnight-shopping`, first Friday of December through Sunday                                                          | Night Market, Galleria, Thrift Temple and legal street stalls. Flash sales with deterministic stock, fashion shows and merchant caravans. Sessions 22:00–02:00 starting each of the three days; occurrence closes Monday at 02:00 so the final overnight market remains valid. Normal shops keep regular routes and prices.                                                                                    |
-| #2397 | `formal-weekend`, third Friday of January through Sunday                                                              | Formalwear gala in eligible clubs with non-wagering skill rounds; any 18+ casino-themed games use a separate restricted variant, only after age policy permits. No real-money stakes, cash-out or gambling for teens. Coordinate #270.                                                                                                                                                                         |
+| #2397 | `formal-weekend`, third Friday of January through Sunday                                                              | Casino Royale formalwear gala in eligible clubs with non-wagering skill rounds and original formal-event imagery; any 18+ casino-themed games use a separate restricted variant, only after age policy permits. No real-money stakes, cash-out or gambling for teens. No protected movie or brand assets. Coordinate #270.                                                                                     |
 | #2398 | `food-truck-championship`, second Friday of May through Sunday                                                        | Food trucks/stalls and participating restaurants. Timed cook-offs against clear scores, themed menus, diverse cuisines and order/service rounds; reuse `cookOff`, cooking/orders and careers #261.                                                                                                                                                                                                             |
 | #2399 | `beauty-expo`, first Friday of March through Sunday                                                                   | Salon, Piercing and fashion spaces. Tattoo/face-art, makeup, nails, hair and accessories demos/earned rewards; use existing editor and wardrobe fit rules. Coordinate #238 and #402.                                                                                                                                                                                                                           |
 | #2400 | `car-culture`, third Friday of May through Sunday                                                                     | Dealership, Speedway and legal city race route. Car meet, paint/decoration, parade-ready cars, drag and drift competitions and street-race championship; reuse existing cars/races and coordinate #405, #1386, #677 and #512.                                                                                                                                                                                  |
@@ -494,14 +545,17 @@ authoritative. Existing server progression receipt and revision handling
   A minigame without verifiable evidence may run in local practice mode
   with only local noncompetitive progression. Ship online claims for that
   activity only once it has an authoritative settlement path.
-- Return immutable settlement receipts with server revision and current
-  canonical balances. Retry the same request ID after interruption; an
-  unknown request, changed payload, wrong account or expired run fails
-  closed. Apply returned receipts once and adopt newer revisions on
-  reconnect. Ordinary cloud-save updates must not claim authority over
+- Return immutable settlement receipts with server revision, canonical
+  balances and canonical progression XP for a signed-in account. Retry
+  the same request ID after interruption. Reject an unknown request,
+  changed payload, wrong account or run without a timely recorded
+  completion. An idempotent retry of a verified timely completion remains
+  valid after the run deadline or redemption tail. Apply returned receipts
+  once and adopt newer revisions on reconnect. Ordinary cloud-save updates must not claim authority over
   their values. Guest local progress remains local and cannot produce
   online leaderboard results, transferable gifts or communal totals.
-- For local persistence, serialize same-profile read, validate and
+- In #2373, implement local persistence serialization for the
+  same-profile read, validate and
   read-modify-write, including concurrent ordinary save updates, through an
   available cross-tab lock or transaction
   (for example, a browser lock or transactional local storage layer with
@@ -514,14 +568,22 @@ authoritative. Existing server progression receipt and revision handling
   closed occurrences to archive summaries with enough claim identity data
   to preclude repayment.
 - Apply `ContentTier`, `allows` and `mayEnter` from
-  `src/game/core/age.ts` to registry and route eligibility. Use
+  `src/game/core/age.ts` to registry and route eligibility. Implement pure
+  `festivalSchedule(nowMs, tier)`, `eligibleActivities(occurrence, tier)`,
+  `eligibleSessions(occurrence, tier)` and
+  `eligibleCatalog(occurrence, tier, nowMs)` against the explicit tier.
+  Use these same gates in both server and client. The pure registry should
+  exclude restricted rows and nested session/activity/catalog definitions
+  from the public result. Use
   `ADULT_OK` in client gating and the server's independently verified age
   and server tier for real 18+ content. Until birthdate checks and 18+
   servers ship, restricted content is development-only. In the public
   tier filter before UI, news, map pins, route, asset mount, NPC lines,
   activity, result, catalog and claim. Direct room/route access and forged
   client messages must still be rejected. Public completions must be
-  possible independently of any adult variant.
+  possible independently of any adult variant. For an ordinary venue
+  used by a festival (including Back Room), gate restricted elements where
+  required and preserve the venue's existing public access rules.
 - Default parties and nighttime events serve fictional-brand mocktails,
   sodas and food. The adult club/food/hangout variants may follow existing
   policy for alcohol or other restricted content only where explicitly
@@ -536,6 +598,18 @@ authoritative. Existing server progression receipt and revision handling
   to scoreboards, custom float designs, creative displays, cosplay,
   invitations, gifts and photo sharing. Use opt-in participation and
   reversible decisions; leaving or declining an invitation costs no reward.
+
+The #2372 activity slice owns the typed admission and result-evidence
+contracts. The #2373 ledger slice owns the initial authenticated server
+run issuance, account and tier checks, verification, idempotent completion
+receipt/revision, server XP integration, profile save merge, local cross-tab
+lock and one authoritative example activity. The #2374 economy slice owns
+server ticket settlement, allowlisted grant/purchase transaction and
+receipt recovery, including expiry. More online competitive formats and
+shared authoritative round state build on these in #2409. Each content
+slice adds its own server-verifiable evidence adapter if it enables an
+online-earning activity. Guest-local features can release independently
+while the authenticated variants remain disabled.
 
 ## 6. Long-term social and progression slices (#2408–#2413)
 
@@ -655,7 +729,8 @@ because a theme changed.
 
 ## 7. Release slices and acceptance (#2369, #2414)
 
-The parent issue remains the coordination record. Each of the 44 new issue
+The parent issue remains the coordination record. The first implementation
+plan is [annual festival calendar](../plans/2027-01-02-seasonal-festival-calendar.md). Each of the 44 new issue
 numbers and the existing #412 is mapped above or here to its scope, with
 calendar window, interface or verification outcome. The phases below
 provide deployable boundaries. Enabling content is a separate registry
@@ -682,9 +757,9 @@ infrastructure; #2378 also waits for #412. Run the discovery route, even
 where its issue is not an explicit dependency, before enabling an event.
 Phases 4 and 5 can then produce scoped independent PRs, keeping registry
 edits small, coordinating shared placement files and avoiding broad room
-rewrites. #2408 uses ledger/discovery, #2409 activity/ledger,
-#2410 ledger/online competition, #2411 calendar/rewards/relationships,
-#2412 ledger and #2413 rewards/online competition. Follow child issue
+rewrites. #2408 uses ledger/discovery, #2409 activity/ledger.
+The #2410 slice uses ledger/online competition, #2411 calendar/rewards/relationships,
+and #2412 ledger and #2413 rewards/online competition. Follow child issue
 dependency links when they add other preconditions. This allows bounded
 offline and public-tier releases while shared competitions or adult
 verification are still under construction. Keep shared or adult entries
@@ -701,22 +776,32 @@ its asset is available. This keeps content slices independent.
 Write failing pure tests first in each slice and cover all new/changed
 branches. The final acceptance issues verify the integrated matrix:
 
-| Area                    | Required cases                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calendar                | Fixed start−1 ms/start/end−1 ms/end, invalid date, leap-year February, New York midnight with different browser timezone, both DST changes, year rollover, Easter/Carnival and Lunar New Year known dates in multiple years, ordinal Friday, overlaps and multiple occurrences/year, planned vs enabled, live server offset, preview override/reset, weekly and quick-night regressions. |
-| Activities and routes   | Normal and festival entry, unreachable/locked route, consent/access, score directions and limits, cutoff and grace deadline, duplicate completion, abort/reload/disconnect, safe return and cleanup, continued normal gameplay; every activity in each issue has an actual playable terminal outcome.                                                                                    |
-| Save and economy        | Legacy/malformed data, valid historical and unknown retired records, first and repeat claim, insufficient funds, invalid item/tier, duplicate ownership, sold-out/expired catalog, year rollover, grace and redemption tail, storage exceptions, concurrent same-profile tabs/devices, auth changes, stale revision/retry, persisted ownership and archive.                              |
-| Online                  | Two-player authoritative start/result, deterministic ties, score/action tampering, clock spoofing, disconnect/reconnect, forged cross-account request, duplicate receipt, shared goal threshold, vote cutoff/tie, invitation/gift expiry, block and report, separate tier rooms and denied preview actions.                                                                              |
-| Safety and inclusion    | Teen label/assets/NPC lines/entry/interactions/claims all gated; dev-restricted and verified adult variants separately tested when available. Solo/platonic routes, no required high scores for base prizes, no involuntary invitations, moderation and UGC limits.                                                                                                                      |
-| Presentation            | Keyboard, pointer/touch, focus and readable countdowns; reduced motion, scare/flash alternatives and non-audio completion cues; all real interactions have suitable sound and volume/teardown checks.                                                                                                                                                                                    |
-| Render and asset review | Each new seasonal setting on low in representative day/night, street/doorway/interior or standalone arrival/return; busy overlap, active vs expired, routes, distant LOD, actual draw calls/triangles/lights. Inspect captures and verify two or more concurrent event layers. Record archive/checksum/licenses/credits for imports and all required handwritten banks.                  |
+| Area                    | Required cases                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Calendar                | Fixed start−1 ms/start/end−1 ms/end, invalid date, leap-year February, New York midnight with different browser timezone, both DST changes, year rollover, Easter/Carnival and Lunar New Year known dates in multiple years, ordinal Friday, overlaps and multiple occurrences/year, planned vs enabled, live server offset, preview override/reset, weekly and quick-night regressions.                                       |
+| Activities and routes   | Normal and festival entry, unreachable/locked route, consent/access, score directions and limits, cutoff and grace deadline, duplicate completion, abort/reload/disconnect, safe return and cleanup, continued normal gameplay; every activity in each issue has an actual playable terminal outcome.                                                                                                                          |
+| Save and economy        | Legacy/malformed data, valid historical and unknown retired records, first and repeat claim, insufficient funds, invalid item/tier, duplicate ownership, sold-out/expired catalog, year rollover, grace, timely receipt retry after redemption tail, storage exceptions, concurrent same-profile tabs/devices, auth changes, stale revision/retry, server XP receipt and local XP separation, persisted ownership and archive. |
+| Online                  | Two-player authoritative start/result, deterministic ties, score/action tampering, clock spoofing, disconnect/reconnect, forged cross-account request, duplicate receipt, shared goal threshold, vote cutoff/tie, invitation/gift expiry, block and report, separate tier rooms and denied preview actions.                                                                                                                    |
+| Safety and inclusion    | Pure tier-filtered schedule/activity/session/catalog and teen label/assets/NPC lines/entry/interactions/claims all gated; dev-restricted and verified adult variants separately tested when available. Solo/platonic routes, no required high scores for base prizes, no involuntary invitations, moderation and UGC limits.                                                                                                   |
+| Presentation            | Keyboard, pointer/touch, focus and readable countdowns; reduced motion, scare/flash alternatives and non-audio completion cues; all real interactions have suitable sound and volume/teardown checks.                                                                                                                                                                                                                          |
+| Render and asset review | Each new seasonal setting on low in representative day/night, street/doorway/interior or standalone arrival/return; busy overlap, active vs expired, routes, distant LOD, actual draw calls/triangles/lights. Inspect captures and verify two or more concurrent event layers. Record archive/checksum/licenses/credits for imports and all required handwritten banks.                                                        |
 
 Use `?date=` and the existing dev date controls for deterministic visual
 coverage, including a winter date after New Year's, movable festivals in
 different years, a date with overlapping Pride/retro, and December market
 with countdown. For night sessions use the dedicated dev-session clock and
 ordinary lighting flags, without unlocking durable rewards. Use injected
-clock instants for exact boundary unit tests. Browser tests enter through
+clock instants for exact boundary unit tests. For winter, the 2027
+occurrence ends March 1, 2028 at New York midnight and includes February
+29, while the 2026 occurrence ends March 1, 2027. Assert Lunar New Year
+February 6, 2027 and January 26, 2028, Easter March 28, 2027 and April 16,
+2028, Mardi Gras February 9, 2027 and February 29, 2028, and last-Saturday
+Pride sessions June 26, 2027 and June 24, 2028. Exercise the New York
+midnight changing annual selection while the ordinary UTC night clock
+does not change, and a UTC week/night boundary changing the weekly
+selection without switching the annual civil date. Cover stage ownership
+and restoration under both boundaries, preview reset and overlapping
+hosted sessions. Browser tests enter through
 ordinary HUD and routes (debug jumps can prepare a starting position),
 with existing canvas readiness and test-map conventions. Run the relevant
 unit tests, reviewed shots/recordings for visual/motion slices and required
@@ -724,7 +809,7 @@ CI. The acceptance PR checks the entire year as a representative date
 matrix and cross-checks every child issue; no parent completion based on
 one successful preview.
 
-## 8. Alternatives and decisions for owner review
+## 8. Alternatives and design decisions
 
 - **Calendar architecture.** Use a separate annual registry and adapt
   existing venue/event mechanisms. Combining all festivals into the UTC
@@ -734,26 +819,26 @@ one successful preview.
   shares the New York clock and keeps existing event mechanics intact.
 - **Date windows.** The tables are the proposed Daydaze dates. They align
   with current seasonal dressings, movable calendar traditions and the
-  first repository commit. Confirm the anniversary date and broad windows
-  with the owner. Specific culturally meaningful designs and actual
+  first repository commit. The owner has delegated the anniversary date and
+  broad windows to this design. Specific culturally meaningful designs and actual
   placement, stage times and display names can be finalized with each
   content slice without changing interfaces.
 - **Economy.** Occurrence-scoped earned tickets and a disclosed redemption
   tail avoid cross-year balance inflation. An ongoing universal currency
   would require future catalog balancing and migration rules. Default to
   guaranteed cheap keepsakes and conservative first-completion rewards;
-  fine-tune thresholds, prices and grant inventory per slice with owner
-  approval where the prize or scarcity materially changes gameplay.
+  fine-tune thresholds, prices and grant inventory per slice to keep rewards obtainable and activities engaging.
 - **Offline/online.** Preserve current guest play with local rewards.
   Online competitive and shared progress needs verified server settlement;
   a client-trusted common wallet would create duplicate grants and false
-  scores. Owner to decide future guest-to-account reward portability and
-  broader inventory policy. Neither is necessary to implement this
-  design's earned progress.
-- **Content decisions.** Seek owner/human-author review on festival styling,
-  original scripted dialogue/clues, culturally specific details, rare
-  reward designs, publicly shared creative/media options, social gift
-  permissions and any optional 18+ casino presentation. Default to public
+  scores. A future guest-to-account reward transfer or broader inventory policy
+  would need an explicit trusted migration design. The current scope keeps
+  earned local and authoritative online progress separate.
+- **Content decisions.** Creative styling, eligible reward designs, researched cultural details
+  and public creative options can be finalized in each slice. Human authors
+  provide original dialogue and clue scripts. Restricted casino presentation
+  and any change to broader social/privacy policy require the existing
+  owner-only policy decisions. Default to public
   non-wagering, free participation and safe, consent-based choices. Keep
   existing age-check, relationship and online privacy work as prerequisites;
   these sections describe integration without changing those policies.
