@@ -128,7 +128,7 @@ export function ConsignPanel(): JSX.Element {
         {consigned.pieces.length === 0 ? (
           <p className="game-call">No pieces on the west-wall plinths yet.</p>
         ) : (
-          <ul role="list" aria-label="Consigned pieces">
+          <ul aria-label="Consigned pieces">
             {consigned.pieces.map((piece, i) => {
               const ready = isSold(piece, now);
               return (
