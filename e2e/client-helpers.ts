@@ -51,6 +51,7 @@ export interface SavedGame {
   body?: Record<string, number>;
   swim?: { style: string; color: string };
   coins?: number;
+  firstNight?: { path: string | null; done: boolean };
   courier?: { run: { health: number } | null; result: string | null };
   injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
