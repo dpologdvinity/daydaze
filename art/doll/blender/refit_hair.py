@@ -168,10 +168,13 @@ def vpm2(mesh, x, y):
 
 STYLES: dict[str, dict] = {
     # Pitchayut Kho's sculpted locs, retaining all eight original mesh chunks.
+    # Fit the crown smoothly and bind the long locks as one head piece. Per-
+    # vertex skin projection and neck weights crease the dense sculpted rows.
     "long-locs": {
         "src": "hair-sketchfab-pitchayut-kho-dreadlock-hair-wig-03a29",
         "textures": True, "original_maps": True, "authored_normals": True,
-        "tris": FULL, "grow": 1.0, "lift": 0.003, "drape": True,
+        "tris": FULL, "grow": 1.0, "lift": 0.003, "smooth_body": True,
+        "crown_ease": 0.10, "rigid_head": True,
     },
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
