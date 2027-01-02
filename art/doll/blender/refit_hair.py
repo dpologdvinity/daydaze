@@ -160,6 +160,14 @@ def vpm2(mesh, x, y):
 
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
+    # A new loosely curled variation based on summer66's licensed Twintail.
+    # The existing straight twin tails retain their own fitted source model.
+    "curl-tails": {
+        "src": "hair-sketchfab-summer66-twintail-19984", "head": "retopo",
+        "keep": ["hair_l", "hair_tail"], "textures": True,
+        "original_maps": True, "tris": FULL, "lift": 0.003,
+        "bend": (0.10, 20), "tail_curl": (0.027, 0.15),
+    },
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
         "head": "retopo",
@@ -872,6 +880,25 @@ def ease_front_locks(ctx, co, amount):
     return out
 
 
+def curl_twin_tail_lengths(ctx, co, amplitude, wavelength):
+    """Bend the original two long tails into mirrored, loose curls.
+
+    Start the curve below the tying area and ease it smoothly into the long
+    lengths. The inner scalp and the source's individual strand surfaces keep
+    their geometry, while each tail follows its own broad helical path.
+    """
+    eye = ctx.JB["lEye"]
+    depth = np.maximum(0, eye[2] + 0.035 - co[:, 2])
+    ease = np.clip(depth / 0.075, 0, 1)
+    outer = np.clip((np.abs(co[:, 0]) - 0.045) / 0.035, 0, 1)
+    influence = ease * ease * (3 - 2 * ease) * outer
+    phase = depth * (2 * np.pi / wavelength)
+    out = co.copy()
+    out[:, 0] += np.sign(co[:, 0]) * amplitude * np.sin(phase) * influence
+    out[:, 1] += amplitude * (1 - np.cos(phase)) * 0.65 * influence
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` meters under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -1041,6 +1068,8 @@ def build_style(ctx, sid, opts):
             normals.append(authored_normals)
         base += count
     co = np.concatenate(verts)
+    if "tail_curl" in opts:
+        co = curl_twin_tail_lengths(ctx, co, *opts["tail_curl"])
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
     if "crown_ease" in opts:
