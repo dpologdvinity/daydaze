@@ -8,6 +8,7 @@ import { mergePropertyFurnishings } from "../../game/home/propertyCatalog.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
+import { mergeSecretJournals } from "../../game/hobbies/secretChains.ts";
 
 /** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
 type Timers = {
@@ -148,6 +149,7 @@ export function mergePlayerCloudSave(
     ...serverOwned,
     "photoAssignments",
     "carMeets",
+    "secretChains",
     "coins",
     "courier",
     ...(!samePlayer ? ["holdings"] : []),
@@ -231,13 +233,25 @@ export function mergePlayerCloudSave(
     ? mergeCarMeetJournal(cloud.carMeets, current.carMeets)
     : cloud.carMeets;
   const meetsDirty = carMeets !== cloud.carMeets;
+  // This permanent journal belongs to the player, even if their save changes
+  // while loading another account. Only same-player records merge.
+  const secretChains = sameSaveIdentity(current, cloud)
+    ? mergeSecretJournals(cloud.secretChains, current.secretChains)
+    : cloud.secretChains;
+  const secretsDirty = secretChains !== cloud.secretChains;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
     : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
-  if (!walletDirty && !strainsDirty && !meetsDirty && !photosDirty)
+  if (
+    !walletDirty &&
+    !strainsDirty &&
+    !meetsDirty &&
+    !photosDirty &&
+    !secretsDirty
+  )
     return merged;
   return {
     save: {
@@ -246,6 +260,7 @@ export function mergePlayerCloudSave(
       ...(strainsDirty ? { strainCollection } : {}),
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
+      ...(secretChains ? { secretChains } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -253,6 +268,7 @@ export function mergePlayerCloudSave(
       walletDirty,
       strainsDirty,
       meetsDirty,
+      secretsDirty,
       photosDirty,
     ].some(Boolean),
   };

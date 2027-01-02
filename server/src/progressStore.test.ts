@@ -2975,3 +2975,42 @@ test("paid apartment ownership and its furnishings survive a stale account uploa
   assert.deepEqual(repeat.progression.hobbies, ["property:apartment"]);
   sqlite.close();
 });
+
+test("concurrent secret journal uploads preserve completion and pay one Fame reward", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_secret", "Mango");
+  const save = createDefaultSave("Mango");
+  await persistAccountSave(db, "u_secret", save.name, save, NOW);
+  const completed = {
+    ...save,
+    secretChains: {
+      steps: { lantern: 4 },
+      keepsakes: ["Brass lantern keepsake"],
+    },
+  };
+  const partial = {
+    ...save,
+    secretChains: { steps: { lantern: 2 }, keepsakes: [] },
+  };
+  await Promise.all([
+    persistAccountSave(db, "u_secret", save.name, completed, NOW + 1, true),
+    persistAccountSave(db, "u_secret", save.name, partial, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u_secret",
+    save.name,
+    partial,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.secretChains, completed.secretChains);
+  assert.equal(retry.progression.xp.fame, 50);
+  assert.equal(
+    retry.progression.hobbies.filter((id) => id === "secret:lantern").length,
+    1,
+  );
+  const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
+  assert.equal(board.you?.value, 50);
+});

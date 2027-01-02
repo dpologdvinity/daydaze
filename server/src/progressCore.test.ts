@@ -1375,3 +1375,16 @@ test("account apartment rewards require ownership and are paid once, including g
   const imported = importGuestProgress(freshState(), owned);
   assert.deepEqual(applyHobbyMilestones(imported, owned).xp, {});
 });
+
+// A finished clue chain uses the ordinary account milestone ledger, not client XP.
+test("secret chain pays its known Fame milestone exactly once for an account", () => {
+  const save = createDefaultSave("Mango");
+  save.secretChains = {
+    steps: { lantern: 4 },
+    keepsakes: ["Brass lantern keepsake"],
+  };
+  const first = applyHobbyMilestones(freshState(), save);
+  assert.equal(first.xp.fame, 50);
+  assert.ok(first.state.hobbies.includes("secret:lantern"));
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+});
