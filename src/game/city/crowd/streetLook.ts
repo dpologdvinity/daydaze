@@ -658,7 +658,6 @@ export const LO_COST: Readonly<
   "hair:mid-wavy": { tris: 1829, parts: 2 },
   "hair:mid-curly": { tris: 2724, parts: 2 },
   "hair:whitewash-long": { tris: 2675, parts: 2 },
-  "hair:whitewash-mid": { tris: 2596, parts: 3 },
   "hair:pixie": { tris: 1727, parts: 2 },
   "hair:mermaid": { tris: 1851, parts: 3 },
   "hair:shag": { tris: 674, parts: 2 },

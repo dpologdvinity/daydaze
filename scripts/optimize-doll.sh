@@ -91,11 +91,6 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
       "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
-    hair-whitewash-mid | hair-whitewash-mid-m)
-      # The source includes constant 4K normal and metallic-roughness images.
-      # Meshopt alone preserves these authored maps alongside the diffuse images.
-      "$GLTF_TRANSFORM" meshopt "$f" "$OUT/$name.glb" --quantize-position 16
-      ;;
     hair-coily-crop | hair-coily-crop-m)
       # The authored 4096×8192 cutout PNG exceeds the 25 MiB worker limit.
       # WebP quality 90 keeps its pixel dimensions and lossless alpha.
@@ -145,6 +140,8 @@ for src in "${files[@]}"; do
         # Keep enough of the small front locks to cover the distant hairline.
         hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
+        # Keep the authored high pony silhouette readable on distant dolls.
+        hair-high-bun-pony | hair-high-bun-pony-m) ratio=0.57 ;;
         # The slightly fuller crowd twin keeps the braid loops and nape.
         hair-bow-braids | hair-bow-braids-m) ratio=0.32 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac
