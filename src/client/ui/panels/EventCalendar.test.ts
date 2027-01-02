@@ -129,6 +129,10 @@ describe("EventCalendar", () => {
         actions: { onGo, fareTo: () => 5 },
       }),
     );
+    assert.match(
+      view.getByRole("status").textContent ?? "",
+      /Active festivals: Holiday market/,
+    );
     const go = view.getByRole("button", {
       name: /Go to Holiday market at Daydaze Plaza/,
     });
@@ -187,6 +191,10 @@ describe("EventCalendar", () => {
     assert.equal(
       view.queryByRole("button", { name: /Go to Holiday market/ }),
       null,
+    );
+    assert.match(
+      view.getByRole("status").textContent ?? "",
+      /No annual festivals active/,
     );
     const reminder = view.getByRole("checkbox", {
       name: /Remind me when Holiday market starts/,

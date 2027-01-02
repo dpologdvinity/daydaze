@@ -212,6 +212,16 @@ export function AnnualFestivalCalendar({
           ? "New York dates and times"
           : "Preview · New York dates and times"}
       </p>
+      {source === "live" && (
+        <p role="status" className="sr-only">
+          {rows.some((row) => row.on)
+            ? `Active festivals: ${rows
+                .filter((row) => row.on)
+                .map((row) => row.label)
+                .join(", ")}`
+            : "No annual festivals active"}
+        </p>
+      )}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable scroll container */}
       <ul tabIndex={0} aria-label="Annual festival dates">
         {rows.map((row) => {
