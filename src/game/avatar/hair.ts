@@ -137,6 +137,8 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   edges: ["4c", "short", "none", "none", "shaved"],
   rapunzel: ["1", "waist", "middle", "none", "loose"],
   "long-waves": ["2b", "mid-back", "middle", "none", "loose"],
+  "polybit-waves": ["2b", "waist", "middle", "none", "loose"],
+  "polybit-pony": ["2b", "waist", "middle", "none", "tied"],
   fishtail: ["1", "mid-back", "none", "none", "set"],
   "messy-french-braid": ["1", "mid-back", "none", "none", "set"],
   "spiky-pony": ["1", "shoulder", "none", "blunt", "tied"],

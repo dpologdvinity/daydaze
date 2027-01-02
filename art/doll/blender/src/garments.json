@@ -388,7 +388,8 @@
   },
   "cargo-pants": {
     "slot": "Bottom",
-    "source": "cortu-cargo-pants"
+    "source": "cortu-cargo-pants",
+    "cover": true
   },
   "floral-pants": {
     "slot": "Bottom",
@@ -553,7 +554,8 @@
   },
   "gathered-bandeau": {
     "slot": "Top",
-    "source": "elvaerwyn-elvs-bandeau-swimwear-top1"
+    "source": "elvaerwyn-elvs-bandeau-swimwear-top1",
+    "swim": true
   },
   "basic-top": {
     "slot": "Top",
@@ -653,7 +655,8 @@
   },
   "water-polo-swimsuit": {
     "slot": "Dress",
-    "source": "duarteemerich-water-polo-swimsuit-1"
+    "source": "duarteemerich-water-polo-swimsuit-1",
+    "swim": true
   },
   "tennis-dress": {
     "slot": "Dress",
@@ -718,7 +721,8 @@
   },
   "fitted-long-sleeve": {
     "slot": "Top",
-    "source": "jaldmic-peppert-innercloth"
+    "source": "jaldmic-peppert-innercloth",
+    "swim": true
   },
   "sash-tunic": {
     "slot": "Top",
@@ -742,7 +746,8 @@
   },
   "swim-jammers": {
     "slot": "Bottom",
-    "source": "blindsaypatten-jammers-swimsuit"
+    "source": "blindsaypatten-jammers-swimsuit",
+    "swim": true
   },
   "denim-mini": {
     "slot": "Bottom",
@@ -761,7 +766,8 @@
   },
   "bikini-bottom-one": {
     "slot": "Bottom",
-    "source": "spamrakuen-bikini-bottom-one"
+    "source": "spamrakuen-bikini-bottom-one",
+    "swim": true
   },
   "leotard": {
     "slot": "Dress",
@@ -769,7 +775,8 @@
   },
   "lifeguard-swimsuit": {
     "slot": "Dress",
-    "source": "gschabau-swimsuit-rescue"
+    "source": "gschabau-swimsuit-rescue",
+    "swim": true
   },
   "wrestling-singlet": {
     "slot": "Dress",
@@ -820,6 +827,19 @@
   "tee-and-shorts-set": {
     "slot": "Dress",
     "source": "culturalibre-male-sport-suit"
+  },
+  "pajama-top": {
+    "slot": "Top",
+    "source": "jpujolar-male-pajamas",
+    "split": true,
+    "cover": true
+  },
+  "bathrobe": {
+    "slot": "Dress",
+    "source": "brkurt-bathrobe",
+    "skirt": true,
+    "drop_clogs": true,
+    "cover": true
   },
   "pajama-set": {
     "slot": "Dress",
@@ -1033,7 +1053,8 @@
   "elvs-male-swim-shorts1": {
     "slot": "Bottom",
     "source": "elvs_male_swim_shorts1",
-    "cover": true
+    "cover": true,
+    "swim": true
   },
   "elvs-male-trouser-short-1": {
     "slot": "Bottom",
@@ -1056,7 +1077,8 @@
   "mindfront-male-swimming-trunks-01": {
     "slot": "Bottom",
     "source": "mindfront_male_swimming_trunks_01",
-    "cover": true
+    "cover": true,
+    "swim": true
   },
   "mindfront-male-swimming-trunks-02": {
     "slot": "Bottom",
