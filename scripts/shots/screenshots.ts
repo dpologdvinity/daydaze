@@ -3503,6 +3503,24 @@ const SHOTS: {
       ).toBeVisible({ timeout: 150_000 });
     },
   },
+  {
+    name: "after-hours-amber-room",
+    query: "room=back-room&time=21:30",
+    act: async (page) => {
+      await expect(
+        page.getByText("Violet card lounge", { exact: false }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  {
+    name: "after-hours-cobalt-room",
+    query: "room=warehouse&time=00:30",
+    act: async (page) => {
+      await expect(
+        page.getByText("Magenta deck session", { exact: false }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
   // the far city (feat/far-city): elevated views over the blocks past the
   // near load, and the avenue under the El
   ...[

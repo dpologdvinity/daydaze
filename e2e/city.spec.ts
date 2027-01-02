@@ -1704,6 +1704,41 @@ test("after-hours amber door is found on foot, enters the Back Room and returns 
   });
 });
 
+test("after-hours cobalt door closes by day and opens for the Bassline decks at night @city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=city&at=133.5,76&time=12:00`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Door closed" }),
+  ).toBeDisabled();
+  // Pin the shared city clock while remaining at the physical door.
+  await page.evaluate(async () => {
+    const source = "/src/client/city/weather/daylight.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (
+      typeof mod !== "object" ||
+      mod === null ||
+      !("setDevHour" in mod) ||
+      typeof mod.setDevHour !== "function"
+    )
+      throw new Error("City clock pin unavailable");
+    Reflect.apply(mod.setDevHour, undefined, [22.5]);
+  });
+  await page.getByRole("button", { name: "Enter hidden door" }).click();
+  await expect(roomTitle(page)).toHaveText("Bassline", { timeout: 120_000 });
+  await expect
+    .poll(async () => (await readSave(page)).afterHoursVisits)
+    .toContain("steel-door");
+  await (await dockAction(page, "Play Bassline at the decks")).click();
+  const rhythm = page.getByRole("dialog", { name: "Bassline" });
+  await expect(rhythm).toBeVisible({ timeout: 120_000 });
+  await rhythm.getByRole("button", { name: "Close Bassline" }).click();
+});
+
 // Walk toward a door portal while the clock is paused. Each fastForward(250)
 // advances one frame capped at PlayerController's MAX_CATCH_UP (0.25 s), so
 // even an injured player (0.65x speed) crosses the portal in a few frames
