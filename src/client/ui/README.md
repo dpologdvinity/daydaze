@@ -22,7 +22,7 @@ The 2D HUD and panels over the 3D canvas. `hud/Overlay.tsx` composes them; `App.
 
 ### `panels/` — room, venue, feature and modal panels
 
-`ApartmentPanel.tsx`, `ArrestSequence.tsx`, `CardTable.tsx`, `ChatBar.tsx`, `CityEventPopup.tsx`, `CityFindJournal.tsx`, `CityMap.tsx`, `Collections.tsx`, `CraftRecords.tsx`, `CropMasteryList.tsx`, `DancePicker.tsx`, `EventCalendar.tsx`, `FurnitureShelf.tsx`, `JewelryCounter.tsx`, `Minigames.tsx`, `PetTrainingRecord.tsx`, `PhotoBoothPanel.tsx`, `PiercingPanel.tsx`, `PrizeCard.tsx`, `Progression.tsx`, `RecipeRecords.tsx`, `RestorationPanel.tsx`, `RoomPanels.tsx`, `ShopPanel.tsx`, `ShopliftPanel.tsx`, `StreakPanel.tsx`, `VenueGames.tsx`, `WeeklyBoards.tsx`.
+`ApartmentPanel.tsx`, `ArrestSequence.tsx`, `CardTable.tsx`, `ChatBar.tsx`, `CityEventPopup.tsx`, `CityFindJournal.tsx`, `CityMap.tsx`, `Collections.tsx`, `CraftRecords.tsx`, `CropMasteryList.tsx`, `DancePicker.tsx`, `EventCalendar.tsx`, `FurnitureShelf.tsx`, `JewelryCounter.tsx`, `Minigames.tsx`, `PetPortraitCard.tsx`, `PetTrainingRecord.tsx`, `PhotoBoothPanel.tsx`, `PiercingPanel.tsx`, `PrizeCard.tsx`, `Progression.tsx`, `RecipeRecords.tsx`, `RestorationPanel.tsx`, `RoomPanels.tsx`, `ShopPanel.tsx`, `ShopliftPanel.tsx`, `StreakPanel.tsx`, `VenueGames.tsx`, `WeeklyBoards.tsx`.
 
 ### `wardrobe/` — dressing room, mirror and saved looks
 

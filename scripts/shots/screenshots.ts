@@ -2397,6 +2397,81 @@ const SHOTS: {
       ).toContainText("Silver");
     },
   },
+  {
+    name: "zoo-pet-agility",
+    query: "room=zoo&quality=low",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            pet: {
+              kind: "rabbit",
+              name: "Clover",
+              adoptedAt: 1,
+              fedAt: Date.now(),
+              training: {
+                bond: 24,
+                skills: { sit: 7, stay: 6, come: 5 },
+                bestShow: 80,
+                shows: 2,
+                lastPractice: 0,
+              },
+            },
+          }),
+        ),
+      );
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Pet show" })
+        .click({ timeout: 150_000 });
+      const panel = page.getByRole("region", { name: "Pet show" });
+      await panel.getByRole("button", { name: "Garden agility" }).click();
+      await panel.getByRole("button", { name: "Practice course" }).click();
+      await expect(
+        panel.getByRole("group", { name: "Agility lanes" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "apartment-pet-portrait",
+    query: "room=apartment&quality=low",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            pet: {
+              kind: "rabbit",
+              name: "Clover",
+              adoptedAt: 1,
+              fedAt: Date.now(),
+              accessory: "silver-rosette",
+              training: {
+                bond: 24,
+                skills: { sit: 7, stay: 6, come: 5 },
+                bestShow: 80,
+                shows: 2,
+                lastPractice: 0,
+              },
+            },
+          }),
+        ),
+      );
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Pet portrait album" })
+        .click({ timeout: 150_000 });
+      const portrait = page.getByRole("img", { name: "Clover portrait" });
+      await portrait.scrollIntoViewIfNeeded();
+      await expect(portrait).toBeVisible();
+    },
+  },
   // close on the savanna: the static giraffes and the zebras
   { name: "zoo-savanna", query: "room=zoo&cam=-8,3.2,-1,-13,1,-9" },
   // close on the elephants and the lions' rocks

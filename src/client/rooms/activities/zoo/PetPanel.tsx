@@ -25,9 +25,10 @@ import {
   TRICK_LABEL,
   type Trick,
 } from "../../../../game/hobbies/petTraining.ts";
+import type { PetAccessory } from "../../../../game/hobbies/petAccessories.ts";
 import { playPetSound } from "../../../../audio/petSounds.ts";
 import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
-import { cuePet, petDesk } from "./petDesk.ts";
+import { choosePetAccessory, cuePet, petDesk } from "./petDesk.ts";
 
 /** Adopt a pet, then look after it. Shows the adoption form while there is no
  * saved pet and the care panel (treat, tricks, rename) once there is. */
@@ -129,7 +130,14 @@ export function PetPanel(): JSX.Element {
           Give a treat
         </button>
       </div>
-      <PetTrainingRecord pet={pet} />
+      <PetTrainingRecord
+        pet={pet}
+        {...(act
+          ? {
+              onEquip: (id: PetAccessory | null) => choosePetAccessory(pet, id),
+            }
+          : {})}
+      />
       <div className="game-row" role="group" aria-label="Practice tricks">
         {TRICKS.map((trick) => (
           <button

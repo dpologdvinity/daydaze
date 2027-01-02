@@ -1066,3 +1066,89 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* Garden agility and the collectible pet portrait share the zoo's soft greens. */
+.pet-routine-picker,
+.pet-agility-lanes,
+.pet-accessory-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pet-agility-lanes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pet-agility-lane {
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background: #263d48;
+  color: #edf6f4;
+  font-size: 12px;
+}
+
+.pet-agility-lane[data-gate="true"] {
+  border-color: #9ecbb5;
+  background: #355c57;
+}
+
+.pet-agility-marker {
+  width: 100%;
+  border-radius: var(--r-m);
+  padding: 4px 2px;
+  overflow-wrap: anywhere;
+}
+
+.pet-agility-lane[data-pet="true"] .pet-agility-marker {
+  background: #e3c98f;
+  color: #263d48;
+  font-weight: 700;
+}
+
+.pet-portrait-card {
+  border: 1px solid var(--hairline);
+  padding: 8px;
+  border-radius: var(--r-m);
+  margin-top: 8px;
+}
+
+.pet-portrait-card figure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.pet-portrait-card svg {
+  width: 94px;
+  height: 94px;
+  flex: 0 0 auto;
+  border-radius: var(--r-m);
+}
+
+.pet-portrait-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.pet-accessory-list button,
+.pet-routine-picker button,
+.pet-accessory-list span {
+  min-width: 0;
+  padding: 6px 4px;
+  font-size: 12px;
+}
+
+.pet-accessory-list span[data-earned="false"] {
+  opacity: 0.65;
+}

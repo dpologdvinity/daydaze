@@ -11,6 +11,7 @@ import {
   confirmHistory,
   type HobbyReceipt,
 } from "../progression/hobbyHistory.ts";
+import type { PetAccessory } from "./petAccessories.ts";
 import { isRecord } from "../core/typed.ts";
 
 /** The three tricks every pet can learn. */
@@ -234,10 +235,15 @@ export function beginPetShow(
  * rounded down, so skill 10 adds 8); a wrong answer earns none. Does nothing
  * once every cue is answered.
  */
-export function answerShowCue(show: PetShow, command: Trick): PetShow {
+export function answerShowCue(
+  show: PetShow,
+  command: Trick,
+  routeClear = true,
+): PetShow {
   const cue = show.cues[show.step];
   if (!cue) return show;
-  const points = command === cue ? 12 + Math.floor(show.skills[cue] * 0.8) : 0;
+  const points =
+    command === cue && routeClear ? 12 + Math.floor(show.skills[cue] * 0.8) : 0;
   return { ...show, step: show.step + 1, score: show.score + points };
 }
 
@@ -384,7 +390,12 @@ export function mergePetTraining(
 
 /** Keep the base pet's name, and preserve progress for the same adoption. */
 export function mergePetRecords<
-  T extends { kind: string; adoptedAt: number; training: PetTraining },
+  T extends {
+    kind: string;
+    adoptedAt: number;
+    training: PetTraining;
+    accessory?: PetAccessory | null;
+  },
 >(
   base: T | null,
   incoming: T | null,
@@ -398,13 +409,22 @@ export function mergePetRecords<
   )
     return base;
   const training = mergePetTraining(base.training, incoming.training, known);
-  return training === base.training ? base : { ...base, training };
+  const accessory =
+    base.accessory === undefined ? incoming.accessory : base.accessory;
+  return training === base.training && accessory === base.accessory
+    ? base
+    : { ...base, training, ...(accessory !== undefined ? { accessory } : {}) };
 }
 
 /** Keep the cloud adoption and its receipts, and the current player's ordinary
  * pet edits when the adoption matches. Then replay even an old unaccepted ID. */
 export function mergeUploadedPet<
-  T extends { kind: string; adoptedAt: number; training: PetTraining },
+  T extends {
+    kind: string;
+    adoptedAt: number;
+    training: PetTraining;
+    accessory?: PetAccessory | null;
+  },
 >(
   stored: T | null,
   incoming: T | null,
@@ -418,5 +438,11 @@ export function mergeUploadedPet<
   )
     return stored;
   const training = mergePetTraining(stored.training, incoming.training, known);
-  return { ...incoming, training };
+  const accessory =
+    incoming.accessory === undefined ? stored.accessory : incoming.accessory;
+  return {
+    ...incoming,
+    training,
+    ...(accessory !== undefined ? { accessory } : {}),
+  };
 }

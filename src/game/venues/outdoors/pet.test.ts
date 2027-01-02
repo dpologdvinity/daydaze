@@ -162,3 +162,20 @@ test("following and sleeping can write into one record, frame after frame", () =
   sleeping(bed, { x: 1.5, z: 1 }, [1, 1], bed);
   assert.equal(bed.clip, "sit");
 });
+
+test("absence leaves training intact and a seated owner has a resting pet even if blocked", () => {
+  const pet = adopt("rabbit", "Clover", 1);
+  assert.ok(pet);
+  assert.equal(moodOf(pet, 5 * 3_600_000 + 1), "fine");
+  assert.equal(moodOf(pet, 30 * 3_600_000 + 1), "hungry");
+  assert.equal(pet.training, EMPTY_TRAINING);
+  const follower = followStep(
+    { x: 4, z: 0, yaw: 0, clip: "idle" },
+    you,
+    0.1,
+    true,
+    () => true,
+  );
+  assert.equal(follower.clip, "sit");
+  assert.equal(follower.x, 4);
+});

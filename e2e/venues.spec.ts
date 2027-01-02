@@ -259,6 +259,86 @@ test("zoo pet show: practice a trick, perform five cues and earn a ribbon", asyn
   expect(errors).toEqual([]);
 });
 
+test("zoo garden agility: steer a course, earn a portrait and display it at home", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    pet: { kind: "cat", name: "Mochi", adoptedAt: 1, fedAt: 1 },
+  });
+  await page.goto(`${STILL}&room=zoo`);
+  const games = page.getByRole("group", { name: "Games here" });
+  await games
+    .getByRole("button", { name: "Adopt a pet" })
+    .click({ timeout: 150_000 });
+  const pet = page.getByRole("region", { name: "Your pet" });
+  await pet.getByRole("button", { name: "Practice Sit" }).click();
+  await expect(pet.getByRole("list", { name: "Trick mastery" })).toContainText(
+    "Sit 1 / 10",
+  );
+  await games.getByRole("button", { name: "Pet show" }).click();
+  const show = page.getByRole("region", { name: "Pet show" });
+  await show.getByRole("button", { name: "Garden agility" }).click();
+  await show.getByRole("button", { name: "Practice course" }).click();
+  await expect(
+    show.getByRole("group", { name: "Agility lanes" }),
+  ).toBeVisible();
+  await show.getByRole("button", { name: "Leave show" }).click();
+  await expect(show).toContainText("Shows completed: 0");
+  await show.getByRole("button", { name: "Enter free show" }).click();
+  let lane = 1;
+  for (let step = 0; step < 5; step++) {
+    const gate = await show
+      .getByText(/ · (Left|Center|Right) lane$/)
+      .textContent();
+    const target = gate?.endsWith("Left lane")
+      ? 0
+      : gate?.endsWith("Right lane")
+        ? 2
+        : 1;
+    while (lane !== target) {
+      const right = lane < target;
+      await show
+        .getByRole("button", { name: right ? "Move right" : "Move left" })
+        .click();
+      lane += right ? 1 : -1;
+    }
+    const cue = await show.getByText(/Judge's cue:/).textContent();
+    const trick = cue?.split(": ")[1];
+    if (!trick) throw new Error("Missing agility gate cue");
+    await show.getByRole("button", { name: trick, exact: true }).click();
+  }
+  await expect(show.getByRole("status")).toContainText("Bronze ribbon");
+  await expect(show.getByRole("img", { name: "Mochi portrait" })).toBeVisible();
+  await show.getByRole("button", { name: "Rose bow" }).click();
+  await expect(show.getByRole("button", { name: "Rose bow" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          localStorage
+            .getItem("daydaze-save-v1")
+            ?.includes('"accessory":"rose-bow"') ?? false,
+      ),
+    )
+    .toBe(true);
+  await page.goto(`${STILL}&room=apartment`);
+  await page
+    .getByRole("button", { name: "Pet portrait album" })
+    .click({ timeout: 150_000 });
+  const album = page.getByRole("dialog", { name: "Collections" });
+  await expect(
+    album.getByRole("img", { name: "Mochi portrait" }),
+  ).toBeVisible();
+  await expect(album.getByText("Cat · Rose bow")).toBeVisible();
+  await expect(album).toContainText("Shows completed: 1");
+  expect(errors).toEqual([]);
+});
+
 test("Sunny Acres Farm: plant, water, grow, harvest and sell a crop", async ({
   page,
 }) => {
