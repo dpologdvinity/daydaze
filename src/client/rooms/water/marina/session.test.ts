@@ -8,10 +8,7 @@ import {
   recordFish,
   type FishJournal,
 } from "../../../../game/hobbies/fishJournal.ts";
-import {
-  CASTS,
-  NEW_TRIP,
-} from "../../../../game/minigames/fishing.ts";
+import { CASTS, NEW_TRIP } from "../../../../game/minigames/fishing.ts";
 import {
   DERBY_FEE,
   activeWindow,
@@ -165,7 +162,10 @@ test("derby entry charges DERBY_FEE once and a finished marina trip records catc
     assert.equal(state.contests.trophy, true);
     assert.equal(state.coins, 40 + 125);
     // Calling recordCatch again for the same window does not pay twice.
-    assert.equal(derbyDesk.get().recordCatch?.(startMs, startMs + 90_000, winKg), null);
+    assert.equal(
+      derbyDesk.get().recordCatch?.(startMs, startMs + 90_000, winKg),
+      null,
+    );
     assert.equal(state.coins, 40 + 125);
   } finally {
     leave();
