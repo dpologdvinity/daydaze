@@ -342,7 +342,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "espresso-lab":
     "Espresso Lab. Grab a table, or take a shift at the barista station: build each ticket's drink from the recipe card, fast for tips.",
   "thrift-temple":
-    "Thrift Temple. Tap Juno at the counter for vintage dyes and today's find on the pedestal, half the boutique's price.",
+    "Thrift Temple. Tap Juno at the counter for today's find on the pedestal, half the boutique's price.",
   "tiki-bar": byTier(
     "The Coconut Grove. Order something with an umbrella from Malia, take a stool or a lounge by the fire, and watch the sun go down.",
     "The Coconut Grove. Order a coconut mocktail with an umbrella from Malia, take a stool or a lounge by the fire, and watch the sun go down.",
