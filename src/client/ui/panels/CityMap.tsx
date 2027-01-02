@@ -16,12 +16,15 @@ import {
 } from "../../../game/city/events/courier.ts";
 import { courierDesk } from "../../city/events/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
+import { useFestivalDiscovery } from "../../city/events/festivalDiscovery.ts";
+import { FestivalMapMarkers } from "./FestivalMapMarkers.tsx";
+import { markerProps } from "./mapMarkerProps.ts";
+import { festivalMarkers } from "../../../game/events/festivals/discovery.ts";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type WheelEvent,
@@ -233,25 +236,6 @@ const SAT_TILES = Array.from({ length: SAT_ROWS * SAT_COLS }, (_, idx) => {
   };
 });
 
-/**
- * Keyboard and screen-reader props for a clickable SVG marker: a focusable
- * button that activates on Enter or Space (SVG groups get neither for free).
- */
-function markerProps(name: string, disabled: boolean, go: () => void) {
-  return {
-    role: "button",
-    tabIndex: 0,
-    "aria-label": name,
-    "aria-disabled": disabled,
-    onClick: go,
-    onKeyDown: (e: ReactKeyboardEvent<SVGGElement>) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      go();
-    },
-  };
-}
-
 /** Which base layer is drawn: the captured image or the vector street map. */
 type MapMode = "satellite" | "vector";
 
@@ -276,6 +260,12 @@ export function CityMap({
   // An active courier run locks map travel (you must drive the cargo) and sets the drop contact.
   const { run } = courierDesk.use();
   const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
+  const festival = useFestivalDiscovery();
+  const festivals = useMemo(
+    () => festivalMarkers(festival.rows, festival.tier),
+    [festival.rows, festival.tier],
+  );
+  const festivalPreview = festival.source !== "live";
   // Challenges reached today (the save may hold an older day's list, so compare days).
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
@@ -1039,6 +1029,13 @@ export function CityMap({
                 );
               })}
             </g>
+            <FestivalMapMarkers
+              markers={festivals}
+              preview={festivalPreview}
+              locked={Boolean(run)}
+              onGo={onGo}
+              fareTo={fareTo}
+            />
           </svg>
 
           {/* Courier labels as HTML spans placed by percent of the visible area
@@ -1119,6 +1116,12 @@ export function CityMap({
             <span>
               <i className="leg-park" /> Park
             </span>
+            {festivals.length > 0 && (
+              <span>
+                <i className="leg-festival" />{" "}
+                {festivalPreview ? "Festival preview" : "Festival"}
+              </span>
+            )}
           </div>
         </div>
         {/* Directory: every venue and outdoor spot, grouped by neighborhood; a hood with none is skipped */}
@@ -1152,7 +1155,10 @@ export function CityMap({
             );
           })}
         </section>
-        <EventCalendar />
+        <EventCalendar
+          discovery={festival}
+          actions={{ onGo, fareTo, travelLocked: Boolean(run) }}
+        />
         {/* Today's challenges, starred once reached (`done`); targets read "or more" or, for lower-is-better games, "or better" */}
         <section className="challenges" aria-label="Today's challenges">
           <h3>Today&apos;s challenges · {CHALLENGE_PAY} coins each</h3>

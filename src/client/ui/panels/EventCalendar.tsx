@@ -18,26 +18,25 @@ import {
   schedule,
 } from "../../../game/events/events.ts";
 import { nextPrideNightIn } from "../../../game/events/prideNight.ts";
-import { ROOMS, type RoomId } from "../../../game/rooms.ts";
-import { CITY_PLACES } from "../../../game/city/places.ts";
+import { ROOMS, type RoomId, type Spawn } from "../../../game/rooms.ts";
 import { CITY_TIME_ZONE } from "../../../game/city/weather/cityClock.ts";
-import { contentTier } from "../../../game/core/age.ts";
+import type { ContentTier } from "../../../game/core/age.ts";
+import {
+  festivalLocationName,
+  festivalRoute,
+} from "../../../game/events/festivals/discovery.ts";
 import {
   civilDateId,
   cityInstant,
   type CivilDate,
 } from "../../../game/events/festivals/civilDate.ts";
-import type { FestivalLocation } from "../../../game/events/festivals/registry.ts";
+import type { FestivalScheduleRow } from "../../../game/events/festivals/schedule.ts";
+import type { CityDateSnapshot } from "../../city/weather/season.ts";
+import { useFestivalDiscovery } from "../../city/events/festivalDiscovery.ts";
 import {
-  festivalPreviewSchedule,
-  festivalSchedule,
-  type FestivalScheduleRow,
-} from "../../../game/events/festivals/schedule.ts";
-import { ADULT_OK } from "../../adult.ts";
-import {
-  useCityDateSnapshot,
-  type CityDateSnapshot,
-} from "../../city/weather/season.ts";
+  setFestivalReminder,
+  useFestivalReminders,
+} from "../../city/events/festivalReminders.ts";
 import {
   contestClock,
   nightClock,
@@ -89,12 +88,6 @@ export function ClubNightTicker({ room }: { room: RoomId }) {
 const clubNames = (clubs: readonly RoomId[]) =>
   clubs.map((c) => ROOMS[c].name).join(", ");
 
-// Calendar labels are shared with the map's room/district directory.
-const festivalLocationName = (location: FestivalLocation): string =>
-  location.kind === "room"
-    ? ROOMS[location.room].name
-    : (CITY_PLACES.find((place) => place.id === location.neighborhood)?.label ??
-      location.neighborhood);
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: CITY_TIME_ZONE,
   year: "numeric",
@@ -129,15 +122,83 @@ function readableWait(ms: number): string {
   );
 }
 
+/** The optional route action uses the ordinary map's travel callback, including taxi fares and cargo locks. */
+export type FestivalCalendarActions = {
+  onGo?: (spawn: Spawn) => void;
+  fareTo?: ((spawn: Spawn) => number) | undefined;
+  travelLocked?: boolean;
+  onShowMap?: (() => void) | undefined;
+};
+
+function FestivalActions({
+  row,
+  tier,
+  actions,
+}: {
+  row: FestivalScheduleRow;
+  tier: ContentTier;
+  actions: FestivalCalendarActions;
+}) {
+  const reminders = useFestivalReminders();
+  const id = row.occurrence.id;
+  const reminder = reminders[id];
+  return (
+    <>
+      {row.on &&
+        actions.onGo &&
+        row.locations.map((location) => {
+          const route = festivalRoute(location, tier);
+          if (!route) return null;
+          const fare = actions.fareTo
+            ? ` · ${actions.fareTo(route.spawn)} coins`
+            : "";
+          return (
+            <span key={route.name} className="festival-route">
+              <button
+                type="button"
+                disabled={actions.travelLocked}
+                onClick={() => actions.onGo?.(route.spawn)}
+                aria-label={`Go to ${row.label} at ${route.name}${fare}`}
+              >
+                Go to {route.name}
+                {fare}
+              </button>
+              <small>{route.directions}</small>
+            </span>
+          );
+        })}
+      {row.on && actions.onShowMap && (
+        <button type="button" onClick={actions.onShowMap}>
+          Find {row.label} on the city map
+        </button>
+      )}
+      {!row.on && (
+        <label className="festival-reminder-option">
+          <input
+            type="checkbox"
+            checked={Boolean(reminder)}
+            onChange={(e) => setFestivalReminder(id, e.target.checked)}
+          />{" "}
+          Remind me when {row.label} starts
+        </label>
+      )}
+    </>
+  );
+}
+
 /** Annual festivals are a separate calendar so the weekly schedule remains
  * on its ordinary clock. Rows supplied by either selector are already tier
  * filtered and sorted. Planned and provisional previews are visibly marked. */
 export function AnnualFestivalCalendar({
   rows,
   source,
+  tier = "teen",
+  actions = {},
 }: {
   rows: readonly FestivalScheduleRow[];
   source: CityDateSnapshot["source"];
+  tier?: ContentTier;
+  actions?: FestivalCalendarActions;
 }) {
   if (!rows.length) return null;
   return (
@@ -193,6 +254,14 @@ export function AnnualFestivalCalendar({
                   </>
                 )}
               </small>
+              {row.activities.length > 0 && (
+                <small className="festival-calendar-date">
+                  Activities:{" "}
+                  {row.activities
+                    .map((a) => a.id.replaceAll("-", " "))
+                    .join(", ")}
+                </small>
+              )}
               {row.sessions.map((session) => (
                 <small key={session.id} className="festival-calendar-date">
                   {session.title} ·{" "}
@@ -205,6 +274,11 @@ export function AnnualFestivalCalendar({
                   </time>
                 </small>
               ))}
+              {source === "live" &&
+                row.status === "enabled" &&
+                occurrence.verified && (
+                  <FestivalActions row={row} tier={tier} actions={actions} />
+                )}
             </li>
           );
         })}
@@ -214,18 +288,16 @@ export function AnnualFestivalCalendar({
 }
 
 /** The city map's calendar: every event, those on now first, then soonest first. */
-export function EventCalendar() {
+export function EventCalendar({
+  actions = {},
+  discovery,
+}: {
+  actions?: FestivalCalendarActions;
+  discovery?: ReturnType<typeof useFestivalDiscovery>;
+} = {}) {
   useTick(15_000);
-  const snapshot = useCityDateSnapshot();
-  const tier = contentTier(ADULT_OK);
-  const annual =
-    snapshot.source === "live"
-      ? festivalSchedule(snapshot.nowMs, tier)
-      : festivalPreviewSchedule(
-          snapshot.nowMs,
-          tier,
-          import.meta.env?.DEV === true,
-        );
+  const current = useFestivalDiscovery();
+  const festival = discovery ?? current;
   const nights = schedule(nightClock()).map((r) => ({
     key: r.id,
     label: r.label,
@@ -297,7 +369,12 @@ export function EventCalendar() {
           ))}
         </ul>
       </section>
-      <AnnualFestivalCalendar rows={annual} source={snapshot.source} />
+      <AnnualFestivalCalendar
+        rows={festival.rows}
+        source={festival.source}
+        tier={festival.tier}
+        actions={actions}
+      />
     </>
   );
 }

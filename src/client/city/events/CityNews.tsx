@@ -1,11 +1,14 @@
 // A dismissible HUD ticker of city headlines built from the weekly score
-// boards (speedway, bowling, runway) of the online session. Without an online
-// session (single-player or offline) it renders nothing. Refreshes every five
-// minutes and rotates the headline every ten seconds.
+// boards (speedway, bowling, runway) of the online session and verified live
+// annual festivals, including offline play. Refreshes score news every five
+// minutes and rotates the combined headline every ten seconds.
 import { useEffect, useState } from "react";
 import { boardHeadline } from "../../../game/city/events/news.ts";
 import { onlineSession } from "../../net/online.ts";
 import { startSession } from "../../net/session.ts";
+import { festivalHeadlines } from "../../../game/events/festivals/discovery.ts";
+import { useFestivalDiscovery } from "./festivalDiscovery.ts";
+import { requestCityMap } from "../../ui/state/cityMapRequest.ts";
 import { CloseIcon } from "../../ui/icons.tsx";
 
 /** Score boards polled for headlines: server game id plus the label shown. */
@@ -15,11 +18,11 @@ const BOARDS = [
   { game: "runway", label: "Runway" },
 ] as const;
 
-/** The headline ticker; null while empty, dismissed or offline. */
+/** Fetch weekly standings independently of the offline festival calendar. */
 export function CityNews() {
+  const { rows, source } = useFestivalDiscovery();
+  const festivalNews = source === "live" ? festivalHeadlines(rows) : [];
   const [headlines, setHeadlines] = useState<string[]>([]);
-  const [index, setIndex] = useState(0);
-  const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     const session = onlineSession();
     if (!session) return;
@@ -39,17 +42,41 @@ export function CityNews() {
     };
     refresh();
     const timer = window.setInterval(refresh, 300_000);
-    const rotate = window.setInterval(() => setIndex((n) => n + 1), 10_000);
+
     return () => {
       live = false;
       window.clearInterval(timer);
-      window.clearInterval(rotate);
     };
   }, []);
-  const headline = headlines[index % headlines.length];
+  return <CityNewsTicker festivalNews={festivalNews} scoreNews={headlines} />;
+}
+
+/** Rotate the two sources together, with a city map shortcut for festivals. */
+export function CityNewsTicker({
+  festivalNews,
+  scoreNews,
+}: {
+  festivalNews: readonly string[];
+  scoreNews: readonly string[];
+}) {
+  const [index, setIndex] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const items = [...festivalNews, ...scoreNews];
+  useEffect(() => {
+    if (items.length < 2) return;
+    const rotate = window.setInterval(() => setIndex((n) => n + 1), 10_000);
+    return () => window.clearInterval(rotate);
+  }, [items.length]);
+  const current = index % items.length;
+  const headline = items[current];
   return headline && !dismissed ? (
     <div className="city-news" role="note" aria-label="City news">
       <span>{headline}</span>
+      {current < festivalNews.length && (
+        <button type="button" onClick={requestCityMap}>
+          City map
+        </button>
+      )}
       <button
         type="button"
         className="popup-close"

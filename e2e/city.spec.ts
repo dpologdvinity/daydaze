@@ -829,6 +829,9 @@ test("annual festival preview follows the city date without replacing weekly eve
   await expect(halloween).toHaveAttribute("data-on", "true");
   await expect(halloween).toContainText("Planned");
   await expect(halloween).toContainText("7:00 PM");
+  await expect(map.locator(".festival-map-pin").first()).toBeVisible();
+  await expect(halloween.getByRole("button")).toHaveCount(0);
+  await expect(halloween.getByRole("checkbox")).toHaveCount(0);
   await expect(
     map.getByRole("region", { name: "Events", exact: true }),
   ).toContainText("Latin night");
@@ -849,6 +852,58 @@ test("annual festival preview follows the city date without replacing weekly eve
   // Reset falls back to the pinned URL without carrying over the time override.
   await expect(halloween).toHaveAttribute("data-on", "true");
   await expect(view).toHaveAttribute("data-dressings", "autumn,halloween");
+  await map.getByRole("button", { name: "Close", exact: true }).click();
+  await (await fromMenu(page, "City events")).click();
+  const phone = page.getByRole("dialog", { name: "City events" });
+  await expect(phone).toContainText("Preview");
+  await expect(phone).toContainText("Halloween night");
+  await expect(phone.getByRole("checkbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(phone).toBeHidden();
+});
+
+test("festival navigation uses a real city arrival and clears when the occurrence ends", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.clock.setFixedTime(new Date("2027-12-31T20:00:00Z"));
+  await page.goto(`${LOW}&room=city`);
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  // Enable one actual definition in this isolated dev browser only. The
+  // release registry remains planned until its content owner enables it.
+  await page.evaluate(
+    "import('/src/game/events/festivals/registry.ts').then(m=>{m.FESTIVALS.find(f=>f.id==='new-years-eve').status='enabled';})",
+  );
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const annual = map.getByRole("region", { name: "Annual festivals" });
+  const pin = map.locator(".festival-map-pin").and(
+    map.getByRole("button", {
+      name: "Go to New Year's Eve at Beachside",
+      exact: true,
+    }),
+  );
+  await expect(
+    annual.getByRole("button", {
+      name: "Go to New Year's Eve at Beachside",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(pin).toBeVisible();
+  await expect(annual).toContainText("on now");
+  // The active marker and calendar both route to the same sidewalk.
+  await pin.focus();
+  await page.keyboard.press("Enter");
+  await expect(map).toBeHidden();
+  await expect(roomTitle(page)).toHaveText("Beachside", { timeout: 150_000 });
+  await page.clock.setFixedTime(new Date("2028-01-03T12:00:00Z"));
+  await (await fromMenu(page, "City map")).click();
+  await expect(pin).toHaveCount(0);
+  await expect(
+    annual.getByRole("checkbox", {
+      name: /Remind me when New Year's Eve starts/,
+    }),
+  ).toBeVisible();
 });
 
 test("city audio files load only after a gesture", async ({ page }) => {

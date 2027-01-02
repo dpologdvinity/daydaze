@@ -40,3 +40,12 @@ The city's timed and one-off events as seen from the client: the park band, the 
 - Everything here is mounted only near its place or during its event, and uses instancing or merged meshes to stay inside the low-tier budget; frame callbacks reuse scratch objects (a few call collision or schedule helpers that return small arrays).
 - Events that can set off sound use the shared audio helpers in `src/audio/`.
 - New events register a clock in `eventClocks.ts`, a pure schedule in `src/game/city/events/` and, if dev-triggerable, an entry in `DEV_EVENTS`.
+
+Festival discovery reads the annual schedule and existing timezone snapshot in
+`festivalDiscovery.ts`. The map and phone show tier-filtered dates and real
+street entrances; `CityNews` rotates active and imminent festival headlines
+alongside its weekly score news, including local offline festival news. The
+`festivalReminders.ts` journal stores browser-local per-occurrence preferences
+and seen receipts. `FestivalReminderHud` announces opted-in starts once, and
+clears notices on expiry or when entering a date preview. Preview dates never
+send a reminder, offer festival travel, or write progression.
