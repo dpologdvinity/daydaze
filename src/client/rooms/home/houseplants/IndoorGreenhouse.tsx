@@ -6,7 +6,7 @@
 // minimal. Publishes `data-houseplants-count` and `data-houseplants-rare` on
 // the WebGL canvas for E2E and screenshot verification.
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
 import {
   HOUSEPLANT_POTS,
@@ -124,7 +124,7 @@ function PottedPlant({
 export function IndoorGreenhouse() {
   const { houseplants } = houseplantDesk.use();
   const { gl } = useThree();
-  const now = useMemo(() => Date.now(), [houseplants]);
+  const now = Date.now();
   const rareCount = houseplants.plants.filter((p) => p.rare).length;
 
   useEffect(() => {

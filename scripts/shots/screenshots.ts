@@ -1638,7 +1638,8 @@ const SHOTS: {
   {
     name: "apartment-houseplants",
     query: "room=apartment&quality=low&cam=1.5,1.65,2.1,3.42,0.85,0.9",
-    setup: async (page) => {
+    live: true,
+    act: async (page: Page) => {
       await page
         .getByRole("button", { name: "Houseplants & journal", exact: true })
         .click({ timeout: 150_000 });

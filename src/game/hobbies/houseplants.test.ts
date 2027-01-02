@@ -257,44 +257,46 @@ describe("houseplants growth and fair recovery (no absence punishment)", () => {
 
 describe("rare variant discovery conditions", () => {
   it("discovers Thai Constellation monstera with bright light and 2+ waterings", () => {
-    let state = createDefaultHouseplants(T0);
-    const id = state.plants[0].id;
-    assert.equal(evaluateRareVariant(state.plants[0], 3), false);
+    const initial = createDefaultHouseplants(T0);
+    const id = initial.plants[0].id;
+    assert.equal(evaluateRareVariant(initial.plants[0], 3), false);
 
-    state = waterPlant(state, id, T0 + 30_000)!;
-    assert.equal(state.plants[0].waterings, 2);
-    assert.equal(state.plants[0].light, "bright");
+    const watered = waterPlant(initial, id, T0 + 30_000);
+    assert.ok(watered);
+    assert.equal(watered.plants[0].waterings, 2);
+    assert.equal(watered.plants[0].light, "bright");
     // Once watered twice in bright light and at stage 2+, rare variant unlocks
     const dur = HOUSEPLANT_SPECIES.monstera.growthDurationMs;
-    const ready = waterPlant(state, id, T0 + dur)!;
+    const ready = waterPlant(watered, id, T0 + dur);
+    assert.ok(ready);
     assert.equal(ready.plants[0].rare, true);
     assert.equal(ready.journal.monstera?.rareDiscovered, true);
   });
 
   it("discovers Calathea Medallion Rose in filtered light and ceramic/glass pot", () => {
-    let state = createDefaultHouseplants(T0);
-    const added = acquirePlant(state, "calathea", "ceramic", "filtered", T0);
+    const initial = createDefaultHouseplants(T0);
+    const added = acquirePlant(initial, "calathea", "ceramic", "filtered", T0);
     assert.ok(added);
-    state = added.state;
     const id = added.plantId;
     const dur = HOUSEPLANT_SPECIES.calathea.growthDurationMs;
-    const watered = waterPlant(state, id, T0 + dur);
+    const watered = waterPlant(added.state, id, T0 + dur);
     assert.ok(watered);
-    const plant = watered.plants.find((p) => p.id === id)!;
+    const plant = watered.plants.find((p) => p.id === id);
+    assert.ok(plant);
     assert.equal(plant.rare, true);
     assert.equal(watered.journal.calathea?.rareDiscovered, true);
   });
 
   it("discovers Golden Pothos N'Joy Marble in shade when mature", () => {
-    let state = createDefaultHouseplants(T0);
-    const added = acquirePlant(state, "pothos", "terracotta", "shade", T0);
+    const initial = createDefaultHouseplants(T0);
+    const added = acquirePlant(initial, "pothos", "terracotta", "shade", T0);
     assert.ok(added);
-    state = added.state;
     const id = added.plantId;
     const dur = HOUSEPLANT_SPECIES.pothos.growthDurationMs;
-    const watered = waterPlant(state, id, T0 + dur);
+    const watered = waterPlant(added.state, id, T0 + dur);
     assert.ok(watered);
-    const plant = watered.plants.find((p) => p.id === id)!;
+    const plant = watered.plants.find((p) => p.id === id);
+    assert.ok(plant);
     assert.equal(plant.rare, true);
     assert.equal(watered.journal.pothos?.rareDiscovered, true);
   });
@@ -323,10 +325,11 @@ describe("propagation, duplicate protection, pot/light changes, and exchange", (
   });
 
   it("pots a cutting into an open slot and marks it propagated", () => {
-    let state = createDefaultHouseplants(T0);
+    const state = createDefaultHouseplants(T0);
     const id = state.plants[0].id;
     const dur = HOUSEPLANT_SPECIES.monstera.growthDurationMs;
-    const cut = takeCutting(state, id, T0 + dur * 0.5)!;
+    const cut = takeCutting(state, id, T0 + dur * 0.5);
+    assert.ok(cut);
     const potted = potCutting(
       cut.state,
       cut.cuttingId,
@@ -452,7 +455,8 @@ describe("propagation, duplicate protection, pot/light changes, and exchange", (
     const state = createDefaultHouseplants(T0);
     const id = state.plants[0].id;
     const dur = HOUSEPLANT_SPECIES.monstera.growthDurationMs;
-    const cut = takeCutting(state, id, T0 + dur)!;
+    const cut = takeCutting(state, id, T0 + dur);
+    assert.ok(cut);
     const swapped = exchangeCutting(
       cut.state,
       cut.cuttingId,
@@ -479,14 +483,15 @@ describe("propagation, duplicate protection, pot/light changes, and exchange", (
 
 describe("plant club show, journal progress, and XP milestones", () => {
   it("enters a mature plant in the plant club show once per plant", () => {
-    let state = createDefaultHouseplants(T0);
-    const id = state.plants[0].id;
+    const initial = createDefaultHouseplants(T0);
+    const id = initial.plants[0].id;
     // Immature plant cannot enter
-    assert.equal(submitPlantShowEntry(state, id, T0), null);
+    assert.equal(submitPlantShowEntry(initial, id, T0), null);
 
     const dur = HOUSEPLANT_SPECIES.monstera.growthDurationMs;
-    state = waterPlant(state, id, T0 + dur)!;
-    const entered = submitPlantShowEntry(state, id, T0 + dur);
+    const watered = waterPlant(initial, id, T0 + dur);
+    assert.ok(watered);
+    const entered = submitPlantShowEntry(watered, id, T0 + dur);
     assert.ok(entered);
     assert.equal(entered.state.showEntries.length, 1);
     assert.ok(entered.entry.score > 0);
@@ -498,12 +503,16 @@ describe("plant club show, journal progress, and XP milestones", () => {
   });
 
   it("summarizes journal progress and derives idempotent Hustle XP milestones", () => {
-    let state = createDefaultHouseplants(T0);
-    const id = state.plants[0].id;
+    const initial = createDefaultHouseplants(T0);
+    const id = initial.plants[0].id;
     const dur = HOUSEPLANT_SPECIES.monstera.growthDurationMs;
-    state = waterPlant(state, id, T0 + dur)!;
-    state = takeCutting(state, id, T0 + dur)!.state;
-    state = submitPlantShowEntry(state, id, T0 + dur)!.state;
+    const watered = waterPlant(initial, id, T0 + dur);
+    assert.ok(watered);
+    const cut = takeCutting(watered, id, T0 + dur);
+    assert.ok(cut);
+    const entered = submitPlantShowEntry(cut.state, id, T0 + dur);
+    assert.ok(entered);
+    const state = entered.state;
 
     const progress = journalProgress(state);
     assert.equal(progress.speciesFound, 1);
