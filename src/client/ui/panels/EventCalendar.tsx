@@ -33,6 +33,7 @@ import {
   festivalSchedule,
   type FestivalScheduleRow,
 } from "../../../game/events/festivals/schedule.ts";
+import { useNight } from "../../rooms/nightlife/useNight.ts";
 import { ADULT_OK } from "../../adult.ts";
 import {
   useCityDateSnapshot,
@@ -59,6 +60,24 @@ function useTick(ms: number) {
  * it's on now with the night's glow round the card. */
 export function ClubNightTicker({ room }: { room: RoomId }) {
   useTick(30_000);
+  const program = useNight(room);
+  if (program?.session) {
+    return (
+      <>
+        <p className="venue-event" data-night={program.id}>
+          {program.label} is on!
+        </p>
+        <div
+          className="night-glow"
+          style={{
+            borderColor: program.color,
+            boxShadow: `0 0 18px 2px ${program.color}, inset 0 0 12px ${program.color}`,
+          }}
+          aria-hidden="true"
+        />
+      </>
+    );
+  }
   const row = schedule(nightClock()).find(
     (r) => r.clubs.includes(room) && (r.on || r.inMs > 0),
   );

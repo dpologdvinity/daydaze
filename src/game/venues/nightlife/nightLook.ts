@@ -1,4 +1,4 @@
-// The signature look of a weekly night (src/game/events/events.ts): how far its room's
+// The signature look of a weekly night or annual gala: how far its room's
 // own lights dim, what it paints over the room, and the pure motion math for
 // the mall rave's lasers and confetti cannons. Pure, no React or three.js: the
 // client (src/client/rooms/nightlife/NightDecor.tsx) draws it.
@@ -6,7 +6,7 @@
 import type { ClubNight } from "../../events/events.ts";
 import type { RoomId } from "../../rooms.ts";
 
-type NightId = ClubNight["id"];
+type NightId = ClubNight["id"] | "halloween-night";
 
 /** What a night does to the room beyond its decor cloud. */
 export type NightLook = {
@@ -40,6 +40,14 @@ export type NightLook = {
 
 /** The looks by night id; a night with no entry only gets its decor cloud. */
 export const NIGHT_LOOKS: Partial<Record<NightId, NightLook>> = {
+  // The costume gala has a warm amber wash against a purple backdrop.
+  "halloween-night": {
+    lights: 0.35,
+    key: 0.6,
+    tint: 0.75,
+    tintColor: "#ff7b24",
+    backdrop: "#180b25",
+  },
   // the mall's lights drop to a glimmer so the beams are the light
   "mall-rave": {
     lights: 0.1,

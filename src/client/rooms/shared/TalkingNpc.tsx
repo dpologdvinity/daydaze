@@ -18,7 +18,12 @@ import {
   useServiceStatus,
 } from "../../city/weather/daylight.ts";
 import { stateSituation } from "../../../game/effects/buzz.ts";
-import { eventSituation } from "../../../game/events/events.ts";
+import {
+  stageNight,
+  stageSituation,
+} from "../../../game/events/festivals/stageNight.ts";
+import { activeTier } from "../../../game/core/age.ts";
+import { readCityDateSnapshot } from "../../city/weather/season.ts";
 import { PRIDE_CLUBS, prideNightOn } from "../../../game/events/prideNight.ts";
 import { isRoomId, type RoomId } from "../../../game/rooms.ts";
 import { dayOf } from "../../../game/economy/challenges.ts";
@@ -171,14 +176,24 @@ function Npc({
     // on a club night (or Pride night) here, people mostly talk about it; a
     // role with nothing to say about it falls back to its tapped lines
     const venue = context.venue;
-    const event =
+    const program =
       venue && isRoomId(venue)
-        ? eventSituation(
+        ? stageNight(
             venue,
             nightClock(),
-            PRIDE_CLUBS.has(venue) && prideNightOn(prideClock()),
+            readCityDateSnapshot().nowMs,
+            activeTier(),
           )
         : null;
+    const event = stageSituation(
+      program,
+      Boolean(
+        venue &&
+        isRoomId(venue) &&
+        PRIDE_CLUBS.has(venue) &&
+        prideNightOn(prideClock()),
+      ),
+    );
     // a player who is drunk, high, tripping, rolling or wired gets the line
     // for it first (falling back to any active event night before `tapped`);
     // the meters stay 0 at 13+ (the substances are not reachable there), so

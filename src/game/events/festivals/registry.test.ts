@@ -58,7 +58,10 @@ const ids = [
 test("every approved festival has a unique ID and recognized placement candidates", () => {
   assert.deepEqual(FESTIVALS.map((f) => f.id).sort(), ids.sort());
   for (const festival of FESTIVALS) {
-    assert.equal(festival.status, "planned");
+    assert.equal(
+      festival.status,
+      festival.id === "halloween-night" ? "enabled" : "planned",
+    );
     assert.ok(festival.locations.length > 0);
     for (const location of festival.locations)
       assert.ok(
@@ -91,8 +94,16 @@ test("calendar expansion gives each annual or quarterly occurrence a unique date
 
 test("planned entries are visible only in an explicit planned preview", () => {
   const now = Date.UTC(2027, 9, 31, 20);
-  assert.deepEqual(festivalSchedule(now, "teen"), []);
-  assert.deepEqual(festivalPreviewSchedule(now, "teen", false), []);
+  assert.deepEqual(
+    festivalSchedule(now, "teen").map((r) => r.occurrence.definitionId),
+    ["halloween-night"],
+  );
+  assert.deepEqual(
+    festivalPreviewSchedule(now, "teen", false).map(
+      (r) => r.occurrence.definitionId,
+    ),
+    ["halloween-night"],
+  );
   const preview = festivalPreviewSchedule(now, "teen", true);
   assert.ok(
     preview.some(
@@ -104,5 +115,13 @@ test("planned entries are visible only in an explicit planned preview", () => {
       (r) => r.occurrence.id === "halloween-night:2027-10-31" && r.on,
     ),
   );
-  assert.ok(preview.every((row) => row.status === "planned"));
+  assert.ok(
+    preview.every(
+      (row) =>
+        row.status ===
+        (row.occurrence.definitionId === "halloween-night"
+          ? "enabled"
+          : "planned"),
+    ),
+  );
 });
