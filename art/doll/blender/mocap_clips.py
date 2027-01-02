@@ -264,6 +264,7 @@ SOCIAL = {
     "pat-back": ("gestures/Patting_Patting-On-The-Back", "emote", "Pat on the back"),
     "scheme": ("gestures/Plotting_Evil-Plotting", "emote", "Scheming"),
     "rub-arm": ("gestures/Shoulder-Rubbing_Rubbing-A-Shoulder", "emote", "Rubbing arm"),
+    "shiver": ("local:local-assets/animations/Cosindra_idle_cold_take2.fbx", "emote", "Shivering"),
 }
 
 # -------------------------------------------------------------------- seated

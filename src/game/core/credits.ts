@@ -9896,6 +9896,15 @@ export const CREDITS: readonly {
           "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
       },
       {
+        title: "Cosindra shivering idle motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/idle-cold",
+        usedFor:
+          "Shivering idle motion retargeted to the doll skeleton (`Cosindra_idle_cold_take2.fbx`).",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",
