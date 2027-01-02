@@ -180,7 +180,10 @@ describe("DerbyPanel", () => {
       [0.5, /6th of 6/],
     ] as const) {
       desk.derbyDesk.set({
-        contests: { windows: { [winId]: { entered: true, kg } }, trophy: kg >= 40 },
+        contests: {
+          windows: { [winId]: { entered: true, kg } },
+          trophy: kg >= 40,
+        },
         coins: 50,
       });
       const v = rtl.render(h(panel.DerbyPanel, { now: openMs }));
