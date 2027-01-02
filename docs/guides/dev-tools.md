@@ -216,6 +216,7 @@ server (`lineup.tsx`), with its own flags:
 | `?outfits=a,b,c`                     | Dresses the body shot's three dolls.                                                                                                                    |
 | `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, pose, sit and dance shots.                               |
 | `?styles=a,b,c&colors=1b1014,f1d78f` | Hair styles and colors for the `hairs` shot.                                                                                                            |
+| `?shot=hairs&walk=1`                 | Plays the walking animation in place for the chosen hairstyle, to check ponytail motion from the side.                                                  |
 | `?hair=waves`                        | Swaps the face shot's hair.                                                                                                                             |
 | `?beard=<id>`                        | Puts a beard (a `BEARDS` id) on the face shot.                                                                                                          |
 | `?face=<code>`                       | Puts an `encodeFace` code on the face shot's doll.                                                                                                      |
