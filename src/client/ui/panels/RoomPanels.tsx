@@ -212,6 +212,14 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     () => import("../../rooms/activities/catwalk/RunwayPanel.tsx"),
     "RunwayPanel",
   ),
+  pulse: panel(
+    () => import("../../rooms/nightlife/pulse/BattleHud.tsx"),
+    "PulseBattlePanel",
+  ),
+  "roller-rink": panel(
+    () => import("../../rooms/nightlife/pulse/BattleHud.tsx"),
+    "RinkBattlePanel",
+  ),
   courtside: panel(
     () => import("../../rooms/activities/courtside/TennisPanel.tsx"),
     "TennisPanel",

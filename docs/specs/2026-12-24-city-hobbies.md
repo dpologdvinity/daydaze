@@ -1,5 +1,7 @@
 # City hobbies
 
+Status: implemented (PRs #1498, #1722, #1714, #1713, #1499, #1505, #1503, one per issue in the table)
+
 Daydaze's next hobby expansion gives players things to do during a city drive, at home, and with friends. Each activity has its own entry point and contributes to existing collections or progression.
 
 | Activity         | First release                                                                                                                                                                                                                | Issue |

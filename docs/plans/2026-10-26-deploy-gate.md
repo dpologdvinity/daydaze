@@ -67,7 +67,7 @@ styles differ only in color.
 
 - One facade material per style family (brick, plaster/stucco, concrete,
   glass curtain wall, corrugated metal for warehouses), each a CC0 PBR set
-  already in `public/textures/` or added through `scripts/fetch-textures.ts`.
+  already in `public/textures/` or added through `scripts/fetch-textures.ts` (now `scripts/assets/fetch-textures.ts`).
 - Window grids read as recessed glass (normal map plus emissive night
   windows), not flat decals.
 - Keep it instanced: one InstancedMesh per family, so draw calls rise by
@@ -97,7 +97,7 @@ clip's stride length, so feet slide; the rig drives only 13 joints (no
 spine, no hips), so walks look stiff; the body shape is a stack of
 MakeHuman female targets that may push proportions off.
 
-- Pure rule: phase advance from distance travelled over the clip's stride
+- Pure rule: phase advance from distance traveled over the clip's stride
   length (feet plant).
 - Add pelvis and spine to the driven joints so the hips sway and the torso
   counter-rotates; arms swing from the shoulder.

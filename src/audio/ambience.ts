@@ -2,24 +2,9 @@
 // of the one-shot sounds worth preloading for a room.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
-import {
-  APARTMENT_SOUND_IDS,
-  ARCADE_SOUND_IDS,
-  COURIER_SOUND_IDS,
-  FUEL_SOUND_IDS,
-  PET_SOUND_IDS,
-  ROOM_DOOR_SOUND_IDS,
-  CAR_DOOR_SOUND_IDS,
-  SHORELINE_SOUND_IDS,
-  SKATE_SOUND_IDS,
-  TRANSIT_SOUND_IDS,
-  VEHICLE_IMPACT_IDS,
-  VENDING_SOUND_IDS,
-  WEED_SOUND_IDS,
-  type OneShotId,
-} from "./soundIds.ts";
+import { domainSoundsFor, type OneShotId } from "./domains/index.ts";
 import { footstepsFor } from "./footstepIds.ts";
-import { allows, type ContentTier } from "../game/core/age.ts";
+import type { ContentTier } from "../game/core/age.ts";
 import { daylightAt } from "../game/city/weather/daylight.ts";
 
 /** Every looped sound file (public/audio/<id>.ogg). */
@@ -194,81 +179,5 @@ export function soundsFor(
   room: RoomId,
   tier: ContentTier = "teen",
 ): readonly OneShotId[] {
-  const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
-  if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
-  if (room === "apartment") {
-    sounds.push(...APARTMENT_SOUND_IDS, ...PET_SOUND_IDS);
-    if (allows(tier, "drugs"))
-      sounds.push("farm-plant", "farm-water", "farm-harvest");
-  }
-  if (room === "hospital") sounds.push("hospital-treatment");
-  if (room === "espresso-lab")
-    sounds.push(
-      "espresso-clink",
-      "street-coffee",
-      "street-ice",
-      "street-pour",
-      "craft-ceramic",
-      "shop-checkout",
-    );
-  if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
-  if (room === "boardwalk-arcade") sounds.push(...ARCADE_SOUND_IDS);
-  if (room === "gym") sounds.push("gym-mat-land", "gym-stumble", "fight-cheer");
-  if (room === "skatepark") sounds.push(...SKATE_SOUND_IDS);
-  if (room === "city")
-    sounds.push(
-      ...CAR_DOOR_SOUND_IDS,
-      ...FUEL_SOUND_IDS,
-      "shop-checkout",
-      ...TRANSIT_SOUND_IDS,
-      ...COURIER_SOUND_IDS,
-      ...VEHICLE_IMPACT_IDS,
-      ...PET_SOUND_IDS,
-      ...VENDING_SOUND_IDS,
-    );
-  else if (
-    room === "market" ||
-    room === "arcade-bar" ||
-    room === "boardwalk-arcade"
-  )
-    sounds.push(...VENDING_SOUND_IDS);
-  else if (room === "farm" || room === "garden") {
-    sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
-    if (room === "farm") sounds.push("splash");
-  } else if (room === "zoo")
-    sounds.push(
-      "zebra",
-      "penguin",
-      "cow",
-      "donkey",
-      "pet-click",
-      "pet-applause",
-      ...PET_SOUND_IDS,
-    );
-  else if (room === "kamayan-hall")
-    sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
-  else if (room === "water-park")
-    sounds.push(
-      "splash",
-      "waterpark-dive",
-      "waterpark-splash",
-      "waterpark-jet",
-    );
-  else if (room === "open-water")
-    sounds.push(
-      "footstep-sand",
-      "footstep-sand-alt",
-      "footstep-puddle",
-      "footstep-puddle-alt",
-      "splash",
-      "waterpark-splash",
-      ...SHORELINE_SOUND_IDS,
-    );
-  else if (
-    room === "marina" ||
-    room === "mermaid-cove" ||
-    room === "hotel-rooftop"
-  )
-    sounds.push("splash");
-  return sounds;
+  return [...footstepsFor(room), ...domainSoundsFor(room, tier)];
 }

@@ -1,7 +1,7 @@
 # Online Foundation: Accounts, Guests, Shared Rooms, Chat and Moderation
 
 Date: 2026-10-14
-Status: Draft for review
+Status: implemented (Worker, Durable Objects and D1 in `server/`, client transport in `src/net/client/`; see `docs/guides/security.md` for known gaps). Age verification and the admin dashboard remain out of scope.
 Sub-project 1 of Daydaze. Ported from the Club Lion repo; the renderer (2D vs 3D) is still being decided, so client rendering details are out of scope here.
 
 ## Context and intent
@@ -99,8 +99,8 @@ Worker (gateway)
 
 The client is 3D (see `2026-10-14-3d-client-foundation-design.md`), so the shared protocol in `src/net/networkProtocol.ts` changes:
 
-- `EntityDelta` becomes `{ id, x, z, yaw, action, timestamp }`. `x` and `z` are floor coordinates in metres on the XZ plane, bounded by ±`MAX_COORDINATE`. `yaw` is the facing angle in radians, normalised to (-π, π]. The old `y` and `heading` fields are removed. Height is not sent, because players stand on the floor.
-- `JoinRoomMessage` gains `look`, validated with `validateLook` from `src/game/look.ts`, and `name`, which the server overwrites with the session's name.
+- `EntityDelta` becomes `{ id, x, z, yaw, action, timestamp }`. `x` and `z` are floor coordinates in metres on the XZ plane, bounded by ±`MAX_COORDINATE`. `yaw` is the facing angle in radians, normalized to (-π, π]. The old `y` and `heading` fields are removed. Height is not sent, because players stand on the floor.
+- `JoinRoomMessage` gains `look`, validated with `validateLook` from `src/game/avatar/look.ts`, and `name`, which the server overwrites with the session's name.
 - A new server message, `{ type: "profile", roomId, id, name, look }`, is sent for every occupant in the snapshot and whenever someone joins. `look` changes are sent as a new `profile` message.
 - Chat text is limited to 120 characters in the decoder.
 - Walkable clamping uses the room definition's XZ polygon from `src/game/rooms.ts`.
@@ -145,7 +145,7 @@ The client is 3D (see `2026-10-14-3d-client-foundation-design.md`), so the share
 
 - Pure logic is tested with the existing Node test runner, using RED-GREEN TDD, and added to `npm test`: room server behaviour, rate limiter, walkable clamp, chat filter, guest names, account save validation.
 - The Durable Object classes stay thin adapters over the tested logic.
-- New Playwright spec `tests/multiplayer.spec.ts` runs against local `wrangler dev`:
+- New Playwright spec `tests/multiplayer.spec.ts` (now `e2e/online.spec.ts`) runs against local `wrangler dev`:
   - two browser contexts join one room and see each other move and chat;
   - a block hides one player from the other;
   - a guest upgrades to an account and keeps the avatar;

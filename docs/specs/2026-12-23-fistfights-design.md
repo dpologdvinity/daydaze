@@ -1,5 +1,7 @@
 # Fistfights and boxing
 
+Status: implemented (PRs #1383 and #1400 / lives in `src/game/fight/`, boxing gym room `boxing-gym`)
+
 Issue #227 adds unarmed, non-graphic fights to Daydaze on both age tiers.
 The player can spar in a boxing gym, challenge a consenting player, or
 provoke an NPC with a short temper. Most pedestrians back off. Nobody is

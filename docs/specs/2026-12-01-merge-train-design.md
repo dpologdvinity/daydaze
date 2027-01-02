@@ -1,6 +1,9 @@
 # Merge train: land green PRs in parallel groups
 
-Status: design, awaiting owner approval (2026-12-01). Refs #686, #685.
+Status: implemented (PR #697, follow-up #718; lives in `scripts/merge-train/`
+and `.github/workflows/merge-train.yml`). Approved design of 2026-12-01; the
+train stays dry-run until the owner sets `MERGE_TRAIN_LIVE=true`. Refs
+Issues #686 and #685.
 
 ## Why
 
@@ -47,7 +50,7 @@ can't affect each other merge together.
 ## The idea
 
 We already know which source files each browser test loads (the test map
-recorded on `main`'s full runs, `tests/test-map.ts`, used by
+recorded on `main`'s full runs, `e2e/test-map.ts` (the directory was `tests/` when this was written), used by
 `scripts/select-tests.ts`). Two changes can only change each other's browser
 results if some test loads files from both. Everything else that can break in
 combination (types, lint, unit tests, bundle size) is cheap to check in one
@@ -81,9 +84,9 @@ Details (builder calls, settled in review):
   a new file there is loaded only through a modified file, which is already in
   the set (unless a spec imports it). Any other added file, such as a config
   Vite loads on its own, counts as `all`.
-- Changes to `tests/*.spec.ts` alone don't make PRs interact: each PR's own
+- Changes to `e2e/*.spec.ts` alone (then `tests/*.spec.ts`) don't make PRs interact: each PR's own
   tests passed with its change, and `main`'s full run backstops a new test
-  that loads another PR's files. Spec helpers and configs (`tests/*.ts` that
+  that loads another PR's files. Spec helpers and configs (`e2e/*.ts` that
   aren't specs, `playwright*.config.ts`) still interact with everything.
 
 Reuse the classification code from `select-tests.ts` (extract it into a shared

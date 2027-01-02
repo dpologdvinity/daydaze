@@ -9913,6 +9913,15 @@ export const CREDITS: readonly {
           "Caught-robber `hands-up` emote retargeted to the doll skeleton (`Cosindra_surrender_standing_take3.fbx`, frames 21–42).",
       },
       {
+        title: "Cosindra shivering idle motion",
+        author: "Cosindra MotionSmith library",
+        license:
+          "Cosindra Library License (free commercial use, no attribution required)",
+        url: "https://cosindra.ai/motionsmith/motions/idle-cold",
+        usedFor:
+          "Shivering idle motion retargeted to the doll skeleton (`Cosindra_idle_cold_take2.fbx`).",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",

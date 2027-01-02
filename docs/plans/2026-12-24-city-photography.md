@@ -1,5 +1,9 @@
 # City Photography Implementation Plan
 
+Status: done (PR #1498).
+
+Paths since moved (now ...): `src/game/photoAssignments.ts` (and its test) is `src/game/photo/photoAssignments.ts`.
+
 **Goal** — Give players twelve concrete reasons to take photos around Daydaze and let them choose which prints appear at home.
 
 **Architecture** — A pure catalog defines assignment IDs and matching rules. The existing camera sends completed captures to the save owner, while the bounded device album stores thumbnail and framing choices. The existing Collections sheet shows progress.

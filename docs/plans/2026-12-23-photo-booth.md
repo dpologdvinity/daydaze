@@ -1,5 +1,9 @@
 # Photo booth implementation plan
 
+Status: done (PR #1395). The last box (browser tests and shots) was never ticked.
+
+Paths since moved (now ...): `src/game/photoBooth.ts` is `src/game/avatar/photoBooth.ts`; `src/client/rooms/amusementpark/` is `src/client/rooms/water/amusementpark/`.
+
 **Goal.** Let players take solo or shared instant photos at the fair and revisit
 those photos on their apartment wall.
 

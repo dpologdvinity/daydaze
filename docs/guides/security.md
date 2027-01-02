@@ -10,7 +10,6 @@ Daydaze is a free social game for adults, run on Cloudflare free tiers. What we 
 2. **Players from each other.** Harassment is the main real-world harm: blocks must hold, slurs are masked, and admins can remove people.
 3. **The shared rooms.** One client must not crash a room copy, flood it, teleport, spoof another player, or claim admin.
 4. **Free-tier capacity.** Scripts must not burn D1 writes or CPU through unauthenticated endpoints.
-
 5. **Fair progress and boards.** XP, ranks, titles and the weekly leaderboards belong to the server for accounts, so a player can't climb a public board by editing their save.
 
 Out of scope for now: anything that only hurts the cheater (client-owned coins), nation-state attackers, and DDoS (Cloudflare's edge handles volumetric floods).

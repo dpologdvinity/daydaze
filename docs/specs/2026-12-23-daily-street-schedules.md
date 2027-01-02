@@ -1,11 +1,15 @@
 # Daily street schedules
 
+Status: implemented (PR #1385 / lives in `src/game/city/crowd/schedules.ts`)
+
 This design covers [issue #224](https://github.com/dpologdvinity/daydaze/issues/224).
 The city should tell a different story on a morning commute, an evening out,
 and a walk at 4 a.m. Players can explore venues at any hour, with daytime
 shop services following advertised opening hours.
 
 ## Audit
+
+Paths below are as of the audit; the files now live under `src/game/city/` (`crowd/pedestrians.ts`, `crowd/chatGroups.ts`, `traffic/transit.ts`, `street/vendors.ts`, `events/farmersMarket.ts`).
 
 - `pedestrians.ts` already has stable, deterministic walkers and a nighttime
   taper sharpened at 4 a.m. by `weather.ts` (#217). Walkers currently pace their
