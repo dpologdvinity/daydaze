@@ -1,5 +1,6 @@
 // Cloud save sync: bursts upload once after a quiet spell, flush sends at once,
 // and saves go up only for an account whose cloud save has loaded.
+import { brewFragrance, RECIPES } from "../../game/hobbies/perfumery.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDefaultSave, loadSave } from "../../game/save.ts";
@@ -431,6 +432,29 @@ test("secret journals keep the furthest step for the same profile and stay priva
   const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
   assert.equal(
     mergePlayerCloudSave(base, current, other).save.secretChains,
+    undefined,
+  );
+});
+
+test("a same-profile cloud merge replays affordable fragrance receipts", () => {
+  const base = { ...createDefaultSave("Mango"), profileId: "same-profile" };
+  for (const crop of RECIPES.dewdrop.notes) base.garden.produce[crop] = 4;
+  const request = {
+    notes: RECIPES.dewdrop.notes,
+    balance: RECIPES.dewdrop.balance,
+    color: "rose-quartz",
+    first: 0,
+    second: 0,
+  };
+  const local = brewFragrance(base, request, "local");
+  const remote = brewFragrance(base, request, "remote");
+  assert.ok(local.ok && remote.ok);
+  const merged = mergePlayerCloudSave(base, local.save, remote.save);
+  assert.equal(merged.save.perfumery?.recipes.dewdrop?.brews, 2);
+  assert.equal(merged.dirty, true);
+  const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
+  assert.equal(
+    mergePlayerCloudSave(base, local.save, other).save.perfumery,
     undefined,
   );
 });

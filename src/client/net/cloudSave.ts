@@ -12,6 +12,7 @@ import {
   mergeHobbyUpload,
   rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
+import { missingPerfumeryRuns } from "../../game/hobbies/perfumery.ts";
 import { missingCraftRuns } from "../../game/hobbies/crafting.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { missingCookingRuns } from "../../game/hobbies/cooking.ts";
@@ -131,7 +132,9 @@ export function useCloudSave(
         // Apply the accepted pantry and replay only post-upload edits.
         const changed =
           JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
-          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
+          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts) ||
+          JSON.stringify(uploaded.perfumery) !==
+            JSON.stringify(value.perfumery);
         const base =
           fresh && changed
             ? rebaseHobbyMaterials(uploaded, current, value)
@@ -143,7 +146,7 @@ export function useCloudSave(
                 ...value,
                 hobbyCoins: value.hobbyCoins,
               }),
-          value,
+          { ...value, perfumery: undefined },
         );
         const carMeets = mergeCarMeetJournal(merged.carMeets, value.carMeets);
         const before = merged.photoAssignments ?? [];
@@ -243,7 +246,8 @@ export function useCloudSave(
             ((current.garden.arrangedBouquet &&
               !loaded.garden.arrangedBouquet) ||
               missingCookingRuns(current.cooking, loaded.cooking) ||
-              missingCraftRuns(current.crafts, loaded.crafts))
+              missingCraftRuns(current.crafts, loaded.crafts) ||
+              missingPerfumeryRuns(current.perfumery, loaded.perfumery))
               ? mergeHobbyUpload(loaded, current, false)
               : null;
           const restored = localPantry
@@ -251,6 +255,7 @@ export function useCloudSave(
                 ...wallet,
                 cooking: localPantry.cooking,
                 crafts: localPantry.crafts,
+                perfumery: localPantry.perfumery,
                 pots: localPantry.pots,
                 pottery: localPantry.pottery,
                 farm: { ...wallet.farm, groceries: localPantry.farm.groceries },
@@ -261,7 +266,13 @@ export function useCloudSave(
               }
             : wallet;
           const merged = samePlayer
-            ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
+            ? mergeHobbyRecords(
+                mergeHobbyRecords(restored, {
+                  ...loaded,
+                  perfumery: undefined,
+                }),
+                { ...current, perfumery: undefined },
+              )
             : restored;
           if (dirty || merged !== withProgress) sync.push(merged);
           return merged;
@@ -296,7 +307,8 @@ export function useCloudSave(
         ((current.garden.arrangedBouquet &&
           !confirmed.current.garden.arrangedBouquet) ||
           missingCookingRuns(current.cooking, confirmed.current.cooking) ||
-          missingCraftRuns(current.crafts, confirmed.current.crafts));
+          missingCraftRuns(current.crafts, confirmed.current.crafts) ||
+          missingPerfumeryRuns(current.perfumery, confirmed.current.perfumery));
       // Retry the complete project and its furniture grant with the ordinary save.
       const synced = confirmed.current;
       const needsRestoration = Object.values(RESTORATION_PROJECTS).some(

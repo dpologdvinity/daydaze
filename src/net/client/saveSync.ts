@@ -6,6 +6,11 @@ import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
+import {
+  mergePerfumerySave,
+  missingPerfumeryRuns,
+} from "../../game/hobbies/perfumery.ts";
+import { mergeHobbyUpload } from "../../game/progression/hobbyMilestones.ts";
 import { mergeSecretJournals } from "../../game/hobbies/secretChains.ts";
 
 /** Injected timer functions (setTimeout/clearTimeout in the browser; fakes in tests). */
@@ -142,6 +147,7 @@ export function mergePlayerCloudSave(
     "photoAssignments",
     "carMeets",
     "secretChains",
+    "perfumery",
     "coins",
     "courier",
   ]);
@@ -215,6 +221,23 @@ export function mergePlayerCloudSave(
     ? mergeSecretJournals(cloud.secretChains, current.secretChains)
     : cloud.secretChains;
   const secretsDirty = secretChains !== cloud.secretChains;
+  // A same-player fragrance ledger retains affordable local receipts, while
+  // the cloud's debits remain canonical. Profile switches carry neither.
+  const samePlayer = sameSaveIdentity(current, cloud);
+  const reconcilePerfume =
+    samePlayer &&
+    (missingPerfumeryRuns(current.perfumery, cloud.perfumery) ||
+      missingPerfumeryRuns(cloud.perfumery, current.perfumery));
+  const perfumeSave = reconcilePerfume
+    ? mergeHobbyUpload(cloud, current, false)
+    : samePlayer
+      ? mergePerfumerySave(cloud, current.perfumery)
+      : cloud;
+  const perfumery = perfumeSave.perfumery;
+  const perfumeryDirty = perfumery !== cloud.perfumery;
+  const perfumeGardenDirty =
+    reconcilePerfume &&
+    merged.save.garden.produce !== perfumeSave.garden.produce;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
@@ -226,7 +249,9 @@ export function mergePlayerCloudSave(
     !strainsDirty &&
     !meetsDirty &&
     !photosDirty &&
-    !secretsDirty
+    !secretsDirty &&
+    !perfumeryDirty &&
+    !perfumeGardenDirty
   )
     return merged;
   return {
@@ -237,6 +262,15 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
+      ...(perfumeryDirty ? { perfumery } : {}),
+      ...(perfumeGardenDirty
+        ? {
+            garden: {
+              ...merged.save.garden,
+              produce: perfumeSave.garden.produce,
+            },
+          }
+        : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
@@ -245,6 +279,8 @@ export function mergePlayerCloudSave(
       strainsDirty,
       meetsDirty,
       secretsDirty,
+      perfumeryDirty,
+      perfumeGardenDirty,
       photosDirty,
     ].some(Boolean),
   };

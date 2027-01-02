@@ -27,6 +27,10 @@ import {
   type Statement,
 } from "./progressStore.ts";
 import {
+  brewFragrance,
+  RECIPES as FRAGRANCES,
+} from "../../src/game/hobbies/perfumery.ts";
+import {
   cleanCooking,
   beginRecipe,
   answerRecipe,
@@ -2969,4 +2973,67 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("concurrent account fragrance uploads settle against canonical stock and pay discovery once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_fragrance", "Mango");
+  const start = createDefaultSave("Mango");
+  const recipe = FRAGRANCES.dewdrop;
+  for (const crop of recipe.notes) start.garden.produce[crop] = 2;
+  assert.notEqual(
+    await persistAccountSave(db, "u_fragrance", start.name, start, NOW),
+    "busy",
+  );
+  const request = {
+    notes: recipe.notes,
+    balance: recipe.balance,
+    color: "rose-quartz",
+    first: 0,
+    second: 0,
+  };
+  const a = brewFragrance(start, request, "fragrance-a");
+  const b = brewFragrance(start, request, "fragrance-b");
+  const c = brewFragrance(start, request, "fragrance-c");
+  assert.ok(a.ok && b.ok && c.ok);
+  const [left, right] = await Promise.all([
+    persistAccountSave(db, "u_fragrance", start.name, a.save, NOW + 1),
+    persistAccountSave(db, "u_fragrance", start.name, b.save, NOW + 2),
+  ]);
+  assert.notEqual(left, "busy");
+  assert.notEqual(right, "busy");
+  const rejected = await persistAccountSave(
+    db,
+    "u_fragrance",
+    start.name,
+    c.save,
+    NOW + 3,
+  );
+  assert.ok(rejected !== "busy");
+  assert.equal(rejected.perfumery?.recipes.dewdrop?.brews, 2);
+  assert.equal(rejected.progression.xp.hustle, 15);
+  for (const crop of recipe.notes)
+    assert.equal(rejected.garden.produce[crop], 0);
+  const replay = await persistAccountSave(
+    db,
+    "u_fragrance",
+    start.name,
+    b.save,
+    NOW + 4,
+    true,
+  );
+  assert.ok(replay !== "busy");
+  assert.deepEqual(replay.perfumery, rejected.perfumery);
+  assert.deepEqual(replay.garden.produce, rejected.garden.produce);
+  assert.equal(replay.progression.xp.hustle, 15);
+  const row = sqlite
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .get("u_fragrance");
+  assert.equal(typeof row?.data, "string");
+  if (typeof row?.data === "string")
+    assert.deepEqual(
+      loadSave(row.data, start.name).perfumery,
+      replay.perfumery,
+    );
+  sqlite.close();
 });

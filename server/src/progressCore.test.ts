@@ -2,6 +2,7 @@
 // personal bests, weekly boards and the first import of a local save.
 import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
 import { test } from "node:test";
+import { RECIPES } from "../../src/game/hobbies/perfumery.ts";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
 import {
@@ -1374,6 +1375,39 @@ test("secret chain pays its known Fame milestone exactly once for an account", (
   assert.equal(first.xp.fame, 50);
   assert.ok(first.state.hobbies.includes("secret:lantern"));
   assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+});
+
+// Fragrance milestones come from the saved journal, and a forged commission pays nothing.
+test("perfumery pays recipe, mastery and commission milestones once for an account", () => {
+  const save = createDefaultSave("Mango");
+  save.perfumery = {
+    recipes: {},
+    receipts: Array.from({ length: 6 }, (_, index) => ({
+      id: `brew-${index}`,
+      recipe: "dewdrop",
+      balance: RECIPES.dewdrop.balance,
+      color: "rose-quartz",
+      first: 0,
+      second: 0,
+    })),
+    equipped: null,
+    commissions: ["garden-wedding", "sweet-shop"],
+  };
+  const first = applyHobbyMilestones(freshState(), save);
+  // 15 + 25 Hustle for the recipe and its mastery; 40 Fame for the wedding
+  // (dewdrop is floral); the sweet-shop claim needs 3 stars of a sweet bottle
+  // and dewdrop qualifies too, so it pays its own 40 Fame
+  assert.equal(first.xp.hustle, 40);
+  assert.equal(first.xp.fame, 80);
+  assert.ok(first.state.hobbies.includes("perfume:recipe:dewdrop"));
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+  const forged = createDefaultSave("Mango");
+  forged.perfumery = {
+    recipes: {},
+    equipped: null,
+    commissions: ["sweet-shop"],
+  };
+  assert.deepEqual(applyHobbyMilestones(freshState(), forged).xp, {});
 });
 
 test("each rotating pop-up pays its ladder once only while reachable and live", () => {

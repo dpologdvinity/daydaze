@@ -18,6 +18,8 @@
 // 18+ rooms add `?adult=1` (the dev flag; AGENTS.md age rules). Each test
 // asserts no console or page errors where it calls `collectErrors`.
 import { expect, test } from "@playwright/test";
+import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
+import { createDefaultGarden } from "../src/game/venues/outdoors/garden.ts";
 import { dayOf } from "../src/game/economy/challenges.ts";
 import { itemLabel, thriftFind } from "../src/game/economy/shop.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
@@ -677,6 +679,62 @@ test("the Blowout Bar's nail station: paint a nail, hand over the set", async ({
     "Client 2/5",
   );
   await expect(panel.getByRole("status")).toContainText("/5 right");
+  expect(errors).toEqual([]);
+});
+
+test("the Blowout Bar: blend, wear and reload a fragrance through the city salon", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  const salon = walkInArrival("city", "salon");
+  if (!salon) throw new Error("Missing walk-in salon arrival");
+  const garden = createDefaultGarden();
+  garden.produce.strawberry = 1;
+  garden.produce.daisy = 1;
+  garden.produce.rose = 1;
+  await seedSave(page, { garden });
+  await page.goto(
+    `${STILL}&room=city&at=${salon.position.join(",")}&yaw=${salon.yaw}&time=12:00`,
+  );
+  const panel = page.getByRole("region", { name: "Fragrance bar" });
+  await panel
+    .getByRole("button", { name: "Blend a fragrance" })
+    .click({ timeout: 150_000 });
+  await panel
+    .getByRole("group", { name: "Top note" })
+    .getByRole("button", { name: "ripe strawberry (1)" })
+    .click();
+  await panel
+    .getByRole("group", { name: "Heart note" })
+    .getByRole("button", { name: "powdery daisy (1)" })
+    .click();
+  await panel
+    .getByRole("group", { name: "Base note" })
+    .getByRole("button", { name: "rose petal (1)" })
+    .click();
+  await panel.getByRole("button", { name: "Bright top" }).click();
+  await panel.getByRole("button", { name: "Blend", exact: true }).click();
+  await expect(panel.getByRole("status")).toContainText(
+    "New recipe discovered: Morning Dewdrop",
+  );
+  await panel.getByRole("button", { name: "Wear Morning Dewdrop" }).click();
+  await expect(
+    panel.getByRole("button", { name: "Stop wearing Morning Dewdrop" }),
+  ).toBeVisible();
+  await expect(
+    panel
+      .getByRole("group", { name: "Top note" })
+      .getByRole("button", { name: "ripe strawberry (0)" }),
+  ).toBeVisible();
+  await page.reload();
+  await panel
+    .getByRole("button", { name: "Blend a fragrance" })
+    .click({ timeout: 150_000 });
+  await expect(
+    panel.getByRole("button", { name: "Stop wearing Morning Dewdrop" }),
+  ).toBeVisible();
+  await expect(panel.getByText(/mastery 1\/3 \(1\/9\)/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
