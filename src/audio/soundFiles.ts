@@ -44,14 +44,36 @@ async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   }
   return promise;
 }
-/** Looped ambience files now playing, by id. */
+/** Looped ambience files now playing, by id, along with their base gain. */
 const active = new Map<
   AmbienceId,
-  { source: AudioBufferSourceNode; gain: GainNode }
+  { source: AudioBufferSourceNode; gain: GainNode; level: number }
 >();
+/** Multiplier applied to non-music ambience loops (e.g. soft paranoia dip). */
+let ambienceDuck = 1;
+const effectiveLevel = (id: AmbienceId, level: number) =>
+  isMusicBed(id) ? level : level * ambienceDuck;
 /** Bumped on every setFileAmbience call; a slower earlier call sees a newer
  * token and abandons its work instead of overriding the latest levels. */
 let generation = 0;
+/** Smoothly scales non-music ambience loops by `gain` (clamped to 0..1) without
+ * disturbing music beds. Used for opt-in soft paranoia at strong weed doses. */
+export function setAmbienceDuck(gain: number): void {
+  const next = Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 1;
+  if (next === ambienceDuck) return;
+  ambienceDuck = next;
+  const ctx = getSharedAudioBus().getContext();
+  if (!ctx || ctx.state !== "running") return;
+  for (const [id, node] of active) {
+    if (isMusicBed(id)) continue;
+    node.gain.gain.cancelScheduledValues(ctx.currentTime);
+    node.gain.gain.setTargetAtTime(
+      effectiveLevel(id, node.level),
+      ctx.currentTime,
+      0.5,
+    );
+  }
+}
 /** Ambience ids whose files failed to load or decode. */
 const failedIds = (): ReadonlySet<AmbienceId> =>
   new Set(AMBIENCE_IDS.filter((id) => failed.has(id)));
@@ -80,8 +102,13 @@ export async function setFileAmbience(
   if (!ctx || !sfx || !music || ctx.state !== "running") return failedIds();
   for (const [id, node] of active) {
     const level = levels[id] ?? 0;
+    node.level = level;
     node.gain.gain.cancelScheduledValues(ctx.currentTime);
-    node.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.5);
+    node.gain.gain.setTargetAtTime(
+      effectiveLevel(id, level),
+      ctx.currentTime,
+      0.5,
+    );
     if (!level) {
       node.source.stop(ctx.currentTime + 3);
       active.delete(id);
@@ -100,9 +127,13 @@ export async function setFileAmbience(
         source.loop = true;
         gain.gain.value = 0;
         source.connect(gain).connect(isMusicBed(id) ? music : sfx);
-        gain.gain.setTargetAtTime(level, ctx.currentTime, 0.5);
+        gain.gain.setTargetAtTime(
+          effectiveLevel(id, level),
+          ctx.currentTime,
+          0.5,
+        );
         source.start();
-        active.set(id, { source, gain });
+        active.set(id, { source, gain, level });
       } catch {
         /* Missing audio should never interrupt the game. */
       }

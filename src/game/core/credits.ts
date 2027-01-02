@@ -4336,7 +4336,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/89ed2c07a0d9418d9d6b231bedf2772a",
         usedFor:
-          "The Shoulder curls hairstyle, refitted to our heads by its hair cap (art/doll/blender/refit_hair.py).",
+          "Shoulder curls on both bodies, retaining all 39,250 authored triangles and original base color and normal maps (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Curly Hair 2 (Angel)",
+        author: "continuumreed",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a0f33a6307934f789cfc6d9e831e5852",
+        usedFor:
+          "Curly bob on both bodies, retaining all 24,552 authored triangles and original diffuse, normal and occlusion maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Pocolov Hair 17",
@@ -4393,6 +4401,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Victorian Afro hairstyle (Without Uvs)",
+        author: "tijerin_art",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c24fec4d976341c9a709b9be98a69e77",
+        usedFor:
+          "Victorian Afro on both doll bodies, retaining all 78,836 authored hair triangles, the original untextured finish and source corner normals (art/doll/blender/refit_hair.py).",
       },
       {
         title: "braids",
