@@ -3,6 +3,8 @@
 // cleaning in progression.ts stays light. Add a kind here, in `CITY_EVENTS`
 // and in `cityEventAt`; a save's claims are keyed by it.
 
+import { POPUP_KINDS } from "./popups.ts";
+
 /** Joinable event kinds; a save's claims are keyed by these strings. */
 export const CITY_EVENT_KINDS = [
   "heist",
@@ -11,6 +13,7 @@ export const CITY_EVENT_KINDS = [
   "celebrity",
   "storm",
   "blackout",
+  ...POPUP_KINDS,
 ] as const;
 export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 
@@ -29,16 +32,25 @@ export const CITY_EVENT_XP: Record<CityEventKind, number> = {
   celebrity: 50,
   storm: 40,
   blackout: 60,
+  "street-performer": 25,
+  "traveling-merchant": 20,
+  "popup-party": 35,
 };
 
 /** The ladder each kind pays into (a literal union, not progression.ts's
  * Ladder, which would make an import cycle): crime, chaos, storms and
  * blackouts pay Street, a crowd you join for the fun of it pays Fame. */
-export const CITY_EVENT_LADDER: Record<CityEventKind, "street" | "fame"> = {
+export const CITY_EVENT_LADDER: Record<
+  CityEventKind,
+  "street" | "fame" | "hustle"
+> = {
   heist: "street",
   chase: "street",
   flashmob: "fame",
   celebrity: "fame",
   storm: "street",
   blackout: "street",
+  "street-performer": "fame",
+  "traveling-merchant": "hustle",
+  "popup-party": "fame",
 };

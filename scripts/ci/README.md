@@ -7,7 +7,8 @@ files beside them run under `npm test`.
 ## Files
 
 - **Quality checks:** `check-coverage.ts`, `check-cspell-words.ts`,
-  `check-headers.ts`, `declared-deps.test.ts`, `eslint-ignores.test.ts`
+  `check-headers.ts`, `declared-deps.test.ts`, `eslint-ignores.test.ts`,
+  `tsx-coverage.test.ts` (a child-run regression for original TSX coverage lines)
 - **CI selection & workflows:** `autofix-scope.test.ts`, `catch-up-pick.sh`,
   `catch-up-pick.test.ts`, `behavior-fingerprint.ts`, `catch-up-tests.ts`, `docs-only.ts`,
   `gh-retry.test.ts`, `gh-watch-guard.test.ts`, `shard-durations.ts` (regenerates
