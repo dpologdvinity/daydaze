@@ -2991,9 +2991,7 @@ test("accepted short contract and weekly bonus persist atomically across competi
   assert.equal(replay.result.bonus, 0);
   assert.equal(
     weeklyXp(sqlite, "u_a"),
-    Number(first.result.base) +
-      Number(first.result.bonus) +
-      Number(replay.result.base),
+    Number(first.result.base) + first.result.bonus + Number(replay.result.base),
   );
   assert.equal(
     (await loadProgress(db, "u_a", "Ana")).state.contracts?.lastCompleted,
