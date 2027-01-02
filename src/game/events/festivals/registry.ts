@@ -11,11 +11,7 @@ import type { CivilTime, WeekOrdinal } from "./civilDate.ts";
 import { activityReferencesFor } from "./activityRegistry.ts";
 import type { DateBoundary, DateRange, DateRule } from "./dateRules.ts";
 
-export {
-  FESTIVAL_IDS,
-  type FestivalId,
-  type FestivalReference,
-} from "./ids.ts";
+export type { FestivalId, FestivalReference } from "./ids.ts";
 import type { FestivalId, FestivalReference } from "./ids.ts";
 export type FestivalStatus = "planned" | "enabled";
 

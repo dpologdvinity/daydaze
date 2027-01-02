@@ -107,14 +107,16 @@ const ACTION: Record<string, string> = {
   rolling: "…",
 };
 
+/** Optional festival catalog override; tests pass an enabled fair. */
+type SkeePanelProps = { definitions?: readonly FestivalDefinition[] };
+
 /** The middle lane: stop the aim (-1 left to 1 right), stop the power (0 to
  * 1), nine balls a game. The aim and power values shown come live from the
  * clock in their phase and are frozen afterward. Note the score and ball count
  * include the ball being rolled (the session records a roll when it is thrown,
  * not when it lands). */
-export function SkeePanel({
-  definitions = FESTIVALS,
-}: { definitions?: readonly FestivalDefinition[] } = {}): JSX.Element {
+export function SkeePanel(props: SkeePanelProps): JSX.Element {
+  const { definitions = FESTIVALS } = props;
   const s = skee.use();
   const playing = s.phase !== "off";
   const now = useNow(playing && s.phase !== "over");
