@@ -14,6 +14,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7 c63a74cf3b3246d2a56911353a535df8"
   "hair-sketchfab-summer66-twintail-19984 199844b5b2d94e0fb75b0a9e11f2a7b4"
