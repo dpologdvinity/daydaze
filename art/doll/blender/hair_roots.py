@@ -50,6 +50,10 @@ ROOT_CLEAR = 0.0008
 # grow from a scalp layer built on the same map (hair_built.py's braids and
 # fades), or whose rows show the scalp between them on purpose.
 SKIP = {
+    # Victorian Afro's visible hairline is formed by the authored ringlets.
+    "ringlet-afro",
+    # Bow Braids already have a source hairline around the frontal curls.
+    "bow-braids",
     "hijab",
     "head-wrap",
     "turban",

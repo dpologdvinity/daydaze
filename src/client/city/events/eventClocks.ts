@@ -47,13 +47,17 @@ import {
   wallSeconds,
 } from "../../../game/core/clock.ts";
 import { PRIDE_EVERY } from "../../../game/events/prideNight.ts";
+import {
+  DERBY_LAST_CALL_MS,
+  contestSchedule,
+} from "../../../game/events/contests.ts";
 import { schedule } from "../../../game/events/events.ts";
 import {
   THEMES,
   themeOfWeek,
   type FashionTheme,
 } from "../../../game/events/fashionShow.ts";
-import { locationSearch } from "../../flags.ts";
+import { locationSearch, readFlags } from "../../flags.ts";
 
 /** The city events the dev panel can set off. */
 export const DEV_EVENTS = [
@@ -219,6 +223,36 @@ export function devStartNight(id: string): void {
   nightSkew += row.inMs + 60_000;
   for (const fn of nightListeners) fn();
 }
+
+// Offset 15 minutes into a 1-hour contest window when forced with `?contest=<id>`.
+const CONTEST_PREVIEW_LEAD_MS = 15 * 60_000;
+const CONTEST_WINDOW_MS = 60 * 60_000;
+
+/**
+ * Ms offset that holds `now` inside an enterable active window for the contest
+ * named in `?contest=<id>` (0 when absent or already open past last call).
+ */
+export function contestOffsetFor(search: string, now: number): number {
+  const id = readFlags(search).contest;
+  if (!id) return 0;
+  const row = contestSchedule(now).find((r) => r.id === id);
+  if (!row) return 0;
+  if (!row.on) return row.inMs + CONTEST_PREVIEW_LEAD_MS;
+  // Avoid landing inside last call when a real derby is nearly over.
+  if (row.leftMs <= DERBY_LAST_CALL_MS) {
+    return row.leftMs - (CONTEST_WINDOW_MS - CONTEST_PREVIEW_LEAD_MS);
+  }
+  return 0;
+}
+
+/**
+ * The fishing contests' clock, in epoch ms: real time, or with
+ * `?contest=marina-derby` shifted 15 minutes into an enterable window.
+ */
+export const contestClock: () => number = (() => {
+  const offset = contestOffsetFor(locationSearch(), Date.now());
+  return () => Date.now() + offset;
+})();
 
 /** The runway theme for `ms`: this week's, or with `?theme=y2k` (any THEMES
  * id) that one, so a screenshot or a test can see any of them. */

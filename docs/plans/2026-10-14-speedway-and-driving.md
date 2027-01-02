@@ -9,7 +9,7 @@
 **Architecture:**
 
 - Car physics, track data, laps, bots and bumper collisions live in pure, Node-tested modules under `src/game/driving/` and `src/game/speedway/`. They step on a fixed 50 Hz tick.
-- The client in `src/client/rooms/Speedway.tsx` and `src/client/rooms/speedway/` interpolates between ticks for rendering. It reads input through the shared action layer.
+- The client in `src/client/rooms/Speedway.tsx` (now `src/client/rooms/activities/Speedway.tsx`) and `src/client/rooms/speedway/` (now `src/client/rooms/activities/speedway/`) interpolates between ticks for rendering. It reads input through the shared action layer.
 - The Speedway is a gated venue room (`"speedway"`), entered from the Plaza for now and from the city later.
 
 **Tech Stack:** TypeScript strict, React 19, React Three Fiber 9, drei 10, three 0.186, Node test runner, and Playwright.
@@ -74,7 +74,7 @@
 
 **Interfaces:**
 
-- Consumes: `Vec2` from `src/game/walk.ts`, and `TICK_HZ` from Task 1.
+- Consumes: `Vec2` from `src/game/walk.ts` (now `src/game/core/walk.ts`), and `TICK_HZ` from Task 1.
 - Produces:
   - `export type CarClass = "beater" | "everyday" | "y2k" | "luxury" | "exotic" | "kart" | "bumper"`
   - `export type CarSpec = { id: string; name: string; basedOn: string; class: CarClass; topSpeed: number; accel: number; brake: number; turnRate: number; grip: number; length: number; width: number; seats: number; price: number }`. Units: m/s, m/s², rad/s, 0..1, m and coins. `basedOn` is a plain-words description for designers, such as "2000s compact sedan". It is never shown in the UI.
@@ -220,10 +220,10 @@
 **Files:**
 
 - Create: `src/client/rooms/Speedway.tsx`. Lazy-load it with `React.lazy`.
-- Create: `src/client/rooms/speedway/`. Files: `Track.tsx` (instanced barriers and kerbs, lit by emissive strips), `Grandstand.tsx`, `PitGarage.tsx`, `BumperArena.tsx`, `CarMesh.tsx` (one low-poly body per `CarClass`, tinted per car), `ChaseCamera.tsx`, `DriveControls.tsx` (keys and on-screen pedals and steering), `RaceHud.tsx` (lap, position, time, best time).
+- Create: `src/client/rooms/speedway/`. Files: `Track.tsx` (instanced barriers and curbs, lit by emissive strips), `Grandstand.tsx`, `PitGarage.tsx`, `BumperArena.tsx`, `CarMesh.tsx` (one low-poly body per `CarClass`, tinted per car), `ChaseCamera.tsx`, `DriveControls.tsx` (keys and on-screen pedals and steering), `RaceHud.tsx` (lap, position, time, best time).
 - Modify: the room switch in `src/client/world/World.tsx`, with one additive case.
 - Modify: `scripts/shots/screenshots.ts`. Add the Speedway shots.
-- Test: `tests/client.spec.ts`. Add a Speedway case.
+- Test: `tests/client.spec.ts` (now `e2e/`, split by domain). Add a Speedway case.
 
 **Interfaces:**
 
@@ -237,7 +237,7 @@
   - Assert that the HUD lap time is greater than 0 and that the car's position changed. Expose the position on `canvas[data-car-x]`.
   - Run axe with no new violations.
 - [ ] **Step 2:** Run `taskset -c 6-11 npx playwright test -c playwright.config.ts --workers=2 -g Speedway` and confirm it FAILS.
-- [ ] **Step 3:** Build the scene: a night track under floodlight-coloured emissive strips, a neon grandstand and a bumper arena with a glowing floor. Rendering samples the race state from Tasks 4–5 through `advance` with interpolation. Use no allocation in `useFrame`.
+- [ ] **Step 3:** Build the scene: a night track under floodlight-colored emissive strips, a neon grandstand and a bumper arena with a glowing floor. Rendering samples the race state from Tasks 4–5 through `advance` with interpolation. Use no allocation in `useFrame`.
 - [ ] **Step 4:** Run the Playwright test and confirm it PASSES. Run `taskset -c 6-11 npm run verify` and confirm it is green.
 - [ ] **Step 5:** Take the screenshots:
   - `docs/screenshots/speedway-grid.png`
@@ -251,7 +251,7 @@
 
 **Files:**
 
-- Create: `src/client/rooms/speedway/Locals.tsx`
+- Create: `src/client/rooms/speedway/Locals.tsx` (now `src/client/rooms/activities/speedway/Locals.tsx`)
 - Modify: `src/game/dialogue/` banks. Only add `event-ride-ended` and race-specific lines to the `pit-crew` and `ride-operator` roles if the bank is thin.
 - Test: the existing dialogue bank tests cover the new lines.
 

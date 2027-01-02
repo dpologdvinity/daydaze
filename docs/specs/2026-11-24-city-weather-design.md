@@ -1,5 +1,9 @@
 # City weather and night mood
 
+Status: implemented
+([#217](https://github.com/dpologdvinity/daydaze/issues/217), closed; lives in
+`src/game/city/weather/`)
+
 This design covers [issue #217](https://github.com/dpologdvinity/daydaze/issues/217). Rain should give Beachside's boardwalk a different look on repeat visits. Around 4 a.m., the streets should feel quieter even when the sky is clear.
 
 ## Approaches

@@ -1,5 +1,7 @@
 # Spec: the wonder pass (2026-10-24)
 
+Status: partly implemented (lazy dialogue, service worker `src/client/serviceWorker.ts`, city events in `src/game/city/events/`, photo album `src/client/albumSnaps.ts`, share links in `src/client/flags.ts`, server progress in `server/src/progressCore.ts`; per-track progress is in [the plan](../plans/2026-10-24-wonder-pass.md)). The age rule in Track 2 ("under 16 can't sign up") predates the 13+ / 18+ split in `docs/VISION.md`.
+
 Seven tracks that take Daydaze from "a lot of features" to "a place people
 love and come back to". Each track has a goal, the player-facing result,
 requirements, and how we know it's done. The order of work is in

@@ -184,8 +184,7 @@ export function bodyFor(
 
 /** What NPCs react to: the stronger of the drink and the strongest substance,
  * once her body shows it (the `drunk` stage, or a substance past FELT); null
- * when she's sober enough to be talked to normally. Molly and cocaine have no
- * lines yet, so they pass for whatever else she is. */
+ * when she's sober enough to be talked to normally. */
 export function stateSituation(
   meters: Readonly<Meters>,
   level: number,
@@ -198,7 +197,11 @@ export function stateSituation(
       ? "state-high"
       : s === "trip" || s === "acid"
         ? "state-tripping"
-        : null;
+        : s === "molly"
+          ? "state-rolling"
+          : s === "cocaine"
+            ? "state-wired"
+            : null;
   if (drugState && drug >= l) return drugState;
   return l >= at(0.06) ? "state-drunk" : drugState;
 }

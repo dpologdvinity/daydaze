@@ -1,5 +1,7 @@
 # Dream city: scenery review
 
+Status: done (landed 2026-11-17; the follow-ups #10, #11 and #12 are closed).
+
 The foundation replaces the old repetitive city bodies with twelve authored
 architecture families, masonry detail, distant silhouettes and a revised arrival
 view. It landed on main in `b32a0477`.

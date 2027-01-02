@@ -1,5 +1,10 @@
 # Cop career: the Precinct patrol shift (#400, first slice)
 
+Status: implemented for the first slice (PR #953, room in
+`src/client/rooms/civic/Precinct.tsx`, model in `src/game/police/patrol.ts`);
+chases, open-city patrol and the later follow-ups are not started and stay under
+open #400
+
 ## Why
 
 Issue #400 asks for a cop career: patrol, chase, arrest, ranks feeding the

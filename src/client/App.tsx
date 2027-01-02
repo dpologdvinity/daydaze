@@ -186,6 +186,7 @@ import {
   payHobbyMilestones,
 } from "../game/progression/activities.ts";
 import {
+  addXp,
   levelOf,
   totalXp,
   titleLabel,
@@ -202,7 +203,6 @@ import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
 import { floristDesk } from "./rooms/shops/florist/session.ts";
@@ -224,7 +224,8 @@ import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
-import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
+import { arrestDesk, clearHeat, crime, heistAlarmHeat } from "./world/heat.ts";
+import { bankPendingLoot, heistCallbacks } from "./rooms/shared/heistDesk.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/avatar/closet.ts";
 
@@ -428,6 +429,9 @@ const ShopliftPanel = lazy(() =>
   import("./ui/panels/ShopliftPanel.tsx").then((m) => ({
     default: m.ShopliftPanel,
   })),
+);
+const HeistHud = lazy(() =>
+  import("./rooms/shared/HeistHud.tsx").then((m) => ({ default: m.HeistHud })),
 );
 
 /** The dev panel (press `), loaded only in development; production drops it. */
@@ -1252,6 +1256,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
+      bankPendingLoot(here.room);
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("room-door-open", 0.7);
       setFading(true);
@@ -1436,14 +1441,17 @@ export function App() {
       }),
     [],
   );
-  useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
+  useEffect(
+    () => pottery.set({ pots: save.pots, saved: save.pottery }),
+    [save.pots, save.pottery],
+  );
   useEffect(() => {
     pottery.set({
-      commit: (piece) =>
+      commit: (pots) =>
         setSave((s) => ({
           ...s,
-          pottery: piece,
-          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+          pots,
+          pottery: pots.at(-1) ?? null,
         })),
     });
     return () => pottery.set({ commit: null });
@@ -1614,6 +1622,30 @@ export function App() {
     };
     return () => {
       arrestDesk.onCapture = null;
+    };
+  }, [travel]);
+  useEffect(() => {
+    heistCallbacks.onPayout = (coins, xp) => {
+      setSave((s) => {
+        const res = addXp(s.progression, "street", xp);
+        return {
+          ...s,
+          coins: earn(s.coins, coins + res.coins),
+          progression: res.progression,
+        };
+      });
+    };
+    heistCallbacks.onAlarm = (minStars) => heistAlarmHeat(minStars);
+    heistCallbacks.onEject = (target, spawn) => {
+      releaseControls();
+      travel(target, spawn);
+    };
+    heistCallbacks.onNotice = (text) => setNotice(text);
+    return () => {
+      heistCallbacks.onPayout = null;
+      heistCallbacks.onAlarm = null;
+      heistCallbacks.onEject = null;
+      heistCallbacks.onNotice = null;
     };
   }, [travel]);
 
@@ -2373,6 +2405,9 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
+        <LazyPanel>
+          <HeistHud room={here.room} />
+        </LazyPanel>
         {here.room === "city" && touch && (
           <LazyPanel>
             <CityJoystick />

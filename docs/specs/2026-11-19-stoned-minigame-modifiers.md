@@ -1,5 +1,7 @@
 # Light high modifiers for minigames
 
+Status: implemented (PR #387; pure math in `src/game/effects/minigameModifiers.ts`, meter in `src/client/effects/high.ts`)
+
 ## Intent
 
 Make a cannabis high add a small playful assist to existing minigames. The assist may improve offline scores and prizes, but must never affect online play.

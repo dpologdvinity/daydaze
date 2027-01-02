@@ -1,7 +1,7 @@
 # Daydaze Master Roadmap
 
 Date: 2026-10-14
-Status: Living plan. Update it whenever a milestone lands or the user adds a request.
+Status: in progress. Living plan; the section 6 checklist boxes were never ticked, so check `src/game/rooms.ts`, `src/game/city/layout.ts` and `git log` for what exists. Many module paths named here have since moved (see the `(now ...)` notes) or were never built.
 
 This document plans the whole game, from where it stands today to launch. It ties every request the user has made to a spec section and to the milestone that delivers it. Each milestone later gets its own detailed implementation plan in `docs/plans/`, in the format of `2026-10-14-speedway-and-driving.md`.
 
@@ -22,11 +22,11 @@ Source documents:
 
 - **GTA:** an open city you walk and drive, explore and get into trouble in.
 - **IMVU:** you dress up a glam 3D fashion doll and hang out with people in neon lounges and clubs.
-- **Fantage and Club Penguin:** the dress-up, minigames, pets and cosy nostalgia of the games the players grew up on.
+- **Fantage and Club Penguin:** the dress-up, minigames, pets and cozy nostalgia of the games the players grew up on.
 
 The players are people who grew up on Club Penguin and Fantage and are now 16 and older. It is not a kids' game.
 
-The look is maximalist: dense, layered, glowing, colourful, with constant small motion. Sapphic and lesbian themes are part of the game's identity. Mango survives only as a rare easter egg.
+The look is maximalist: dense, layered, glowing, colorful, with constant small motion. Sapphic and lesbian themes are part of the game's identity. Mango survives only as a rare easter egg.
 
 ---
 
@@ -38,8 +38,8 @@ The look is maximalist: dense, layered, glowing, colourful, with constant small 
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Online foundation            | A Cloudflare Worker, Durable Objects and D1 schema covering: guests and accounts (PBKDF2), shared room copies, chat, block/mute/report, admin kick and ban, persisted rate limits, CSP and security headers, origin checks, and a smoke test. | `server/`, `src/net/`, `docs/guides/security.md`, `docs/guides/deploy.md`, `npm run smoke:server` |
 | Framework-free online client | `OnlineSession`, `WebSocketTransport` and the typed API. They are not yet wired into the 3D client.                                                                                                                                           | `src/net/client/`                                                                                 |
-| 3D client                    | React Three Fiber world, click-to-walk, orbit camera and quality tiers. The code-built doll uses toon shading and painted face layers. Also a closet, chat UI, the Velvet Room lounge and the Plaza night street with portals.                | `src/client/`, `src/game/`, `tests/client.spec.ts`                                                |
-| Minigames (2D overlays)      | Last Call (cocktail mixing) and Bassline (DJ rhythm).                                                                                                                                                                                         | `src/minigames/`, `tests/minigames.spec.ts`                                                       |
+| 3D client                    | React Three Fiber world, click-to-walk, orbit camera and quality tiers. The code-built doll uses toon shading and painted face layers. Also a closet, chat UI, the Velvet Room lounge and the Plaza night street with portals.                | `src/client/`, `src/game/`, `tests/client.spec.ts` (now `e2e/`, split by domain)                  |
+| Minigames (2D overlays)      | Last Call (cocktail mixing) and Bassline (DJ rhythm).                                                                                                                                                                                         | `src/minigames/`, `tests/minigames.spec.ts` (now `e2e/minigames.spec.ts`)                         |
 | Procedural audio             | A shared bus, instruments, a jukebox and bar sounds.                                                                                                                                                                                          | `src/audio/`                                                                                      |
 | Doll art                     | Layered 2D face, hair and makeup art with a compositor.                                                                                                                                                                                       | `art/doll/`                                                                                       |
 | Specs and plans              | Content spec, city spec (approved), online spec, client spec, Speedway plan.                                                                                                                                                                  | `docs/specs/`, `docs/plans/`                                                                      |
@@ -49,23 +49,26 @@ The look is maximalist: dense, layered, glowing, colourful, with constant small 
 
 ### Landed since (2026-10-15 to 2026-10-16)
 
-| Area              | What exists                                                                                                                                                                                   | Evidence                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| City              | Downtown and Nightlife Row (384 m square), cell streaming, traffic, doors into every room; Poly Haven asphalt and concrete; night-street HDRI on the high tier                                | `src/game/city/`, `src/client/city/`                           |
-| 3D doll           | MakeHuman CC0 doll built in Blender: strand-card hair (12 styles), face presets, makeup, piercings, hourglass figure with sliders, six outfits and two swimsuits, LOD body                    | `art/doll/blender/`, `src/client/avatar/human/`                |
-| Character creator | Full-screen closet with picture tiles for hair, face, outfits and swimsuits                                                                                                                   | `src/client/ui/Overlay.tsx`, `public/closet/`                  |
-| Motion            | CMU and Mixamo motion capture: walk styles (natural, catwalk, sexy, feminine, casual), captured dances, held poses for Pose and Sit, lying on beds                                            | `art/doll/blender/mocap.py`, `src/game/dance/`                 |
-| Seating           | Chairs, stools, banquettes, the apartment sofa and bed                                                                                                                                        | `src/game/seats.ts`                                            |
-| Amusement Park    | Nine rideable rides: ferris wheel, Comet coaster, Starlight hyper coaster (20 m, back lot), carousel, teacups, swings, drop tower, pirate ship, log flume (water-ride lot); the Midway booths | `src/game/amusementPark.ts`, `src/client/rooms/amusementpark/` |
-| Rooms             | Velvet Room, Plaza, Pulse, The Violet Hour, three food rooms, shops, apartment, jail, Water Park, Speedway                                                                                    | `src/client/rooms/`                                            |
-| Props             | 14 Meshy-generated furniture and venue props                                                                                                                                                  | `public/models/props/`, `art/props/`                           |
+| Area              | What exists                                                                                                                                                                                   | Evidence                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| City              | Downtown and Nightlife Row (384 m square), cell streaming, traffic, doors into every room; Poly Haven asphalt and concrete; night-street HDRI on the high tier                                | `src/game/city/`, `src/client/city/`                                                                          |
+| 3D doll           | MakeHuman CC0 doll built in Blender: strand-card hair (12 styles), face presets, makeup, piercings, hourglass figure with sliders, six outfits and two swimsuits, LOD body                    | `art/doll/blender/`, `src/client/avatar/human/`                                                               |
+| Character creator | Full-screen closet with picture tiles for hair, face, outfits and swimsuits                                                                                                                   | `src/client/ui/Overlay.tsx` (now `src/client/ui/hud/Overlay.tsx`), `public/closet/`                           |
+| Motion            | CMU and Mixamo motion capture: walk styles (natural, catwalk, sexy, feminine, casual), captured dances, held poses for Pose and Sit, lying on beds                                            | `art/doll/blender/mocap.py`, `src/game/dance/`                                                                |
+| Seating           | Chairs, stools, banquettes, the apartment sofa and bed                                                                                                                                        | `src/game/seats.ts`                                                                                           |
+| Amusement Park    | Nine rideable rides: ferris wheel, Comet coaster, Starlight hyper coaster (20 m, back lot), carousel, teacups, swings, drop tower, pirate ship, log flume (water-ride lot); the Midway booths | `src/game/amusementPark.ts` (now `src/game/venues/water/amusementPark.ts`), `src/client/rooms/amusementpark/` |
+| Rooms             | Velvet Room, Plaza, Pulse, The Violet Hour, three food rooms, shops, apartment, jail, Water Park, Speedway                                                                                    | `src/client/rooms/`                                                                                           |
+| Props             | 14 Meshy-generated furniture and venue props                                                                                                                                                  | `public/models/props/`, `art/props/`                                                                          |
 
----|---|---|
-| `feat/water-park` | Water Park room, Plaza gate, auto-swimsuit slot in the save, slide ride, lifeguard, cashier and swimmers, screenshots | Being finished: rebasing onto `main`, carrying the Velvet rename, tests and screenshots. Merges first. |
-| `feat/npc-lines` | `src/game/dialogue/`: situation-keyed line banks for 18 roles, a picker that avoids recent repeats, a banned-word test | Being built. Merges second. |
-| `feat/amusement-park` | Night carnival: ferris wheel and roller coaster (rideable), carousel, drop tower, swings, teacups, midway booths, staff NPCs | Being built. Merges third. |
-| `feat/city-core` | City phase 1: Downtown and Nightlife Row slice (~400 m × 400 m), cell streaming, facade kit, WASD and joystick, doors into rooms | Being built. Merges fourth. |
-| `feat/speedway` | Speedway and driving plan, executed inline | Started: Task 1 (fixed-step clock) test written. Tasks 1–5 (pure logic) continue now. Tasks 6–8 wait for the merges above. |
+### In flight on 2026-10-16
+
+| Branch                | What                                                                                                                             | State                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `feat/water-park`     | Water Park room, Plaza gate, auto-swimsuit slot in the save, slide ride, lifeguard, cashier and swimmers, screenshots            | Being finished: rebasing onto `main`, carrying the Velvet rename, tests and screenshots. Merges first.                     |
+| `feat/npc-lines`      | `src/game/dialogue/`: situation-keyed line banks for 18 roles, a picker that avoids recent repeats, a banned-word test           | Being built. Merges second.                                                                                                |
+| `feat/amusement-park` | Night carnival: ferris wheel and roller coaster (rideable), carousel, drop tower, swings, teacups, midway booths, staff NPCs     | Being built. Merges third.                                                                                                 |
+| `feat/city-core`      | City phase 1: Downtown and Nightlife Row slice (~400 m × 400 m), cell streaming, facade kit, WASD and joystick, doors into rooms | Being built. Merges fourth.                                                                                                |
+| `feat/speedway`       | Speedway and driving plan, executed inline                                                                                       | Started: Task 1 (fixed-step clock) test written. Tasks 1–5 (pure logic) continue now. Tasks 6–8 wait for the merges above. |
 
 ---
 
@@ -95,7 +98,7 @@ The look is maximalist: dense, layered, glowing, colourful, with constant small 
 ### Server (when multiplayer is wired)
 
 - Each room copy and each city region is its own Durable Object, with caps and numbered copies.
-- Players near a region border also receive neighbouring players (interest management).
+- Players near a region border also receive neighboring players (interest management).
 - The server enforces chat effects, home ownership, jail state and moderation.
 
 ### Save and schema changes the later systems need
@@ -111,7 +114,7 @@ Today the save is `SaveV1`: name, look and settings, client-only. The Water Park
 | `identity` (pronouns, accessibility items)                                      | M4            | client save                                      | Shown on the profile card.                                    |
 | `cars` (owned ids, paint, rims, wrap, tint, underglow, parked location, locked) | M2, M4        | client save, then the server                     | Theft needs the server.                                       |
 | `home` (apartment id, neighborhood, decor layout, door locked)                  | M6            | server                                           | Break-ins need server ownership.                              |
-| `jail` (sentence end, bail amount, offence) and `storeBans`                     | M6            | server                                           | Must not be client-skippable once online.                     |
+| `jail` (sentence end, bail amount, offense) and `storeBans`                     | M6            | server                                           | Must not be client-skippable once online.                     |
 | `buzz` (drunk, high, trip levels with decay timestamps)                         | M3, M10       | client, with chat effects enforced by the server | Never punishing.                                              |
 | `relationships` (friends, blocks, mutes)                                        | M9            | server                                           | Blocks already exist in the online spec.                      |
 | `birthdate` (locked) and the 18+ flag                                           | M10           | server only                                      | The birthdate is never stored on the client.                  |
@@ -139,7 +142,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - **Dialogue system**, from "a ton of different lines they could say in each possible situation" and "no AI": `src/game/dialogue/` with banks per role and situation, placeholders, weights, conditions and recent-line skipping. About 1500 lines to start.
   - **City core (city phase 1)**, from "GTA": the Downtown and Nightlife Row slice, cell streaming, a modular facade kit with LOD, WASD/arrows/touch joystick, footprint collision and the Velvet Room door on the street.
 - **Dependencies:** M0.
-- **Modules:** `src/game/waterPark.ts`, `src/game/amusementPark.ts`, `src/game/dialogue/`, `src/game/city/`, `src/client/rooms/WaterPark.tsx` and `waterpark/`, `src/client/rooms/AmusementPark.tsx` and `amusementpark/`, `src/client/city/`.
+- **Modules:** `src/game/waterPark.ts` (now `src/game/venues/water/waterPark.ts`), `src/game/amusementPark.ts`, `src/game/dialogue/`, `src/game/city/`, `src/client/rooms/WaterPark.tsx` (now `src/client/rooms/water/WaterPark.tsx`) and `waterpark/`, `src/client/rooms/AmusementPark.tsx` (now `src/client/rooms/water/AmusementPark.tsx`) and `amusementpark/`, `src/client/city/`.
 - **Tests:**
   - Unit: room data, ride paths, swimsuit save migration, line banks (no empty situations, valid placeholders, banned words), picker determinism, city graph integrity (doors target real rooms, roads connect, no overlaps).
   - Playwright: reach each venue, swimsuit is on, ride starts, city walk with keys.
@@ -164,7 +167,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - `src/game/driving/` (`fixedStep.ts`, `car.ts`, `roster.ts`)
   - `src/game/speedway/` (`track.ts`, `laps.ts`, `bots.ts`, `race.ts`, `bumper.ts`, `spots.ts`)
   - `src/game/city/traffic/traffic.ts`
-  - `src/client/rooms/Speedway.tsx` and `speedway/`
+  - `src/client/rooms/Speedway.tsx` (now `src/client/rooms/activities/Speedway.tsx`) and `speedway/`
   - `src/client/city/vehicles/`
 - **Tests:** everything in the Speedway plan, plus traffic tests (cars stop at intersections, yield to the player, never leave lanes) and a Playwright drive on a city street.
 - **Screenshots:** `speedway-{grid,racing,bumper,mobile}.png`, `city-driving.png`.
@@ -178,12 +181,12 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - From "several clubs" and "dance": a main dance club, a Y2K pop club, a techno warehouse, a Latin night club, the lesbian bar's dance floor, a rooftop bar, a karaoke bar, an arcade bar, a speakeasy, and the existing Velvet Room. Club interiors are rooms behind street doors.
   - From "be able to dance": a dance picker with two-step, body roll, hair flip, Y2K shuffle, voguing, twerk and slow dance. Beat tiles give an optional streak glow. Couple dances work for any two dolls, and work with NPCs until multiplayer exists. Dance moves are animation data.
   - From "NPCs such as body guards, cashier, so that it doesn't feel lonely": bouncers, DJs, bartenders, club dancers, coat check, servers and regulars, all using the dialogue banks. The bartender offers a drink action.
-  - From "weed and alcohol, makes u feel drunk", free props: alcohol in the main world. A buzz meter with decay. Drunk camera sway, edge blur, wobbly walk, chat letter-stretching and warmer, muffled music. An intensity setting (off, low, full); reduced motion keeps only colour and audio changes; no strobing. Weed waits for M10.
+  - From "weed and alcohol, makes u feel drunk", free props: alcohol in the main world. A buzz meter with decay. Drunk camera sway, edge blur, wobbly walk, chat letter-stretching and warmer, muffled music. An intensity setting (off, low, full); reduced motion keeps only color and audio changes; no strobing. Weed waits for M10.
   - From "sapphic / lesbian themes": the lesbian bar with its own look, playlist, regulars, posters, signage and menu. Pride and lesbian sunset flags as decor. Couple emotes (holding hands, forehead kiss, piggyback). Sapphic neon-sign puns. A pride night event at the dance club.
   - Games: Bassline launched from the dance club's DJ booth, Last Call launched from the rooftop bar, plus karaoke, dance battle, trivia night, card table and match-3, landing one per batch.
   - From "launch minigames from the world": hotspots that open the 2D overlays.
 - **Dependencies:** M1 (city doors, dialogue). The drunk chat effect becomes server-enforced in M9.
-- **Modules:** `src/game/effects/buzz.ts`, `src/game/dance/`, `src/client/rooms/nightlife/<venue>/`, `src/client/effects/` (post-processing for sway and blur), `src/client/ui/DancePicker.tsx`, and new minigames in `src/minigames/<game>/`.
+- **Modules:** `src/game/effects/buzz.ts`, `src/game/dance/`, `src/client/rooms/nightlife/<venue>/`, `src/client/effects/` (post-processing for sway and blur), `src/client/ui/DancePicker.tsx` (now `src/client/ui/panels/DancePicker.tsx`), and new minigames in `src/minigames/<game>/`.
 - **Tests:**
   - Unit: buzz decay, cap, water and food reduction, chat distortion that is deterministic for a seed, dance clip data.
   - Playwright: enter a club from the street, dance, drink, the effect is visible, reduced motion removes the sway, a minigame launches from its hotspot.
@@ -199,15 +202,15 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - From "malls, a variety of stores, thrift shops": the Y2K mega-mall (atrium, escalators, fountain, food court, arcade, photo-sticker booth, cinema), an outdoor luxury street, and the dead-mall secret (built in M8 Suburbia). Fashion boutiques by style, shoes, sneakers, jewelry, handbags, hats and wigs, sunglasses, a phone and gadget store with Y2K flip phones, a record store, a bookstore, a toy store, a crystal and tarot shop, a flower shop, a party store, a bridal boutique, sports gear, a plant shop, a pet shop, furniture and decor, perfume, a tattoo and piercing studio, and a liquor store. The smoke shop is 18+, so it ships in M10.
   - Thrift and vintage: daily random restocks, rare one-offs, a vintage Y2K boutique, a weekend flea market, a consignment resale shop, and a swap rack that trades with NPCs until M9.
   - From "makeup / beauty supply shop": a Sephora-style store under an original name with swatch-on-doll testers; a beauty supply store (wigs, bundles, braiding hair, edge control, bonnets, lashes, press-ons, dye); K-beauty; a drugstore aisle; a nail polish bar.
-  - From "hair salon": a glam downtown salon, a braiding shop, a barbershop, a Korean perm and colour salon, and a walk-in salon. Live preview before paying. Lash, brow and makeup-artist services.
-  - From "nail salon": a neighborhood nail salon and a luxe studio. Shape, length, colour, finish and art shown on the doll's hands. A nail-painting minigame.
+  - From "hair salon": a glam downtown salon, a braiding shop, a barbershop, a Korean perm and color salon, and a walk-in salon. Live preview before paying. Lash, brow and makeup-artist services.
+  - From "nail salon": a neighborhood nail salon and a luxe studio. Shape, length, color, finish and art shown on the doll's hands. A nail-painting minigame.
   - From "female characters with boobs and butt": body-shape sliders for bust, hips and butt, waist and height. Outfits follow the shape.
   - From "diversity in the characters": the full doll builder range in the content spec's Diverse characters section. That covers skin tones and undertones, face, eye, nose and lip shapes, freckles, vitiligo and birthmarks, slim to plus-size bodies, every hair texture and edges, free gender expression and pronouns, glasses, hearing aids, a wheelchair that works everywhere, prosthetics, hijabs and head wraps, bindis and turbans.
   - From "grocery store": a supermarket, a Filipino grocery (original name), an Asian supermarket (original name), a farmers market and a bodega with a cat. Groceries stock the apartment kitchen in M6.
   - Car shop and customization garage (paint, rims, wraps including pride wraps, tint, underglow) for the M2 cars.
   - Pets go home from the pet shop. Pets and the lion theme are low priority, so pets stay cosmetic companions.
 - **Dependencies:** M1 (city, dialogue), M2 (cars).
-- **Modules:** `src/game/economy/` (wallet, prices, receipts), `src/game/shop/` (catalogue, try-on, restock seeded by date), `src/game/look.ts` (body and identity fields), `src/game/save.ts` (v2 migration), `src/client/rooms/shops/`, `src/client/rooms/salon/`, `src/client/ui/Closet*`, `src/minigames/nailPainting/`.
+- **Modules:** `src/game/economy/` (wallet, prices, receipts), `src/game/shop/` (catalogue, try-on, restock seeded by date), `src/game/look.ts` (now `src/game/avatar/look.ts`) (body and identity fields), `src/game/save.ts` (v2 migration), `src/client/rooms/shops/`, `src/client/rooms/salon/`, `src/client/ui/Closet*`, `src/minigames/nailPainting/`.
 - **Tests:**
   - Unit: coin balance can never go negative; a purchase adds ownership exactly once; the thrift restock is deterministic per day; save v1→v2 migration and round trip; body slider clamping; every catalogue item has an original name and no banned brand.
   - Playwright: buy, see it in the closet, wear it; salon preview then pay; axe on every shop dialog.
@@ -238,17 +241,17 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - From "neighborhoods", and "players can live in any of them": the player's own apartment in a chosen neighborhood, with the window view and street matching it. Furniture and decor from M4. Cooking with groceries.
   - From "players can break into other players' homes if they leave the door unlocked": door locks start locked; the owner can lock and unlock; an unlocked door can be opened by anyone, with an intruder warning.
   - From "u can use guns in your own home … shoot them or call the police": the home gun. Shooting knocks the intruder out (cartoon, no blood); they wake at the hospital and drop what they carried. Calling the police brings NPC officers who arrest and jail the intruder. Stolen-item return and reporting.
-  - Jail: a cell block, yard, phone, card games and push-ups. A sentence of a few minutes, shortened by good behaviour. Friends visit and post bail.
-  - From "a way to shoplift … some places easier than others … harder consequences": stealth pocketing with NPC and camera sight cones, mirrors, tag alarms, crowd cover and a suspicion meter. Difficulty runs easy, medium or hard by store. Consequences are a warning plus a one-day store ban, a coin fine, or arrest and jail scaled by item value, rising for repeat offences. Stolen items carry a "stolen" tag, and staff can recognise them.
+  - Jail: a cell block, yard, phone, card games and push-ups. A sentence of a few minutes, shortened by good behavior. Friends visit and post bail.
+  - From "a way to shoplift … some places easier than others … harder consequences": stealth pocketing with NPC and camera sight cones, mirrors, tag alarms, crowd cover and a suspicion meter. Difficulty runs easy, medium or hard by store. Consequences are a warning plus a one-day store ban, a coin fine, or arrest and jail scaled by item value, rising for repeat offenses. Stolen items carry a "stolen" tag, and staff can recognize them.
   - Car theft for unlocked cars, with police recovery.
   - Safety rules: homes lock themselves while the owner is offline, blocked players can never enter, and repeated break-ins trigger an automatic block and a report.
 - **Dependencies:**
   - Shoplifting, the jail and police NPCs and the single-player apartment can ship before M9.
   - Player-vs-player break-ins, car theft between players and friend bail need M9 (server-owned homes and items).
-  - Split M6 into **M6a** (single-player: apartment, decorating, shoplifting, jail, police) and **M6b** (after M9: break-ins, home defence, friend bail, car theft).
+  - Split M6 into **M6a** (single-player: apartment, decorating, shoplifting, jail, police) and **M6b** (after M9: break-ins, home defense, friend bail, car theft).
 - **Modules:** `src/game/home/`, `src/game/crime/` (stealth, suspicion, penalties), `src/game/police/`, `src/game/jail/`, `src/client/rooms/home/`, `src/client/rooms/jail/`, `server/src/homes.ts` (M6b), and new D1 tables for homes and items (M6b).
 - **Tests:**
-  - Unit: sight-cone detection; suspicion meter rules; penalty table by store and value; repeat-offence scaling; jail timer and bail; the lock state machine; the offline auto-lock; the block preventing entry; harassment auto-block.
+  - Unit: sight-cone detection; suspicion meter rules; penalty table by store and value; repeat-offense scaling; jail timer and bail; the lock state machine; the offline auto-lock; the block preventing entry; harassment auto-block.
   - Playwright: shoplift at the bodega (pass) and at the jewelry store (caught, jailed, pay bail); decorate the apartment.
 - **Size:** XL (M6a L, M6b L).
 - **Done when:** M6a works offline; M6b works between two real clients in the smoke test.
@@ -305,7 +308,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - Chat with the server-enforced drunk effect. Friends, presence, block, mute and report everywhere, plus admin tools.
   - Multiplayer versions of the roster games.
   - Server-owned items for the player-to-player swap rack.
-  - M6b (break-ins, home defence, friend bail, car theft).
+  - M6b (break-ins, home defense, friend bail, car theft).
 - **Dependencies:** M1 to M8 content. The `server/` foundation from M0.
 - **Modules:** `src/client/net/` (React binding of `src/net/client/`), `server/src/regions.ts`, `server/src/items.ts`, new D1 migrations.
 - **Tests:**
@@ -321,8 +324,8 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
 - **Goal:** the second age tier, which ships only after the age gate.
 - **Features:**
   - From the decided two tiers and "worry about age verification later": a birthdate entered at signup and locked on the server. Under 16 cannot create an account. The 18+ area unlocks automatically on the player's 18th birthday. Guests never see 18+ content.
-  - From "weed… makes u feel high", free props, 18+ only: a weed lounge, plus the smoke shop, with the high effect: shifting colours, soft glow, slight slow motion, motion trails, dreamy reverb, a munchies bubble and giggle emotes.
-  - From "i want shrooms": the psychedelic trip, with breathing surfaces, rainbow colour cycling, crawling patterns, swaying plants and lamps, whimsical NPC bubbles and a swirling audio filter. No strobing. Reduced motion keeps only colour and audio.
+  - From "weed… makes u feel high", free props, 18+ only: a weed lounge, plus the smoke shop, with the high effect: shifting colors, soft glow, slight slow motion, motion trails, dreamy reverb, a munchies bubble and giggle emotes.
+  - From "i want shrooms": the psychedelic trip, with breathing surfaces, rainbow color cycling, crawling patterns, swaying plants and lamps, whimsical NPC bubbles and a swirling audio filter. No strobing. Reduced motion keeps only color and audio.
   - From "Lanmaoa asiatica… little people, such as elves": tiny elves marching, climbing, riding drinks, dancing and scattering, visible only on the player's own screen and never mentioned in the UI. It grows in the Park and Gardens grove and is sold at the Yunnan hot-pot stall.
   - From "a strip club and massage parlor (with happy endings)… secret… dont cater towards men… lesbians but open to anyone":
     - The strip club sits behind the speakeasy's unmarked door, reached with a bartender password.
@@ -704,7 +707,7 @@ Every venue in the content spec, grouped and assigned to a milestone. Tick a lin
 - [ ] Glam salon
 - [ ] Braiding shop
 - [ ] Barbershop
-- [ ] Korean perm and colour salon
+- [ ] Korean perm and color salon
 - [ ] Walk-in salon
 - [ ] Neighborhood nail salon
 - [ ] Luxe nail studio

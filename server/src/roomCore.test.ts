@@ -1822,3 +1822,139 @@ test("a look with a long wear code does not break joining for others", () => {
   assert.equal(second.result.ok, true);
   assert.equal(room.occupancy(), 2);
 });
+
+const battleStart = (opponentId: string, mode: "battle" | "duet" = "battle") =>
+  encodeClientMessage({ type: "battle-start", opponentId, mode });
+const battleVote = (battleId: number, pick: "a" | "b") =>
+  encodeClientMessage({ type: "battle-vote", battleId, pick });
+const battleReact = (battleId: number, kind: "fire" | "slay" | "encore") =>
+  encodeClientMessage({ type: "battle-react", battleId, kind });
+const battleEnd = (battleId: number, perf: number) =>
+  encodeClientMessage({ type: "battle-end", battleId, perf });
+
+test("dance battle runs only in pulse/roller-rink, snapshots eligible voters, rejects bad votes, and closes cleanly", () => {
+  const wrongRoom = setup(undefined, "catwalk");
+  const wA = wrongRoom.join("a");
+  wrongRoom.join("b");
+  wrongRoom.room.handle("a", battleStart("b"));
+  assert.deepEqual(ofType(wA.received, "battle-state"), []);
+
+  const { room, clock, join } = setup(undefined, "pulse");
+  const a = join("a");
+  const b = join("b");
+  join("c");
+  join("d");
+  const blocked = join("x");
+  room.block("a", "x");
+  room.block("b", "x");
+
+  room.handle("a", battleStart("b", "battle"));
+  // Second concurrent battle is ignored.
+  room.handle("c", battleStart("d", "battle"));
+  assert.deepEqual(ofType(a.received, "battle-state"), [
+    {
+      type: "battle-state",
+      roomId: "pulse",
+      battleId: 1,
+      a: "a",
+      b: "b",
+      mode: "battle",
+      startedAt: clock.t,
+      eligibleCount: 2,
+    },
+  ]);
+  assert.deepEqual(ofType(blocked.received, "battle-state"), []);
+
+  // Late joiner cannot vote.
+  const late = join("late");
+  room.handle("late", battleVote(1, "a"));
+  // Self-votes and duplicate votes are dropped silently.
+  room.handle("a", battleVote(1, "a"));
+  room.handle("b", battleVote(1, "b"));
+  room.handle("c", battleVote(1, "a"));
+  room.handle("c", battleVote(1, "b"));
+  room.handle("d", battleVote(1, "b"));
+  room.handle("x", battleVote(1, "a"));
+  // Reactions broadcast without sender id.
+  room.handle("c", battleReact(1, "fire"));
+  assert.deepEqual(ofType(a.received, "battle-react"), [
+    { type: "battle-react", roomId: "pulse", battleId: 1, kind: "fire" },
+  ]);
+
+  // One battler ending does not close yet; both ending broadcasts verdict.
+  room.handle("a", battleEnd(1, 80));
+  assert.deepEqual(ofType(a.received, "battle-verdict"), []);
+  room.handle("b", battleEnd(1, 72));
+  assert.deepEqual(ofType(a.received, "battle-verdict"), [
+    {
+      type: "battle-verdict",
+      roomId: "pulse",
+      battleId: 1,
+      votesA: 1,
+      votesB: 1,
+      voters: 2,
+      reactions: 1,
+    },
+  ]);
+  assert.deepEqual(ofType(b.received, "battle-verdict").length, 1);
+  assert.deepEqual(ofType(late.received, "battle-verdict"), []);
+});
+
+test("dance battle expires lazily after 50 s and closes when a battler leaves", () => {
+  const { room, clock, join } = setup(undefined, "roller-rink");
+  const a = join("a");
+  const b = join("b");
+  join("c");
+
+  room.handle("a", battleStart("b", "duet"));
+  room.handle("c", battleVote(1, "a"));
+  clock.t = 50_000;
+  room.handle("c", emote("wave"));
+  assert.deepEqual(ofType(a.received, "battle-verdict"), [
+    {
+      type: "battle-verdict",
+      roomId: "roller-rink",
+      battleId: 1,
+      votesA: 1,
+      votesB: 0,
+      voters: 1,
+      reactions: 0,
+    },
+  ]);
+
+  a.received.length = 0;
+  b.received.length = 0;
+  room.handle("a", battleStart("b", "battle"));
+  room.leave("a");
+  assert.deepEqual(ofType(b.received, "battle-verdict"), [
+    {
+      type: "battle-verdict",
+      roomId: "roller-rink",
+      battleId: 2,
+      votesA: 0,
+      votesB: 0,
+      voters: 1,
+      reactions: 0,
+    },
+  ]);
+
+  // Guard branches: missing/self opponent, wrong battleId, non-battler end, blocked react, rate limit.
+  room.handle("a", battleStart("missing"));
+  room.handle("b", battleStart("b"));
+  room.handle("b", battleVote(99, "a"));
+  room.handle("b", battleReact(99, "fire"));
+  room.handle("b", battleEnd(99, 50));
+
+  join("a");
+  const blocked = join("x");
+  room.block("a", "x");
+  room.block("b", "x");
+  room.handle("a", battleStart("b", "battle"));
+  room.handle("x", battleReact(3, "slay"));
+  assert.deepEqual(ofType(blocked.received, "battle-react"), []);
+  room.handle("x", battleEnd(3, 100));
+  // Both real battlers still close cleanly; a third start hits BATTLE_LIMIT (burst 2).
+  room.handle("a", battleEnd(3, 60));
+  room.handle("b", battleEnd(3, 65));
+  assert.equal(ofType(b.received, "battle-verdict").length, 2);
+});

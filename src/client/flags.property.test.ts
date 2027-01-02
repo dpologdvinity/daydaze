@@ -80,6 +80,7 @@ function assertValidFlags(search: string) {
       flags.heistend === "caught" ||
       flags.heistend === "escape",
   );
+  assert.ok(flags.contest === null || flags.contest === "marina-derby");
 }
 
 test("readFlags never throws on arbitrary query strings and enforces all bounds", async () => {
@@ -173,6 +174,7 @@ const RECOGNIZED_FLAG_KEYS = [
   "height",
   "cam",
   "heistend",
+  "contest",
 ] as const;
 
 const flagValueArb = fc.oneof(

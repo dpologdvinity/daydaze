@@ -1,7 +1,7 @@
 # 3D Client Foundation
 
 Date: 2026-10-14
-Status: Approved for implementation under the user's overnight autonomy instruction ("make as much progress as possible without asking"). Every decision the user did not make is marked **Assumption** so it can be reviewed in the morning.
+Status: implemented (the client lives in `src/client/`, rules in `src/game/`; the layout below is the original plan, see `AGENTS.md` for the current layout). Approved for implementation under the user's overnight autonomy instruction ("make as much progress as possible without asking"). Every decision the user did not make is marked **Assumption** so it can be reviewed in the morning.
 
 ## Goal
 
@@ -12,7 +12,7 @@ This spec covers the single-player client only. Multiplayer is covered by `2026-
 ## Decisions
 
 - Stack: Vite, React 19, TypeScript strict, three.js 0.186, React Three Fiber 9, drei 10, @react-three/postprocessing 3. These match the prototype.
-- The prototype in `archive/prototypes/3d-lounge/` is reference code. It is ported, cleaned and split into modules, not imported directly.
+- The prototype in `archive/prototypes/3d-lounge/` (since removed) was reference code. It is ported, cleaned and split into modules, not imported directly.
 - **Assumption:** first playable slice is two rooms joined by portals: the Velvet Room lounge (from the prototype) and Daydaze Plaza, an outdoor night street hub with neon storefronts that later leads to clubs, bars and minigames.
 - **Assumption:** the camera is a third-person orbit camera that follows the player, with limited pitch and zoom, matching the prototype. Players move by tapping or clicking the floor, or with WASD and arrow keys.
 - **Assumption:** the player's look and settings save to `localStorage` under `daydaze-save-v1`, validated on load. Coins, inventory and the shop come in a later spec.
@@ -101,8 +101,8 @@ The registry lists both rooms. Unit tests check that every spawn and every porta
 
 ## Testing
 
-- Unit (Node test runner, RED-GREEN): `look.ts`, `save.ts`, `walk.ts`, `portals.ts`, and room registry consistency.
-- Browser (Playwright, one spec `tests/client.spec.ts`), run with `?quality=low` because headless WebGL uses SwiftShader on the CPU:
+- Unit (Node test runner, RED-GREEN): `look.ts` (now `src/game/avatar/look.ts`), `save.ts`, `walk.ts`, `portals.ts`, and room registry consistency.
+- Browser (Playwright, one spec `tests/client.spec.ts` (now the `e2e/*.spec.ts` files)), run with `?quality=low` because headless WebGL uses SwiftShader on the CPU:
   - the page loads with no page errors and the canvas mounts;
   - changing the hair style in the closet persists across a reload;
   - pressing the "To the Plaza" debug button (exposed only with `?debug=1`) moves the player to the Plaza and updates the HUD title;

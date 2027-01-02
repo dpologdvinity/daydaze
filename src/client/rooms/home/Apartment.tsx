@@ -707,33 +707,62 @@ function Walls() {
   );
 }
 
-/** The latest fired ceramic has its own shelf beside the window. Publishes the
- * piece's target to the canvas's `data-pottery-piece` for browser tests. */
+/** Slot offsets inside the two-tier apartment pottery shelf (4 per plank).
+ * `width = 0.95` fits between the back window curtain (x = 0.0) and the first
+ * poster (x = 1.05); at scale 0.17 the widest bowl is 0.204 m across (less than
+ * the 0.22 m slot spacing) and the tallest vase is 0.204 m high (clear of the
+ * upper shelf starting at y = 0.36). */
+const SHELF_SLOT_X = [-0.33, -0.11, 0.11, 0.33] as const;
+const SHELF_TIER_Y = [0, 0.5] as const;
+const SHELF_POT_SCALE = 0.17;
+
+/** All fired ceramics (`pots`, up to SHELF_CAP = 8) arranged across one or two
+ * shelves beside the window. Publishes the newest piece's target to
+ * `data-pottery-piece` and the shelf count to `data-shelf-pots` for tests. */
 function PotteryShelf() {
-  const { saved } = pottery.use();
+  const { pots } = pottery.use();
   const { gl } = useThree();
   useEffect(() => {
-    if (saved) gl.domElement.dataset.potteryPiece = saved.target;
+    const latest = pots.at(-1);
+    if (latest) {
+      gl.domElement.dataset.potteryPiece = latest.target;
+      gl.domElement.dataset.shelfPots = String(pots.length);
+    }
     return () => {
       delete gl.domElement.dataset.potteryPiece;
+      delete gl.domElement.dataset.shelfPots;
     };
-  }, [saved, gl]);
-  if (!saved) return null;
+  }, [pots, gl]);
+  if (pots.length === 0) return null;
+  const tiers = pots.length > 4 ? [0, 1] : [0];
   return (
-    <group position={[0.3, 1.35, -2.65]} name="apartment-pottery">
+    <group position={[0.5, 1.35, -2.8]} name="apartment-pottery">
       <Suspense fallback={null}>
-        <Prop
-          model="wall-shelf"
-          dir="home"
-          width={1.2}
-          depth={0.5}
-          height={0.2}
-          position={[0, -0.1, 0]}
-        />
+        {tiers.map((tier) => (
+          <Prop
+            key={tier}
+            model="wall-shelf"
+            dir="home"
+            width={0.95}
+            depth={0.4}
+            height={0.29}
+            position={[0, SHELF_TIER_Y[tier] - 0.14, 0]}
+          />
+        ))}
       </Suspense>
-      <group scale={0.55}>
-        <PotMesh clay={saved.clay} color={saved.glaze} />
-      </group>
+      {pots.map((pot, i) => {
+        const tier = Math.floor(i / 4);
+        const slot = i % 4;
+        return (
+          <group
+            key={`${i}-${pot.target}-${pot.glaze}-${pot.score}`}
+            position={[SHELF_SLOT_X[slot], SHELF_TIER_Y[tier], 0]}
+            scale={SHELF_POT_SCALE}
+          >
+            <PotMesh clay={pot.clay} color={pot.glaze} />
+          </group>
+        );
+      })}
     </group>
   );
 }

@@ -1,5 +1,7 @@
 # Crop mastery and rare harvests
 
+Status: done (PR #1401, issue #1371; detailed crop models in PR #1473).
+
 Issue [#1371](https://github.com/dpologdvinity/daydaze/issues/1371), the second
 child of #269.
 

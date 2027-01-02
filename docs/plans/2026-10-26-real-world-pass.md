@@ -1,5 +1,7 @@
 # Plan: the real-world pass (2026-10-26)
 
+Status: mostly done. Handoffs 2-4 below list what merged by 2026-11-06, and [the 2026-11-11 handoff](2026-11-11-handoff.md) picks up after that. The open-branch lists in the handoffs are historical: check `git log` for what landed.
+
 **Why:** the owner's second round of play-test notes, after the deploy-gate
 pass (`docs/plans/2026-10-26-deploy-gate.md`):
 
@@ -190,7 +192,7 @@ Each builds on what exists where it can; packs from the asset map above.
 - **Uncommitted on main (street trees, work in progress):**
   `src/game/city/plan.ts` + `plan.test.ts` (TreeSpot / `plan.trees`,
   `TREE_VARIANTS`; tests green), `src/client/city/street/CityTrees.tsx` + its use in
-  `CityScene.tsx`, `scripts/import-nature.sh`, `art/nature/nature_lod.py`,
+  `CityScene.tsx`, `scripts/import-nature.sh` (now `scripts/imports/import-nature.sh`), `art/nature/nature_lod.py`,
   `public/models/nature/*.glb`. Problem being fixed: the city-day shot hit
   410745 tris on low because the kit's trees are 3.5-6.3k tris each and
   gltf-transform simplify can't merge leaf cards. Fix in progress:

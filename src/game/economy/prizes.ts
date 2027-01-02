@@ -16,6 +16,8 @@ export const PRIZE_GAMES = [
   "skate",
   "gymnastics",
   "dance-off",
+  "dance-battle",
+  "dance-duet",
   "fishing",
   "tennis",
   "siren-song",
@@ -348,6 +350,18 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
   "fit-check": {
     label: "Fit check",
     room: "catwalk",
+    grades: [85, 70, 55],
+    format: (s) => String(s),
+  },
+  "dance-battle": {
+    label: "Dance battle",
+    room: "pulse",
+    grades: [85, 70, 55],
+    format: (s) => String(s),
+  },
+  "dance-duet": {
+    label: "Dance duet",
+    room: "pulse",
     grades: [85, 70, 55],
     format: (s) => String(s),
   },

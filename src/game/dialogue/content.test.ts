@@ -38,6 +38,8 @@ const MIN_TOTAL_LINES = 1500;
 const DRUG_SITUATIONS = new Set<DialogueSituation>([
   "state-high",
   "state-tripping",
+  "state-rolling",
+  "state-wired",
 ]);
 
 // Patterns avoid spelling out slurs and brand names in full where a stem works.
@@ -180,7 +182,7 @@ for (const role of ROLE_IDS) {
     }
   });
 
-  test(`${role} avoids banned brands, slurs and drug words outside the high and tripping situations`, () => {
+  test(`${role} avoids banned brands, slurs and drug words outside the drug state situations`, () => {
     for (const [situation, entries] of entriesOf(LINE_BANKS[role])) {
       for (const entry of entries) {
         const text = textOf(entry);
@@ -399,4 +401,22 @@ test("time-limited lines never leave a situation under 10 lines at any hour", ()
       }
     }
   assert.deepEqual(short, []);
+});
+
+test("extended state-high banks have 10+ lines with zoning-out mid-sentence talk", () => {
+  for (const role of [
+    "snack-cashier",
+    "regular",
+    "ride-operator",
+    "lifeguard",
+    "club-dancer",
+  ] as const) {
+    const entries = LINE_BANKS[role]["state-high"] ?? [];
+    assert.ok(entries.length >= 10, `${role}: ${entries.length} lines`);
+    const zoningOut = entries.filter((entry) => textOf(entry).includes("..."));
+    assert.ok(
+      zoningOut.length >= 3,
+      `${role}: only ${zoningOut.length} zoning-out lines`,
+    );
+  }
 });

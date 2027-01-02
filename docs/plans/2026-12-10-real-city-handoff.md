@@ -1,5 +1,9 @@
 # Real city handoff (2026-12-10)
 
+Status: done (merged as PR #768 on 2026-12-13). Later cleanup landed through the `#666` to `#674` issues; `#668`, `#672`, `#673` and `#674` are still open.
+
+Paths since moved (now ...): `src/game/credits.ts` is `src/game/core/credits.ts` (and its test); `src/game/look.ts` is `src/game/avatar/look.ts`; `src/game/fabrics.ts` is `src/game/avatar/fabrics.ts`; `scripts/fetch-fabrics.ts` is `scripts/assets/fetch-fabrics.ts`; `scripts/import-cars.sh` is `scripts/imports/import-cars.sh`; `pulse/Decor.tsx` is `src/client/rooms/nightlife/pulse/Decor.tsx`; `tests/dream-city.spec.ts` is under `e2e/`. `DreamBuildings.tsx`, `FacadeDetail.tsx`, `KitSet.tsx` and `SushiFitout.tsx` no longer exist. `.rc/shot.mjs` and `STEPS-FOR-OWNER.md` are git-excluded.
+
 The owner asked for one thing this session: make Daydaze look like a real
 place, Google Street View real, not a game. This branch (`feat/real-city`)
 is the result: no PR, no tests, no perf work, by instruction. A later model
