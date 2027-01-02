@@ -128,6 +128,13 @@ test("?heistend= parses caught or escape, falls back to null", () => {
   assert.equal(readFlags("").heistend, null);
 });
 
+test("?contest= parses known contest ids, falls back to null", () => {
+  assert.equal(readFlags("?contest=marina-derby").contest, "marina-derby");
+  assert.equal(readFlags("?contest=unknown").contest, null);
+  assert.equal(readFlags("?contest=").contest, null);
+  assert.equal(readFlags("").contest, null);
+});
+
 test("locationSearch returns empty string in Node environment without location", () => {
   assert.equal(typeof location, "undefined");
   assert.equal(locationSearch(), "");
