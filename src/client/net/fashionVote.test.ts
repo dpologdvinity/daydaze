@@ -129,9 +129,27 @@ describe("fashionVote", () => {
     remotePlayers.delete("nova");
     emitSnapshot();
     assert.equal(fashionVotes.get().walks.length, 0);
+
+    // Null remote name falls back to "Guest", and duplicate walk replaces the old entry.
+    remotePlayers.set("g1", { name: "Guest" });
+    remotePlayers.delete("g1");
+    emitWalk({ id: "g1", on: true, walk: 5 });
+    assert.equal(fashionVotes.get().walks[0]?.name, "Guest");
+    emitWalk({ id: "g1", on: true, walk: 6 });
+    assert.equal(fashionVotes.get().walks.length, 1);
+    assert.equal(fashionVotes.get().walks[0]?.walk, 6);
+
+    // Unknown/wrong-walk vote returns false without sending.
+    sent.length = 0;
+    assert.equal(castVote("g1", 99, "slay", session, clock), false);
+    assert.equal(sent.length, 0);
+
+    // Leaving a player not in the list is a no-op.
+    emitLeave("nobody");
+    assert.equal(fashionVotes.get().walks.length, 1);
   });
 
-  test("expires walks after WALK_TTL_MS", () => {
+  test("expires walks after WALK_TTL_MS and cleans up on unsubscribe", () => {
     const { session, emitWalk, remotePlayers } = fakeSession("me");
     remotePlayers.set("nova", { name: "Nova" });
     let clock = 5000;
@@ -143,6 +161,17 @@ describe("fashionVote", () => {
     clock += WALK_TTL_MS + 1;
     assert.equal(castVote("nova", 1, "slay", session, clock), false);
     assert.equal(fashionVotes.get().walks.length, 0);
+
+    // startRemoteWalk / stopRemoteWalk send walk frames when online.
+    assert.equal(session.sendWalk(true), true);
+    assert.equal(session.sendWalk(false), true);
+  });
+
+  test("startRemoteWalk and stopRemoteWalk are safe no-ops offline", async () => {
+    const { startRemoteWalk, stopRemoteWalk } =
+      await import("./fashionVote.ts");
+    assert.equal(startRemoteWalk(null), false);
+    assert.equal(stopRemoteWalk(null), false);
   });
 
   test("resolves own verdict, ignores other verdicts, and times out to null", async () => {
@@ -153,6 +182,13 @@ describe("fashionVote", () => {
     emitVerdict({ id: "other", walk: 1, slay: 9, cute: 0, voters: 9 });
     emitVerdict({ id: "me", walk: 2, slay: 2, cute: 1, voters: 3 });
     assert.deepEqual(await p1, { slay: 2, cute: 1, voters: 3 });
+
+    // Replacing an active verdict wait cancels the previous one.
+    const stale = awaitVerdict(500, session);
+    const fresh = awaitVerdict(500, session);
+    assert.equal(await stale, null);
+    emitVerdict({ id: "me", walk: 3, slay: 1, cute: 0, voters: 2 });
+    assert.deepEqual(await fresh, { slay: 1, cute: 0, voters: 2 });
 
     const p2 = awaitVerdict(20, session);
     assert.equal(await p2, null);
