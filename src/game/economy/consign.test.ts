@@ -182,7 +182,10 @@ test("collectConsigned skips pieces exceeding MAX_COINS without using allowance 
 
   // Half-price case: already at allowance, two 80-coin pieces -> half price is 40, fits once.
   const halfSaved: ConsignedSave = {
-    pieces: [makePiece(DAY_100 - 4 * 3_600_000, 80), makePiece(DAY_100 - 3 * 3_600_000, 80)],
+    pieces: [
+      makePiece(DAY_100 - 4 * 3_600_000, 80),
+      makePiece(DAY_100 - 3 * 3_600_000, 80),
+    ],
     day: 100,
     collected: CONSIGN_FULL_PAY_SALES,
   };

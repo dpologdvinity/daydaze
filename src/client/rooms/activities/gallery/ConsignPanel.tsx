@@ -91,9 +91,7 @@ export function ConsignPanel(): JSX.Element {
   const handleConsign = (index: number) => {
     const piece = listPotForConsignment(index, consignNow());
     if (!piece) return;
-    setNote(
-      `Listed ${potLabel(piece.pot)} for ${piece.price} coins.`,
-    );
+    setNote(`Listed ${potLabel(piece.pot)} for ${piece.price} coins.`);
     say("action-selling");
   };
 

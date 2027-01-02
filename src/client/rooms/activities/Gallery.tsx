@@ -564,7 +564,13 @@ const VISITOR: Look = {
 };
 
 /** One consignment plinth label card facing east into the room. */
-function ConsignCard({ piece, now }: { piece: Consignment; now: number }): JSX.Element {
+function ConsignCard({
+  piece,
+  now,
+}: {
+  piece: Consignment;
+  now: number;
+}): JSX.Element {
   const sold = isSold(piece, now);
   const tex = useMemo(
     () =>

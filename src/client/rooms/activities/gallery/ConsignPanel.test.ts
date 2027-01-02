@@ -3,7 +3,10 @@
 // updates data-consigned-sold.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
-import { freshClay, type FiredPot } from "../../../../game/minigames/pottery.ts";
+import {
+  freshClay,
+  type FiredPot,
+} from "../../../../game/minigames/pottery.ts";
 import { installDom } from "../../../test-dom.ts";
 
 import type { GalleryConsignCommit } from "./consignSession.ts";
@@ -54,7 +57,10 @@ describe("ConsignPanel", () => {
     const panel = view.getByLabelText("Gallery 44 consignment");
     assert.equal(panel.getAttribute("data-consigned"), "0");
     assert.equal(panel.getAttribute("data-consigned-sold"), "0");
-    assert.match(view.container.textContent ?? "", /No fired pots on your shelf/);
+    assert.match(
+      view.container.textContent ?? "",
+      /No fired pots on your shelf/,
+    );
   });
 
   test("consigning moves pot off the shelf and updates data-consigned", () => {
@@ -84,7 +90,9 @@ describe("ConsignPanel", () => {
     session.galleryConsign.set({
       pots: [],
       consigned: {
-        pieces: [{ pot: makePot("bowl", 80), listedAt: pastListedAt, price: 51 }],
+        pieces: [
+          { pot: makePot("bowl", 80), listedAt: pastListedAt, price: 51 },
+        ],
         day: 0,
         collected: 0,
       },

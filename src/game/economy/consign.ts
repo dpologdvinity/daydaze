@@ -1,6 +1,10 @@
 // Gallery 44 pottery consignment save types, validator, pricing, sale timing,
 // and daily-allowance collection rules. Pure.
-import { cleanPot, type FiredPot, type PotTarget } from "../minigames/pottery.ts";
+import {
+  cleanPot,
+  type FiredPot,
+  type PotTarget,
+} from "../minigames/pottery.ts";
 import { MAX_COINS } from "./wallet.ts";
 
 /** Most pieces on consignment at Gallery 44 at once. */
@@ -72,7 +76,9 @@ function saleFraction(listedAt: number): number {
 
 /** Asking price for a fired pot based on its target shape and score (glaze does not affect price). */
 export function askingPrice(pot: FiredPot): number {
-  return PRICE_BASE[pot.target] + Math.round(pot.score * PRICE_SCALE[pot.target]);
+  return (
+    PRICE_BASE[pot.target] + Math.round(pot.score * PRICE_SCALE[pot.target])
+  );
 }
 
 /** Deterministic epoch ms when a consigned piece sells (30–90 min after listing).
