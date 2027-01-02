@@ -149,7 +149,10 @@ export const MAX_SHELF_PLANTS = 6;
 /** Maximum cuttings held in the propagation tray. */
 export const MAX_CUTTINGS = 12;
 /** Maximum propagation receipt IDs kept for duplicate protection. */
-const MAX_RECEIPTS = 48;
+export const MAX_RECEIPTS = 48;
+/** A six-generation propagation lineage fits within these bounded IDs. */
+const MAX_PLANT_ID = 128;
+const MAX_CUTTING_ID = 144;
 
 /** One potted plant on the indoor greenhouse shelf. */
 export type HouseplantInstance = {
@@ -195,6 +198,8 @@ export type PlantShowEntry = {
 
 /** Persisted indoor houseplant collection. */
 export type HouseplantSave = {
+  /** Monotonic local operation count, used to reject older inventory snapshots. */
+  revision?: number;
   plants: HouseplantInstance[];
   cuttings: HouseplantCutting[];
   journal: Partial<Record<HouseplantSpeciesId, BotanicalEntry>>;
@@ -280,7 +285,7 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
       if (
         typeof entry.id !== "string" ||
         entry.id.length === 0 ||
-        entry.id.length > 64 ||
+        entry.id.length > MAX_PLANT_ID ||
         seenPlantIds.has(entry.id)
       )
         continue;
@@ -291,18 +296,24 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
       )
         continue;
       const plantedAt = positiveTime(entry.plantedAt) ?? 1;
-      const wateredAt = positiveTime(entry.wateredAt) ?? plantedAt;
+      const wateredAt = Math.max(
+        plantedAt,
+        positiveTime(entry.wateredAt) ?? plantedAt,
+      );
       const growthMs =
         typeof entry.growthMs === "number" &&
         Number.isFinite(entry.growthMs) &&
         entry.growthMs > 0
-          ? entry.growthMs
+          ? Math.min(
+              HOUSEPLANT_SPECIES[entry.species].growthDurationMs,
+              entry.growthMs,
+            )
           : 0;
       const waterings =
         typeof entry.waterings === "number" &&
         Number.isFinite(entry.waterings) &&
         entry.waterings > 0
-          ? Math.floor(entry.waterings)
+          ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(entry.waterings))
           : 0;
       seenPlantIds.add(entry.id);
       plants.push({
@@ -329,7 +340,7 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
       if (
         typeof entry.id !== "string" ||
         entry.id.length === 0 ||
-        entry.id.length > 96 ||
+        entry.id.length > MAX_CUTTING_ID ||
         seenCuttingIds.has(entry.id)
       )
         continue;
@@ -361,7 +372,7 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
         typeof entry.timesGrown === "number" &&
         Number.isFinite(entry.timesGrown) &&
         entry.timesGrown >= 1
-          ? Math.floor(entry.timesGrown)
+          ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(entry.timesGrown))
           : 1;
       journal[id] = {
         discovered: true,
@@ -377,7 +388,8 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
   if (Array.isArray(raw.propagationReceipts)) {
     for (const r of raw.propagationReceipts) {
       if (propagationReceipts.length >= MAX_RECEIPTS) break;
-      if (typeof r !== "string" || r.length === 0 || r.length > 96) continue;
+      if (typeof r !== "string" || r.length === 0 || r.length > MAX_CUTTING_ID)
+        continue;
       if (seenReceipts.has(r)) continue;
       seenReceipts.add(r);
       propagationReceipts.push(r);
@@ -388,10 +400,12 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
   const seenShowPlants = new Set<string>();
   if (Array.isArray(raw.showEntries)) {
     for (const entry of raw.showEntries) {
+      if (showEntries.length >= MAX_SHELF_PLANTS) break;
       if (!isRecord(entry)) continue;
       if (
         typeof entry.plantId !== "string" ||
         entry.plantId.length === 0 ||
+        entry.plantId.length > MAX_PLANT_ID ||
         seenShowPlants.has(entry.plantId)
       )
         continue;
@@ -428,7 +442,20 @@ export function cleanHouseplants(raw: unknown): HouseplantSave {
     return createDefaultHouseplants();
   }
 
-  return { plants, cuttings, journal, propagationReceipts, showEntries };
+  const revision =
+    typeof raw.revision === "number" &&
+    Number.isSafeInteger(raw.revision) &&
+    raw.revision > 0
+      ? raw.revision
+      : undefined;
+  return {
+    plants,
+    cuttings,
+    journal,
+    propagationReceipts,
+    showEntries,
+    ...(revision ? { revision } : {}),
+  };
 }
 
 /**
@@ -507,6 +534,18 @@ function recordJournal(
   return { ...journal, [species]: next };
 }
 
+/** Increment the operation count for every successful local change. */
+function changed(
+  state: HouseplantSave,
+  patch: Partial<HouseplantSave>,
+): HouseplantSave {
+  return {
+    ...state,
+    ...patch,
+    revision: Math.min(Number.MAX_SAFE_INTEGER, (state.revision ?? 0) + 1),
+  };
+}
+
 /** Waters a plant, banking accrued growth, resetting moisture, and checking rare conditions. */
 export function waterPlant(
   state: HouseplantSave,
@@ -524,9 +563,9 @@ export function waterPlant(
   );
   const nextPlant: HouseplantInstance = {
     ...plant,
-    wateredAt: now,
+    wateredAt: Math.max(plant.wateredAt, now),
     growthMs,
-    waterings: plant.waterings + 1,
+    waterings: Math.min(Number.MAX_SAFE_INTEGER, plant.waterings + 1),
   };
   const g = plantGrowth(nextPlant, now);
   const isRare = evaluateRareVariant(nextPlant, g.stage);
@@ -537,7 +576,7 @@ export function waterPlant(
     ? recordJournal(state.journal, nextPlant.species, { rareDiscovered: true })
     : state.journal;
 
-  return { ...state, plants, journal };
+  return changed(state, { plants, journal });
 }
 
 /** Changes a potted plant's pot choice (non-destructive). */
@@ -549,7 +588,7 @@ export function changePlantPot(
   const idx = state.plants.findIndex((p) => p.id === plantId);
   if (idx < 0) return null;
   const plants = state.plants.map((p, i) => (i === idx ? { ...p, pot } : p));
-  return { ...state, plants };
+  return changed(state, { plants });
 }
 
 /** Moves a potted plant to a different indoor light spot. */
@@ -561,7 +600,7 @@ export function changePlantLight(
   const idx = state.plants.findIndex((p) => p.id === plantId);
   if (idx < 0) return null;
   const plants = state.plants.map((p, i) => (i === idx ? { ...p, light } : p));
-  return { ...state, plants };
+  return changed(state, { plants });
 }
 
 /** True when a plant is mature enough (stage 2+) to yield a propagation cutting. */
@@ -601,14 +640,13 @@ export function takeCutting(
   );
   return {
     cuttingId,
-    state: {
-      ...state,
+    state: changed(state, {
       cuttings: [...state.cuttings, cutting],
       propagationReceipts: nextReceipts,
       journal: recordJournal(state.journal, plant.species, {
         propagated: true,
       }),
-    },
+    }),
   };
 }
 
@@ -623,7 +661,11 @@ export function potCutting(
   if (state.plants.length >= MAX_SHELF_PLANTS) return null;
   const cutting = state.cuttings.find((c) => c.id === cuttingId);
   if (!cutting) return null;
-  const newId = `prop-${cutting.id}`;
+  const inheritedId = `prop-${cutting.id}`;
+  const newId =
+    inheritedId.length <= MAX_PLANT_ID
+      ? inheritedId
+      : `prop-${cutting.species}-${cutting.createdAt}-${state.plants.length}`;
   if (state.plants.some((p) => p.id === newId)) return null;
 
   const plant: HouseplantInstance = {
@@ -642,15 +684,14 @@ export function potCutting(
   const rare = evaluateRareVariant(plant, 0);
   if (rare) plant.rare = true;
 
-  return {
-    ...state,
+  return changed(state, {
     plants: [...state.plants, plant],
     cuttings: state.cuttings.filter((c) => c.id !== cuttingId),
     journal: recordJournal(state.journal, cutting.species, {
       timesGrown: prevTimes + 1,
       ...(rare ? { rareDiscovered: true } : {}),
     }),
-  };
+  });
 }
 
 /**
@@ -677,7 +718,7 @@ export function exchangeCutting(
     createdAt: now,
   };
   const cuttings = state.cuttings.map((c, i) => (i === idx ? swapped : c));
-  return { ...state, cuttings };
+  return changed(state, { cuttings });
 }
 
 /** Adds a new starter plant to an open greenhouse shelf slot. */
@@ -706,13 +747,12 @@ export function acquirePlant(
   return {
     plantId,
     cost: def.cost,
-    state: {
-      ...state,
+    state: changed(state, {
       plants: [...state.plants, plant],
       journal: recordJournal(state.journal, species, {
         timesGrown: prevTimes + 1,
       }),
-    },
+    }),
   };
 }
 
@@ -727,7 +767,11 @@ export function submitPlantShowEntry(
 ): { state: HouseplantSave; entry: PlantShowEntry } | null {
   const plant = state.plants.find((p) => p.id === plantId);
   if (!plant) return null;
-  if (state.showEntries.some((e) => e.plantId === plantId)) return null;
+  if (
+    state.showEntries.length >= MAX_SHELF_PLANTS ||
+    state.showEntries.some((e) => e.plantId === plantId)
+  )
+    return null;
   const g = plantGrowth(plant, now);
   if (!g.mature) return null;
 
@@ -747,10 +791,9 @@ export function submitPlantShowEntry(
   };
   return {
     entry,
-    state: {
-      ...state,
-      showEntries: [...state.showEntries, entry],
-    },
+    state: changed(state, {
+      showEntries: [...state.showEntries, entry].slice(0, MAX_SHELF_PLANTS),
+    }),
   };
 }
 

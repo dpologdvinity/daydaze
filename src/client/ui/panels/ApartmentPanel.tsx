@@ -10,10 +10,7 @@
 import { Panel } from "../kit/index.ts";
 import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
 import { HouseplantPanel } from "../../rooms/home/houseplants/HouseplantPanel.tsx";
-import {
-  createDefaultHouseplants,
-  type HouseplantSave,
-} from "../../../game/hobbies/houseplants.ts";
+import type { HouseplantSave } from "../../../game/hobbies/houseplants.ts";
 import type { CookingRun } from "../../../game/hobbies/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import { collectionsBook } from "../state/collectionsBook.ts";
@@ -77,7 +74,11 @@ export function ApartmentPanel({
   children?: ReactNode;
   save: SaveV1;
   onCook: (run: CookingRun) => void;
-  onHouseplants?: (next: HouseplantSave, coinCost?: number) => void;
+  onHouseplants?: (
+    next: HouseplantSave,
+    coinCost: number,
+    expected: HouseplantSave,
+  ) => void;
 }) {
   // Sub-panels that take over the whole panel while open.
   const [cooking, setCooking] = useState(false);
@@ -196,10 +197,10 @@ export function ApartmentPanel({
     );
   if (ADULT_OK && growing)
     return <GrowPanel onClose={() => setGrowing(false)} />;
-  if (plantsOpen && onHouseplants)
+  if (plantsOpen && onHouseplants && save.houseplants)
     return (
       <HouseplantPanel
-        houseplants={save.houseplants ?? createDefaultHouseplants()}
+        houseplants={save.houseplants}
         coins={save.coins}
         onUpdate={onHouseplants}
         onClose={() => setPlantsOpen(false)}
@@ -238,7 +239,7 @@ export function ApartmentPanel({
       <button type="button" onClick={() => setCooking(true)}>
         Home cooking
       </button>
-      {onHouseplants && (
+      {onHouseplants && save.houseplants && (
         <button type="button" onClick={() => setPlantsOpen(true)}>
           Houseplants & journal
         </button>

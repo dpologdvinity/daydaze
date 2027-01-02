@@ -5,6 +5,7 @@
 // progress badges). Every rule delegates to `src/game/hobbies/houseplants.ts`.
 
 import { useState, type JSX } from "react";
+import { useHouseplantClock } from "./session.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import {
   HOUSEPLANT_LIGHTS,
@@ -42,20 +43,24 @@ export function HouseplantPanel({
 }: {
   houseplants: HouseplantSave;
   coins: number;
-  onUpdate: (next: HouseplantSave, coinCost?: number) => void;
+  onUpdate: (
+    next: HouseplantSave,
+    coinCost: number,
+    expected: HouseplantSave,
+  ) => void;
   onClose: () => void;
 }): JSX.Element {
   const [tab, setTab] = useState<"shelf" | "propagate" | "journal">("shelf");
   const [potChoice, setPotChoice] = useState<HouseplantPotId>("ceramic");
   const [lightChoice, setLightChoice] = useState<HouseplantLightId>("filtered");
   const [note, setNote] = useState("");
-  const now = Date.now();
+  const now = useHouseplantClock();
   const progress = journalProgress(houseplants);
 
   const handleWater = (id: string, name: string) => {
     const next = waterPlant(houseplants, id, Date.now());
     if (!next) return;
-    onUpdate(next);
+    onUpdate(next, 0, houseplants);
     playApartmentCue("switch");
     const updated = next.plants.find((p) => p.id === id);
     const rareNote = updated?.rare
@@ -70,7 +75,7 @@ export function HouseplantPanel({
       setNote(`${name} needs a new growth stage before another cutting.`);
       return;
     }
-    onUpdate(res.state);
+    onUpdate(res.state, 0, houseplants);
     playApartmentCue("move");
     setNote(`Took a cutting from ${name} for the propagation tray.`);
   };
@@ -78,7 +83,7 @@ export function HouseplantPanel({
   const handlePotChange = (id: string, pot: HouseplantPotId) => {
     const next = changePlantPot(houseplants, id, pot);
     if (!next) return;
-    onUpdate(next);
+    onUpdate(next, 0, houseplants);
     playApartmentCue("place");
     setNote(`Repotted into ${HOUSEPLANT_POTS[pot].label}.`);
   };
@@ -86,7 +91,7 @@ export function HouseplantPanel({
   const handleLightChange = (id: string, light: HouseplantLightId) => {
     const next = changePlantLight(houseplants, id, light);
     if (!next) return;
-    onUpdate(next);
+    onUpdate(next, 0, houseplants);
     playApartmentCue("move");
     setNote(`Moved to ${HOUSEPLANT_LIGHTS[light].label}.`);
   };
@@ -97,7 +102,7 @@ export function HouseplantPanel({
       setNote("Only mature plants not yet entered can join the club show.");
       return;
     }
-    onUpdate(res.state);
+    onUpdate(res.state, 0, houseplants);
     playApartmentCue("place");
     setNote(
       `Entered ${name} in the plant club show (score ${res.entry.score}).`,
@@ -121,7 +126,7 @@ export function HouseplantPanel({
       setNote(`Greenhouse shelf is full (${MAX_SHELF_PLANTS} max).`);
       return;
     }
-    onUpdate(res.state, res.cost);
+    onUpdate(res.state, res.cost, houseplants);
     playApartmentCue("place");
     setNote(`Added ${def.name} to your indoor greenhouse.`);
   };
@@ -141,7 +146,7 @@ export function HouseplantPanel({
       setNote(`Greenhouse shelf is full (${MAX_SHELF_PLANTS} max).`);
       return;
     }
-    onUpdate(next);
+    onUpdate(next, 0, houseplants);
     playApartmentCue("place");
     setNote(`Potted ${HOUSEPLANT_SPECIES[species].name} cutting!`);
   };
@@ -155,7 +160,7 @@ export function HouseplantPanel({
       HOUSEPLANT_SPECIES_IDS[(idx + 1) % HOUSEPLANT_SPECIES_IDS.length];
     const next = exchangeCutting(houseplants, cuttingId, target, Date.now());
     if (!next) return;
-    onUpdate(next);
+    onUpdate(next, 0, houseplants);
     playApartmentCue("switch");
     setNote(
       `Exchanged cutting for a ${HOUSEPLANT_SPECIES[target].name} cutting.`,

@@ -21,3 +21,5 @@ The player's apartment and what happens in it: the rented one-bedroom scene, the
 - [`homeCooking/`](homeCooking/README.md): the portable cooking station.
 
 Neighbors: [`../real/civic.ts`](../real/civic.ts) (shared shell helpers), [`../shared/`](../shared/README.md) (floor, props, details, materials) and `src/game/home/` (decor, uses, carry, grow and aquascape rules).
+
+The houseplant shelf starts once on the first visit to your own apartment. The botanical journal, propagation receipts and plant progress persist across reloads and same-account uploads. Your collection is private during apartment visits; club show and cutting exchange are local hobby hooks until live multiplayer support ships.

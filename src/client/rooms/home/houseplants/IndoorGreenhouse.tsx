@@ -14,7 +14,7 @@ import {
   plantGrowth,
   type HouseplantInstance,
 } from "../../../../game/hobbies/houseplants.ts";
-import { houseplantDesk } from "./session.ts";
+import { houseplantDesk, useHouseplantClock } from "./session.ts";
 
 /** East-wall stand placement ([x, y, z] meters), clear of windows and doors. */
 export const GREENHOUSE_STAND_POS = [3.42, 0, 0.9] as const;
@@ -124,18 +124,20 @@ function PottedPlant({
 export function IndoorGreenhouse() {
   const { houseplants } = houseplantDesk.use();
   const { gl } = useThree();
-  const now = Date.now();
-  const rareCount = houseplants.plants.filter((p) => p.rare).length;
+  const now = useHouseplantClock();
+  const count = houseplants?.plants.length ?? 0;
+  const rareCount = houseplants?.plants.filter((p) => p.rare).length ?? 0;
 
   useEffect(() => {
-    gl.domElement.dataset.houseplantsCount = String(houseplants.plants.length);
+    gl.domElement.dataset.houseplantsCount = String(count);
     gl.domElement.dataset.houseplantsRare = String(rareCount);
     return () => {
       delete gl.domElement.dataset.houseplantsCount;
       delete gl.domElement.dataset.houseplantsRare;
     };
-  }, [houseplants.plants.length, rareCount, gl]);
+  }, [count, rareCount, gl]);
 
+  if (!houseplants) return null;
   return (
     <group
       name="apartment-indoor-greenhouse"

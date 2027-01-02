@@ -27,6 +27,7 @@ import {
   historyCheckpoint,
 } from "./hobbyHistory.ts";
 import type { PetSave } from "../venues/outdoors/pet.ts";
+import { mergeHouseplants } from "../hobbies/houseplantSync.ts";
 import { mergePetRecords, mergeUploadedPet } from "../hobbies/petTraining.ts";
 import {
   HOUSEPLANT_SPECIES_IDS,
@@ -324,7 +325,9 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const houseplants = mergeHouseplants(crops.houseplants, incoming.houseplants);
   const merged =
+    houseplants === crops.houseplants &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -338,6 +341,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(houseplants ? { houseplants } : {}),
         };
   const cooked = mergeCookingSave(
     merged,

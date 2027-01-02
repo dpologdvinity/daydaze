@@ -172,7 +172,7 @@ export function Apartment({
       {onHome && <ApartmentPhotos />}
       {onHome && <StarChart />}
       <PotteryShelf />
-      <IndoorGreenhouse />
+      {onHome && <IndoorGreenhouse />}
       <BouquetVase
         furniture={standing.furniture}
         visiting={!onHome}

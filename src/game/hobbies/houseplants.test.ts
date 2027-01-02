@@ -554,3 +554,172 @@ describe("plant club show, journal progress, and XP milestones", () => {
     );
   });
 });
+
+describe("houseplant persistence and trust boundaries", () => {
+  it("banks growth without moving the watering timestamp backwards", () => {
+    const initial = createDefaultHouseplants(T0);
+    const watered = waterPlant(initial, "starter-monstera", T0 + 30000);
+    assert.ok(watered);
+    const backwards = waterPlant(watered, "starter-monstera", T0 + 10000);
+    assert.ok(backwards);
+    assert.equal(backwards.plants[0].wateredAt, T0 + 30000);
+    assert.equal(
+      plantGrowth(backwards.plants[0], T0 + 30000).progress,
+      plantGrowth(watered.plants[0], T0 + 30000).progress,
+    );
+  });
+  it("bounds show data, keeps legitimate long propagation chains and drops overflows", () => {
+    let state = createDefaultHouseplants(T0);
+    for (let i = 0; i < 5; i++) {
+      const parent = state.plants.at(-1);
+      assert.ok(parent);
+      const cut = takeCutting(state, parent.id, T0 + (i + 1) * 200000);
+      assert.ok(cut);
+      const potted = potCutting(
+        cut.state,
+        cut.cuttingId,
+        "terracotta",
+        "bright",
+        T0 + (i + 1) * 200000,
+      );
+      assert.ok(potted);
+      state = cleanHouseplants(potted);
+      assert.equal(state.plants.length, i + 2);
+    }
+    const shows = Array.from({ length: 30 }, (_, i) => ({
+      plantId: `show-${i}`,
+      species: "monstera",
+      pot: "glass",
+      score: 60,
+      enteredAt: T0,
+    }));
+    const cleaned = cleanHouseplants({
+      ...state,
+      showEntries: [{ ...shows[0], plantId: "x".repeat(200) }, ...shows],
+    });
+    assert.equal(cleaned.showEntries.length, MAX_SHELF_PLANTS);
+    assert.equal(cleaned.showEntries[0].plantId, "show-0");
+  });
+});
+
+it("covers invalid timing, bounded receipts, and propagation refusal paths", () => {
+  const initial = createDefaultHouseplants(0);
+  assert.equal(initial.plants[0].plantedAt, 1);
+  const plant = {
+    ...initial.plants[0],
+    plantedAt: -1,
+    wateredAt: NaN,
+    waterings: 0,
+    growthMs: 0,
+  };
+  const cutting = {
+    id: "cut-one",
+    species: "philodendron" as const,
+    pot: "glass" as const,
+    light: "bright" as const,
+    parentRare: false,
+    createdAt: 0,
+  };
+  const cleaned = cleanHouseplants({
+    ...initial,
+    plants: [plant],
+    cuttings: [cutting],
+    journal: { monstera: { discovered: true, timesGrown: 0 } },
+    propagationReceipts: Array.from({ length: 60 }, (_, i) => `r-${i}`),
+    showEntries: [
+      {
+        plantId: "p",
+        species: "monstera",
+        pot: "glass",
+        score: 1000,
+        enteredAt: 0,
+      },
+    ],
+  });
+  assert.equal(cleaned.plants[0].plantedAt, 1);
+  assert.equal(cleaned.plants[0].wateredAt, 1);
+  assert.equal(cleaned.cuttings[0].createdAt, 1);
+  assert.equal(cleaned.journal.monstera?.timesGrown, 1);
+  assert.equal(cleaned.propagationReceipts.length, 48);
+  assert.equal(cleaned.showEntries[0].score, 100);
+  assert.equal(cleaned.showEntries[0].enteredAt, 1);
+  const fullCuts = {
+    ...initial,
+    cuttings: Array.from({ length: MAX_CUTTINGS }, (_, i) => ({
+      ...cutting,
+      id: `c-${i}`,
+    })),
+  };
+  assert.equal(takeCutting(fullCuts, "starter-monstera", T0), null);
+  const fullPlants = {
+    ...initial,
+    plants: Array.from({ length: MAX_SHELF_PLANTS }, (_, i) => ({
+      ...initial.plants[0],
+      id: `p-${i}`,
+    })),
+    cuttings: [cutting],
+  };
+  assert.equal(potCutting(fullPlants, cutting.id, "glass", "bright", T0), null);
+  const duplicate = {
+    ...initial,
+    plants: [...initial.plants, { ...initial.plants[0], id: "prop-cut-one" }],
+    cuttings: [cutting],
+  };
+  assert.equal(potCutting(duplicate, cutting.id, "glass", "bright", T0), null);
+  const longCutting = { ...cutting, id: "c".repeat(144) };
+  const potted = potCutting(
+    { ...initial, cuttings: [longCutting] },
+    longCutting.id,
+    "glass",
+    "bright",
+    T0,
+  );
+  assert.ok(potted);
+  assert.ok(potted.plants[1].id.length <= 128);
+  assert.ok(potted.plants[1].rare);
+  assert.equal(potted.journal.philodendron?.rareDiscovered, true);
+  const entered = submitPlantShowEntry(
+    potted,
+    potted.plants[1].id,
+    T0 + 200000,
+  );
+  assert.ok(entered);
+  assert.equal(entered.entry.score, 100);
+  assert.equal(evaluateRareVariant(potted.plants[1], 0), true);
+  assert.equal(
+    evaluateRareVariant(
+      {
+        ...initial.plants[0],
+        species: "calathea",
+        pot: "glass",
+        light: "filtered",
+      },
+      2,
+    ),
+    true,
+  );
+  assert.ok(changePlantPot(potted, "starter-monstera", "glass"));
+  assert.ok(changePlantLight(potted, "starter-monstera", "filtered"));
+  const exchanged = exchangeCutting(
+    { ...initial, cuttings: [cutting, { ...cutting, id: "second" }] },
+    cutting.id,
+    "pothos",
+    T0,
+  );
+  assert.ok(exchanged);
+  assert.equal(exchanged.cuttings[1].id, "second");
+  assert.equal(
+    submitPlantShowEntry(
+      {
+        ...potted,
+        showEntries: Array.from({ length: MAX_SHELF_PLANTS }, (_, i) => ({
+          ...entered.entry,
+          plantId: `p-${i}`,
+        })),
+      },
+      potted.plants[0].id,
+      T0 + 200000,
+    ),
+    null,
+  );
+});
