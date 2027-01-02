@@ -137,6 +137,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
   };
   const raw = JSON.stringify(save);
@@ -150,6 +151,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
       panelOpen: false,
       strictChat: false,
       highAudio: true,
+      softParanoia: false,
     },
     bests: save.bests,
     challenges: save.challenges,

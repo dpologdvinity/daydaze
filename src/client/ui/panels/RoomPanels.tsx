@@ -405,6 +405,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     () => import("../../rooms/activities/garden/GardenPanel.tsx"),
     "GardenPanel",
   ),
+  market: panel(
+    () => import("../../rooms/shops/market/ProduceSellPanel.tsx"),
+    "ProduceSellPanel",
+  ),
   "hotel-rooftop": panel(
     () => import("../../rooms/activities/stargazing/SkyPanel.tsx"),
     "SkyPanel",
