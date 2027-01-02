@@ -111,7 +111,7 @@ export function saveSignature(
   return { ...book, recipes: [...book.recipes, recipe] };
 }
 
-/** Preserve base order, add unseen recipes up to stockbook capacity, retain the best score. */
+/** Preserve base order, add unseen recipes up to journal capacity, retain the best score. */
 export function mergeMocktailJournals(
   base: MocktailJournal | undefined,
   incoming: MocktailJournal | undefined,

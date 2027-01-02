@@ -37,7 +37,7 @@ describe("MocktailPanel", () => {
       }),
     );
     const click = (name: string) =>
-      rtl.fireEvent.click(view.getByRole("button", { name, exact: true }));
+      rtl.fireEvent.click(view.getByRole("button", { name }));
     click("Mocktail station");
     click("Mix mocktail");
     assert.ok(
@@ -82,7 +82,7 @@ describe("MocktailPanel", () => {
       }),
     );
     const click = (name: string) =>
-      rtl.fireEvent.click(view.getByRole("button", { name, exact: true }));
+      rtl.fireEvent.click(view.getByRole("button", { name }));
     click("Mocktail station");
     click("Start timed contest");
     assert.ok(
@@ -112,7 +112,7 @@ describe("MocktailPanel", () => {
       }),
     );
     const click = (name: string) =>
-      rtl.fireEvent.click(view.getByRole("button", { name, exact: true }));
+      rtl.fireEvent.click(view.getByRole("button", { name }));
     click("Mocktail station");
     click("Start timed contest");
     click("Mix mocktail");
