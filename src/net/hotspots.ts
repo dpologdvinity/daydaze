@@ -141,7 +141,7 @@ export function pickUpcomingSessions({
     when: r.on
       ? `on now · ${formatWait(r.leftMs)} left`
       : `in ${formatWait(r.inMs)}`,
-    roomId: "marina" as RoomId,
+    roomId: "marina",
   }));
   const quick: (UpcomingSession & { wait: number })[] = [
     {
