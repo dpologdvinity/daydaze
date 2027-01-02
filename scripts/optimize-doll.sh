@@ -149,6 +149,9 @@ for src in "${files[@]}"; do
         # Keep enough of the small front locks to cover the distant hairline.
         hair-choppy-layers | hair-choppy-layers-m) ratio=0.50 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
+        hair-swept-spikes | hair-swept-spikes-m) ratio=0.06 ;;
+        hair-sleek-back-crop | hair-sleek-back-crop-m) ratio=0.15 ;;
+        hair-soft-swept-bob | hair-soft-swept-bob-m) ratio=0.11 ;;
         # Keep the long original face-framing loops readable on distant dolls.
         hair-face-frame | hair-face-frame-m) ratio=0.40 ;;
         # Keep Wavy Fringe curls readable on distant dolls.
