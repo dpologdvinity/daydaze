@@ -159,6 +159,9 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
+    "swept-spikes": {"src": V09, "keep": ["hair01"], "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "sleek-back-crop": {"src": V09, "keep": ["hair03"], "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "soft-swept-bob": {"src": V09, "keep": ["hair05"], "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
