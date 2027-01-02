@@ -18,9 +18,11 @@ import {
 } from "../../../game/city/traffic/chase.ts";
 import { STORM_LENGTH } from "../../../game/city/weather/storm.ts";
 import { BLACKOUT_LENGTH } from "../../../game/city/events/blackout.ts";
+import { POPUP_KINDS } from "../../../game/city/events/popups.ts";
 import { cityEventAt } from "../../../game/city/events/cityEvents.ts";
 import {
   DEV_EVENTS,
+  popupClocks,
   chaseClock,
   contestClock,
   contestOffsetFor,
@@ -232,4 +234,12 @@ test("contestOffsetFor forces ?contest=marina-derby into an enterable active win
   assert.equal(contestSchedule(lastCall + offLast)[0]?.leftMs, 45 * 60_000);
 
   assert.ok(Number.isFinite(contestClock()));
+});
+
+test("each pop-up can be started using its shared debug clock", () => {
+  for (const kind of POPUP_KINDS) {
+    assert.ok(DEV_EVENTS.includes(kind));
+    devStartEvent(kind);
+    assert.ok(cityEventAt(kind, popupClocks[kind]()));
+  }
 });
