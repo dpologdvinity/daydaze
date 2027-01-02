@@ -149,6 +149,15 @@ export function StreakIcon() {
   );
 }
 
+/** A pulse wave: Happening now live discovery. */
+export function PulseIcon() {
+  return (
+    <Icon size={28}>
+      <path d="M3 12h4l2.5-6 5 12 2.5-6H21" />
+    </Icon>
+  );
+}
+
 /** Two heads: friends. */
 export function FriendsIcon() {
   return (

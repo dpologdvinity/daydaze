@@ -931,3 +931,23 @@ test("activity commands and snapshots resync and clear on leaving", async () => 
   });
   assert.equal(session.sendActivity({ action: "sync" }), false);
 });
+
+test("hotspots delegates to the public aggregate directory without a room fan-out", async () => {
+  let calls = 0;
+  const snapshot = {
+    updatedAt: 1000,
+    total: 4,
+    venues: [
+      { roomId: "plaza", hostRoom: "plaza", count: 4, copy: 1, full: false },
+    ],
+  };
+  const { session } = setup({
+    "GET /api/hotspots": () => {
+      calls++;
+      return json(snapshot);
+    },
+  });
+  const result = await session.hotspots();
+  assert.deepEqual(result, { ok: true, value: snapshot });
+  assert.equal(calls, 1);
+});

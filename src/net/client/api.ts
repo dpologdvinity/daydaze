@@ -8,6 +8,7 @@
 import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
+import { isPublicHotspot } from "../hotspotVenue.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
 import type { CourierResult } from "../../game/city/events/courier.ts";
@@ -121,6 +122,73 @@ function parseRoomCopies(text: string): RoomCopies | null {
   }
   return { copies, pick };
 }
+/** Maximum number of occupied public destinations accepted from `/api/hotspots`. */
+export const MAX_HOTSPOTS = 12;
+
+/** One occupied public destination returned by `GET /api/hotspots`. */
+export type HotspotVenue = {
+  roomId: RoomId;
+  hostRoom: RoomId;
+  count: number;
+  copy: number;
+  full: boolean;
+};
+
+/** `GET /api/hotspots`: bounded aggregate counts across public rooms. */
+export type HotspotsListing = {
+  updatedAt: number;
+  total: number;
+  venues: HotspotVenue[];
+};
+
+/** Validates a `GET /api/hotspots` body; null if any part is malformed. */
+export function parseHotspots(text: string): HotspotsListing | null {
+  const f = fields(parseJson(text));
+  const updatedAt = f.get("updatedAt");
+  const total = f.get("total");
+  const entries = f.get("venues");
+  if (
+    typeof updatedAt !== "number" ||
+    !Number.isFinite(updatedAt) ||
+    updatedAt < 0 ||
+    !int(total) ||
+    !Array.isArray(entries) ||
+    entries.length > MAX_HOTSPOTS
+  )
+    return null;
+  const venues: HotspotVenue[] = [];
+  const seen = new Set<RoomId>();
+  for (const entry of entries) {
+    const e = fields(entry);
+    const roomId = e.get("roomId");
+    const hostRoom = e.get("hostRoom");
+    const count = e.get("count");
+    const copy = e.get("copy");
+    const full = e.get("full");
+    if (
+      !isRoomId(roomId) ||
+      !isRoomId(hostRoom) ||
+      !isPublicHotspot(roomId, hostRoom) ||
+      seen.has(roomId) ||
+      !int(count) ||
+      count < 1 ||
+      count > total ||
+      !isCopy(copy) ||
+      typeof full !== "boolean"
+    )
+      return null;
+    seen.add(roomId);
+    venues.push({
+      roomId,
+      hostRoom,
+      count,
+      copy,
+      full,
+    });
+  }
+  return { updatedAt, total, venues };
+}
+
 /** Body parser for replies that carry an Identity. */
 const identity = (text: string) => parseIdentity(parseJson(text));
 /** Body parser for routes whose reply body is ignored (2xx is enough). */
@@ -287,6 +355,8 @@ export function createApi({
       ),
     rooms: (roomId: RoomId) =>
       call("GET", `/api/rooms/${roomId}`, undefined, parseRoomCopies),
+    /** Identity-free aggregate counts for active public rooms and venues. */
+    hotspots: () => call("GET", "/api/hotspots", undefined, parseHotspots),
     report: (report: RoomCopy & { targetId: string; reason: string }) =>
       call("POST", "/api/report", JSON.stringify(report), accepted),
     /** Pass the shared room copy so the block applies there at once. */

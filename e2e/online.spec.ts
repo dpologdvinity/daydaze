@@ -114,6 +114,31 @@ async function friends(browser: Browser) {
   return { a, b, tagOnA, tagOnB };
 }
 
+test("Happening now discovers another occupied venue and travels to its live copy", async ({
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  const a = await player(browser, "&time=12:00");
+  const b = await player(browser, "&time=12:00", "room=bowling");
+  logErrors(a, b);
+  await (await fromMenu(a, "Happening now")).click();
+  const panel = a.getByRole("dialog", { name: "Happening now" });
+  const active = panel.getByRole("region", { name: "Active public venues" });
+  const bowl = active.getByRole("listitem").filter({ hasText: "Glow Bowl" });
+  await expect(bowl).toContainText(/1 here/, { timeout: 150_000 });
+  await bowl.getByRole("button", { name: "Go" }).click();
+  await expect(a.getByRole("heading", { level: 1 })).toHaveText("Glow Bowl", {
+    timeout: 150_000,
+  });
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await (await fromMenu(a, "Happening now")).click();
+  await expect(bowl).toContainText(/2 here/, { timeout: 120_000 });
+  await b.context().close();
+  await expect(bowl).toContainText(/1 here/, { timeout: 120_000 });
+});
+
 test("two players meet in the Plaza, talk, become friends and play cards", async ({
   browser,
 }) => {

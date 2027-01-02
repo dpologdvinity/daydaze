@@ -4727,6 +4727,35 @@ const SHOTS: {
     },
   },
   {
+    // Open the discovery panel through the normal game menu.
+    name: "happening-now",
+    query: "room=plaza&time=12:00",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Happening now", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Happening now" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "happening-now-phone",
+    query: "room=plaza&time=12:00",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    act: async (page) => {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Happening now", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Happening now" }),
+      ).toBeVisible();
+    },
+  },
+  {
     // collections dialog showing photo album places and closet sets
     name: "collections",
     query: "room=city",

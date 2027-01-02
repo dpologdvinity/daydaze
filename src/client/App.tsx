@@ -403,6 +403,11 @@ const ConnectionNote = lazy(() =>
 const FriendsPanel = lazy(() =>
   import("./net/FriendsPanel.tsx").then((m) => ({ default: m.FriendsPanel })),
 );
+const HappeningNowPanel = lazy(() =>
+  import("./ui/panels/HappeningNowPanel.tsx").then((m) => ({
+    default: m.HappeningNowPanel,
+  })),
+);
 const PeerCard = lazy(() =>
   import("./net/PeerCard.tsx").then((m) => ({ default: m.PeerCard })),
 );
@@ -2040,6 +2045,15 @@ export function App() {
         </div>
         <LazyPanel>
           <PeerCard />
+        </LazyPanel>
+        <LazyPanel>
+          <HappeningNowPanel
+            currentRoom={venue}
+            onGo={(target, spawn) =>
+              travel(target, spawn ?? ROOMS[target].spawn)
+            }
+            onPlayGame={setGame}
+          />
         </LazyPanel>
         {ONLINE && (
           <>

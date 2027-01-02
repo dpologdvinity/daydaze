@@ -312,3 +312,124 @@ test("putSave sets keepalive only when asked and the body fits", async () => {
     [undefined, true, undefined],
   );
 });
+
+test("hotspots responses are validated and bounded", async () => {
+  const valid = createApi({
+    fetch: fakeFetch(() =>
+      json({
+        updatedAt: 1_700_000_000_000,
+        total: 7,
+        venues: [
+          { roomId: "city", hostRoom: "city", count: 5, copy: 1, full: false },
+          {
+            roomId: "ramen-shop",
+            hostRoom: "city",
+            count: 2,
+            copy: 1,
+            full: false,
+          },
+        ],
+      }),
+    ).fetch,
+  });
+  const ok = await valid.hotspots();
+  assert.ok(ok.ok);
+  assert.deepEqual(ok.value, {
+    updatedAt: 1_700_000_000_000,
+    total: 7,
+    venues: [
+      { roomId: "city", hostRoom: "city", count: 5, copy: 1, full: false },
+      {
+        roomId: "ramen-shop",
+        hostRoom: "city",
+        count: 2,
+        copy: 1,
+        full: false,
+      },
+    ],
+  });
+
+  // Malformed payloads are rejected.
+  const badCases = [
+    {},
+    { updatedAt: "now", total: 1, venues: [] },
+    { updatedAt: 100, total: -1, venues: [] },
+    {
+      updatedAt: 100,
+      total: 1,
+      venues: [
+        { roomId: "moon", hostRoom: "city", count: 1, copy: 1, full: false },
+      ],
+    },
+    {
+      updatedAt: 100,
+      total: 1,
+      venues: [
+        { roomId: "plaza", hostRoom: "plaza", count: 0, copy: 1, full: false },
+      ],
+    },
+    {
+      updatedAt: 100,
+      total: 1,
+      venues: [
+        { roomId: "plaza", hostRoom: "plaza", count: 2, copy: 0, full: false },
+      ],
+    },
+    {
+      updatedAt: 100,
+      total: 1,
+      venues: [
+        { roomId: "plaza", hostRoom: "plaza", count: 2, copy: 1, full: "no" },
+      ],
+    },
+    {
+      updatedAt: 100,
+      total: 1,
+      venues: Array.from({ length: 13 }, (_, i) => ({
+        roomId: "plaza",
+        hostRoom: "plaza",
+        count: i + 1,
+        copy: 1,
+        full: false,
+      })),
+    },
+  ];
+  for (const payload of badCases) {
+    const api = createApi({ fetch: fakeFetch(() => json(payload)).fetch });
+    const res = await api.hotspots();
+    assert.deepEqual(res, {
+      ok: false,
+      status: 200,
+      error: "invalid-response",
+    });
+  }
+});
+
+test("hotspot parser rejects private, impossible, duplicate and inconsistent destinations", async () => {
+  const good = {
+    roomId: "karaoke",
+    hostRoom: "city",
+    count: 2,
+    copy: 1,
+    full: false,
+  };
+  for (const venues of [
+    [{ ...good, roomId: "apartment", hostRoom: "apartment" }],
+    [{ ...good, roomId: "jail", hostRoom: "jail" }],
+    [{ ...good, hostRoom: "apartment" }],
+    [{ ...good, hostRoom: "plaza" }],
+    [{ ...good, roomId: "plaza" }],
+    [{ ...good, count: 3 }],
+    [{ ...good, count: 1.5 }],
+    [good, good],
+  ]) {
+    const api = createApi({
+      fetch: fakeFetch(() => json({ updatedAt: 100, total: 2, venues })).fetch,
+    });
+    assert.deepEqual(await api.hotspots(), {
+      ok: false,
+      status: 200,
+      error: "invalid-response",
+    });
+  }
+});

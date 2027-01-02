@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  MAX_HOTSPOTS,
+  aggregateHotspots,
   listCopies,
   shouldFlushRestoredRoom,
   shouldReportRoom,
@@ -244,5 +246,189 @@ test("shouldFlushRestoredRoom flushes listed rooms with restored sockets", () =>
   assert.equal(
     shouldFlushRestoredRoom({ isListed: false, restoredCount: 2 }),
     false,
+  );
+});
+
+test("aggregateHotspots summarizes occupied public rooms and walk-in venues", () => {
+  const result = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: 5 },
+      { roomId: "city", copy: 2, count: 2 },
+      { roomId: "plaza", copy: 1, count: 3 },
+      { roomId: "karaoke", copy: 1, count: 0 },
+    ],
+    venueRows: [
+      { roomId: "city", copy: 1, venue: "ramen-shop", count: 3 },
+      { roomId: "city", copy: 2, venue: "ramen-shop", count: 1 },
+      { roomId: "city", copy: 1, venue: "pulse", count: 2 },
+    ],
+    capacity: 60,
+    adultOk: false,
+    now: 123_456,
+  });
+  assert.equal(result.updatedAt, 123_456);
+  // Only public occupied destinations; zero-count karaoke omitted.
+  assert.deepEqual(
+    result.venues.map((v) => ({
+      roomId: v.roomId,
+      hostRoom: v.hostRoom,
+      count: v.count,
+      copy: v.copy,
+      full: v.full,
+    })),
+    [
+      { roomId: "city", hostRoom: "city", count: 7, copy: 1, full: false },
+      {
+        roomId: "ramen-shop",
+        hostRoom: "city",
+        count: 4,
+        copy: 1,
+        full: false,
+      },
+      { roomId: "plaza", hostRoom: "plaza", count: 3, copy: 1, full: false },
+      { roomId: "pulse", hostRoom: "city", count: 2, copy: 1, full: false },
+    ],
+  );
+  // Total reflects whole-copy occupancy (7 city + 3 plaza = 10), not double-counting walk-in venues.
+  assert.equal(result.total, 10);
+});
+
+test("aggregateHotspots excludes restricted adult rooms and walk-ins on teen tier", () => {
+  const teen = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: 4 },
+      { roomId: "green-haze", copy: 1, count: 6 },
+    ],
+    venueRows: [
+      { roomId: "city", copy: 1, venue: "green-haze", count: 2 },
+      { roomId: "city", copy: 1, venue: "ramen-shop", count: 2 },
+    ],
+    capacity: 60,
+    adultOk: false,
+    now: 1000,
+  });
+  assert.equal(
+    teen.venues.some((v) => v.roomId === "green-haze"),
+    false,
+  );
+  assert.equal(teen.total, 4);
+
+  const adult = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: 4 },
+      { roomId: "green-haze", copy: 1, count: 6 },
+    ],
+    venueRows: [{ roomId: "city", copy: 1, venue: "green-haze", count: 2 }],
+    capacity: 60,
+    adultOk: true,
+    now: 1000,
+  });
+  assert.equal(
+    adult.venues.some((v) => v.roomId === "green-haze"),
+    true,
+  );
+  assert.equal(adult.total, 10);
+});
+
+test("aggregateHotspots prefers an open occupied copy and flags full when none have space", () => {
+  const result = aggregateHotspots({
+    copyRows: [
+      { roomId: "plaza", copy: 1, count: 60 },
+      { roomId: "plaza", copy: 2, count: 12 },
+      { roomId: "bowling", copy: 1, count: 60 },
+    ],
+    venueRows: [],
+    capacity: 60,
+    adultOk: false,
+    now: 5000,
+  });
+  const plaza = result.venues.find((v) => v.roomId === "plaza");
+  assert.deepEqual(plaza, {
+    roomId: "plaza",
+    hostRoom: "plaza",
+    count: 72,
+    copy: 2,
+    full: false,
+  });
+  const bowling = result.venues.find((v) => v.roomId === "bowling");
+  assert.deepEqual(bowling, {
+    roomId: "bowling",
+    hostRoom: "bowling",
+    count: 60,
+    copy: 1,
+    full: true,
+  });
+});
+
+test("aggregateHotspots ignores invalid counts/copies and bounds the list", () => {
+  const result = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: -1 },
+      { roomId: "city", copy: 0, count: 5 },
+      { roomId: "city", copy: 100, count: 5 },
+      { roomId: "plaza", copy: 1, count: 1 },
+      { roomId: "bowling", copy: 1, count: 2 },
+      { roomId: "karaoke", copy: 1, count: 3 },
+      { roomId: "marina", copy: 1, count: 4 },
+      { roomId: "gym", copy: 1, count: 5 },
+      { roomId: "dome", copy: 1, count: 6 },
+      { roomId: "museum", copy: 1, count: 7 },
+      { roomId: "aquarium", copy: 1, count: 8 },
+      { roomId: "ice-rink", copy: 1, count: 9 },
+      { roomId: "skatepark", copy: 1, count: 10 },
+      { roomId: "stadium", copy: 1, count: 11 },
+      { roomId: "gridiron", copy: 1, count: 12 },
+      { roomId: "catwalk", copy: 1, count: 13 },
+    ],
+    venueRows: [],
+    capacity: 60,
+    adultOk: false,
+    now: 9000,
+  });
+  assert.equal(result.venues.length, MAX_HOTSPOTS);
+  assert.equal(result.venues[0]?.roomId, "catwalk");
+  assert.equal(result.venues[0]?.count, 13);
+});
+
+test("aggregateHotspots excludes private, invalid and orphaned venue presence", () => {
+  const result = aggregateHotspots({
+    copyRows: [
+      { roomId: "city", copy: 1, count: 3 },
+      { roomId: "plaza", copy: 1, count: 2 },
+      { roomId: "apartment", copy: 1, count: 4 },
+      { roomId: "jail", copy: 1, count: 3 },
+      { roomId: "unknown", copy: 1, count: 2 },
+      { roomId: "karaoke", copy: 1, count: 2 },
+    ],
+    venueRows: [
+      { roomId: "city", copy: 1, venue: "karaoke", count: 1 },
+      { roomId: "city", copy: 1, venue: "ramen-shop", count: 2 },
+      { roomId: "city", copy: 2, venue: "pulse", count: 1 },
+      { roomId: "city", copy: 1, venue: "pulse", count: 4 },
+      { roomId: "city", copy: 1, venue: "apartment", count: 1 },
+      { roomId: "city", copy: 1, venue: "plaza", count: 1 },
+      { roomId: "city", copy: 1, venue: "unknown", count: 1 },
+      { roomId: "city", copy: 1, venue: "city", count: 1 },
+      { roomId: "city", copy: 0, venue: "pulse", count: 1 },
+      { roomId: "city", copy: 1, venue: "pulse", count: 0 },
+      { roomId: "plaza", copy: 1, venue: "karaoke", count: 1 },
+      { roomId: "apartment", copy: 1, venue: "karaoke", count: 1 },
+    ],
+    capacity: 3,
+    adultOk: true,
+    now: 5000,
+  });
+  assert.equal(result.total, 7);
+  assert.deepEqual(
+    result.venues.map(({ roomId }) => roomId),
+    ["city", "karaoke", "plaza", "ramen-shop"],
+  );
+  assert.deepEqual(
+    result.venues.find(({ roomId }) => roomId === "ramen-shop"),
+    { roomId: "ramen-shop", hostRoom: "city", count: 2, copy: 1, full: true },
+  );
+  assert.equal(
+    result.venues.find(({ roomId }) => roomId === "karaoke")?.hostRoom,
+    "karaoke",
   );
 });

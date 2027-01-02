@@ -9,9 +9,11 @@ import { DurableObject } from "cloudflare:workers";
 import { isRoomId, type RoomId } from "../../../src/game/rooms.ts";
 import { isNetworkId } from "../../../src/net/networkProtocol.ts";
 import {
+  aggregateHotspots,
   listCopies,
   withVenueCounts,
   type CopyListing,
+  type HotspotsListing,
 } from "../directoryCore.ts";
 import { ROOM_CAPACITY } from "../roomCore.ts";
 import { parseCopy } from "../routes.ts";
@@ -182,6 +184,42 @@ export class Directory extends DurableObject<Env> {
     return results.filter(
       (result) => result.status === "fulfilled" && result.value,
     ).length;
+  }
+
+  /** Bounded aggregate counts for active public rooms and walk-in venues. */
+  hotspots(adultOk = false): HotspotsListing {
+    const copyRows = this.ctx.storage.sql
+      .exec("SELECT room_id, copy, count FROM copies WHERE count > 0")
+      .toArray()
+      .flatMap(({ room_id, copy, count }) =>
+        typeof room_id === "string" &&
+        typeof copy === "number" &&
+        typeof count === "number"
+          ? [{ roomId: room_id, copy, count }]
+          : [],
+      );
+    const venueRows = this.ctx.storage.sql
+      .exec(
+        `SELECT room_id, copy, venue, COUNT(*) AS n FROM presence
+         WHERE venue IS NOT NULL AND venue != room_id
+         GROUP BY room_id, copy, venue`,
+      )
+      .toArray()
+      .flatMap(({ room_id, copy, venue, n }) =>
+        typeof room_id === "string" &&
+        typeof copy === "number" &&
+        typeof venue === "string" &&
+        typeof n === "number"
+          ? [{ roomId: room_id, copy, venue, count: n }]
+          : [],
+      );
+    return aggregateHotspots({
+      copyRows,
+      venueRows,
+      capacity: ROOM_CAPACITY,
+      adultOk,
+      now: Date.now(),
+    });
   }
 
   /** The copies of a room with headcounts, the pick, and walk-in venue counts. */

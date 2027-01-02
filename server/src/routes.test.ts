@@ -23,6 +23,7 @@ test("fixed API routes match by method and path", () => {
 });
 
 test("room routes accept only known rooms and copies 1 to 99", () => {
+  assert.deepEqual(matchRoute("GET", "/api/hotspots"), { kind: "hotspots" });
   assert.deepEqual(matchRoute("GET", "/api/rooms/plaza"), {
     kind: "rooms",
     roomId: "plaza",
