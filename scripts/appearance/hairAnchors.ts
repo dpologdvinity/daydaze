@@ -48,6 +48,29 @@ function geometryOnly(glb: Uint8Array): ArrayBuffer {
   );
   if (typeof json !== "object" || json === null) throw new Error("bad GLB");
   const doc = new Map(Object.entries(json));
+  // Large source hair may keep a compressed buffer in a neighboring binary
+  // to stay below the deployment limit. Embed it in this temporary,
+  // geometry-only parse so the Node loader needs no HTTP server.
+  const buffers: unknown = doc.get("buffers");
+  if (Array.isArray(buffers))
+    doc.set(
+      "buffers",
+      buffers.map((buffer: unknown) => {
+        if (
+          typeof buffer !== "object" ||
+          buffer === null ||
+          !("uri" in buffer) ||
+          typeof buffer.uri !== "string" ||
+          !/^[a-z0-9-]+-geometry\.bin$/.test(buffer.uri)
+        )
+          return buffer;
+        const payload = readFileSync(new URL(buffer.uri, DOLL));
+        return {
+          ...buffer,
+          uri: `data:application/octet-stream;base64,${payload.toString("base64")}`,
+        };
+      }),
+    );
   for (const key of ["images", "textures", "samplers"]) doc.delete(key);
   const materials: unknown = doc.get("materials");
   if (Array.isArray(materials))

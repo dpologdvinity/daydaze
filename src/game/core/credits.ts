@@ -4411,6 +4411,14 @@ export const CREDITS: readonly {
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
+        title: "Hair Barbarianstylzed free",
+        author: "Game_Designer",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/44ddaeac733647d7836feac06fbf6615",
+        usedFor:
+          "Barbarian long fitted at all 1,732,431 distinct authored triangles on both bodies, with all three original texture files (25 duplicate index triangles omitted by Blender import) (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Small Brown Curly Hairs 05",
         author: "MotionStudioArts",
         license: "CC-BY 4.0",
