@@ -1,5 +1,6 @@
 // Cloud save sync: bursts upload once after a quiet spell, flush sends at once,
 // and saves go up only for an account whose cloud save has loaded.
+import { writeMuralSlot } from "../../game/hobbies/murals.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDefaultSave, loadSave } from "../../game/save.ts";
@@ -431,6 +432,24 @@ test("secret journals keep the furthest step for the same profile and stay priva
   const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
   assert.equal(
     mergePlayerCloudSave(base, current, other).save.secretChains,
+    undefined,
+  );
+});
+
+test("private mural portfolios merge only within the same player profile", () => {
+  const base = { ...createDefaultSave("Artist"), profileId: "artist-profile" };
+  const shape = { shape: "leaf", paint: 2, size: 1, turn: 0, x: 3, y: 2 };
+  const a = writeMuralSlot(undefined, "sunrise", [shape], undefined, "a");
+  const b = writeMuralSlot(undefined, "daylight", [shape], undefined, "b");
+  assert.ok(a && b);
+  const current = { ...base, murals: a };
+  const cloud = { ...base, murals: b };
+  const merged = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(Object.keys(merged.save.murals?.slots ?? {}).length, 2);
+  assert.equal(merged.dirty, true);
+  const other = { ...createDefaultSave("Other"), profileId: "other-profile" };
+  assert.equal(
+    mergePlayerCloudSave(base, current, other).save.murals,
     undefined,
   );
 });

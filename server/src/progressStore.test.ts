@@ -3,6 +3,7 @@
 // their weekly rows, lost races (a stale write must change nothing, not even
 // the boards), and the weekly boards.
 import { test } from "node:test";
+import { writeMuralSlot, MURAL_SLOTS } from "../../src/game/hobbies/murals.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -2969,4 +2970,144 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("concurrent private mural slots merge, settle fixed Fame claims and retain removal", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_mural", "Artist");
+  const base = createDefaultSave("Artist");
+  const mark = { shape: "star", paint: 2, size: 2, turn: 0, x: 4, y: 3 };
+  const colors = [
+    mark,
+    { ...mark, shape: "leaf", paint: 3, x: 6 },
+    { ...mark, y: 5 },
+  ];
+  const a = writeMuralSlot(undefined, MURAL_SLOTS[0], colors, undefined, "a");
+  const b = writeMuralSlot(undefined, MURAL_SLOTS[1], colors, undefined, "b");
+  assert.ok(a && b);
+  assert.notEqual(
+    await persistAccountSave(db, "u_mural", base.name, base, NOW),
+    "busy",
+  );
+  const [left, right] = await Promise.all([
+    persistAccountSave(
+      db,
+      "u_mural",
+      base.name,
+      { ...base, murals: a },
+      NOW + 1,
+    ),
+    persistAccountSave(
+      db,
+      "u_mural",
+      base.name,
+      { ...base, murals: b },
+      NOW + 2,
+    ),
+  ]);
+  assert.ok(left !== "busy" && right !== "busy");
+  const c = writeMuralSlot(undefined, MURAL_SLOTS[2], colors, undefined, "c");
+  assert.ok(c);
+  const settled = await persistAccountSave(
+    db,
+    "u_mural",
+    base.name,
+    { ...base, murals: c },
+    NOW + 3,
+  );
+  assert.ok(settled !== "busy");
+  assert.equal(Object.keys(settled.murals?.slots ?? {}).length, 3);
+  assert.equal(settled.progression.xp.fame, 60);
+  assert.ok(settled.murals);
+  const removed = writeMuralSlot(
+    settled.murals,
+    MURAL_SLOTS[0],
+    null,
+    settled.murals.slots[MURAL_SLOTS[0]],
+    "delete",
+  );
+  assert.ok(removed);
+  const deleted = await persistAccountSave(
+    db,
+    "u_mural",
+    base.name,
+    { ...settled, murals: removed },
+    NOW + 4,
+  );
+  assert.ok(deleted !== "busy");
+  const replay = await persistAccountSave(
+    db,
+    "u_mural",
+    base.name,
+    { ...base, murals: a },
+    NOW + 5,
+    true,
+  );
+  assert.ok(replay !== "busy");
+  assert.equal(replay.murals?.slots[MURAL_SLOTS[0]]?.marks, null);
+  assert.equal(replay.progression.xp.fame, 60);
+  assert.deepEqual(
+    loadSave(serializeSave(replay), base.name).murals,
+    replay.murals,
+  );
+  sqlite.close();
+});
+
+test("guest mural milestone survives artwork removal before account signup", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_mural_guest", "Artist");
+  const base = createDefaultSave("Artist");
+  const mark = { shape: "star", paint: 2, size: 2, turn: 0, x: 4, y: 3 };
+  const colors = [
+    mark,
+    { ...mark, shape: "leaf", paint: 3, x: 6 },
+    { ...mark, y: 5 },
+  ];
+  const first = writeMuralSlot(
+    undefined,
+    "sunrise",
+    colors,
+    undefined,
+    "first",
+  );
+  assert.ok(first);
+  const guest = payHobbyMilestones({ ...base, murals: first });
+  assert.equal(guest.progression.xp.fame, 20);
+  const removed = writeMuralSlot(
+    first,
+    "sunrise",
+    null,
+    first.slots.sunrise,
+    "delete",
+  );
+  assert.ok(removed);
+  const imported = await persistAccountSave(
+    db,
+    "u_mural_guest",
+    base.name,
+    { ...guest, murals: removed },
+    NOW,
+  );
+  assert.ok(imported !== "busy");
+  assert.equal(imported.progression.xp.fame, 20);
+  assert.ok(imported.progression.hobbies.includes("mural:first"));
+  const relaunch = writeMuralSlot(
+    imported.murals,
+    "daylight",
+    colors,
+    undefined,
+    "relaunch",
+  );
+  assert.ok(relaunch);
+  const second = await persistAccountSave(
+    db,
+    "u_mural_guest",
+    base.name,
+    { ...imported, murals: relaunch },
+    NOW + 1,
+  );
+  assert.ok(second !== "busy");
+  assert.equal(second.progression.xp.fame, 20);
+  assert.equal(second.murals?.slots.sunrise?.marks, null);
+  sqlite.close();
 });

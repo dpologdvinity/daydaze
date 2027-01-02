@@ -29,6 +29,7 @@ import {
   cleanTrailJournal,
   type TrailJournal,
 } from "./hobbies/museumTrails.ts";
+import { cleanMuralPortfolio, type MuralPortfolio } from "./hobbies/murals.ts";
 import {
   cleanSecretJournal,
   type SecretJournal,
@@ -227,6 +228,8 @@ export type SaveV1 = {
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
+  /** Private Gallery 44 stencil portfolio, absent until the first mural. */
+  murals?: MuralPortfolio;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -395,6 +398,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
+  const murals = cleanMuralPortfolio(save.get("murals"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
@@ -497,6 +501,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
+    ...(murals ? { murals } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),

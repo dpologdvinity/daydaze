@@ -46,6 +46,7 @@ import {
 } from "../../net/galleryPots.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
 import { galleryConsign } from "./gallery/consignSession.ts";
+import { MuralWall } from "./gallery/MuralWall.tsx";
 import { usePaintingTexture } from "./gallery/painting.ts";
 import { buildGalleryShop, ceilingMaterial } from "./gallery/shop.ts";
 import { isMesh } from "../../world/guards.ts";
@@ -790,6 +791,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
         </Suspense>
       </AssetBoundary>
       <OpenWall />
+      <MuralWall />
       <ConsignPlinths />
       <PeerGalleryPots />
       <NeonText

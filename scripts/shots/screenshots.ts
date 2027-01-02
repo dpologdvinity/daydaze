@@ -24,6 +24,10 @@ import {
   type Face,
 } from "../../src/game/avatar/look.ts";
 import { GARMENTS } from "../../src/game/avatar/wardrobe.ts";
+import {
+  writeMuralSlot,
+  type MuralMark,
+} from "../../src/game/hobbies/murals.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import { SEATS, homeSeats } from "../../src/game/seats.ts";
 import { CHAT_GROUPS } from "../../src/game/city/crowd/chatGroups.ts";
@@ -345,6 +349,48 @@ async function takeBoothPrint(page: Page) {
   await expect(
     dialog.getByRole("img", { name: "Your instant print" }),
   ).toBeVisible({ timeout: 60_000 });
+}
+
+/** Original layered stencil sample for the actual private wall and editor. */
+async function seedMuralShot(page: Page): Promise<void> {
+  const marks: MuralMark[] = [
+    { shape: "leaf", paint: 6, size: 3, turn: 0, x: 3, y: 2 },
+    { shape: "leaf", paint: 6, size: 3, turn: 2, x: 8, y: 5 },
+    { shape: "wave", paint: 7, size: 3, turn: 0, x: 2, y: 5 },
+    { shape: "wave", paint: 7, size: 3, turn: 0, x: 5, y: 6 },
+    { shape: "wave", paint: 7, size: 3, turn: 0, x: 8, y: 6 },
+    { shape: "diamond", paint: 4, size: 3, turn: 0, x: 6, y: 3 },
+    { shape: "star", paint: 2, size: 3, turn: 0, x: 5, y: 3 },
+    { shape: "star", paint: 8, size: 2, turn: 1, x: 1, y: 1 },
+    { shape: "star", paint: 8, size: 2, turn: 1, x: 10, y: 2 },
+    { shape: "petal", paint: 3, size: 2, turn: 1, x: 3, y: 4 },
+    { shape: "petal", paint: 3, size: 2, turn: 3, x: 8, y: 2 },
+    { shape: "diamond", paint: 11, size: 1, turn: 0, x: 1, y: 6 },
+    { shape: "diamond", paint: 11, size: 1, turn: 0, x: 10, y: 6 },
+  ];
+  const murals = writeMuralSlot(
+    undefined,
+    "sunrise",
+    marks,
+    undefined,
+    "shot-mural",
+  );
+  if (!murals) throw new Error("Invalid mural sample");
+  const data = serializeSave({
+    ...createDefaultSave("Artist"),
+    onboarded: true,
+    murals,
+  });
+  await page.evaluate(
+    (value) => localStorage.setItem("daydaze-save-v1", value),
+    data,
+  );
+  await page.reload();
+  await expect(
+    page.locator("canvas[data-private-mural-layers]"),
+  ).toHaveAttribute("data-private-mural-layers", String(marks.length), {
+    timeout: 150_000,
+  });
 }
 
 /** The adult grow station has both its mature and young plant visible. */
@@ -2655,6 +2701,29 @@ const SHOTS: {
     query: "room=florist&quality=low&cam=0.4,1.9,0.2,1.0,1.4,-3.7",
   },
   { name: "gallery", query: "room=gallery" },
+  {
+    name: "gallery-mural-wall",
+    query:
+      "room=gallery&quality=low&at=-4.9,2.1&cam=-4.9,2.15,0.3,-4.9,1.5,4.5",
+    live: true,
+    act: seedMuralShot,
+  },
+  {
+    name: "gallery-mural-editor",
+    query:
+      "room=gallery&quality=low&at=-4.9,2.1&cam=-4.9,2.15,0.3,-4.9,1.5,4.5",
+    live: true,
+    act: async (page) => {
+      await seedMuralShot(page);
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Legal mural wall" })
+        .click({ timeout: 150_000 });
+      await expect(
+        page.getByRole("region", { name: "Legal mural wall" }),
+      ).toContainText("13 / 48 layers");
+    },
+  },
   {
     name: "gallery-mobile",
     query: "room=gallery&quality=low&cam=-0.9,1.7,4.6,-0.9,3.4,0.4",

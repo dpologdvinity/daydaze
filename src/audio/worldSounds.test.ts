@@ -1,5 +1,6 @@
 // World sounds stay silent and never throw when Web Audio is unavailable.
 import { test } from "node:test";
+import { playMuralSpray } from "./muralSounds.ts";
 import assert from "node:assert/strict";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
@@ -59,6 +60,7 @@ test("world sounds stay silent and never throw without Web Audio", () => {
   assert.equal(playThump(1), false);
   assert.equal(playSplash(1), false);
   assert.equal(playSquirt(), false);
+  assert.equal(playMuralSpray(), false);
   assert.equal(playSizzle(), false);
   assert.equal(playChop(), false);
   assert.equal(playGong(), false);
@@ -130,6 +132,7 @@ test("playStep synthesizes audio for all supported surface types when running", 
     );
     resetSharedAudioBusForTests();
 
+    assert.equal(playMuralSpray(), true);
     const surfaces = [
       "hard",
       "soft",

@@ -1,7 +1,7 @@
 // Gallery 44 on Gallery Row: a white-cube gallery. Six pieces round the
 // walls, two sculptures on plinths, a long bench down the middle, and an
 // easel by the open wall where the player paints a piece of their own and
-// hangs it (painting.ts). One layout, shared by the room's floor and
+// hangs it (painting.ts), plus a designated private mural board. One layout, shared by the room's floor and
 // blockers (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
@@ -49,6 +49,14 @@ export const EASEL: Vec2 = [-2.2, -4.7];
 /** The back-wall slot for the player's painting: x center, y center above the
  * floor, and the largest side (all meters). */
 export const OPEN_WALL = { x: 1.2, y: 2.4, size: 1.8 } as const;
+/** Freestanding legal mural board by the left entrance bay, facing into the gallery. */
+export const MURAL_WALL = {
+  x: -4.9,
+  z: 4.6,
+  width: 3.6,
+  height: 3.0,
+  depth: 0.18,
+} as const;
 
 /**
  * Meshy decor. The mobile hangs from the ceiling over the bench (its origin
@@ -83,6 +91,12 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...PLINTHS.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
   box(EASEL[0] - 0.4, EASEL[1] - 0.3, EASEL[0] + 0.4, EASEL[1] + 0.3),
   box(DESK.x0, DESK.z0, DESK.x1, DESK.z1),
+  box(
+    MURAL_WALL.x - MURAL_WALL.width / 2,
+    MURAL_WALL.z - MURAL_WALL.depth / 2,
+    MURAL_WALL.x + MURAL_WALL.width / 2,
+    MURAL_WALL.z + MURAL_WALL.depth / 2,
+  ),
   box(
     DECOR.fold.at[0] - FOLD_HALF,
     DECOR.fold.at[1] - FOLD_HALF,
