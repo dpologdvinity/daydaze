@@ -174,7 +174,7 @@ STYLES: dict[str, dict] = {
         "src": "hair-sketchfab-summer66-twintail-19984", "head": "retopo",
         "keep": ["hair_l", "hair_tail"], "textures": True,
         "original_maps": True, "tris": FULL, "lift": 0.003,
-        "bend": (0.10, 20), "tail_curl": (0.014, 0.22),
+        "bend": (0.10, 20), "tail_curl": (0.022, 0.26),
     },
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
@@ -930,6 +930,9 @@ def curl_twin_tail_lengths(ctx, co, amplitude, wavelength):
     out = co.copy()
     out[:, 0] += np.sign(co[:, 0]) * amplitude * np.sin(phase) * influence
     out[:, 1] += amplitude * (1 - np.cos(phase)) * 0.65 * influence
+    # Lengthen the lower curl loops so their silhouette is relaxed instead
+    # of bunching at the ends. No vertex, UV or source face is removed.
+    out[:, 2] -= 0.28 * np.maximum(0, depth - 0.19) * influence
     return out
 
 
