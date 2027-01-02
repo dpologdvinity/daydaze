@@ -169,7 +169,7 @@ export const HAIR_STYLES = [
   { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
-  { id: "wavy-fringe", label: "Wavy fringe long" },
+  { id: "wavy-fringe", sourceColor: true, label: "Wavy fringe long" },
   { id: "swept-waves", sourceColor: true, label: "Swept short waves" },
   { id: "face-frame", sourceColor: true, label: "Face-framing long" },
   { id: "curl-updo", sourceColor: true, label: "Curled half updo" },
