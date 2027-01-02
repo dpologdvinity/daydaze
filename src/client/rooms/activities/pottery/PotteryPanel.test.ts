@@ -2,14 +2,16 @@
 // full-shelf replace-or-skip prompt that never destroys a pot without a tap.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { after, afterEach, before, describe, test } from "node:test";
+import { after, afterEach, before, describe, mock, test } from "node:test";
 import {
   GLAZES,
   SHELF_CAP,
   TARGETS,
   scorePot,
+  shapeClay,
   type FiredPot,
 } from "../../../../game/minigames/pottery.ts";
+import { potterBank } from "../../../../game/dialogue/potter.ts";
 import { installDom } from "../../../test-dom.ts";
 
 type Rtl = typeof import("@testing-library/react");
@@ -86,7 +88,7 @@ describe("PotteryPanel shelf", () => {
     assert.match(doneView.container.textContent ?? "", /Shelf: 2\/8/);
   });
 
-  test("full shelf lists all 8 pots with Replace buttons and Gallery 44 guidance", () => {
+  test("full shelf lists all 8 pots with Replace buttons and Gallery 44 guidance", async () => {
     const shelf = fullShelf();
     const pending = makePot("vase", "#68b5a4");
     const commits: FiredPot[][] = [];
@@ -99,6 +101,9 @@ describe("PotteryPanel shelf", () => {
     });
 
     const view = rtl.render(h(panelMod.PotteryPanel));
+    await rtl.waitFor(() => {
+      assert.match(view.getByRole("status").textContent ?? "", /Gallery 44/);
+    });
     assert.match(view.container.textContent ?? "", /Shelf: 8\/8/);
     assert.match(view.container.textContent ?? "", /Gallery 44/);
     assert.match(view.container.textContent ?? "", /Sea glass vase, 100\/100/);
@@ -204,5 +209,120 @@ describe("PotteryPanel shelf", () => {
     rtl.fireEvent.click(view.getByRole("button", { name: "Fresh clay" }));
     assert.equal(session.pottery.get().phase, "throw");
     assert.equal(session.pottery.get().clay.height, 0.9);
+  });
+
+  test("full shelf shows a handwritten action-shelf-full potter line", async () => {
+    const shelf = fullShelf();
+    session.pottery.set({
+      phase: "full",
+      pots: shelf,
+      saved: shelf.at(-1) ?? null,
+      pendingPot: makePot("vase"),
+      commit: () => {},
+    });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    await rtl.waitFor(() => {
+      assert.ok(
+        potterBank["action-shelf-full"]?.includes(
+          view.getByRole("status").textContent ?? "",
+        ),
+      );
+    });
+  });
+
+  test("unmounting before the dialogue loads is safe", async () => {
+    const shelf = fullShelf();
+    session.pottery.set({
+      phase: "full",
+      pots: shelf,
+      pendingPot: makePot("vase"),
+      commit: () => {},
+    });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(session.pottery.get().phase, "full");
+  });
+
+  test("dragging the profile shapes the clay with one pointer at a time", () => {
+    session.pottery.set({ phase: "idle" });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    rtl.fireEvent.click(view.getByRole("button", { name: "Throw a pot" }));
+    const svg = view.getByLabelText("Drag to shape your pot");
+    svg.setPointerCapture = () => {};
+    svg.getBoundingClientRect = () => new window.DOMRect(0, 0, 240, 170);
+    const start = session.pottery.get().clay;
+
+    // x 60 is left of the axis (radius 0.6); y 96 is band 3
+    rtl.fireEvent.pointerDown(svg, { pointerId: 1, clientX: 60, clientY: 96 });
+    const left = shapeClay(start, "left", 3, 0.6);
+    assert.deepEqual(session.pottery.get().clay, left);
+
+    // a second pointer is ignored while the first is down
+    rtl.fireEvent.pointerDown(svg, { pointerId: 2, clientX: 180, clientY: 96 });
+    rtl.fireEvent.pointerMove(svg, { pointerId: 2, clientX: 180, clientY: 96 });
+    assert.deepEqual(session.pottery.get().clay, left);
+
+    // the first pointer keeps dragging, now on the right side at band 5
+    rtl.fireEvent.pointerMove(svg, { pointerId: 1, clientX: 180, clientY: 60 });
+    assert.deepEqual(
+      session.pottery.get().clay,
+      shapeClay(left, "right", 5, 0.6),
+    );
+
+    // a foreign pointerup does not release; the real one does
+    rtl.fireEvent.pointerUp(svg, { pointerId: 2 });
+    rtl.fireEvent.pointerDown(svg, { pointerId: 3, clientX: 60, clientY: 96 });
+    const held = session.pottery.get().clay;
+    rtl.fireEvent.pointerUp(svg, { pointerId: 1 });
+    rtl.fireEvent.pointerMove(svg, { pointerId: 1, clientX: 60, clientY: 150 });
+    assert.deepEqual(session.pottery.get().clay, held);
+
+    // cancel and lost capture also release the pointer
+    rtl.fireEvent.pointerDown(svg, { pointerId: 4, clientX: 60, clientY: 96 });
+    rtl.fireEvent.pointerCancel(svg, { pointerId: 4 });
+    rtl.fireEvent.pointerDown(svg, { pointerId: 5, clientX: 60, clientY: 96 });
+    rtl.fireEvent.lostPointerCapture(svg, { pointerId: 5 });
+    rtl.fireEvent.pointerDown(svg, { pointerId: 6, clientX: 60, clientY: 150 });
+    assert.notDeepEqual(session.pottery.get().clay, held);
+  });
+
+  test("dragging does nothing once the wall has collapsed", () => {
+    const thin = {
+      left: Array<number>(8).fill(0.95),
+      right: Array<number>(8).fill(0.95),
+      height: 1.5,
+    };
+    session.pottery.set({ phase: "throw", clay: thin, target: "bowl" });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    const svg = view.getByLabelText("Drag to shape your pot");
+    svg.setPointerCapture = () => {};
+    svg.getBoundingClientRect = () => new window.DOMRect(0, 0, 240, 170);
+    rtl.fireEvent.pointerDown(svg, { pointerId: 1, clientX: 60, clientY: 96 });
+    assert.deepEqual(session.pottery.get().clay, thin);
+  });
+
+  test("the kiln finishes the firing after 2.5 s and keeps the pot", () => {
+    let fire: (() => void) | null = null;
+    const timer = mock.method(window, "setTimeout", (fn: () => void) => {
+      fire = fn;
+      return 7;
+    });
+    const commits: FiredPot[][] = [];
+    const t = TARGETS.bowl;
+    session.pottery.set({
+      phase: "firing",
+      target: "bowl",
+      clay: { left: [...t.radii], right: [...t.radii], height: t.height },
+      pots: [],
+      commit: (pots) => commits.push(pots),
+    });
+    const view = rtl.render(h(panelMod.PotteryPanel));
+    assert.equal(timer.mock.calls[0]?.arguments[1], 2500);
+    rtl.act(() => fire?.());
+    timer.mock.restore();
+    assert.equal(session.pottery.get().phase, "done");
+    assert.equal(commits.length, 1);
+    view.unmount();
   });
 });
