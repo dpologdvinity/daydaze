@@ -2120,6 +2120,22 @@
         "sleeveR": false,
         "wristClearanceL": 0,
         "wristClearanceR": 0
+      },
+      "pajama-top": {
+        "neckline": 0.02,
+        "neckClearance": 0.028,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.038,
+        "wristClearanceR": 0.034
+      },
+      "bathrobe": {
+        "neckline": 0.275,
+        "neckClearance": 0,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.05,
+        "wristClearanceR": 0.056
       }
     },
     "drops": {
@@ -4269,6 +4285,22 @@
         "sleeveR": false,
         "wristClearanceL": 0,
         "wristClearanceR": 0
+      },
+      "pajama-top": {
+        "neckline": 0.06,
+        "neckClearance": 0.024,
+        "sleeveL": true,
+        "sleeveR": true,
+        "wristClearanceL": 0.045,
+        "wristClearanceR": 0.043
+      },
+      "bathrobe": {
+        "neckline": 0.325,
+        "neckClearance": 0,
+        "sleeveL": false,
+        "sleeveR": true,
+        "wristClearanceL": 0,
+        "wristClearanceR": 0.06
       }
     },
     "drops": {
