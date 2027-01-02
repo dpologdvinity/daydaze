@@ -10,6 +10,7 @@
 // the owner-only pieces (carrying, photos, star chart, grow station). Lights: a
 // hemisphere fill, one point light and the HDRI; the room's walls are 8 m (x)
 // by 6 m (z) by 3 m.
+import { AntiqueDisplay } from "./antiques/AntiqueDisplay.tsx";
 import { ADULT_OK } from "../../adult.ts";
 import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
@@ -204,6 +205,7 @@ export function Apartment({
         <boxGeometry args={[0.9, 2.2, 0.5]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.7} />
       </mesh>
+      {onHome && <AntiqueDisplay />}
       {ADULT_OK && onHome && <GrowStation />}
       {/* the second window, in the west wall, with an air conditioner on its sill */}
       <mesh position={[-3.945, 1.6, 2]} rotation-y={Math.PI / 2}>

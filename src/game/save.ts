@@ -33,6 +33,10 @@ import {
   cleanSecretJournal,
   type SecretJournal,
 } from "./hobbies/secretChains.ts";
+import {
+  cleanAntiqueJournal,
+  type AntiqueJournal,
+} from "./hobbies/antiqueCatalog.ts";
 import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -228,6 +232,7 @@ export type SaveV1 = {
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
   restoration?: Restoration;
+  antiqueJournal?: AntiqueJournal;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -396,6 +401,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
+  const antiqueJournal = cleanAntiqueJournal(save.get("antiqueJournal"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
@@ -498,6 +504,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
     ...(restoration ? { restoration } : {}),
+    ...(antiqueJournal ? { antiqueJournal } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),

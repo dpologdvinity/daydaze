@@ -2469,6 +2469,67 @@ const SHOTS: {
     name: "thrift-temple",
     query: "room=thrift-temple&time=12:00&date=2026-12-23",
   },
+  {
+    name: "antique-appraisal",
+    query: "room=thrift-temple&time=12:00&date=2027-01-01",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Antique appraisal workshop" })
+        .click();
+      await expect(
+        page.getByRole("region", { name: "Antique appraisal" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "antique-workshop-display",
+    query: "room=apartment&time=12:00&cam=1.5,2.8,0,3.4,2.4,-2.2",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            onboarded: true,
+            antiqueJournal: {
+              stages: { box: "prepared" },
+              commissions: [],
+              display: "antique-box-conserve",
+            },
+            crafts: {
+              records: {
+                "antique-box-conserve": { crafted: 1, owned: 1, best: 85 },
+              },
+              sequence: 1,
+              last: null,
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Antique appraisal workshop" })
+        .click();
+      await expect(
+        page.getByRole("region", { name: "Antique workshop" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Displayed in apartment" }),
+      ).toBeVisible();
+    },
+  },
   // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
   {
     name: "thrift-temple-rail",

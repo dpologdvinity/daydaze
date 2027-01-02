@@ -16,6 +16,12 @@ import {
 import type { CropId, FarmSave } from "../venues/outdoors/farm.ts";
 import type { GardenCropId, GardenSave } from "../venues/outdoors/garden.ts";
 import { cleanPot, type FiredPot } from "../minigames/pottery.ts";
+import {
+  antiqueRecipe,
+  antiqueRecipeFor,
+  isAntiqueRecipe,
+  type AntiqueJournal,
+} from "./antiqueCatalog.ts";
 import { isRecord, typedKeys } from "../core/typed.ts";
 
 /** What one craft needs: farm groceries and garden produce by crop, plus optionally a fired pot. */
@@ -59,12 +65,52 @@ export const CRAFT_RECIPES = {
     garden: { sunflower: 1 },
     pot: 95,
   },
+  "antique-box-conserve": {
+    title: "Conserve marquetry writing box",
+    farm: { wheat: 2 },
+    garden: { herb: 1 },
+    pot: null,
+  },
+  "antique-box-refinish": {
+    title: "Refinish marquetry writing box",
+    farm: { wheat: 2 },
+    garden: { herb: 2 },
+    pot: null,
+  },
+  "antique-lamp-conserve": {
+    title: "Conserve brass reading lamp",
+    farm: { wheat: 1 },
+    garden: { herb: 2 },
+    pot: null,
+  },
+  "antique-lamp-refinish": {
+    title: "Polish brass reading lamp",
+    farm: { wheat: 1 },
+    garden: { herb: 2, sunflower: 1 },
+    pot: null,
+  },
+  "antique-vase-conserve": {
+    title: "Conserve blue-glaze vase",
+    farm: {},
+    garden: { herb: 2, sunflower: 1 },
+    pot: null,
+  },
+  "antique-vase-refinish": {
+    title: "Refinish blue-glaze vase",
+    farm: { wheat: 1 },
+    garden: { herb: 2, sunflower: 2 },
+    pot: null,
+  },
 } as const satisfies Record<string, CraftRecipe>;
 
 /** One of CRAFT_RECIPES' keys. */
 export type CraftId = keyof typeof CRAFT_RECIPES;
 /** The craft ids in catalog order. */
 export const CRAFT_IDS = typedKeys(CRAFT_RECIPES);
+/** The Clay Day workshop keeps its original selection; antiques are repaired at home. */
+export const WORKSHOP_CRAFT_IDS: readonly CraftId[] = CRAFT_IDS.filter(
+  (id) => !isAntiqueRecipe(id),
+);
 /** Seconds a craft takes between begin and finish. */
 export const CRAFT_SECONDS = 3;
 /** Cap on times one recipe may be crafted (bounds a tampered save). */
@@ -128,9 +174,10 @@ export function cleanCrafts(value: unknown): CraftSave {
     const r = raw[id];
     if (
       !isRecord(r) ||
-      !count(r.crafted, CAP) ||
+      !count(r.crafted, isAntiqueRecipe(id) ? 1 : CAP) ||
       r.crafted === 0 ||
       !count(r.owned, r.crafted) ||
+      (isAntiqueRecipe(id) && r.owned !== r.crafted) ||
       !count(r.best, 100)
     )
       continue;
@@ -196,7 +243,46 @@ export function cleanCrafts(value: unknown): CraftSave {
 /** The slice of a save a craft draws on: groceries, produce and the pot shelf. */
 type Materials = { farm: FarmSave; garden: GardenSave; pots: FiredPot[] };
 /** Materials plus the craft journal and the most recent pot. */
-type CraftState = Materials & { crafts: CraftSave; pottery: FiredPot | null };
+type CraftState = Materials & {
+  crafts: CraftSave;
+  pottery: FiredPot | null;
+  antiqueJournal?: AntiqueJournal;
+};
+
+/** Restoration receipts require the prepared salvage and a mastered conservative finish before refinishing. */
+export function antiqueCraftReady(
+  save: Pick<CraftState, "crafts" | "antiqueJournal">,
+  id: CraftId,
+): boolean {
+  const project = antiqueRecipe(id);
+  if (!project) return true;
+  return (
+    save.antiqueJournal?.stages[project.id] === "prepared" &&
+    !save.crafts.records[id] &&
+    (project.finish === "conserve" ||
+      !!save.crafts.records[antiqueRecipeFor(project.id, "conserve")])
+  );
+}
+
+/** New or changed restoration records must go through the receipt replay path. */
+export function antiqueCraftsChanged(
+  stored: CraftSave,
+  incoming: CraftSave,
+): boolean {
+  return (
+    CRAFT_IDS.some(
+      (id) =>
+        isAntiqueRecipe(id) &&
+        (stored.records[id]?.crafted !== incoming.records[id]?.crafted ||
+          stored.records[id]?.owned !== incoming.records[id]?.owned),
+    ) ||
+    (incoming.history ?? []).some(
+      (entry) =>
+        isAntiqueRecipe(entry.recipe) &&
+        !stored.history?.some((done) => done.id === entry.id),
+    )
+  );
+}
 /** A cost table as [id, amount] pairs. */
 function requirements<T extends string>(
   costs: Partial<Record<T, number>>,
@@ -274,7 +360,8 @@ export function beginCraft(
   if (
     !validId(id) ||
     !Number.isFinite(now) ||
-    !canCraft(save, recipe, potIndex)
+    !canCraft(save, recipe, potIndex) ||
+    !antiqueCraftReady(save, recipe)
   )
     return null;
   const usePot = CRAFT_RECIPES[recipe].pot !== null;
@@ -297,7 +384,8 @@ function craftReady(save: CraftState, run: CraftRun, now: number): boolean {
     Number.isFinite(run.startedAt) &&
     now - run.startedAt >= CRAFT_SECONDS * 1000 &&
     validId(run.id) &&
-    canCraft(save, run.recipe, run.potIndex)
+    canCraft(save, run.recipe, run.potIndex) &&
+    antiqueCraftReady(save, run.recipe)
   );
 }
 
@@ -338,9 +426,13 @@ function settleCraft<T extends CraftState>(
   const previous = save.crafts.records[run.recipe];
   const crafted = previous?.crafted ?? 0;
   if (crafted >= CAP) return save;
-  const score =
-    recordedScore ??
-    Math.min(100, Math.max(selected?.score ?? 75, 75 + crafted * 5));
+  const antique = antiqueRecipe(run.recipe);
+  const score = antique
+    ? antique.finish === "conserve"
+      ? 85
+      : 95
+    : (recordedScore ??
+      Math.min(100, Math.max(selected?.score ?? 75, 75 + crafted * 5)));
   const cost = craftInputs(run.recipe);
   const groceries = { ...save.farm.groceries };
   const produce = { ...save.garden.produce };
@@ -396,10 +488,12 @@ function settleCraft<T extends CraftState>(
 export function mergeCraftRecords(
   base: CraftSave,
   incoming: CraftSave,
+  allowAntiques = true,
 ): CraftSave {
   let records = base.records;
   let sequence = base.sequence;
   for (const id of CRAFT_IDS) {
+    if (!allowAntiques && isAntiqueRecipe(id)) continue;
     const previous = records[id];
     const other = incoming.records[id];
     if (!other) continue;
@@ -491,7 +585,7 @@ export function mergeCraftSave<T extends CraftState>(
   known?: (id: string) => boolean,
 ): T {
   if (!incoming.history?.length) {
-    const crafts = mergeCraftRecords(base.crafts, incoming);
+    const crafts = mergeCraftRecords(base.crafts, incoming, !known);
     return crafts === base.crafts ? base : { ...base, crafts };
   }
   let merged = base;

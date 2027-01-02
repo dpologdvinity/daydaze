@@ -2,6 +2,8 @@
 // in the Thrift Temple and finished at the player's apartment workbench. The
 // stages and finishes are in `src/game/hobbies/restoration.ts`; `onAction`
 // reports the player's choice (buy, clean, sand or a finish) to the caller.
+import { AntiqueWorkshopPanel } from "../../rooms/home/antiques/AntiqueWorkshopPanel.tsx";
+import type { AntiqueAction } from "../../../game/hobbies/antiqueWorkshop.ts";
 import { useState } from "react";
 import {
   serviceIsOpen,
@@ -30,14 +32,17 @@ export function RestorationPanel({
   coins,
   atShop,
   onAction,
+  onAntiqueAction,
 }: {
   projects: RestorationProjects;
   coins: number;
   atShop: boolean;
   onAction: (project: RestorationProjectId, action: RestorationAction) => void;
+  onAntiqueAction?: (action: AntiqueAction) => void;
 }) {
   // The player collapsed the panel to a chip (shared by both modes).
   const [hidden, setHidden] = useState(false);
+  const [appraisal, setAppraisal] = useState(false);
   // The project tab chosen; `active` below is the one actually shown.
   const [selected, setSelected] = useState<RestorationProjectId>("table");
   // The projects to list: all at the shop, else only those already owned.
@@ -47,7 +52,25 @@ export function RestorationPanel({
   const active = available.includes(selected) ? selected : available[0];
   // The closed-sign message (null while open). Must stay above the early return: hooks run every render.
   const closed = useServiceStatus("thrift-temple");
-  if (!active) return null;
+  const appraisalButton = onAntiqueAction && (
+    <button type="button" onClick={() => setAppraisal(true)}>
+      Antique appraisal workshop
+    </button>
+  );
+  if (appraisal && onAntiqueAction)
+    return (
+      <AntiqueWorkshopPanel
+        atShop={atShop}
+        onBack={() => setAppraisal(false)}
+        onAction={onAntiqueAction}
+      />
+    );
+  if (!active)
+    return appraisalButton ? (
+      <Panel title="Restoration workbench" className="room-game-panel">
+        {appraisalButton}
+      </Panel>
+    ) : null;
   const config = RESTORATION_PROJECTS[active];
   const project = projects[config.key];
   const act = (action: RestorationAction) => onAction(active, action);
@@ -89,6 +112,7 @@ export function RestorationPanel({
         onClose={() => setHidden(true)}
         closeLabel="Hide flea market find"
       >
+        {appraisalButton}
         {picker}
         <p>{config.label} · Thrift Temple</p>
         <button
@@ -142,6 +166,7 @@ export function RestorationPanel({
       onClose={() => setHidden(true)}
       closeLabel="Hide restoration workbench"
     >
+      {appraisalButton}
       {picker}
       <p>{config.label}</p>
       <Chip

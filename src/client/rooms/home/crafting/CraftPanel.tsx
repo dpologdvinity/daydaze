@@ -7,7 +7,7 @@ import {
   beginCraft,
   canCraft,
   craftInputs,
-  CRAFT_IDS,
+  WORKSHOP_CRAFT_IDS,
   CRAFT_RECIPES,
   CRAFT_SECONDS,
   type CraftId,
@@ -134,7 +134,7 @@ export function CraftPanel(): JSX.Element {
             </p>
           )}
           <div className="game-row" role="group" aria-label="Craft recipes">
-            {CRAFT_IDS.map((id) => (
+            {WORKSHOP_CRAFT_IDS.map((id) => (
               <button
                 key={id}
                 type="button"

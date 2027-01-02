@@ -158,7 +158,11 @@ import { buyItem } from "../game/economy/shop.ts";
 import { courierResumeSpawn } from "../game/city/traffic/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/events/courier.ts";
-import { cityHour, readWeather } from "./city/weather/daylight.ts";
+import {
+  cityHour,
+  readWeather,
+  serviceIsOpen,
+} from "./city/weather/daylight.ts";
 import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -234,12 +238,18 @@ import {
   secretPlayerPosition,
 } from "./rooms/activities/museum/secretJournal.ts";
 import "./rooms/activities/museum/secretJournal.css";
+import "./rooms/home/antiques/antiquePreview.css";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   type ArrangementOutcome,
 } from "../game/hobbies/gardenBouquets.ts";
+import {
+  applyAntiqueAction,
+  type AntiqueAction,
+} from "../game/hobbies/antiqueWorkshop.ts";
+import { readCityDateSnapshot } from "./city/weather/season.ts";
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
 import {
   canAttendMeet,
@@ -1899,6 +1909,30 @@ export function App() {
     };
   }, []);
 
+  const onAntiqueAction = (action: AntiqueAction) => {
+    const atShop = here.room === "thrift-temple";
+    if (
+      (!atShop && (here.room !== "apartment" || visiting.owner)) ||
+      traveling.current
+    )
+      return;
+    const day = dayOf(readCityDateSnapshot().nowMs);
+    const open = serviceIsOpen("thrift-temple");
+    setSave((current) => {
+      if (!sameSaveIdentity(current, save)) return current;
+      const next = applyAntiqueAction(
+        current,
+        action,
+        day,
+        atShop,
+        open,
+        accountHobby(current),
+      );
+      return next === current
+        ? current
+        : payHobbyMilestones(next, account.get().signupPending);
+    });
+  };
   return (
     <ReducedMotionContext.Provider value={reducedMotion}>
       <main className="app">
@@ -2549,6 +2583,7 @@ export function App() {
               projects={save}
               coins={save.coins}
               atShop
+              onAntiqueAction={onAntiqueAction}
               onAction={(project, action) =>
                 setSave(
                   (s) => restoreFurniture(s, action, Date.now(), project) ?? s,
@@ -2594,6 +2629,7 @@ export function App() {
               projects={save}
               coins={save.coins}
               atShop={false}
+              onAntiqueAction={onAntiqueAction}
               onAction={(project, action) => {
                 const { signupPending } = account.get();
                 setSave((s) => {

@@ -108,7 +108,12 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
   "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
-  "RestorationPanel.tsx": ["thrift-temple", "apartment"],
+  "RestorationPanel.tsx": [
+    "thrift-temple",
+    "apartment",
+    "antique-appraisal",
+    "antique-workshop-display",
+  ],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
@@ -194,6 +199,14 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/client\/rooms\/home\/antiques\//,
+    ["antique-appraisal", "antique-workshop-display"],
+  ],
+  [
+    /^src\/game\/hobbies\/antique(?:Catalog|Workshop)\.ts$/,
+    ["antique-appraisal", "antique-workshop-display"],
+  ],
   [
     /^src\/client\/rooms\/activities\/museum\/(?:Donation|donation|useMuseum)/,
     ["museum-donations"],
