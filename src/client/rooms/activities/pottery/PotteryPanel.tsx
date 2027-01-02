@@ -7,16 +7,30 @@ import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   GLAZES,
+  SHELF_CAP,
   TARGETS,
   scorePot,
   shapeClay,
+  type FiredPot,
   type PotTarget,
 } from "../../../../game/minigames/pottery.ts";
-import { finishFiring, pottery, startPot } from "./session.ts";
+import {
+  finishFiring,
+  pottery,
+  replaceShelfPot,
+  skipPendingPot,
+  startPot,
+} from "./session.ts";
 import "./pottery.css";
 
+/** Human-readable pot summary for shelf-full replacement labels. */
+function potLabel(pot: FiredPot): string {
+  const glaze = GLAZES.find((g) => g.color === pot.glaze)?.name ?? "Glazed";
+  return `${glaze} ${pot.target}, ${pot.score}/100`;
+}
+
 /** The pottery panel; the content depends on the session phase
- * (idle/done, throw, glaze, firing). */
+ * (idle/done, throw, glaze, firing, full). */
 export function PotteryPanel() {
   const state = pottery.use();
   const [target, setTarget] = useState<PotTarget>("bowl");
@@ -64,6 +78,9 @@ export function PotteryPanel() {
             ? `Fired! ${state.saved?.score ?? 0}/100. Your latest piece is on your apartment shelf.`
             : "Make something with your hands. Your latest fired piece goes home with you."}
         </p>
+        <p className="pottery-shelf-count">
+          Shelf: {state.pots.length}/{SHELF_CAP}
+        </p>
         <div className="game-row" role="group" aria-label="Target shape">
           {(["bowl", "vase", "mug"] as const).map((t) => (
             <button
@@ -85,6 +102,48 @@ export function PotteryPanel() {
         </button>
       </Panel>
     );
+  if (state.phase === "full" && state.pendingPot) {
+    const incoming = potLabel(state.pendingPot);
+    return (
+      <Panel
+        title="Clay Day pottery"
+        className="game-panel pottery-panel"
+        aria-label="Clay Day pottery"
+      >
+        <p className="pottery-shelf-count">
+          Shelf: {state.pots.length}/{SHELF_CAP}
+        </p>
+        {/* Note: potter.ts action-nothing-to-sell currently holds empty-shelf
+            lines from #939, so show an accurate full-shelf nudge here. */}
+        <p className="game-call" role="status">
+          Your apartment shelf is full. Take a piece to Gallery 44 to make room,
+          or pick a slot to replace.
+        </p>
+        <p>New piece: {incoming}</p>
+        <div
+          className="pottery-replace-list"
+          role="group"
+          aria-label="Shelf pots"
+        >
+          {state.pots.map((pot, index) => {
+            const label = potLabel(pot);
+            return (
+              <button
+                key={`${index}-${pot.target}-${pot.glaze}-${pot.score}`}
+                type="button"
+                onClick={() => replaceShelfPot(index)}
+              >
+                Replace slot {index + 1} ({label})
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={skipPendingPot}>
+          Don&apos;t keep this pot
+        </button>
+      </Panel>
+    );
+  }
   const guide = TARGETS[state.target];
   return (
     <Panel
