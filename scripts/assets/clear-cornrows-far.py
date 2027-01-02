@@ -26,6 +26,29 @@ def address(doc, index, vertex):
     return view.get("byteOffset", 0) + acc.get("byteOffset", 0) + vertex * view.get("byteStride", 12)
 
 
+def clear_vertex(doc, data, position, normal, vertex, x, y, z):
+    """Smoothly ease one rear vertex and transform its surface normal."""
+    down, slope_down = smooth((1.60 - y) / 0.10)
+    rear, slope_rear = smooth(-z / 0.025)
+    shift = 0.075 * down * rear
+    if shift <= 0:
+        return 0
+    # Inverse-transpose Jacobian keeps the far normal map shading aligned
+    # as the rearward clearance fades into the hairline.
+    dzdy = 0.075 * slope_down * rear / 0.10
+    dzdz = 1 + 0.075 * down * slope_rear / 0.025
+    n_at = address(doc, normal, vertex)
+    nx, ny, nz = struct.unpack_from("<3f", data, n_at)
+    nz /= dzdz
+    ny -= dzdy * nz
+    length = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if length > 0:
+        struct.pack_into("<3f", data, n_at, nx / length, ny / length, nz / length)
+    at = address(doc, position, vertex)
+    struct.pack_into("<3f", data, at, x, y, z - shift)
+    return 1
+
+
 def deform(path):
     raw = path.read_bytes()
     magic, version, _length, size, chunk = struct.unpack_from("<5I", raw)
@@ -47,24 +70,7 @@ def deform(path):
         for vertex in range(acc["count"]):
             at = address(doc, position, vertex)
             x, y, z = struct.unpack_from("<3f", data, at)
-            down, slope_down = smooth((1.60 - y) / 0.10)
-            rear, slope_rear = smooth(-z / 0.025)
-            shift = 0.075 * down * rear
-            if shift > 0:
-                # Inverse-transpose Jacobian keeps the far normal map shading
-                # aligned as the rearward clearance fades into the hairline.
-                dzdy = 0.075 * slope_down * rear / 0.10
-                dzdz = 1 + 0.075 * down * slope_rear / 0.025
-                n_at = address(doc, normal, vertex)
-                nx, ny, nz = struct.unpack_from("<3f", data, n_at)
-                nz /= dzdz
-                ny -= dzdy * nz
-                length = math.sqrt(nx * nx + ny * ny + nz * nz)
-                if length > 0:
-                    struct.pack_into("<3f", data, n_at, nx / length, ny / length, nz / length)
-                z -= shift
-                struct.pack_into("<3f", data, at, x, y, z)
-                moved += 1
+            moved += clear_vertex(doc, data, position, normal, vertex, x, y, z)
             for values, value in zip(extrema, struct.unpack_from("<3f", data, at), strict=True):
                 values.append(value)
         acc["min"] = [min(values) for values in extrema]
