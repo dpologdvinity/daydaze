@@ -510,3 +510,109 @@ test("unlockedLook drops a saved outfit's unowned shop garment", () => {
   assert.equal(unlockedLook(look, []).wear, undefined);
   assert.equal(unlockedLook(look, ["tracksuit-y2k"]).wear, look.wear);
 });
+
+test("wearItem handles every slot including color, piercing, jewelry, and invalid ids", () => {
+  const color = OUTFIT_COLORS[0].id;
+  const hairColor = HAIR_COLORS[0].id;
+  const shadow = EYESHADOWS[0].id;
+  const outfitColorItem = {
+    id: color,
+    slot: "outfitColor" as const,
+    store: "boutique" as const,
+    price: 10,
+  };
+  assert.equal(wearItem(DEFAULT_LOOK, outfitColorItem).outfitColor, color);
+  assert.equal(
+    wearItem(DEFAULT_LOOK, { ...outfitColorItem, id: "no-such-color" }),
+    DEFAULT_LOOK,
+  );
+  const hairColorItem = {
+    id: hairColor,
+    slot: "hairColor" as const,
+    store: "salon" as const,
+    price: 10,
+  };
+  assert.equal(wearItem(DEFAULT_LOOK, hairColorItem).hairColor, hairColor);
+  assert.equal(
+    wearItem(DEFAULT_LOOK, { ...hairColorItem, id: "no-such-hair-color" }),
+    DEFAULT_LOOK,
+  );
+  const shadowItem = {
+    id: shadow,
+    slot: "shadow" as const,
+    store: "beauty" as const,
+    price: 10,
+  };
+  assert.equal(wearItem(DEFAULT_LOOK, shadowItem).shadow, shadow);
+  assert.equal(
+    wearItem(DEFAULT_LOOK, { ...shadowItem, id: "no-such-shadow" }),
+    DEFAULT_LOOK,
+  );
+  const piercingItem = shopItem("diamond-stud");
+  assert.ok(piercingItem);
+  assert.equal(
+    piercingsOf(wearItem(DEFAULT_LOOK, piercingItem)).nose,
+    "diamond-stud",
+  );
+  for (const id of ["metal-gold", "stone-diamond", "piece-watch-dress"]) {
+    const item = shopItem(id);
+    assert.ok(item, id);
+    assert.equal(wearItem(DEFAULT_LOOK, item), DEFAULT_LOOK);
+  }
+  assert.equal(
+    wearItem(DEFAULT_LOOK, {
+      id: "no-such-outfit",
+      slot: "outfit",
+      store: "boutique",
+      price: 10,
+    }),
+    DEFAULT_LOOK,
+  );
+  assert.equal(
+    wearItem(DEFAULT_LOOK, {
+      id: "no-such-style",
+      slot: "hairStyle",
+      store: "salon",
+      price: 10,
+    }),
+    DEFAULT_LOOK,
+  );
+  assert.equal(
+    wearItem(DEFAULT_LOOK, {
+      id: "no-such-lips",
+      slot: "lips",
+      store: "beauty",
+      price: 10,
+    }),
+    DEFAULT_LOOK,
+  );
+  assert.equal(
+    wearItem(DEFAULT_LOOK, {
+      id: "no-such-shoes",
+      slot: "shoes",
+      store: "shoes",
+      price: 10,
+    }),
+    DEFAULT_LOOK,
+  );
+  assert.equal(
+    itemLabel({
+      id: "missing-label-id",
+      slot: "outfit",
+      store: "boutique",
+      price: 10,
+    }),
+    "missing-label-id",
+  );
+});
+
+test("outfitPrice and garmentPrice return null for unknown or non-outfit items", () => {
+  assert.equal(outfitPrice("not-an-outfit"), null);
+  assert.equal(outfitShopItem("not-an-outfit"), undefined);
+  assert.equal(
+    outfitPrice("boots"),
+    null,
+    "shoes are sold, not priced as outfits",
+  );
+  assert.equal(outfitShopItem("boots"), undefined);
+});
