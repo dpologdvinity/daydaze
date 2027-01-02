@@ -83,6 +83,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           (ribbons.py), its kept rows `widen` times as wide, a tube every
 #           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
+#   swing_tie: derive the blend from a separately modeled tie, which stays
+#              fixed to the head instead of riding the moving tail
 #   bend:   (meters below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
 #           slimmer body fall behind our shoulders instead of through them

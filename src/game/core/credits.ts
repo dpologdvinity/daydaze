@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/ponytail-hair-for-character-8ddc5c1c6cda49bc80c9f3a675b0a6c4",
         usedFor:
-          "High ponytail fitted to both bodies, with its original hair cards, source texture and independently colorable tie (art/doll/blender/refit_hair.py).",
+          "High ponytail fitted to both bodies, with all 53,746 authored hair triangles, the separate 900-triangle colorable tie and the original diffuse PNG (art/doll/blender/refit_hair.py).",
       },
       {
         title: "braids",
