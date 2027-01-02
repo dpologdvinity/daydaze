@@ -4,7 +4,7 @@
 // display-name rules and random guest names.
 
 import {
-  cleanChallengeJournal,
+  challengeJournalFields,
   mergeChallengeJournal,
   type ChallengeJournal,
 } from "./city/events/challengeJournal.ts";
@@ -401,7 +401,6 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
-  const cityChallenges = cleanChallengeJournal(save.get("cityChallenges"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -471,7 +470,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
     ...(carMeets ? { carMeets } : {}),
-    ...(cityChallenges ? { cityChallenges } : {}),
+    ...challengeJournalFields(save.get("cityChallenges")),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),

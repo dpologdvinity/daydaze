@@ -119,6 +119,20 @@ function instructions(kind: ChallengeKind): string {
   return "Follow the star through the plaza, spot her up close, then take a real snapshot nearby.";
 }
 
+/** The preview and signed-in practice paths do not advertise a local reward. */
+function rewardDescription(
+  preview: boolean,
+  guest: boolean,
+  paid: boolean,
+  coins: number,
+): string {
+  if (preview) return "Preview practice";
+  if (!guest) return "Practice round";
+  return paid
+    ? "Reward already earned"
+    : `${coins} coins for a qualified completion`;
+}
+
 type Props = {
   journal?: ChallengeJournal;
   guest: boolean;
@@ -168,13 +182,7 @@ export function CityChallengePanel({
     challengeKind,
     run?.slot ?? event?.slot ?? -1,
   );
-  const reward = view.preview
-    ? "Preview practice"
-    : guest
-      ? paid
-        ? "Reward already earned"
-        : `${def.reward} coins for a qualified completion`
-      : "Practice round";
+  const reward = rewardDescription(view.preview, guest, paid, def.reward);
   const meters = at && event ? distanceTo(event, at) : 0;
   return (
     <Panel

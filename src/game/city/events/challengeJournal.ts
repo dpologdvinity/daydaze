@@ -72,6 +72,14 @@ export function cleanChallengeJournal(
   return Object.keys(journal).length ? journal : undefined;
 }
 
+/** Keep legacy saves' optional field absent when there are no valid receipts. */
+export function challengeJournalFields(value: unknown): {
+  cityChallenges?: ChallengeJournal;
+} {
+  const journal = cleanChallengeJournal(value);
+  return journal ? { cityChallenges: journal } : {};
+}
+
 /** A current or older occurrence cannot earn a second completion reward. */
 export function challengeClaimed(
   journal: ChallengeJournal | undefined,
