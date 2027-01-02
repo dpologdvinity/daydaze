@@ -18,6 +18,8 @@ D1 (SQLite) schema migrations for the Worker, applied in filename order by Wrang
 | `0012_progress_courier_milestones.sql` | `courier_contracts`: server-observed pickup index, pickup timestamp, and drop completion timestamp for route-verified settlements        |
 | `0013_session_expiry.sql`              | Indexes session expiration timestamps so session creation can purge expired rows                                                         |
 
+| `0014_clubs.sql` | Account-backed interest clubs, member and applicant rows, directory indexes and durable moderation reports |
+
 ## Notes
 
 - Add a new numbered file; never edit an applied migration.

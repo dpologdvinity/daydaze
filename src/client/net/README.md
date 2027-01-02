@@ -43,8 +43,11 @@ The online UI and its client-side stores: React hooks and glue over [`OnlineSess
 | `photoBoothStore.ts`                   | The photo booth's shared state and session types                                                           |
 | `ReportsPanel.tsx`                     | Admin-only moderation list of recent reports with preceding chat lines                                     |
 
+| `ClubsPanel.tsx` | Account-only interest directory, club creation and role controls, and admin club report queue |
+
 ## Notes
 
+- Interest clubs in Friends are private by default. Owners can list, approve or decline requests and transfer ownership. A club has up to 16 members and 16 pending requests, and accounts can join or request up to five clubs. Public listings pause after 30 days of inactivity; pending requests expire after seven days. Membership is saved by the account API and stays across rooms and reloads.
 - Mutes persist in `localStorage` and are validated on load; when storage is blocked they last only the visit.
 - `ride`, `party`, `together`, `karaokeDuet`, `raceFriend`, `duel`, `cookOff`, `triviaNight`, `galleryPots` and `photoBooth` all use the room's game relay, so they only work while online play has you in a room copy; `home` joins apartment copies directly.
 - Tests sit next to the modules (`*.test.ts`); `online.harness.test.ts` re-runs a suite in a child process with `?online=1`, since `session.ts` decides once at import whether play is online.

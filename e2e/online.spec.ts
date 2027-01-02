@@ -18,6 +18,8 @@
 // Naming: `tagOnA` is the peer name tag shown on A's screen (that is, B's tag
 // as A sees it); `tagOnB` is A's tag as seen on B's screen.
 import { dockAction } from "./dock.ts";
+import { parseClubs } from "../src/net/clubs.ts";
+import { parseIdentity } from "../src/net/identity.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 /** Init script: the first-visit walkthrough would cover the HUD, so mark it done. */
@@ -803,4 +805,111 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
   await expect(resultA).toBeVisible({ timeout: 60_000 });
   await expect(resultA).toContainText("1 Slay");
   await expect(resultA).toContainText("Fit ");
+});
+
+test("interest clubs persist account membership and enforce private roles", async ({
+  playwright,
+  baseURL,
+}) => {
+  const options = { baseURL, extraHTTPHeaders: { Origin: baseURL ?? "" } };
+  const owner = await playwright.request.newContext(options);
+  const applicant = await playwright.request.newContext(options);
+  try {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const ownerCredentials = {
+      username: `Garden${suffix}`,
+      password: "garden-password-123",
+    };
+    const applicantCredentials = {
+      username: `Dance${suffix}`,
+      password: "dance-password-123",
+    };
+    expect(
+      (await owner.post("/api/signup", { data: ownerCredentials })).status(),
+    ).toBe(201);
+    expect(
+      (
+        await applicant.post("/api/signup", { data: applicantCredentials })
+      ).status(),
+    ).toBe(201);
+    const identity = parseIdentity(
+      await (await applicant.get("/api/me")).json(),
+    );
+    if (!identity) throw new Error("invalid applicant identity");
+    const name = `Garden ${suffix}`;
+    const created = await owner.post("/api/clubs", {
+      data: {
+        type: "create",
+        name,
+        interest: "gardening",
+        badge: "leaf",
+        color: "#228833",
+        listed: false,
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+    const data = parseClubs(await created.json());
+    const club = data?.clubs.find((row) => row.name === name);
+    if (!club) throw new Error("missing created club");
+    expect(club.membership).toBe("owner");
+    const clubId = club.id;
+    expect(
+      parseClubs(await (await applicant.get("/api/clubs")).json())?.clubs,
+    ).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: clubId })]),
+    );
+    expect(
+      (
+        await owner.post("/api/clubs", {
+          data: { type: "visibility", clubId, listed: true },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    expect(
+      (
+        await applicant.post("/api/clubs", {
+          data: { type: "request", clubId },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    expect(
+      (
+        await applicant.post("/api/clubs", {
+          data: { type: "approve", clubId, targetId: identity.id },
+        })
+      ).status(),
+    ).toBe(409);
+    expect(
+      (
+        await owner.post("/api/clubs", {
+          data: { type: "approve", clubId, targetId: identity.id },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    expect((await applicant.post("/api/logout")).ok()).toBeTruthy();
+    expect(
+      (await applicant.post("/api/login", { data: applicantCredentials })).ok(),
+    ).toBeTruthy();
+    expect(
+      parseClubs(await (await applicant.get("/api/clubs")).json())?.clubs,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: clubId, membership: "member", count: 2 }),
+      ]),
+    );
+    expect((await applicant.get("/api/admin/club-reports")).status()).toBe(403);
+    expect(
+      (
+        await applicant.post("/api/clubs", { data: { type: "leave", clubId } })
+      ).ok(),
+    ).toBeTruthy();
+    expect(
+      (
+        await owner.post("/api/clubs", { data: { type: "leave", clubId } })
+      ).ok(),
+    ).toBeTruthy();
+  } finally {
+    await owner.dispose();
+    await applicant.dispose();
+  }
 });

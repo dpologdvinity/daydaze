@@ -65,6 +65,8 @@ import {
   type Identity,
   type RoomCopy,
 } from "../validation.ts";
+import { applyClubAction, clubDirectory, clubReports } from "../clubStore.ts";
+import { parseClubAction } from "../../../src/net/clubs.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
 import { readCappedText } from "../bodyLimit.ts";
 import {
@@ -929,6 +931,35 @@ async function handle(
     }
     case "friends":
       return json(await friendsOf(env, session.id));
+    case "clubs":
+      if (session.isGuest) return error(403, "account-required");
+      return json(await clubDirectory(env.DB, session.id, Date.now()));
+    case "club-action": {
+      if (session.isGuest) return error(403, "account-required");
+      const action = parseClubAction(await readJson(request));
+      if (!action) return error(400, "invalid-club");
+      const limited = await rateLimited(
+        env,
+        request,
+        action.type === "report" ? "report" : "friend",
+        "",
+        session.id,
+      );
+      if (limited) return limited;
+      const now = Date.now();
+      const changed = await applyClubAction(
+        env.DB,
+        session.id,
+        action,
+        now,
+        crypto.randomUUID().replaceAll("-", ""),
+      );
+      if (!changed) return error(409, "club-refused");
+      return json(await clubDirectory(env.DB, session.id, now));
+    }
+    case "admin-club-reports":
+      if (!session.isAdmin || session.isGuest) return error(403, "forbidden");
+      return json({ reports: await clubReports(env.DB) });
     case "ws": {
       if (request.headers.get("Upgrade") !== "websocket")
         return error(426, "expected-websocket");
