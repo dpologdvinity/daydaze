@@ -20,7 +20,7 @@ parent #273). Logic: `src/game/firstNight.ts`. UI: `src/client/ui/menus/Onboardi
    twice; finishing another path's game also finishes the night.
 4. A **What next** card (only when it finishes during that session, never after
    a reload) offers the other two paths, **Meet people** (opens Friends, only
-   when `ONLINE`) and **Keep exploring**. Nothing needs a live peer.
+   when connected) and **Keep exploring**. Nothing needs a live peer.
 
 ## Paths
 

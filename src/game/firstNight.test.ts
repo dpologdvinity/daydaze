@@ -18,7 +18,6 @@ import { VENUE_PLACES } from "./city/places.ts";
 import { ADULT_ROOMS } from "./core/age.ts";
 import { BUILDINGS, CITY_AREA, CITY_SPAWN } from "./city/layout.ts";
 import { isBlocked } from "./area.ts";
-import { walkInArrival } from "./city/buildings/walkIns.ts";
 import { isServiceId } from "./city/crowd/schedules.ts";
 import { WALK_INS } from "./city/buildings/walkIns.ts";
 
