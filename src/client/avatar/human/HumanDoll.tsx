@@ -1130,6 +1130,8 @@ type Tint = {
   alphaMap?: THREE.Texture | undefined;
   /** A cloth's fabric id (src/game/avatar/fabrics.ts); none keeps its own weave. */
   fabric?: string | undefined;
+  /** A source hairstyle bow can use a color separate from its hair. */
+  tieColor?: string | undefined;
 };
 
 /** How a cloth catches light, by the Blender material it was cut from: its
@@ -1227,16 +1229,16 @@ function Part({
   const nearUrl = hairTextureUrl(highDetailUrl(url, detail === "high"), detail);
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tieColor } = tint;
   const lo = useMemo(
     () =>
       buildPart(
         gltfLo.scene,
         bones,
-        { color, kind, alphaMap, fabric },
+        { color, kind, alphaMap, fabric, tieColor },
         full && rich,
       ),
-    [gltfLo, bones, color, kind, alphaMap, fabric, full, rich],
+    [gltfLo, bones, color, kind, alphaMap, fabric, tieColor, full, rich],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1306,10 +1308,16 @@ function NearPart({
   // the glossy hair shading and its soft-edge pass are for capable GPUs
   const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tieColor } = tint;
   const part = useMemo(
-    () => buildPart(gltf.scene, bones, { color, kind, alphaMap, fabric }, rich),
-    [gltf, bones, color, kind, alphaMap, fabric, rich],
+    () =>
+      buildPart(
+        gltf.scene,
+        bones,
+        { color, kind, alphaMap, fabric, tieColor },
+        rich,
+      ),
+    [gltf, bones, color, kind, alphaMap, fabric, tieColor, rich],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1629,7 +1637,7 @@ function buildPart(
           : null;
       const sourceHair =
         tint.kind === "hair"
-          ? cloneSourceHairMaterial(src.material, tint.color)
+          ? cloneSourceHairMaterial(src.material, tint.color, tint.tieColor)
           : null;
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
@@ -2959,7 +2967,11 @@ export function HumanDoll({
             key={parts.hair}
             url={parts.hair}
             bones={body.bones}
-            tint={{ color: look.hairColor, kind: "hair" }}
+            tint={{
+              color: look.hairColor,
+              kind: "hair",
+              tieColor: look.tieColor,
+            }}
             far={farParts}
             full={fullOwn}
             onMeshes={track("hair")}

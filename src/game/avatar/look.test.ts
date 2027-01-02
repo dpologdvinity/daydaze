@@ -1055,3 +1055,18 @@ test("an iris pattern rides as a ^ index; painted codes and old codes are unchan
   assert.ok(longest.length <= 64, `${longest.length} chars`);
   assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
 });
+
+test("bow colors validate without invalidating older looks", () => {
+  assert.equal(validateLook(DEFAULT_LOOK), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, tieColor: "#123abc" }), true);
+  for (const tieColor of [
+    "original",
+    "red",
+    "#123",
+    "#xyzxyz",
+    null,
+    undefined,
+  ]) {
+    assert.equal(validateLook({ ...DEFAULT_LOOK, tieColor }), false);
+  }
+});
