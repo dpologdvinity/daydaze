@@ -113,4 +113,36 @@ describe("ConsignPanel", () => {
     assert.ok(committed);
     assert.match(view.getByRole("status").textContent ?? "", /51 coins/);
   });
+
+  test("shows gallerist dialogue, unsold countdown, and handles full-slot and empty-collect guards", async () => {
+    assert.equal(session.listPotForConsignment(99), null);
+    assert.equal(session.collectSoldConsignments().coinsEarned, 0);
+
+    const now = Date.now();
+    const pots = [makePot("mug", 70)];
+    session.galleryConsign.set({
+      pots,
+      consigned: {
+        pieces: [
+          { pot: makePot("bowl", 80), listedAt: now, price: 51 },
+          { pot: makePot("mug", 60), listedAt: now, price: 28 },
+          { pot: makePot("vase", 90), listedAt: now, price: 74 },
+        ],
+        day: 0,
+        collected: 0,
+      },
+      coins: 100,
+      commit: null,
+    });
+    assert.equal(session.listPotForConsignment(0), null);
+
+    const view = rtl.render(h(panelMod.ConsignPanel));
+    await rtl.waitFor(() => {
+      assert.match(view.container.textContent ?? "", /m left/);
+    });
+    assert.equal(
+      view.getByLabelText("Gallery 44 consignment").getAttribute("data-consigned"),
+      "3",
+    );
+  });
 });
