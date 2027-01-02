@@ -13,6 +13,7 @@ Pure hobby, craft, harvest, journal and collection rules. No React or three.js i
 | `gardenBouquets.ts`  | Bouquets made from garden produce, recipe pairing notes and where a bouquet is displayed in the apartment.          |
 | `fishJournal.ts`     | Personal fishing records: species discovered per spot and heaviest catches.                                         |
 | `museumDonations.ts` | The museum's donation catalog (city finds, rare catches, rare harvests) and who may donate what.                    |
+| `secretChains.ts`    | Year-round physical clue chains: ordered inspections, saved keepsakes and one-time shared hobby milestones.         |
 | `museumTrails.ts`    | Museum field trails: ordered visits to city venues with a fame reward for finishing.                                |
 | `petTraining.ts`     | Pet bond, trick practice and solo shows with ribbons.                                                               |
 | `restoration.ts`     | Thrift Temple restoration: buy, clean, sand and finish an antique, with provenance and a one-time furniture reward. |
