@@ -13,6 +13,7 @@ import * as THREE from "three";
 import {
   BENCH,
   BOUNDS,
+  CONSIGN_PLINTHS,
   DECOR,
   EASEL,
   OPEN_WALL,
@@ -36,6 +37,7 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { ImagePiece } from "../shared/ImagePiece.tsx";
+import { isSold, type Consignment } from "../../../game/economy/consign.ts";
 import { selectDisplayPots } from "../../../game/economy/consignSync.ts";
 import {
   galleryPots,
@@ -43,6 +45,7 @@ import {
   PEER_PLINTH_SPOTS,
 } from "../../net/galleryPots.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
+import { galleryConsign } from "./gallery/consignSession.ts";
 import { usePaintingTexture } from "./gallery/painting.ts";
 import { buildGalleryShop, ceilingMaterial } from "./gallery/shop.ts";
 import { isMesh } from "../../world/guards.ts";
@@ -560,6 +563,61 @@ const VISITOR: Look = {
   shadow: "#3fe0d0",
 };
 
+/** One consignment plinth label card facing east into the room. */
+function ConsignCard({ piece, now }: { piece: Consignment; now: number }): JSX.Element {
+  const sold = isSold(piece, now);
+  const tex = useMemo(
+    () =>
+      canvasTex(128, 64, (ctx) => {
+        ctx.fillStyle = sold ? "#ff2f9a" : "#ffffff";
+        ctx.fillRect(0, 0, 128, 64);
+        ctx.strokeStyle = "#141018";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 124, 60);
+        ctx.fillStyle = sold ? "#ffffff" : "#141018";
+        ctx.font = "bold 26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sold ? "SOLD" : `${piece.price}c`, 64, 34);
+      }),
+    [sold, piece.price],
+  );
+  useEffect(() => () => tex.dispose(), [tex]);
+  return (
+    <mesh position={[0.31, 0.72, 0]} rotation-y={Math.PI / 2}>
+      <planeGeometry args={[0.36, 0.18]} />
+      <meshBasicMaterial map={tex} />
+    </mesh>
+  );
+}
+
+/** Local player's consignment plinths along the west wall (`CONSIGN_PLINTHS`),
+ * showing any listed pots with their price or `SOLD` card. No extra lights. */
+function ConsignPlinths(): JSX.Element {
+  const { consigned, nowOffsetMs } = galleryConsign.use();
+  const now = Date.now() + nowOffsetMs;
+  return (
+    <>
+      {CONSIGN_PLINTHS.map((spot, i) => {
+        const piece = consigned.pieces[i];
+        return (
+          <group key={i} position={[spot[0], 0, spot[1]]}>
+            <mesh geometry={PLINTH} material={WHITE} position-y={0.5} />
+            {piece && (
+              <>
+                <group position-y={1} scale={0.42}>
+                  <PotMesh clay={piece.pot.clay} color={piece.pot.glaze} />
+                </group>
+                <ConsignCard piece={piece} now={now} />
+              </>
+            )}
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
 /** Consigned pots shared by other players in Gallery 44, placed on small
  * plinths along the west wall (`PEER_PLINTH_SPOTS`, up to three). Renders
  * nothing when there are none; extra pots beyond the spots are dropped. */
@@ -726,6 +784,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
         </Suspense>
       </AssetBoundary>
       <OpenWall />
+      <ConsignPlinths />
       <PeerGalleryPots />
       <NeonText
         text="gallery 44"
@@ -737,7 +796,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
       />
       <TalkingNpc
         name="Odile"
-        role="cashier"
+        role="gallerist"
         look={CURATOR}
         mood="idle"
         at={[6.4, 0, 3.2]}
