@@ -4,6 +4,7 @@
 // Layout rectangles come from `src/game/venues/water/marina.ts`; the fishing
 // session and the Harbor Run live in `./marina/`. Axes: the landing and the
 // bar are at the south (+z); the long dock runs north (-z) to open water.
+import { SecretClue } from "../activities/museum/SecretClue.tsx";
 import { Stars, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -501,6 +502,7 @@ export function Marina({
   });
   return (
     <>
+      <SecretClue venue="marina" onPick={onPick} />
       <color attach="background" args={["#060a1c"]} />
       <primitive object={dressing} />
       <group rotation-y={Math.PI}>

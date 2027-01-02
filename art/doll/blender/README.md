@@ -15,3 +15,9 @@ The headless Blender scripts that build the 3D doll. Run them from the repo root
 - `preview.py`, `hair_sheet.py`, `anim_strip.py`, `walk_*.py`, `skin_check.py`: dev-only renders and checks.
 - `test_*.py`: self-checks (most run in Blender, a few in plain Python; each header says which).
 - `src/`: source lists and textures ([README](src/README.md)). `SKIN.md`: skin detail notes.
+
+## Wardrobe fit checks
+
+The expanded swim slot reuses the fitted wardrobe meshes listed by `swimAssets` in `src/game/avatar/look.ts`. Entries marked `swim` in `src/garments.json` retain their waistbands outside the body and fit the sparse cloth against the rest and figure shapes. The knee- and ankle-length helper skirts also transfer their lower-panel weights to the shin bones so the cloth can bend at the knee. The Blender self-check is `test_outfits.py`.
+
+The bathrobe and pajama top use pinned community sources from the [original asset archive](https://github.com/dpologdvinity/daydaze/tree/original-assets/makehuman/community-236). The CC0 MakeHuman work suit already contains a raised bib and shoulder straps, with a shirt underneath, so the closet calls it bib overalls. The Filipiniana terno is a matching-color preset of the existing butterfly-sleeve blouse and full-length skirt.

@@ -9,6 +9,7 @@
 // PED_DOLL_TRIS or PED_DOLL_CALLS is drawn again, so the low tier's budget
 // holds for any walker.
 import { mix } from "../../dance/idlePlan.ts";
+import { FAR_EYE_CALLS, FAR_EYE_TRIANGLES } from "../../avatar/farEyes.ts";
 import {
   BEARDS,
   DEFAULT_LOOK,
@@ -20,6 +21,7 @@ import {
 } from "../../avatar/look.ts";
 import {
   encodeWear,
+  liningOf,
   type GarmentId,
   type Slot,
   type Wear,
@@ -543,12 +545,13 @@ export const LO_COST: Readonly<
   "top:baby-tee": { tris: 326, parts: 1 },
   "top:basic-top": { tris: 900, parts: 1 },
   "bottom:bike-shorts": { tris: 162, parts: 1 },
+  "bottom:bikini-bottom-one": { tris: 1112, parts: 1 },
   "bottom:black-mini": { tris: 260, parts: 1 },
   "outer:blazer": { tris: 1429, parts: 1 },
   "top:blouse": { tris: 692, parts: 1 },
   "top:boat-neck-tee": { tris: 664, parts: 1 },
   "outer:bomber": { tris: 944, parts: 1 },
-  "top:button-up": { tris: 1085, parts: 1 },
+  "top:button-up": { tris: 1083, parts: 1 },
   "top:cable-sweater": { tris: 504, parts: 1 },
   "top:camisole": { tris: 987, parts: 1 },
   "bottom:cargos": { tris: 368, parts: 1 },
@@ -629,7 +632,7 @@ export const LO_COST: Readonly<
   "top:striped-shirt": { tris: 616, parts: 1 },
   "top:suit-jacket": { tris: 2466, parts: 1 },
   "bottom:suit-trousers": { tris: 524, parts: 1 },
-  "dress:sundress": { tris: 374, parts: 1 },
+  "dress:sundress": { tris: 1482, parts: 1 },
   "top:team-tee": { tris: 320, parts: 1 },
   "top:tee": { tris: 504, parts: 1 },
   "top:tie-front-shirt": { tris: 626, parts: 1 },
@@ -639,7 +642,7 @@ export const LO_COST: Readonly<
   "bottom:track-pants": { tris: 368, parts: 1 },
   "dress:tube-dress": { tris: 518, parts: 1 },
   "top:turtleneck": { tris: 1317, parts: 1 },
-  "top:v-neck-top": { tris: 396, parts: 1 },
+  "top:v-neck-top": { tris: 394, parts: 1 },
   "outer:varsity-jacket": { tris: 1396, parts: 1 },
   "dress:vintage-sweater-dress": { tris: 728, parts: 1 },
   "outer:waistcoat": { tris: 270, parts: 1 },
@@ -656,11 +659,11 @@ export const LO_COST: Readonly<
   "hair:long-curly": { tris: 2296, parts: 2 },
   "hair:mid-straight": { tris: 972, parts: 2 },
   "hair:mid-wavy": { tris: 1829, parts: 2 },
-  "hair:mid-curly": { tris: 1731, parts: 3 },
+  "hair:mid-curly": { tris: 2724, parts: 2 },
   "hair:pixie": { tris: 1727, parts: 2 },
   "hair:mermaid": { tris: 1851, parts: 3 },
   "hair:shag": { tris: 674, parts: 2 },
-  "hair:coils": { tris: 2020, parts: 2 },
+  "hair:coils": { tris: 2802, parts: 2 },
   "hair:low-pony": { tris: 1731, parts: 2 },
   "hair:top-knot": { tris: 1815, parts: 2 },
   "hair:cornrows": { tris: 1884, parts: 1 },
@@ -741,8 +744,11 @@ export const LO_COST: Readonly<
   "shoes:flip-flops": { tris: 702, parts: 1 },
 };
 
-/** The far body (3,168 triangles, one part): every walker wears it. */
-export const BODY_LO = { tris: 3168, parts: 1 } as const;
+/** The far body and its paired eye proxy: every walker wears them. */
+export const BODY_LO = {
+  tris: 3168 + FAR_EYE_TRIANGLES,
+  parts: 1 + FAR_EYE_CALLS,
+} as const;
 /** The most triangles and draw calls a pedestrian's doll may cost at far
  * range: the body, hair, every garment and the shoes. */
 export const PED_DOLL_TRIS = 9_700;
@@ -765,6 +771,9 @@ export function dollCost(
   // archived and salon styles wear another style's model, and cost what it does
   if (hair !== "bald") add(`hair:${hairModelOf(hair)}`);
   for (const [slot, worn] of Object.entries(wear)) add(`${slot}:${worn.id}`);
+  // The renderer adds fitted shorts beneath the sundress without saving them.
+  const lining = liningOf(wear);
+  if (lining) add(`bottom:${lining.id}`);
   add(`shoes:${shoes}`);
   return { tris, parts };
 }

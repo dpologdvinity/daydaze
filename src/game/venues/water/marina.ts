@@ -13,6 +13,17 @@ export const DOCK = { x0: -1.6, x1: 1.6, z0: -12, z1: 3 } as const;
 export const CROSS = { x0: -8, x1: 8, z0: -7.4, z1: -5 } as const;
 /** Where you stand to fish, at the end of the long dock, facing out. */
 export const FISH_SPOT: Vec2 = [0, -11.2];
+/** Where the harbormaster stands on the landing beside the long dock. */
+export const HARBORMASTER: Vec2 = [2.0, 4.6];
+/** Five angler spots along the north edge of the cross dock during a derby,
+ * facing out to sea (-z) and clear of the center long-dock walkway. */
+export const ANGLER_SPOTS: readonly Vec2[] = [
+  [-6.2, -6.9],
+  [-3.8, -6.9],
+  [-2.2, -6.9],
+  [3.2, -6.9],
+  [6.2, -6.9],
+];
 /** The yachts' berths: hull center, length along z, beam (meters), the name
  * on the transom and the hull color. They float on water beyond the docks, so
  * they add no blockers. */

@@ -158,6 +158,9 @@ test("knownShots extracts helper-defined shots from scripts/shots/screenshots.ts
   assert.ok(shots.includes("acid-peak"));
   assert.ok(shots.includes("trivia-night-scoreboard"));
   assert.ok(shots.includes("street-food-icecream-van-high"));
+  for (const body of ["feminine", "masculine"])
+    for (const style of ["maxi", "gown", "sundress"])
+      assert.ok(shots.includes(`wardrobe-${style}-${body}`));
   assert.ok(shots.length > 290);
 });
 
@@ -899,4 +902,23 @@ test("the home aquascape folder maps to the apartment aquarium shot", () => {
     ),
     ["apartment-aquarium"],
   );
+});
+
+test("plaza pop-up scene and schedule map to each actual live occurrence", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  const popups = [
+    "city-street-performer",
+    "city-traveling-merchant",
+    "city-popup-party",
+  ];
+  for (const file of [
+    "src/client/city/events/PopUpEvents.tsx",
+    "src/game/city/events/popups.ts",
+    "src/game/city/events/popupMerchant.ts",
+  ])
+    assert.deepEqual(pickShots([file], known), popups);
+  const panel = pickShots(["src/client/ui/panels/CityEventPopup.tsx"], known);
+  for (const shot of popups) assert.ok(panel.includes(shot), shot);
 });

@@ -1000,6 +1000,26 @@ const firstWalkIn = (() => {
   };
 })();
 
+test("the friend-presence browser route reaches the Velvet Room without rejected hops", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  const route = [
+    [8, 12],
+    [8, -8],
+    [56, -8],
+    [104, -8],
+    [112, -8],
+    [112, -18],
+    [112, -8],
+  ] as const;
+  for (const [x, z] of route) {
+    clock.t += 2000;
+    room.handle("a", update(entity("a", { x, z, timestamp: clock.t })));
+    assert.deepEqual([room.entity("a")?.x, room.entity("a")?.z], [x, z]);
+    assert.equal(room.venues().a, z === -18 ? "velvet-room" : "city");
+  }
+});
+
 test("the browser route to Karaoke Loft follows clear streets and enters through its doorway", () => {
   const { room, clock, join } = setup(undefined, "city");
   join("a");

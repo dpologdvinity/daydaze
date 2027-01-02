@@ -8,6 +8,7 @@ The online UI and its client-side stores: React hooks and glue over [`OnlineSess
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `session.ts`                           | Creates and holds the singleton `OnlineSession`; parses invite links (`?join=room.copy`)                   |
 | `online.ts`                            | `useOnlineRoom`: keeps the session joined to the player's current room; re-exports `session.ts`            |
+| `useOnlineConnection.ts`               | React hook for a live room socket, used by the first-night social option                                   |
 | `OnlinePeers.tsx`                      | Draws every other player (doll or car, name, buzz tag, chat bubble) and sends your own position and action |
 | `ConnectionNote.tsx`                   | The HUD line saying why the game is offline or reconnecting                                                |
 | `devNetLog.ts` (+ `devNetLog.test.ts`) | Development only: a log of every WebSocket frame for the dev panel                                         |

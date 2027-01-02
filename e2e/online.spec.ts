@@ -488,8 +488,8 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
 /**
  * Puts her at a point in the city (dev build: `__dd`), as the dev teleport
  * does; the server then sees her walk in from the sidewalk without a
- * reconnect. Unlike the helper in client-helpers.ts it neither clears a walk
- * in flight nor waits for the canvas to report the new position.
+ * reconnect. Prepare the new position by clearing a walk in flight, then
+ * wait for the actual online frame loop to send that pose.
  */
 async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
@@ -513,11 +513,40 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
       )
         throw new Error("no dev player");
       Reflect.set(walk, "pos", [px, pz]);
+      Reflect.set(walk, "target", null);
       Reflect.set(before, "pos", [px, pz]);
       Reflect.apply(set, pos, [px, 0, pz]);
       Reflect.set(player, "acc", 0);
     },
     [x, z] as const,
+  );
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-spot",
+    `${x.toFixed(1)},${z.toFixed(1)}`,
+    { timeout: 240_000 },
+  );
+}
+
+/** Wait for actual outgoing pose traffic to settle before a test-only hop.
+ * `data-spot` tracks the requested client pose; the transport may send it
+ * later or send an intervening action update that resets server move credit. */
+async function waitForCityMoveCredit(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const frames: unknown = Reflect.get(window, "__ddNet");
+      if (!Array.isArray(frames)) return false;
+      const last = frames.findLast(
+        (frame: unknown): frame is { at: number } =>
+          typeof frame === "object" &&
+          frame !== null &&
+          Reflect.get(frame, "dir") === "out" &&
+          Reflect.get(frame, "type") === "update" &&
+          typeof Reflect.get(frame, "at") === "number",
+      );
+      return last !== undefined && Date.now() - last.at > 2_000;
+    },
+    null,
+    { timeout: 120_000 },
   );
 }
 
@@ -533,10 +562,10 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
 }) => {
   test.setTimeout(1_200_000);
   const { a, b } = await friends(browser);
-  // A leaves the Plaza for the city spawn, then the sidewalk outside the
-  // Velvet Room in two hops the server's speed budget allows (98 m, then 8 m).
-  // The budget refills 100 m per second of real time since her last accepted
-  // pose, so each hop waits 2 s after the previous pose was sent (`data-spot`).
+  // A leaves the Plaza for the city spawn, then follows clear sidewalk/road
+  // segments to the Velvet Room. Keep each hop well below the server's
+  // 100 m cap so queued poses and renderer jitter have ample budget. Every
+  // point is separately verified by RoomCore's browser route test.
   await a.goto("/?online=1&quality=low&room=city&debug=1");
   const canvasA = a.locator("canvas");
   await expect(canvasA).toHaveAttribute("data-frames", "10", {
@@ -546,25 +575,29 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
     await expect(canvasA).toHaveAttribute("data-spot", from, {
       timeout: 240_000,
     });
-    const since = await a.evaluate(() => performance.now());
-    await a.waitForFunction((t) => performance.now() - t > 2_000, since);
+    await waitForCityMoveCredit(a);
     await placeInCity(a, [x, z]);
   };
-  await hop(104, -8, "8.0,12.0");
+  await hop(8, -8, "8.0,12.0");
+  await hop(56, -8, "8.0,-8.0");
+  await hop(104, -8, "56.0,-8.0");
   await hop(112, -8, "104.0,-8.0");
   await expect(canvasA).toHaveAttribute("data-spot", "112.0,-8.0", {
     timeout: 240_000,
   });
   // and long enough before the walk in below
-  const settled = await a.evaluate(() => performance.now());
-  await a.waitForFunction((t) => performance.now() - t > 2_000, settled);
+  await waitForCityMoveCredit(a);
   await (await fromMenu(b, "Friends")).click();
   const list = b.getByRole("list", { name: "Your friends" });
   await expect(list).toContainText("Downtown and Nightlife Row #1", {
     timeout: 120_000,
   });
   // she walks in: the same socket, so no reconnect, yet her venue changes
+  await waitForCityMoveCredit(a);
   await placeInCity(a, [112, -18]);
+  await expect(canvasA).toHaveAttribute("data-walk-in", "velvet-room", {
+    timeout: 240_000,
+  });
   await expect(list).toContainText("The Velvet Room #1", { timeout: 120_000 });
   // B goes to her and lands inside the club, not out on the street
   await list.getByRole("button", { name: /^Go to / }).click();
@@ -574,6 +607,7 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
     { timeout: 240_000 },
   );
   // and she steps back out: wait for B's city scene to finish booting before opening Menu
+  await waitForCityMoveCredit(a);
   await placeInCity(a, [112, -8]);
   // A's frame loop sends the exit (`data-spot` follows the sent pose), which a
   // starved renderer can delay; waiting here tells a stale Friends list that
@@ -604,8 +638,7 @@ test("friends walking into the Karaoke Loft can start and finish a duet", async 
     await expect(canvas).toHaveAttribute("data-spot", from, {
       timeout: 240_000,
     });
-    const since = await page.evaluate(() => performance.now());
-    await page.waitForFunction((t) => performance.now() - t > 2_000, since);
+    await waitForCityMoveCredit(page);
     await placeInCity(page, [x, z]);
   };
   // Both enter the city transport room and hop within the server's speed budget
@@ -626,8 +659,7 @@ test("friends walking into the Karaoke Loft can start and finish a duet", async 
       "128.0,66.0",
       { timeout: 240_000 },
     );
-    const settled = await page.evaluate(() => performance.now());
-    await page.waitForFunction((t) => performance.now() - t > 2_000, settled);
+    await waitForCityMoveCredit(page);
   }
   const tagOnA = a.locator(".peer-tag .nametag");
   await expect(tagOnA).toHaveCount(1, { timeout: 120_000 });
@@ -897,4 +929,12 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
   await expect(resultA).toBeVisible({ timeout: 60_000 });
   await expect(resultA).toContainText("1 Slay");
   await expect(resultA).toContainText("Fit ");
+
+  // The late joiner is eligible for subsequent walks, once already present.
+  await a.getByRole("button", { name: "Go again" }).click();
+  await expect(
+    c
+      .getByRole("group", { name: "Rate the fit" })
+      .getByRole("button", { name: "Slay" }),
+  ).toBeVisible({ timeout: 60_000 });
 });

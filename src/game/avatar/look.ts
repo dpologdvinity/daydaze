@@ -16,7 +16,14 @@ import {
 } from "./brows.ts";
 import { isColor } from "../core/color.ts";
 import { IRIS_PATTERNS, type IrisPattern } from "./irisPatterns.ts";
-import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
+import {
+  OUTFITS,
+  decodeWear,
+  garmentAsset,
+  type GarmentId,
+  type Outfit,
+  type Slot,
+} from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
 
@@ -82,8 +89,10 @@ export const HAIR_STYLES = [
   { id: "long-curly", label: "Long curls" },
   { id: "mid-straight", sourceColor: true, label: "Long straight layers" },
   { id: "mid-wavy", sourceColor: true, label: "Shoulder waves" },
-  { id: "mid-curly", label: "Shoulder curls" },
+  { id: "mid-curly", sourceColor: true, label: "Shoulder curls" },
+  { id: "curly-bob", sourceColor: true, label: "Curly bob" },
   { id: "spiral-curls", sourceColor: true, label: "Spiral curls" },
+  { id: "kinky-puff", sourceColor: true, label: "Kinky puff" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", sourceColor: true, label: "Mermaid waves" },
   {
@@ -92,7 +101,7 @@ export const HAIR_STYLES = [
     label: "Long layers with wispy bangs",
   },
   { id: "shag", sourceColor: true, label: "Shaggy bob" },
-  { id: "coils", label: "Loose curls" },
+  { id: "coils", sourceColor: true, label: "Fuzzy coils" },
   { id: "low-pony", label: "Twisted tie-back" },
   { id: "pigtails", sourceColor: true, label: "Twin braids" },
   { id: "top-knot", sourceColor: true, label: "Braided top knot" },
@@ -131,6 +140,8 @@ export const HAIR_STYLES = [
   // long and mid-length, ponytails and a bun, bobs
   { id: "rapunzel", sourceColor: true, label: "Long half-up knot" },
   { id: "long-waves", sourceColor: true, label: "Long waves" },
+  { id: "polybit-waves", sourceColor: true, label: "Waist-length waves" },
+  { id: "polybit-pony", sourceColor: true, label: "Elegant low ponytail" },
   { id: "fishtail", sourceColor: true, label: "French braid" },
   { id: "messy-french-braid", sourceColor: true, label: "Messy French braid" },
   { id: "spiky-pony", label: "Spiky high pony" },
@@ -170,7 +181,7 @@ export const HAIR_STYLES = [
   { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
-  { id: "wavy-fringe", label: "Wavy fringe long" },
+  { id: "wavy-fringe", sourceColor: true, label: "Wavy fringe long" },
   { id: "swept-waves", sourceColor: true, label: "Swept short waves" },
   { id: "face-frame", sourceColor: true, label: "Face-framing long" },
   { id: "curl-updo", sourceColor: true, label: "Curled half updo" },
@@ -223,6 +234,10 @@ export const HAIR_STYLES = [
   { id: "curly-top", sourceColor: true, label: "Curly top" },
   { id: "coily-crop", sourceColor: true, label: "Coily crop" },
   { id: "tousled-flow", sourceColor: true, label: "Tousled flow" },
+  { id: "shag-mullet", sourceColor: true, label: "Shaggy mullet" },
+  { id: "messy-quiff", sourceColor: true, label: "Messy quiff" },
+  { id: "slick-undercut", sourceColor: true, label: "Slicked-back undercut" },
+  { id: "french-crop-fade", sourceColor: true, label: "French crop fade" },
   { id: "textured-crop", label: "Textured crop" },
   { id: "slick-side-part", sourceColor: true, label: "Slick side part" },
   { id: "swoop-fringe", label: "Side-swept fringe" },
@@ -399,6 +414,17 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
 
+/** Authored defaults of models whose separate bow can take an independent dye. */
+const HAIR_BOW_COLORS: Partial<Record<HairStyle, string>> = {
+  "bow-braids": "#d15463",
+  "polybit-pony": "#2e2e2e",
+};
+
+/** The authored color of a hair model's separate bow, if it has one. */
+export function hairBowColor(style: HairStyle): string | undefined {
+  return HAIR_BOW_COLORS[hairModelOf(style)];
+}
+
 /** Original-color selection follows the actual source-backed model, including aliases. */
 export function hasOriginalHairColor(style: HairStyle): boolean {
   return HAIR_STYLES.some(
@@ -487,6 +513,7 @@ const OUTFIT_SHOES: Record<Outfit, Shoe> = {
   suit: "sneakers",
   overalls: "sneakers",
   "night-runner": "sneakers",
+  "filipiniana-terno": "platforms",
 };
 
 /** The shoes a look wears: its own pick, else the outfit's. */
@@ -1929,10 +1956,56 @@ export const SWIMSUITS = [
   { id: "high-waist", label: "High-waisted bikini" },
   { id: "tankini", label: "Tankini" },
   { id: "racer", label: "Racer one-piece" },
+  { id: "water-polo", label: "Water polo one-piece", thumbnail: false },
+  { id: "lifeguard", label: "Lifeguard one-piece", thumbnail: false },
+  { id: "shorts-bikini", label: "Bikini with swim shorts", thumbnail: false },
+  { id: "rash-guard", label: "Long-sleeve rash guard", thumbnail: false },
+  { id: "trunks", label: "Swim trunks", thumbnail: false },
+  { id: "board-shorts", label: "Board shorts", thumbnail: false },
 ] as const;
 
 /** One of SWIMSUITS' ids. */
 export type Swimsuit = IdOf<typeof SWIMSUITS>;
+
+/** The fitted models and body coverage for a swim look. Reuse the existing
+ * community garment fits for the new styles, including the same body masks
+ * and distant models. Shorts-only options include a swim top on the feminine
+ * build so every style can be worn on either body. */
+export function swimAssets(style: Swimsuit, body: Body) {
+  const part = (key: Slot, id: GarmentId) => ({
+    key,
+    ...garmentAsset(key, id),
+  });
+  switch (style) {
+    case "water-polo":
+      return [part("dress", "water-polo-swimsuit")];
+    case "lifeguard":
+      return [part("dress", "lifeguard-swimsuit")];
+    case "shorts-bikini":
+      return [
+        part("top", "gathered-bandeau"),
+        part("bottom", "bikini-bottom-one"),
+      ];
+    case "rash-guard":
+      return [
+        part("top", "fitted-long-sleeve"),
+        part("bottom", "swim-jammers"),
+      ];
+    case "trunks":
+    case "board-shorts":
+      return [
+        ...(body === "feminine" ? [part("top", "gathered-bandeau")] : []),
+        part(
+          "bottom",
+          style === "trunks"
+            ? "mindfront-male-swimming-trunks-01"
+            : "elvs-male-swim-shorts1",
+        ),
+      ];
+    default:
+      return [{ key: "swim", model: `swim-${style}`, tuck: `tuck_${style}` }];
+  }
+}
 
 /** The Water Park look: its own save slot, so the outfit is never touched. */
 export type SwimLook = {

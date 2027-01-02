@@ -15,7 +15,11 @@ import {
 } from "../../src/game/home/pieceUses.ts";
 import { BODY_RADIUS, isBlocked } from "../../src/game/area.ts";
 import { validateLook, type Look } from "../../src/game/avatar/look.ts";
-import { walkInVenueAt } from "../../src/game/city/buildings/walkIns.ts";
+import {
+  walkInAt,
+  localPoint,
+  walkInVenueAt,
+} from "../../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../../src/game/city/layout.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
@@ -42,6 +46,7 @@ import {
   parseStreet,
 } from "../../src/game/city/traffic/streetNote.ts";
 import { requiredGameVenue } from "../../src/game/social/sharedVenue.ts";
+import { RoomActivities } from "./roomActivities.ts";
 import { filterChat } from "./chatFilter.ts";
 import { chatDistort, shownBuzz } from "../../src/game/effects/buzz.ts";
 import {
@@ -249,6 +254,7 @@ export class RoomCore {
   /** The one active dance battle in Pulse or the Roller Disco, if any. */
   private activeBattle: ActiveBattle | null = null;
   private readonly owner: string | null;
+  private readonly activities: RoomActivities;
   /** The owner's home layout, while they're home. */
   private home: HomeSave | null = null;
   /** Piece keys of the lights and screens switched off, shared by everyone
@@ -273,6 +279,20 @@ export class RoomCore {
     this.walkable = ROOMS[roomId].walkable;
     this.now = now;
     this.owner = owner ?? null;
+    this.activities = new RoomActivities(
+      now,
+      (id) => this.activityLocation(id),
+      (a, b) => !this.blocked.has(pairKey(a, b)),
+      (id, state) => {
+        const occupant = this.occupants.get(id);
+        if (occupant)
+          this.sendTo(occupant, {
+            type: "activity-state",
+            roomId: this.roomId,
+            ...state,
+          });
+      },
+    );
   }
 
   /**
@@ -300,6 +320,7 @@ export class RoomCore {
 
     this.pruneDeparted(this.now());
     this.departed.delete(player.id);
+    this.activities.depart(player.id);
     this.occupants.set(player.id, occupant);
     // City newcomers start with an empty view until their first accepted move.
     const others = [...this.occupants.values()].filter(
@@ -407,6 +428,7 @@ export class RoomCore {
       });
     }
     this.occupants.delete(id);
+    this.activities.depart(id);
     // the owner going out closes up: visitors go home too
     if (id === this.owner) {
       this.home = null;
@@ -446,6 +468,7 @@ export class RoomCore {
     this.pruneWalks(now);
     this.pruneBattles(now);
     this.pruneDeparted(now);
+    this.activities.tick();
     switch (message.type) {
       case "join":
       case "update": {
@@ -485,6 +508,7 @@ export class RoomCore {
         occupant.entity = { ...message.entity, id, x, z };
         occupant.lastMoveAt = now;
         this.enter(occupant, x, z);
+        this.activities.observe(id);
         // Recompute who sees whom (entering range sends a profile plus the
         // delta); those just shown already got the delta from `sync`.
         const shown = new Set<Occupant>();
@@ -537,6 +561,10 @@ export class RoomCore {
           id,
           emote: message.emote,
         });
+        return;
+      case "activity":
+        if (this.games.take(id, now))
+          this.activities.handle(id, message.command);
         return;
       case "game": {
         // only to someone this player can see: never through a block
@@ -920,6 +948,7 @@ export class RoomCore {
     const key = pairKey(byId, targetId);
     if (byId === targetId || this.blocked.has(key)) return;
     this.blocked.add(key);
+    this.activities.tick();
     const by = this.occupants.get(byId);
     const target = this.occupants.get(targetId);
     if (!by || !target) return;
@@ -1108,6 +1137,17 @@ export class RoomCore {
     if (this.roomId !== "city") return clampToWalkable(this.walkable, [x, z]);
     const p: Vec2 = [x, z];
     return isValidCityPoint(p) ? p : null;
+  }
+
+  /** The relay is accessible only on the museum's single ground floor,
+   * through the city's server-validated movement path. */
+  private activityLocation(id: string): Vec2 | null {
+    const entity = this.occupants.get(id)?.entity;
+    if (this.roomId !== "city" || !entity) return null;
+    const walkIn = walkInAt(entity.x, entity.z);
+    return walkIn?.venue === "museum"
+      ? localPoint(walkIn.floor, [entity.x, entity.z])
+      : null;
   }
 
   /** Moves an occupant to the venue at an accepted position. */

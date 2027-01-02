@@ -1897,7 +1897,7 @@ export const CREDITS: readonly {
         license: "Per Meshy terms for paid plans",
         url: "https://www.meshy.ai/terms-of-use",
         usedFor:
-          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, Mermaid Cove's coral gate, shell throne, wave fountain and pearl lanterns, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, Sugar Rush's twisted ribbon tree and candy moon (art/sugar-rush/), the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (the Vesper Hotel's copper-leaf canopy and catalpa roof planters, the Skydeck's roof pavilion and obsidian bloom), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), the Haunted House's astronomer's clock and mirror transom (art/haunted-house/), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), Little Manila's plaza (a capiz luminaire and a mango-leaf bandstand), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), the Pride parade's celestial float towed behind the lead truck on the Beachside boardwalk (art/pride-parade-float/), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
+          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, Mermaid Cove's coral gate, shell throne, wave fountain and pearl lanterns, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, Sugar Rush's twisted ribbon tree and candy moon (art/sugar-rush/), the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (Vesper Hotel's leaf canopy and catalpa planters, Skydeck's pavilion and obsidian bloom, City Trust's round coin), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), the Haunted House's astronomer's clock and mirror transom (art/haunted-house/), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), Little Manila's plaza (a capiz luminaire and a mango-leaf bandstand), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), the Pride parade's celestial float towed behind the lead truck on the Beachside boardwalk (art/pride-parade-float/), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
       },
       {
         title: "Animated Flying Fluttering Butterfly Loop",
@@ -4336,7 +4336,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/89ed2c07a0d9418d9d6b231bedf2772a",
         usedFor:
-          "The Shoulder curls hairstyle, refitted to our heads by its hair cap (art/doll/blender/refit_hair.py).",
+          "Shoulder curls on both bodies, retaining all 39,250 authored triangles and original base color and normal maps (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Curly Hair 2 (Angel)",
+        author: "continuumreed",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a0f33a6307934f789cfc6d9e831e5852",
+        usedFor:
+          "Curly bob on both bodies, retaining all 24,552 authored triangles and original diffuse, normal and occlusion maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Pocolov Hair 17",
@@ -4360,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads with full original source sculpts and baked color textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its original silhouette. Wavy fringe uses the shared source head frame and whole-sculpt affine fit to preserve its original wave shape. Face-framing long uses the shared source head frame and intact fringe lock adjustment (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",
@@ -4392,7 +4400,23 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Long Wavy Hair",
+        author: "_polybit_ (formerly Digital 3D Vision)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/long-wavy-hair-e4be2ec60e3146e79bbf50082b93d440",
+        usedFor:
+          "Waist-length waves on both doll bodies, with all 81,727 source hair triangles and its full-size original 4K maps, encoded as WebP for the deployment limit.",
+      },
+      {
+        title: "Elegant Ponytail",
+        author: "_polybit_ (formerly Digital 3D Vision)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/elegant-ponytail-b2d820ee1c1640f683c27b376ca21955",
+        usedFor:
+          "Elegant low ponytail on both doll bodies, with all 308,236 source hair and bow triangles, independently tintable bow and full-size original 4K maps, encoded as WebP for the deployment limit.",
       },
       {
         title: "Victorian Afro hairstyle (Without Uvs)",
@@ -4417,6 +4441,22 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
         usedFor:
           "Five hairstyles from the untextured hair-card collection, split from their mannequins and fitted to both dolls. Braided mohawk and Curly taper keep their original opaque material and all close-up geometry. Long half up, Viking undercut and Slicked flow use a generated strand image (art/doll/blender/split_vp08.py and refit_hair.py).",
+      },
+      {
+        title: "Black Short Hairs Fuzzy v2",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b95196254b5e4cd19597eefbda48fffd",
+        usedFor:
+          "The Fuzzy coils hairstyle, replacing generated Coils on both bodies with all 241,266 authored triangles and original diffuse, normal, and specular maps (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Brown Kink Hairs 08",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/0a77bd1b218249f6a423e877a4d7fc90",
+        usedFor:
+          "Kinky Puff on both bodies, preserving all 181,544 source triangles and original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Small Brown Curly Hairs 05",
@@ -8474,7 +8514,15 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
         usedFor:
-          "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
+          "Pajama set and separate pajama top, fitted to both doll rigs.",
+      },
+      {
+        title: "Pink Fuzzy Bathrobe with Pink Clogs",
+        author: "brkurt (Zinc Chameleon)",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.mhclo",
+        usedFor:
+          "Bathrobe fitted to both doll rigs, with the bundled clogs removed and a grayscale detail map for tinting.",
       },
       {
         title: "Square Truss Straight Segment 21",
