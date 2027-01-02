@@ -22,6 +22,7 @@ import { tracerDamp } from "../../game/effects/tracer.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { liveDrunk } from "./drunk.ts";
 import { liveHigh } from "./high.ts";
+import { liveRush } from "./rush.ts";
 
 // Sway moves the screen UVs; warmth tints the color; edge darkens the corners
 // (the vignette stands in for an edge blur). All three are scaled by the buzz.
@@ -38,6 +39,9 @@ uniform float glare;
 uniform float radiance;
 uniform float geometry;
 uniform float wiggle;
+uniform float roadShift;
+uniform float saturationBoost;
+uniform float overloadFade;
 
 // rotates a color round the gray axis by angle a
 vec3 hueTurn(vec3 c, float a) {
@@ -55,6 +59,8 @@ void mainUv(inout vec2 uv) {
 	uv.x += sin(time * 6.0 * drift) * wiggle * 0.0015;
 	// the trip: the whole view swells and settles, slower than a breath
 	uv = 0.5 + (uv - 0.5) * (1.0 - breathe * sin(time * 1.57));
+	// hallucinogen: subtle low-edge wave shifting road markers (0 under calm)
+	uv.x += sin(uv.y * 12.0 + time * 1.4 * drift) * roadShift * smoothstep(0.35, 1.0, uv.y);
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
@@ -65,7 +71,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 	// the trip: colors drift round the wheel, banded by height on screen
 	c = hueTurn(c, hue * (time * 0.4 * drift + uv.y * 2.0));
 	// acid: radiant color and sharper contrast...
-	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 0.8 * radiance);
+	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 0.8 * radiance + saturationBoost);
 	c = (c - 0.5) * (1.0 + 0.12 * radiance) + 0.5;
 	// ...and faint six-fold bands of hue round the edge, the center left clean
 	// (held still under reduced motion, where drift is 0)
@@ -76,6 +82,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 	c *= 1.0 - edge * smoothstep(0.3, 0.75, d);
 	// a hangover: light hurts, so the bright parts wash out
 	c = mix(c, vec3(1.0), glare * 0.35 * smoothstep(0.35, 1.0, l));
+	// overload: slow non-strobing tunnel darkening at high substance + high heat
+	float tunnelPulse = 0.85 + 0.15 * sin(time * 1.1 * drift);
+	c *= 1.0 - overloadFade * tunnelPulse * smoothstep(0.25, 0.78, d);
 	outputColor = vec4(c, inputColor.a);
 }
 `;
@@ -94,7 +103,10 @@ class DrunkEffect extends Effect {
     | "glare"
     | "radiance"
     | "geometry"
-    | "wiggle",
+    | "wiggle"
+    | "roadShift"
+    | "saturationBoost"
+    | "overloadFade",
     Uniform
   >;
 
@@ -112,6 +124,9 @@ class DrunkEffect extends Effect {
       radiance: new Uniform(0),
       geometry: new Uniform(0),
       wiggle: new Uniform(0),
+      roadShift: new Uniform(0),
+      saturationBoost: new Uniform(0),
+      overloadFade: new Uniform(0),
     };
     super("DrunkEffect", SHADER, {
       uniforms: new Map(Object.entries(uniforms)),
@@ -125,23 +140,33 @@ class DrunkEffect extends Effect {
 // reduced motion, where `drift` is 0). Under 0.3 Hz, never a strobe.
 const GHOST_SHADER = /* glsl */ `
 uniform float ghost;
+uniform float chroma;
 uniform float time;
 uniform float drift;
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
 	float off = ghost * 0.012 * (0.75 + 0.25 * sin(time * 1.3 * drift));
 	vec3 second = texture2D(inputBuffer, uv + vec2(off, off * 0.2)).rgb;
-	outputColor = vec4(mix(inputColor.rgb, second, 0.45 * ghost), inputColor.a);
+	vec3 c = mix(inputColor.rgb, second, 0.45 * ghost);
+	// adrenaline rush: subtle chromatic edge fringe in the convolution pass
+	vec2 edgeDir = uv - 0.5;
+	float fringe = chroma * 0.004 * smoothstep(0.18, 0.72, length(edgeDir));
+	if (fringe > 0.0001) {
+		c.r = mix(c.r, texture2D(inputBuffer, uv + edgeDir * fringe).r, 0.7);
+		c.b = mix(c.b, texture2D(inputBuffer, uv - edgeDir * fringe).b, 0.7);
+	}
+	outputColor = vec4(c, inputColor.a);
 }
 `;
 
-/** Double vision; a convolution-attribute effect, so it gets its own pass. */
+/** Double vision & rush chromatic edge fringe; a convolution-attribute effect, so it gets its own pass. */
 class GhostEffect extends Effect {
-  readonly params: Record<"ghost" | "time" | "drift", Uniform>;
+  readonly params: Record<"ghost" | "chroma" | "time" | "drift", Uniform>;
 
   constructor() {
     const uniforms = {
       ghost: new Uniform(0),
+      chroma: new Uniform(0),
       time: new Uniform(0),
       drift: new Uniform(1),
     };
@@ -286,6 +311,7 @@ export function DrunkPost({ room }: { room: RoomId }) {
   }, [tracer, room]);
   useFrame((state) => {
     ghost.params.ghost.value = liveDrunk.ghost;
+    ghost.params.chroma.value = liveRush.chroma;
     ghost.params.time.value = state.clock.elapsedTime;
     ghost.params.drift.value = liveHigh.drift;
     effect.params.glare.value = liveDrunk.glare;
@@ -300,6 +326,9 @@ export function DrunkPost({ room }: { room: RoomId }) {
     effect.params.radiance.value = liveHigh.radiance;
     effect.params.geometry.value = liveHigh.geometry;
     effect.params.wiggle.value = liveHigh.wiggle;
+    effect.params.roadShift.value = liveRush.roadShift;
+    effect.params.saturationBoost.value = liveRush.saturationBoost;
+    effect.params.overloadFade.value = liveRush.overloadFade;
     if (tracer) tracer.params.tracer.value = liveHigh.tracer;
   });
   return (

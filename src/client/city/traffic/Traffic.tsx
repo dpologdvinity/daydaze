@@ -7,6 +7,8 @@ import { MIN_HIT_SPEED } from "../../../game/city/traffic/carHits.ts";
 import { ROAD_HEIGHT } from "../../../game/city/buildings/ground.ts";
 import { clockSynced, wallSeconds } from "../../../game/core/clock.ts";
 import { advance, TICK_HZ } from "../../../game/driving/fixedStep.ts";
+import { applyRushInput } from "../../../game/effects/rush.ts";
+import { liveRush } from "../../effects/rush.ts";
 import { stepSupportMotion } from "../../../game/walker.ts";
 import {
   carPose,
@@ -607,7 +609,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       );
       // CarHits.tsx knocks her down and lets the driver shout
       if (hit && !HIDE_FOR_SHOT) streetHits.hit ??= hit;
-      if (city) stepSession(city, driving.input);
+      if (city) {
+        city.steerScale = liveRush.steerScale;
+        applyRushInput(driving.input, liveRush, city.pedals);
+        stepSession(city, city.pedals);
+      }
     });
     if (city) city.trafficAlpha = alpha;
     streetHits.alarms = traffic.alarms;
