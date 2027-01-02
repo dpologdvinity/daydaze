@@ -16,6 +16,7 @@ is in [CONTRIBUTING.md](../CONTRIBUTING.md); what changed is in
 - [guides/dev-tools.md](guides/dev-tools.md): the in-game dev panel (press
   `` ` `` in `npm run dev`), the `__dd` console handles, every URL flag and
   helpful browser extensions.
+- [guides/first-night.md](guides/first-night.md): the first session's night out (paths, guide, completion).
 - [guides/character-lab.md](guides/character-lab.md): the dev-only character
   appearance editor (`?lab=character`) for fitting hair, clothing and jewelry.
 - [guides/security.md](guides/security.md): the threat model and known gaps.
