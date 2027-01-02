@@ -661,7 +661,7 @@ export const LO_COST: Readonly<
   "hair:pixie": { tris: 1727, parts: 2 },
   "hair:mermaid": { tris: 1851, parts: 3 },
   "hair:shag": { tris: 674, parts: 2 },
-  "hair:coils": { tris: 2020, parts: 2 },
+  "hair:coils": { tris: 2802, parts: 2 },
   "hair:low-pony": { tris: 1731, parts: 2 },
   "hair:top-knot": { tris: 1815, parts: 2 },
   "hair:cornrows": { tris: 1884, parts: 1 },

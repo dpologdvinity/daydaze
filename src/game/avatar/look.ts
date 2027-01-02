@@ -94,7 +94,7 @@ export const HAIR_STYLES = [
     label: "Long layers with wispy bangs",
   },
   { id: "shag", sourceColor: true, label: "Shaggy bob" },
-  { id: "coils", label: "Loose curls" },
+  { id: "coils", sourceColor: true, label: "Fuzzy coils" },
   { id: "low-pony", label: "Twisted tie-back" },
   { id: "pigtails", sourceColor: true, label: "Twin braids" },
   { id: "top-knot", sourceColor: true, label: "Braided top knot" },
