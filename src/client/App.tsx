@@ -178,6 +178,12 @@ import {
   preloadColdSounds,
 } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
+import {
+  brewFragrance,
+  equipFragrance,
+  fulfillCommission,
+  restyleBottle,
+} from "../game/hobbies/perfumery.ts";
 import { isPopupKind } from "../game/city/events/popups.ts";
 import { buyPopupItem } from "../game/city/events/popupMerchant.ts";
 import { popupClocks } from "./city/events/eventClocks.ts";
@@ -429,6 +435,11 @@ const AquascapePanel = lazy(() =>
 const GardenBouquetPanel = lazy(() =>
   import("./rooms/shops/florist/GardenBouquetPanel.tsx").then((m) => ({
     default: m.GardenBouquetPanel,
+  })),
+);
+const PerfumeryPanel = lazy(() =>
+  import("./rooms/shops/salon/PerfumeryPanel.tsx").then((m) => ({
+    default: m.PerfumeryPanel,
   })),
 );
 const RestorationPanel = lazy(() =>
@@ -2539,6 +2550,43 @@ export function App() {
                     ? s
                     : payHobbyMilestones(next, signupPending);
                 });
+              }}
+            />
+          </LazyPanel>
+        )}
+        {venue === "salon" && !visiting.owner && (
+          <LazyPanel>
+            <PerfumeryPanel
+              produce={save.garden.produce}
+              journal={save.perfumery}
+              onBrew={(request) => {
+                const result = brewFragrance(save, request);
+                if (result.ok) {
+                  const { signupPending } = account.get();
+                  setSave((s) => {
+                    const next = brewFragrance(s, request);
+                    return next.ok
+                      ? payHobbyMilestones(next.save, signupPending)
+                      : s;
+                  });
+                  void playSoundFile(
+                    result.discovered ? "craft-ceramic" : "street-pour",
+                    0.6,
+                  );
+                }
+                return result;
+              }}
+              onRestyle={(id, color, first, second) =>
+                setSave((s) => restyleBottle(s, id, color, first, second) ?? s)
+              }
+              onEquip={(id) => setSave((s) => equipFragrance(s, id) ?? s)}
+              onCommission={(id) => {
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = fulfillCommission(s, id);
+                  return next ? payHobbyMilestones(next, signupPending) : s;
+                });
+                void playSoundFile("shop-checkout", 0.6);
               }}
             />
           </LazyPanel>
