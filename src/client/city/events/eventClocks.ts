@@ -5,6 +5,14 @@
 // to an event's next start (`devStartEvent`, `devStartNight`). Schedules
 // themselves are pure and live in src/game/city/events/.
 
+import {
+  POPUP_KINDS,
+  POPUP_SLOT,
+  popupSlotFrom,
+  popupOffset,
+  nextPopupIn,
+  type PopupKind,
+} from "../../../game/city/events/popups.ts";
 import { SHOW_EVERY } from "../../../game/city/events/fireworks.ts";
 import { PARADE_EVERY } from "../../../game/city/events/parade.ts";
 import {
@@ -70,6 +78,7 @@ export const DEV_EVENTS = [
   "celebrity",
   "storm",
   "blackout",
+  ...POPUP_KINDS,
 ] as const;
 export type DevEvent = (typeof DEV_EVENTS)[number];
 
@@ -84,6 +93,9 @@ const skew: Record<DevEvent, number> = {
   celebrity: 0,
   storm: 0,
   blackout: 0,
+  "street-performer": 0,
+  "traveling-merchant": 0,
+  "popup-party": 0,
 };
 
 /**
@@ -172,6 +184,17 @@ export const blackoutClock = clockFor(
   blackoutSlot,
 );
 
+/** Debug previews use the same deterministic time windows as live clients. */
+function makePopupClock(kind: PopupKind) {
+  const slot = popupSlotFrom(kind, 1000);
+  return clockFor(kind, POPUP_SLOT, popupOffset(slot), slot);
+}
+export const popupClocks = {
+  "street-performer": makePopupClock("street-performer"),
+  "traveling-merchant": makePopupClock("traveling-merchant"),
+  "popup-party": makePopupClock("popup-party"),
+};
+
 /** Each event's clock and the seconds from a time to its next start. */
 const CLOCKS: Record<
   DevEvent,
@@ -186,6 +209,18 @@ const CLOCKS: Record<
   celebrity: { read: celebrityClock, toNext: nextCelebrityIn },
   storm: { read: stormClock, toNext: nextStormIn },
   blackout: { read: blackoutClock, toNext: nextBlackoutIn },
+  "street-performer": {
+    read: popupClocks["street-performer"],
+    toNext: (t) => nextPopupIn("street-performer", t),
+  },
+  "traveling-merchant": {
+    read: popupClocks["traveling-merchant"],
+    toNext: (t) => nextPopupIn("traveling-merchant", t),
+  },
+  "popup-party": {
+    read: popupClocks["popup-party"],
+    toNext: (t) => nextPopupIn("popup-party", t),
+  },
 };
 
 /** Dev panel: skip an event's clock to the start of its next run. */

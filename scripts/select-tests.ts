@@ -654,8 +654,8 @@ export function toolchainMovedSince(
  * at `rev` (new, or a bad revision) reads as null, which keeps it.
  *
  * Dynamically imports `./ci/behavior-fingerprint.ts` (which imports
- * `typescript`) so importers that never run fingerprinting, such as the
- * merge-train workflow jobs, work without installing `node_modules`. */
+ * `typescript`) so importers that never run fingerprinting work without
+ * installing `node_modules`. */
 export async function behaviorChangedSince(
   changed: readonly string[],
   rev: string | undefined,
