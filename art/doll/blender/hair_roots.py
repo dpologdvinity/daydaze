@@ -82,6 +82,8 @@ SKIP = {
     "kinky-puff",
     "mid-curly",
     "curly-bob",
+    "curl-halo",
+    "frizz-curls",
     *hair_built.STYLE_IDS,
 }
 
