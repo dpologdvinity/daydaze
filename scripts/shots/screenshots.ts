@@ -2609,6 +2609,50 @@ const SHOTS: {
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
   { name: "bookshop", query: "room=bookshop&time=12:00&date=2026-12-23" },
+  {
+    // Real bakery commission canvas after the timed stages, with a matched custom design.
+    name: "cake-workshop",
+    query: "room=ube-bakery&time=12:00",
+    before: async (page) => {
+      await page.addInitScript(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...save, garden: { produce: { strawberry: 2 } } }),
+        );
+      });
+      await page.clock.setFixedTime(new Date(Date.UTC(2027, 0, 2, 12)));
+    },
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Cake workshop", exact: true })
+        .click({ timeout: 120_000 });
+      const panel = page.getByRole("region", { name: "Cake workshop" });
+      await panel.getByRole("button", { name: "Start commission" }).click();
+      await page.clock.setFixedTime(
+        new Date(Date.UTC(2027, 0, 2, 12, 0, 1, 500)),
+      );
+      await panel.getByRole("button", { name: "Stop mixing" }).click();
+      await page.clock.setFixedTime(new Date(Date.UTC(2027, 0, 2, 12, 0, 4)));
+      await panel.getByRole("button", { name: "Take out cake" }).click();
+      for (const [label, value] of Object.entries({
+        shape: "heart",
+        frosting: "berry",
+        piping: "rosettes",
+        topping: "strawberries",
+        layers: "two",
+      }))
+        await panel.getByLabel(label, { exact: true }).selectOption(value);
+      await expect(
+        panel.getByRole("img", { name: /heart · two layers/ }),
+      ).toBeVisible();
+    },
+  },
   { name: "patisserie", query: "room=patisserie&time=12:00&date=2026-12-23" },
   {
     name: "patisserie-case",

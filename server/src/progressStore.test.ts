@@ -2,6 +2,13 @@
 // with the D1 migrations applied: first-contact seeding, graded writes with
 // their weekly rows, lost races (a stale write must change nothing, not even
 // the boards), and the weekly boards.
+import {
+  CAKE_ORDERS,
+  advanceCake,
+  finishCake,
+  startCake,
+  timingWindow,
+} from "../../src/game/hobbies/cakeBaking.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -2969,4 +2976,65 @@ test("concurrent secret journal uploads preserve completion and pay one Fame rew
   );
   const board = await ladderBoard(db, "fame", "u_secret", NOW + 3);
   assert.equal(board.you?.value, 50);
+});
+
+test("bakery cake receipts settle one account reward, preserve design and cannot spend twice", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = structuredClone(createDefaultSave("MangoFan"));
+  save.garden.produce.strawberry = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const bake = (id: string) => {
+    const run = startCake(save, "cake-berry", id, 0);
+    assert.ok(run);
+    const mixed = advanceCake(run, "mix", timingWindow("mix").min);
+    const baked = advanceCake(
+      mixed,
+      "bake",
+      mixed.startedAt + timingWindow("bake").min,
+    );
+    const cake = finishCake(baked, CAKE_ORDERS["cake-berry"].design);
+    assert.ok(cake);
+    return finishRecipe(save, { ...cake, accountPending: true });
+  };
+  const first = bake("cake-first");
+  const accepted = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(accepted !== "busy");
+  assert.equal(accepted.garden.produce.strawberry, 0);
+  assert.equal(accepted.cooking.records["cake-berry"]?.completed, 1);
+  assert.deepEqual(
+    accepted.cooking.last?.design,
+    CAKE_ORDERS["cake-berry"].design,
+  );
+  assert.ok(accepted.progression.xp.hustle > 0);
+  const rejected = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    bake("cake-second"),
+    NOW + 2,
+    true,
+  );
+  assert.ok(rejected !== "busy");
+  assert.equal(rejected.cooking.records["cake-berry"]?.completed, 1);
+  assert.equal(rejected.coins, accepted.coins);
+  assert.equal(rejected.progression.xp.hustle, accepted.progression.xp.hustle);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.coins, accepted.coins);
+  assert.equal(retry.cooking.records["cake-berry"]?.completed, 1);
 });

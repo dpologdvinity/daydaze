@@ -19,3 +19,8 @@ Pure hobby, craft, harvest, journal and collection rules. No React or three.js i
 | `restoration.ts`     | Thrift Temple restoration: buy, clean, sand and finish an antique, with provenance and a one-time furniture reward. |
 
 The asset tests (`cookingDishAssets.test.ts`, `farmCropAssets.test.ts`, `hobbyAssets.test.ts`) check that every dish, crop and hobby item has its model or icon.
+
+The Purple Pandesal cake workshop uses `cakeDesign.ts` for bounded decorating
+presets and `cakeBaking.ts` for two timed stages and five order-match details.
+Its three recipe IDs use the same existing cooking receipt and pantry/prize
+settlement. Recent cake receipts retain validated design data in the recipe book.
