@@ -310,6 +310,8 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
+    # This model uses the original rotated diffuse atlas and face-framing strands.
+    "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
     # ComfDespL's short coily shell uses an unlit alpha-cut source map.
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
 }
@@ -782,6 +784,20 @@ def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
     return out
 
 
+def ease_front_locks(ctx, co, amount):
+    """Spread the low front locks around the eyes without stretching the crown."""
+    eye = ctx.JB["lEye"]
+    # Apply the sideways offset to the front lengths and fade into the crown
+    # over four centimeters above the eyes. Rear pieces keep their placement.
+    ahead = np.clip((eye[1] + 0.02 - co[:, 1]) / 0.03, 0, 1)
+    below = np.clip((eye[2] + 0.04 - co[:, 2]) / 0.04, 0, 1)
+    influence = ahead * ahead * (3 - 2 * ahead) * below * below * (3 - 2 * below)
+    side = np.clip(co[:, 0] / max(abs(eye[0]), 0.001), -1, 1)
+    out = co.copy()
+    out[:, 0] += amount * side * influence
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` meters under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -952,6 +968,8 @@ def build_style(ctx, sid, opts):
         co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
         co = shorten_fringe(ctx, co, opts["fringe"])
+    if "front_ease" in opts:
+        co = ease_front_locks(ctx, co, opts["front_ease"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
     # Avoid projecting separate crown vertices onto the skull, which folds
     # and flattens the sculpted locks, but still run body clearance so lower

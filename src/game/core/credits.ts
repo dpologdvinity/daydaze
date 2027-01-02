@@ -4331,6 +4331,14 @@ export const CREDITS: readonly {
           "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Realistic Brown 3D Hair – Game Ready",
+        author: "Cinemorph.org",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c00848897b7f46da803d20dbc8f19861",
+        usedFor:
+          "Choppy layers on both bodies, with the complete source hair mesh, original diffuse map and its authored texture rotation.",
+      },
+      {
         title: "Low poly hair",
         author: "ComfDespL",
         license: "CC-BY 4.0",

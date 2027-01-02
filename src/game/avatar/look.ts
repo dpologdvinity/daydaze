@@ -77,6 +77,7 @@ export const HAIR_STYLES = [
   { id: "braids", label: "Knotless braids" },
   { id: "afro", label: "Afro" },
   { id: "long-straight", sourceColor: true, label: "Sleek layers with bangs" },
+  { id: "choppy-layers", sourceColor: true, label: "Choppy layers" },
   { id: "long-curly", label: "Long curls" },
   { id: "mid-straight", sourceColor: true, label: "Long straight layers" },
   { id: "mid-wavy", sourceColor: true, label: "Shoulder waves" },
