@@ -12,6 +12,7 @@ import {
   type PopupKind,
 } from "../../../game/city/events/popups.ts";
 import { popupStock } from "../../../game/city/events/popupMerchant.ts";
+import { itemsIn } from "../../../game/economy/shop.ts";
 import type { Progression } from "../../../game/progression/progression.ts";
 import type { CityEvent } from "../../../game/city/events/cityEvents.ts";
 import { wallSeconds } from "../../../game/core/clock.ts";
@@ -52,11 +53,15 @@ describe("CityEventPopup plaza visits", () => {
     for (const other of CITY_EVENT_KINDS) {
       if (other !== kind) claimed[other] = Number.MAX_SAFE_INTEGER;
     }
-    // The merchant alone remains offered after its attendance claim until owned.
+    // The merchant remains offered after its attendance claim until owned.
+    // Other tests may have advanced its independent debug clock, so suppress
+    // every possible thrift find when testing a different kind.
     const wardrobe =
       kind === "traveling-merchant"
         ? []
-        : [popupStock(popupSlotFrom("traveling-merchant", 1000)).id];
+        : itemsIn("boutique")
+            .filter((item) => item.slot === "outfit")
+            .map((item) => item.id);
     return { slot, claimed, wardrobe, where };
   }
 
