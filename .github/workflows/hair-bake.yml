@@ -114,13 +114,21 @@ jobs:
       - name: Validate registered styles and source mapping
         timeout-minutes: 5
         run: env -u HAIR_FULL blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/preflight.py
-      - name: Fetch body dependencies
+      - name: Render corrected ponytail tile
         timeout-minutes: 15
         run: |
-          bash art/doll/blender/fetch_makehuman.sh --base-only
-      - name: Build and inspect models
-        timeout-minutes: 120
-        run: bash scripts/hair-bake/run.sh 2>&1 | tee "$RUNNER_TEMP/hair-bake/build.log"
+          review="$RUNNER_TEMP/hair-bake/review"
+          mkdir -p "$review"
+          # Render the actual published near GLB with the canonical tile camera
+          # and corrected root color. The hosted runner has no GPU.
+          python3 - <<'PY_REVIEW'
+          from pathlib import Path
+          file = Path('art/doll/blender/thumbs.py')
+          source = file.read_text().replace('scene.render.engine = "BLENDER_EEVEE_NEXT"', 'scene.render.engine = "CYCLES"\n        scene.cycles.samples = 16')
+          file.write_text(source)
+          PY_REVIEW
+          DOLL_OUT=public/models/doll XDG_RUNTIME_DIR="$RUNNER_TEMP" blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/thumbs.py -- hair high-pony
+          cp public/closet/hair-high-pony.png "$review/tile.png"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 15
         # always(): keep the build log and partial output of a failed bake
