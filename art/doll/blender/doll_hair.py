@@ -908,7 +908,18 @@ def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
 def _polybit_distance_twin(ctx, ob, scalp, sid):
     """Add a scalp underlay only to the independently simplified crowd mesh."""
     tris = sum(len(poly.vertices) - 2 for poly in ob.data.polygons)
-    strands = _decimated_hair_copy(ob, min(1.0, 2100 / tris))
+    strands = _hair_copy_without_morphs(ob)
+    # Crowd meshes use one shared hair draw call, plus the independent bow.
+    # Near layers have the same material maps but distinct blend-sort groups.
+    hair_slots = {
+        i for i, material in enumerate(strands.data.materials)
+        if not material.name.endswith("_tie")
+    }
+    hair_slot = min(hair_slots)
+    for poly in strands.data.polygons:
+        if poly.material_index in hair_slots:
+            poly.material_index = hair_slot
+    _decimate_hair(strands, min(1.0, 2100 / tris))
     opts = {"tone": hair_roots.tone(strands), "part": "center"}
     if sid == "polybit-pony":
         opts = {"tone": hair_roots.tone(strands), "tie": (0.07, -0.05)}
