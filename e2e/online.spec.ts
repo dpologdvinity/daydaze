@@ -746,3 +746,39 @@ test("two friends take a photo booth polaroid and both receive it", async ({
       .toBe(1);
   }
 });
+
+test("rate the fit: players vote on a runway walk and late joiners see no strip", async ({
+  browser,
+}) => {
+  test.setTimeout(720_000);
+  const a = await player(browser, "", "room=catwalk&theme=y2k");
+  const b = await player(browser, "", "room=catwalk&theme=y2k");
+  logErrors(a, b);
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+
+  await a.getByRole("button", { name: "Walk the runway" }).click();
+  const stripB = b.getByRole("group", { name: "Rate the fit" });
+  await expect(stripB).toBeVisible({ timeout: 60_000 });
+  await expect(stripB.getByText(/is walking/)).toBeVisible();
+
+  // Late joiner enters after A started walking: must not receive a strip.
+  const c = await player(browser, "", "room=catwalk&theme=y2k");
+  logErrors(c);
+  await expect(c.locator(".peer-tag .nametag")).toHaveCount(2, {
+    timeout: 120_000,
+  });
+  await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
+
+  await stripB.getByRole("button", { name: "Slay" }).click();
+  await expect(stripB.getByText("Voted")).toBeVisible({ timeout: 30_000 });
+
+  const resultA = a.locator("[data-fit-score]");
+  await expect(resultA).toBeVisible({ timeout: 60_000 });
+  await expect(resultA).toContainText("1 Slay");
+  await expect(resultA).toContainText("Fit ");
+});
