@@ -74,7 +74,7 @@ A ride is a place feature that moves the player's doll along a fixed path while 
 ## Water Park swimsuit
 
 - Entering any Water Park room shows the player's doll in their swimsuit look. Leaving the district restores the normal outfit.
-- The saved outfit never changes. The swimsuit is a separate look slot in the save, chosen in the closet: one-piece, bikini, board shorts and rash guard, each tintable.
+- The saved outfit never changes. The swimsuit is a separate look slot in the save, chosen in the closet: one-piece, bikini, board shorts, trunks and rash guard, each tintable. The additional swim styles reuse existing fitted wardrobe meshes and coverage masks. Trunks and board shorts include a swim top on the feminine body.
 - Other players see the swimsuit too. The room's data marks it as a swimwear room, and the room server sends each player's active look.
 
 ## Secret 18+ venues
