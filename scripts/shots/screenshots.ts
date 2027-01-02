@@ -2154,6 +2154,10 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    name: "marina-derby",
+    query: "room=marina&contest=marina-derby",
+  },
+  {
     name: "marina-fishing-props",
     query:
       "room=marina&quality=ultra&at=0,-11.2&cam=1.3,1.6,-11.2,0.6,1.1,-11.92",
@@ -4391,6 +4395,27 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // The shared slot-1002 performer on the south side of Downtown Plaza.
+    name: "city-street-performer",
+    query:
+      "room=city&view=room&time=17:00&street-performer=20&at=15,40&cam=20,5,45,15,1,39",
+    act: furnitureReady,
+  },
+  {
+    // A live slot-1000 merchant visit on the west side of the plaza.
+    name: "city-traveling-merchant",
+    query:
+      "room=city&view=room&time=17:00&traveling-merchant=20&at=-36,32&cam=-31,5,37,-36,1,31",
+    act: furnitureReady,
+  },
+  {
+    // Slot-1001's outdoor party, held while the host is dancing.
+    name: "city-popup-party",
+    query:
+      "room=city&view=room&time=20:00&popup-party=20&at=36,32&cam=41,5,37,36,1,31",
+    act: furnitureReady,
+  },
+  {
     // the celebrity sighting: the star under her beam with fans ringed round
     // (slot 1000's sighting, 70 s in, standing at the end of her walk)
     name: "city-celebrity",
@@ -5016,6 +5041,61 @@ const SHOTS: {
       await expect(
         welcome.getByRole("radiogroup", { name: "Starter looks" }),
       ).toBeVisible();
+    },
+  },
+  {
+    // the walkthrough's last step: the three nights out
+    name: "onboarding-night",
+    query: "room=city",
+    before: firstVisit,
+    act: async (page) => {
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      const next = welcome.getByRole("button", { name: "Next" });
+      await next.click({ timeout: 120_000 });
+      await next.click();
+      await expect(
+        welcome.getByRole("group", { name: "Pick a night out" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    // after picking Fame: the Tonight card with its route, on a phone
+    name: "first-night-plan-phone",
+    query: "room=city",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    before: firstVisit,
+    act: async (page) => {
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      const next = welcome.getByRole("button", { name: "Next" });
+      await next.click({ timeout: 120_000 });
+      await next.click();
+      await welcome.getByRole("button", { name: /Fame: Karaoke Loft/ }).click();
+      await expect(
+        page.getByRole("region", { name: "Tonight's plan" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    // a saved Hustle plan, inside the Belt Sushi Yard: the start button and controls
+    name: "first-night-arrival",
+    query: "room=sushi-bar",
+    before: async (page) => {
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            name: "Dana",
+            onboarded: true,
+            firstNight: { path: "hustle", done: false },
+          }),
+        );
+      });
+    },
+    act: async (page) => {
+      await expect(
+        page.getByRole("region", { name: "Tonight's plan" }),
+      ).toContainText("Catch some sushi", { timeout: 120_000 });
     },
   },
   {
