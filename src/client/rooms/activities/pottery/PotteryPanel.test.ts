@@ -88,7 +88,9 @@ describe("PotteryPanel shelf", () => {
     assert.match(doneView.container.textContent ?? "", /Shelf: 2\/8/);
   });
 
-  test("full shelf lists all 8 pots with Replace buttons and Gallery 44 guidance", async () => {
+  test("full shelf lists all 8 pots with Replace buttons and gallery guidance", async (t) => {
+    // Exercise the authored variant that refers to the gallery desk.
+    t.mock.method(Math, "random", () => 0.75);
     const shelf = fullShelf();
     const pending = makePot("vase", "#68b5a4");
     const commits: FiredPot[][] = [];
@@ -102,10 +104,11 @@ describe("PotteryPanel shelf", () => {
 
     const view = rtl.render(h(panelMod.PotteryPanel));
     await rtl.waitFor(() => {
-      assert.match(view.getByRole("status").textContent ?? "", /Gallery 44/);
+      const nudge = view.getByRole("status").textContent ?? "";
+      assert.ok(potterBank["action-shelf-full"]?.includes(nudge));
+      assert.match(nudge, /gallery desk/i);
     });
     assert.match(view.container.textContent ?? "", /Shelf: 8\/8/);
-    assert.match(view.container.textContent ?? "", /Gallery 44/);
     assert.match(view.container.textContent ?? "", /Sea glass vase, 100\/100/);
     assert.equal(view.queryByRole("button", { name: "Leave the wheel" }), null);
 
