@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
 import { installDom } from "../../test-dom.ts";
 import type { FirstNight as Night } from "../../../game/firstNight.ts";
+import type { RoomId } from "../../../game/core/roomTypes.ts";
+import type { Ladder } from "../../../game/progression/progression.ts";
 
 type Rtl = typeof import("@testing-library/react");
 type Mod = typeof import("./FirstNight.tsx");
@@ -25,13 +27,19 @@ describe("FirstNight", () => {
   afterEach(() => rtl.cleanup());
 
   /** Renders with recorders; `night` can be swapped with `rerender`. */
-  function mount(night: Night | undefined, room = "city", online = false) {
-    const calls = { picks: [] as unknown[], go: [] as string[], friends: 0 };
+  function mount(
+    night: Night | undefined,
+    room: RoomId = "city",
+    online = false,
+  ) {
+    const picks: (Ladder | null)[] = [];
+    const go: string[] = [];
+    const calls = { picks, go, friends: 0 };
     const props = (n: Night | undefined) => ({
       night: n,
-      room: room as never,
+      room,
       online,
-      onPick: (l: unknown) => calls.picks.push(l),
+      onPick: (l: Ladder | null) => calls.picks.push(l),
       onGo: (p: { room: string }) => calls.go.push(p.room),
       onFriends: () => (calls.friends += 1),
     });
