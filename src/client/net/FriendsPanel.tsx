@@ -7,6 +7,7 @@ import { Panel } from "../ui/kit/index.ts";
 import { useEffect, type Dispatch, type JSX, type SetStateAction } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
+import { ClubsPanel } from "./ClubsPanel.tsx";
 import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
@@ -69,6 +70,7 @@ export function FriendsPanel({
       aria-label="Friends"
     >
       <AccountPanel save={save} onSave={onSave} />
+      <ClubsPanel />
       <RoomCopies />
       <ReportsPanel />
       <label className="friends-setting">

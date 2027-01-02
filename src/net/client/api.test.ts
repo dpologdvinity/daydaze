@@ -312,3 +312,32 @@ test("putSave sets keepalive only when asked and the body fits", async () => {
     [undefined, true, undefined],
   );
 });
+
+test("club APIs send account requests and reject malformed replies", async () => {
+  const { fetch, calls } = fakeFetch(({ url }) =>
+    url.endsWith("club-reports") ? json({ reports: [] }) : json({ clubs: [] }),
+  );
+  const api = createApi({ fetch });
+  assert.deepEqual(await api.clubs(), { ok: true, value: { clubs: [] } });
+  const action = { type: "request", clubId: "club_a" } as const;
+  assert.deepEqual(await api.clubAction(action), {
+    ok: true,
+    value: { clubs: [] },
+  });
+  assert.deepEqual(await api.clubReports(), { ok: true, value: [] });
+  assert.deepEqual(
+    calls.map(({ url, init }) => [url, init.method]),
+    [
+      ["/api/clubs", "GET"],
+      ["/api/clubs", "POST"],
+      ["/api/admin/club-reports", "GET"],
+    ],
+  );
+  assert.deepEqual(JSON.parse(String(calls[1].init.body)), action);
+  const bad = createApi({
+    fetch: fakeFetch(() => json({ clubs: [null] })).fetch,
+  });
+  assert.equal((await bad.clubs()).ok, false);
+  assert.equal((await bad.clubAction(action)).ok, false);
+  assert.equal((await bad.clubReports()).ok, false);
+});

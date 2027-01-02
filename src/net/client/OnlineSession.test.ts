@@ -895,6 +895,20 @@ test("admin and friend calls report whether the server accepted them", async () 
   assert.equal(await refuse.session.unfriend("g_x"), false);
 });
 
+test("club actions use the account API independently of room transport", async () => {
+  const { session } = setup({
+    "GET /api/clubs": () => json({ clubs: [] }),
+    "POST /api/clubs": () => json({ clubs: [] }),
+    "GET /api/admin/club-reports": () => json({ reports: [] }),
+  });
+  assert.deepEqual(await session.clubs(), { ok: true, value: { clubs: [] } });
+  assert.deepEqual(
+    await session.clubAction({ type: "leave", clubId: "club_a" }),
+    { ok: true, value: { clubs: [] } },
+  );
+  assert.deepEqual(await session.clubReports(), { ok: true, value: [] });
+});
+
 test("activity commands and snapshots resync and clear on leaving", async () => {
   const { session, socket, timers } = await joined();
   const seen: unknown[] = [];

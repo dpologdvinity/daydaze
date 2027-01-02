@@ -722,6 +722,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels
   [/^src\/client\/net\/(AccountPanel|FriendsPanel|friends)/, "friends-panel"],
+  [/^src\/client\/net\/ClubsPanel/, "clubs-panel"],
   // invite panels for party, card duel, race, ride, emote and cook-off
   [/^src\/client\/net\/PartyPanel/, "party-invite"],
   [/^src\/client\/net\/DuelPanel/, "duel-invite"],

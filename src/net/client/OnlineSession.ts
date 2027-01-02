@@ -3,6 +3,7 @@
 // Framework-free: the HUD and room code subscribe via on(). Sits on top of
 // ./api.ts (HTTP), ./WebSocketTransport.ts (socket) and ../networkProtocol.ts
 // (message schemas).
+import type { ClubAction } from "../clubs.ts";
 import { syncServerClock } from "../../game/core/clock.ts";
 import { validateLook, type Look } from "../../game/avatar/look.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
@@ -543,6 +544,17 @@ export class OnlineSession {
   /** Your friends, where they are, and requests either way. */
   friends() {
     return this.api.friends();
+  }
+  /** Account-backed interest groups, independent of the current room copy. */
+  clubs() {
+    return this.api.clubs();
+  }
+  clubAction(action: ClubAction) {
+    return this.api.clubAction(action);
+  }
+  /** Admin-only club reports. */
+  clubReports() {
+    return this.api.clubReports();
   }
   /** Admins only; the server checks. Null when it says no. */
   async reports(): Promise<Report[] | null> {

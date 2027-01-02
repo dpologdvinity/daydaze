@@ -4868,6 +4868,79 @@ const SHOTS: {
       ).toBeVisible({ timeout: 30_000 });
     },
   },
+  {
+    // The open interest directory with an account-owned club and public listing.
+    name: "clubs-panel",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      const ownerId = "u_" + "a".repeat(20);
+      const person = { id: ownerId, name: "Dusty", role: "owner" };
+      await page.route("**/api/**", (route) => {
+        const { pathname } = new URL(route.request().url());
+        const json = (body: unknown) => route.fulfill({ json: body });
+        if (pathname === "/api/me")
+          return json({
+            id: ownerId,
+            name: person.name,
+            isGuest: false,
+            isAdmin: false,
+          });
+        if (pathname === "/api/friends")
+          return json({ incoming: [], sent: [], friends: [] });
+        if (pathname === "/api/clubs")
+          return json({
+            clubs: [
+              {
+                id: "garden",
+                name: "City Garden",
+                interest: "gardening",
+                badge: "leaf",
+                color: "#318054",
+                listed: true,
+                active: true,
+                count: 1,
+                membership: "owner",
+                members: [person],
+                requests: [{ id: "u_applicant", name: "Vela" }],
+              },
+              {
+                id: "dance",
+                name: "Midnight Dance",
+                interest: "dance",
+                badge: "moon",
+                color: "#8d63cc",
+                listed: true,
+                active: true,
+                count: 3,
+                membership: "none",
+                members: [],
+                requests: [],
+              },
+            ],
+          });
+        return route.fulfill({ status: 404, body: "{}" });
+      });
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("button", { name: "Friends", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Open club directory" })
+        .click({ timeout: 120_000 });
+      await expect(
+        page.getByRole("region", { name: "City Garden" }),
+      ).toBeVisible({ timeout: 30_000 });
+      await page
+        .getByRole("region", { name: "City Garden" })
+        .scrollIntoViewIfNeeded();
+    },
+  },
   inviteShot(
     "party-invite",
     "party",

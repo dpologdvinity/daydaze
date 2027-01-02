@@ -7,6 +7,7 @@
 
 import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
+import { parseClubs, parseClubReports, type ClubAction } from "../clubs.ts";
 import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
@@ -316,6 +317,18 @@ export function createApi({
     friends: () =>
       call("GET", "/api/friends", undefined, (text) =>
         parseFriends(parseJson(text)),
+      ),
+    clubs: () =>
+      call("GET", "/api/clubs", undefined, (text) =>
+        parseClubs(parseJson(text)),
+      ),
+    clubAction: (action: ClubAction) =>
+      call("POST", "/api/clubs", JSON.stringify(action), (text) =>
+        parseClubs(parseJson(text)),
+      ),
+    clubReports: () =>
+      call("GET", "/api/admin/club-reports", undefined, (text) =>
+        parseClubReports(parseJson(text)),
       ),
     /** Accounts only (guests' progress stays local): the server's XP and title. */
     progress: () =>

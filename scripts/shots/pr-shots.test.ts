@@ -360,6 +360,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "plate-rush-app",
     "credits",
     "friends-panel",
+    "clubs-panel",
     "card-table",
     "shoplift-panel",
     "party-invite",
@@ -417,6 +418,9 @@ test("on-demand UI panels map to their respective shots", () => {
   ]);
   assert.deepEqual(pickShots(["src/client/net/FriendsPanel.tsx"], known), [
     "friends-panel",
+  ]);
+  assert.deepEqual(pickShots(["src/client/net/ClubsPanel.tsx"], known), [
+    "clubs-panel",
   ]);
   assert.deepEqual(pickShots(["src/client/net/AccountPanel.tsx"], known), [
     "friends-panel",

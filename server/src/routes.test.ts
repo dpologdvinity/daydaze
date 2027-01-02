@@ -22,6 +22,20 @@ test("fixed API routes match by method and path", () => {
   });
 });
 
+test("club directory and mutations are account routes with protected writes", () => {
+  const get = matchRoute("GET", "/api/clubs");
+  const post = matchRoute("POST", "/api/clubs");
+  assert.deepEqual(get, { kind: "clubs" });
+  assert.deepEqual(post, { kind: "club-action" });
+  assert.deepEqual(matchRoute("GET", "/api/admin/club-reports"), {
+    kind: "admin-club-reports",
+  });
+  assert.ok(get && post);
+  assert.equal(needsOriginCheck("GET", get), false);
+  assert.equal(needsOriginCheck("POST", post), true);
+  assert.equal(matchRoute("DELETE", "/api/clubs"), null);
+});
+
 test("room routes accept only known rooms and copies 1 to 99", () => {
   assert.deepEqual(matchRoute("GET", "/api/rooms/plaza"), {
     kind: "rooms",
