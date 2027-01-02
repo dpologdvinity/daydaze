@@ -138,7 +138,7 @@ describe("ConsignPanel", () => {
 
     const view = rtl.render(h(panelMod.ConsignPanel));
     await rtl.waitFor(() => {
-      assert.match(view.container.textContent ?? "", /m left/);
+      assert.match(view.container.textContent ?? "", /\d+ min/);
     });
     assert.equal(
       view
