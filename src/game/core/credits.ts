@@ -4368,7 +4368,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads; swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, and straight with bangs keep their full source sculpts and original baked textures, tintable in-game. High bun and tail uses the shared source head frame to preserve its proportions (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Realistic Brown 3D Hair – Game Ready",
@@ -4441,6 +4441,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/3b34362ea9034086b0594772daa464f0",
         usedFor:
           "Frizz Curls on both bodies, retaining all 171,242 authored triangles and five original source texture images (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Brown Kink Hairs 08",
+        author: "MotionStudioArts",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/0a77bd1b218249f6a423e877a4d7fc90",
+        usedFor:
+          "Kinky Puff on both bodies, preserving all 181,544 source triangles and original diffuse, normal and specular maps (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Small Brown Curly Hairs 05",

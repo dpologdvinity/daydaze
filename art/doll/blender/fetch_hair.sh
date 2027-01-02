@@ -16,6 +16,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 MODELS=(
   "hair-sketchfab-motionstudioarts-curly-hairs-brown-04-3b343 3b34362ea9034086b0594772daa464f0"
   "hair-sketchfab-motionstudioarts-black-short-curl-hairs-06-0f77a 0f77a56bc72a404abba7914af3ab6c0e"
+  "hair-sketchfab-motionstudioarts-brown-kink-hairs-08-0a77b 0a77bd1b218249f6a423e877a4d7fc90"
   "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084 c00848897b7f46da803d20dbc8f19861"
   "hair-joan8ied-pigtails 8e62c7345c6d479485863166a8816493"
   "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe c24fec4d976341c9a709b9be98a69e77"
