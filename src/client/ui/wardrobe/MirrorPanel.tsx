@@ -960,12 +960,22 @@ export function Mirror({
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </Group>
-        {look.hairStyle === "bow-braids" && (
-          <Group title="Bow color">
+        {(look.hairStyle === "bow-braids" ||
+          look.hairStyle === "high-pony") && (
+          <Group
+            title={
+              look.hairStyle === "bow-braids" ? "Bow color" : "Hair tie color"
+            }
+          >
             <ColorPicker
-              label="Bow color"
+              label={
+                look.hairStyle === "bow-braids" ? "Bow color" : "Hair tie color"
+              }
               options={HAIR_COLORS}
-              value={look.tieColor ?? "#d15463"}
+              value={
+                look.tieColor ??
+                (look.hairStyle === "bow-braids" ? "#d15463" : "#963f74")
+              }
               onPick={(tieColor) => setLook({ ...look, tieColor })}
             />
           </Group>
