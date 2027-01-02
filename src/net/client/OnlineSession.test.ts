@@ -917,12 +917,28 @@ test("activity commands and snapshots resync and clear on leaving", async () => 
   };
   serve(socket, { type: "activity-state", roomId: "plaza", ...state });
   assert.deepEqual(seen, [state]);
+  assert.deepEqual(session.activity(), state);
   timers.advance(HEARTBEAT_MS);
   assert.ok(
     sentBy(socket).some(
       (m) => m.type === "activity" && m.command.action === "sync",
     ),
   );
+  socket.drop(1006);
+  assert.equal(session.status(), "reconnecting");
+  assert.equal(session.activity(), null);
+  assert.deepEqual(seen.at(-1), {
+    epoch: state.epoch,
+    session: null,
+    invite: null,
+  });
+  timers.advance(1000);
+  const next = FakeSocket.latest();
+  next.open();
+  serve(next, snapshot());
+  assert.equal(session.activity(), null);
+  serve(next, { type: "activity-state", roomId: "plaza", ...state });
+  assert.deepEqual(session.activity(), state);
   session.leaveRoom();
   assert.deepEqual(seen.at(-1), {
     epoch: state.epoch,
@@ -930,4 +946,5 @@ test("activity commands and snapshots resync and clear on leaving", async () => 
     invite: null,
   });
   assert.equal(session.sendActivity({ action: "sync" }), false);
+  assert.equal(session.activity(), null);
 });

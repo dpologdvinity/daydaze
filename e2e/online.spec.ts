@@ -809,3 +809,182 @@ test("rate the fit: players vote on a runway walk and late joiners see no strip"
   });
   await expect(c.getByRole("group", { name: "Rate the fit" })).toHaveCount(0);
 });
+
+/** Walk from the museum sidewalk through its doorway using actual movement
+ * keys. The dev camera is read only to choose camera-relative directions. */
+async function walkMuseumRoute(
+  page: Page,
+  destination: readonly [number, number],
+  stopAtDoor = false,
+) {
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-player-x", /^-?\d+/, {
+    timeout: 90_000,
+  });
+  for (let step = 0; step < 30; step++) {
+    if (stopAtDoor && (await canvas.getAttribute("data-walk-in")) === "museum")
+      return;
+    const x = Number(await canvas.getAttribute("data-player-x"));
+    const z = Number(await canvas.getAttribute("data-player-z"));
+    if (Math.hypot(destination[0] - x, destination[1] - z) < 0.55) return;
+    const [forwardX, forwardZ] = await page.evaluate(() => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (
+        !probe ||
+        typeof probe !== "object" ||
+        !("get" in probe) ||
+        typeof probe.get !== "function"
+      )
+        throw Error("Camera probe unavailable");
+      const state: unknown = Reflect.apply(probe.get, probe, []);
+      if (!state || typeof state !== "object" || !("camera" in state))
+        throw Error("Camera unavailable");
+      const camera = state.camera;
+      if (!camera || typeof camera !== "object" || !("matrixWorld" in camera))
+        throw Error("Camera matrix unavailable");
+      const matrix = camera.matrixWorld;
+      if (
+        !matrix ||
+        typeof matrix !== "object" ||
+        !("elements" in matrix) ||
+        !Array.isArray(matrix.elements)
+      )
+        throw Error("Camera basis unavailable");
+      const x: unknown = matrix.elements[8],
+        z: unknown = matrix.elements[10];
+      if (typeof x !== "number" || typeof z !== "number")
+        throw Error("Invalid camera basis");
+      return [-x, -z];
+    });
+    const dx = destination[0] - x,
+      dz = destination[1] - z;
+    const right = -forwardZ * dx + forwardX * dz,
+      forward = forwardX * dx + forwardZ * dz;
+    const keys: string[] = [];
+    if (Math.abs(right) >= Math.abs(forward) * 0.414)
+      keys.push(right > 0 ? "KeyD" : "KeyA");
+    if (Math.abs(forward) >= Math.abs(right) * 0.414)
+      keys.push(forward > 0 ? "KeyW" : "KeyS");
+    for (const key of keys) await page.keyboard.down(key);
+    try {
+      await page.waitForFunction(
+        ({ x, z, stopAtDoor, destination }) => {
+          const canvas = document.querySelector("canvas");
+          if (!canvas) return false;
+          return (
+            (stopAtDoor && canvas.dataset.walkIn === "museum") ||
+            Math.hypot(
+              Number(canvas.dataset.playerX) - destination[0],
+              Number(canvas.dataset.playerZ) - destination[1],
+            ) < 0.55 ||
+            Math.hypot(
+              Number(canvas.dataset.playerX) - x,
+              Number(canvas.dataset.playerZ) - z,
+            ) >= 0.7
+          );
+        },
+        { x, z, stopAtDoor, destination },
+        { timeout: 90_000 },
+      );
+    } finally {
+      for (const key of keys) await page.keyboard.up(key);
+    }
+  }
+  throw Error("Museum route did not reach its target");
+}
+
+test("museum relay visitors choose roles, complete a shared round and rematch", async ({
+  browser,
+}) => {
+  // Both use the same normal city copy and start outside the museum door.
+  const a = await player(
+    browser,
+    "&time=12:00",
+    "room=city&at=-262,9&join=city.1",
+  );
+  const b = await player(
+    browser,
+    "&time=12:00",
+    "room=city&at=-262,9&join=city.1",
+  );
+  logErrors(a, b);
+  await Promise.all([
+    walkMuseumRoute(a, [-262, 16.2], true),
+    walkMuseumRoute(b, [-262, 16.2], true),
+  ]);
+  await expect(a.locator("canvas")).toHaveAttribute("data-walk-in", "museum", {
+    timeout: 180_000,
+  });
+  await expect(b.locator("canvas")).toHaveAttribute("data-walk-in", "museum", {
+    timeout: 180_000,
+  });
+  // Stage near (but outside) each checkpoint before the short server clock starts.
+  await Promise.all([
+    walkMuseumRoute(a, [-259, 18.2]),
+    walkMuseumRoute(b, [-265, 18.2]),
+  ]);
+  await a.getByRole("button", { name: "Museum Relay", exact: true }).click();
+  const panelA = a.getByRole("dialog", { name: "Museum Relay" }),
+    panelB = b.getByRole("dialog", { name: "Museum Relay" });
+  await panelA.getByRole("button", { name: "Open lobby" }).click();
+  await expect(panelA.getByRole("button", { name: /^Invite / })).toBeEnabled({
+    timeout: 180_000,
+  });
+  await panelA.getByRole("button", { name: /^Invite / }).click();
+  await expect(
+    panelB.getByRole("button", { name: "Accept invite" }),
+  ).toBeEnabled({ timeout: 90_000 });
+  await panelB.getByRole("button", { name: "Accept invite" }).click();
+  await expect(panelA.getByText("Lobby full · 2 of 2 visitors")).toBeVisible({
+    timeout: 90_000,
+  });
+  await Promise.all([
+    panelA.getByRole("button", { name: "West gallery" }).click(),
+    panelB.getByRole("button", { name: "East gallery" }).click(),
+  ]);
+  await expect(
+    panelA.getByRole("button", { name: "West gallery" }),
+  ).toHaveAttribute("aria-pressed", "true", { timeout: 90_000 });
+  await expect(
+    panelB.getByRole("button", { name: "East gallery" }),
+  ).toHaveAttribute("aria-pressed", "true", { timeout: 90_000 });
+  await Promise.all([
+    panelA.getByRole("button", { name: "Ready", exact: true }).click(),
+    panelB.getByRole("button", { name: "Ready", exact: true }).click(),
+  ]);
+  await expect(panelA.getByRole("button", { name: "Start round" })).toBeEnabled(
+    { timeout: 90_000 },
+  );
+  await panelA.getByRole("button", { name: "Start round" }).click();
+  const walkA = panelA.getByRole("button", { name: "Walk to checkpoint" }),
+    walkB = panelB.getByRole("button", { name: "Walk to checkpoint" });
+  await Promise.all([
+    expect(walkA).toBeEnabled({ timeout: 30_000 }),
+    expect(walkB).toBeEnabled({ timeout: 30_000 }),
+  ]);
+  await Promise.all([walkA.click(), walkB.click()]);
+  await Promise.all([
+    expect(
+      panelA.getByText("Relay completed! Both checkpoints reached."),
+    ).toBeVisible({ timeout: 60_000 }),
+    expect(
+      panelB.getByText("Relay completed! Both checkpoints reached."),
+    ).toBeVisible({ timeout: 60_000 }),
+  ]);
+  await panelA.getByRole("button", { name: "Rematch" }).click();
+  await Promise.all([
+    expect(panelA.getByText("Round 2 · Lobby")).toBeVisible({
+      timeout: 90_000,
+    }),
+    expect(panelB.getByText("Round 2 · Lobby")).toBeVisible({
+      timeout: 90_000,
+    }),
+  ]);
+  await expect(
+    panelA.getByRole("button", { name: "Start round" }),
+  ).toBeDisabled();
+  await b.context().close();
+  await expect(panelA.getByRole("button", { name: "Open lobby" })).toBeVisible({
+    timeout: 120_000,
+  });
+});

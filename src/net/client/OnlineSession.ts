@@ -479,6 +479,12 @@ export class OnlineSession {
     return this.send({ type: "emote", emote });
   }
 
+  /** The latest active snapshot, including one received before a lazy UI
+   * subscribes. A replaced or disconnected room cannot retain a lobby. */
+  activity(): ActivityState | null {
+    return this.activityState;
+  }
+
   /** Request server-owned activity state or send a lobby command. */
   sendActivity(command: ActivityCommand): boolean {
     return this.send({ type: "activity", command });
@@ -604,6 +610,7 @@ export class OnlineSession {
       const live = () => this.transport === transport;
       transport.onStatus((status) => {
         if (!live()) return;
+        if (status !== "open") this.clearActivity();
         this.setStatus(status);
         // Every (re)connect is a fresh join on the server.
         if (status === "open") this.sendJoin();

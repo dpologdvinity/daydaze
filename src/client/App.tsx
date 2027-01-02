@@ -386,6 +386,11 @@ const TogetherPanel = lazy(() =>
 const CookOffInvite = lazy(() =>
   import("./net/CookOffInvite.tsx").then((m) => ({ default: m.CookOffInvite })),
 );
+const MuseumRelayPanel = lazy(() =>
+  import("./net/MuseumRelayPanel.tsx").then((m) => ({
+    default: m.MuseumRelayPanel,
+  })),
+);
 const PartyPanel = lazy(() =>
   import("./net/PartyPanel.tsx").then((m) => ({ default: m.PartyPanel })),
 );
@@ -2063,6 +2068,9 @@ export function App() {
             </LazyPanel>
             <LazyPanel>
               <PartyPanel />
+            </LazyPanel>
+            <LazyPanel>
+              <MuseumRelayPanel venue={venue} />
             </LazyPanel>
             <LazyPanel>
               <RidePanel />
