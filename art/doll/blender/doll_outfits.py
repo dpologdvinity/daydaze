@@ -611,6 +611,11 @@ def cover_skin(body, garment, name, pose=None, ctx=None):
             foot = garment_coords[(side * garment_coords[:, 0] > 0) & (garment_coords[:, 2] < 0.065)]
             inside = np.all((match[:, :2] >= foot[:, :2].min(0)) & (match[:, :2] <= foot[:, :2].max(0)), axis=1)
             mask |= inside & (match[:, 2] < 0.065)
+    if name == "bathrobe":
+        # Its open front can reveal skin from an oblique view even where a
+        # normal ray hits one of the loose panels. Leave the center-front
+        # corridor bare, including the slit below the belt during leg motion.
+        mask &= ~((np.abs(match[:, 0]) < 0.075) & (match[:, 1] <= 0))
     coords[mask, 0] += 0.01
     key = body.shape_key_add(name=f"cover_{name}", from_mix=False)
     key.data.foreach_set("co", coords.ravel())

@@ -479,6 +479,11 @@ delta = key_delta(cover_body, "cover_tank")
 assert np.allclose(delta, expected_delta, atol=1e-6), f"unexpected cover_tank delta: {delta}"
 assert np.allclose(delta[:, 1:], 0.0, atol=1e-6), "cover_skin moved Y or Z coordinates"
 
+# The open robe's front slit exposes skin from oblique views even when normal
+# rays meet the panel. The central front corridor must remain visible.
+outfits.cover_skin(cover_body, cover_top, "bathrobe")
+assert np.allclose(key_delta(cover_body, "cover_bathrobe"), 0.0), "open robe hid skin in its front opening"
+
 # 3: arm vertices (weight > 0.5) whose normal opposes a torso garment stay bare,
 # while non-arm torso vertices, aligned arm normals, and non-torso garments hide.
 arm_group = cover_body.vertex_groups.new(name="mixamorig:LeftArm")
