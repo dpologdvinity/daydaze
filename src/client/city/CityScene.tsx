@@ -119,6 +119,7 @@ import {
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 import { useDressings } from "./weather/season.ts";
 import { QueueCrowd } from "./crowd/QueueCrowd.tsx";
+import { FestivalCityDecor } from "./events/FestivalDecor.tsx";
 import { SeasonalDressing } from "./weather/SeasonalDressing.tsx";
 import { CityFurniture, cityFurniture } from "./street/CityFurniture.tsx";
 import { BoardwalkFerris } from "./park/BoardwalkFerris.tsx";
@@ -922,6 +923,7 @@ export function CityScene({
         <QueueCrowd />
         <group visible={!indoorLow}>
           <SeasonalDressing active={activeDressings} />
+          <FestivalCityDecor />
         </group>
         <BoardwalkFerris />
         <group visible={!indoorLow}>

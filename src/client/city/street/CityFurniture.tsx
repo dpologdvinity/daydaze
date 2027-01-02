@@ -35,7 +35,7 @@ import {
 } from "../../../game/city/street/furniture.ts";
 import { machineColor } from "../../../game/economy/vending.ts";
 import { paintVending } from "../../vending/vendingLook.ts";
-import { createStore } from "../../rooms/shared/store.ts";
+import { cityFurniture } from "./cityFurnitureState.ts";
 import { useGraphics, useDetail } from "../../world/quality.ts";
 import { FURNITURE_LOD_SCALE } from "../../../game/city/lod.ts";
 import {
@@ -65,12 +65,7 @@ const url = (kind: FurnitureKind, detail: FurnitureDetail) => {
 };
 
 /** The furniture in view and where the plan was cut; set by CityScene. */
-export const cityFurniture = createStore<{
-  spots: readonly FurnitureSpot[];
-  at: readonly [number, number];
-  /** The camera is pulled out to the overview: small props near the player are not drawn. */
-  overview: boolean;
-}>({ spots: [], at: [0, 0], overview: false });
+export { cityFurniture };
 
 /**
  * Walks a model and builds one `make(geometry, material)` part per mesh, with

@@ -66,6 +66,15 @@ city event clocks. Reset restores the URL date if pinned, or the live shared
 clock. Public builds show enabled festivals only. A preview cannot authorize
 festival progression or rewards.
 
+The shared festival scene layer uses the same preview pin. In development,
+preview February 10, 2027 at the Chinatown Night Market or Steam Ladle Ramen,
+or July 15, 2027 at the amusement park. The overlay attaches to the existing
+stall roof, streamed walk-in and midway fixtures. Reset or advance past the
+annual window to clear the additions. The low-tier shots `festival-market-day`,
+`festival-market-night`, `festival-ramen-outside`, `festival-ramen-door`,
+`festival-ramen-inside` and `festival-fair-night` preview these placements.
+All festival definitions remain planned until their content slices enable them.
+
 Event skips move that event's clock forward, so its later countdowns stay
 shifted until you reload. The hour slider changes the city only; indoor rooms
 light themselves.

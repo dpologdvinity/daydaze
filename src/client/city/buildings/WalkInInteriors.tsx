@@ -54,6 +54,12 @@ import { useWalkInVenue } from "../here.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
 // Lazy so the nightlife decor code only loads when a venue needs it.
+const FestivalRoomDecor = lazy(() =>
+  import("../events/FestivalDecor.tsx").then((m) => ({
+    default: m.FestivalRoomDecor,
+  })),
+);
+
 const NightDecor = lazy(() =>
   import("../../rooms/nightlife/NightDecor.tsx").then((m) => ({
     default: m.NightDecor,
@@ -221,6 +227,9 @@ function Interior({
           <RoomReady venue={venue} />
         </Suspense>
       </AssetBoundary>
+      <Suspense fallback={null}>
+        <FestivalRoomDecor room={venue} />
+      </Suspense>
       {insideVenue === venue && (
         <WalkInNightDecor
           venue={venue}

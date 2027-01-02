@@ -110,6 +110,12 @@ const CityScene = lazy(() =>
 const OnlinePeers = lazy(() =>
   import("../net/OnlinePeers.tsx").then((m) => ({ default: m.OnlinePeers })),
 );
+const FestivalRoomDecor = lazy(() =>
+  import("../city/events/FestivalDecor.tsx").then((m) => ({
+    default: m.FestivalRoomDecor,
+  })),
+);
+
 const NightDecor = lazy(() =>
   import("../rooms/nightlife/NightDecor.tsx").then((m) => ({
     default: m.NightDecor,
@@ -1079,6 +1085,7 @@ export function World({
           {room !== "city" && (
             <Suspense fallback={null}>
               <NightDecor room={room} />
+              <FestivalRoomDecor room={room} player={player} />
             </Suspense>
           )}
           <Suspense fallback={null}>

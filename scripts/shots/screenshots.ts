@@ -3659,6 +3659,85 @@ const SHOTS: {
     query: "room=city&view=full&time=23:00",
     act: furnitureReady,
   },
+  // Planned festival fixture previews are dev-only, independent of lighting.
+  ...[
+    [
+      "festival-market-day",
+      "2027-02-10",
+      "12:00",
+      "city",
+      "282,50",
+      "280,3.7,53,280,3.2,46.3",
+      "lunar-market-roof",
+    ],
+    [
+      "festival-market-night",
+      "2027-02-10",
+      "21:00",
+      "city",
+      "282,50",
+      "280,3.7,53,280,3.2,46.3",
+      "lunar-market-roof",
+    ],
+    [
+      "festival-ramen-outside",
+      "2027-02-10",
+      "12:00",
+      "city",
+      "71.9,106.8",
+      "70.8,1.7,106.8,78,2.2,106.8",
+      "lunar-ramen",
+    ],
+    [
+      "festival-ramen-door",
+      "2027-02-10",
+      "19:00",
+      "city",
+      "74.1,106.8",
+      "73.7,1.7,106.8,78,2.3,106.8",
+      "lunar-ramen",
+    ],
+    [
+      "festival-ramen-inside",
+      "2027-02-10",
+      "19:00",
+      "city",
+      "75.9,106.8",
+      "75.5,1.65,105.5,77.1,2.4,108.4",
+      "lunar-ramen",
+    ],
+    [
+      "festival-fair-night",
+      "2027-07-15",
+      "21:00",
+      "amusement-park",
+      "0,4.6",
+      "0,2.3,8.2,0,4.9,5.5",
+      "fair-midway",
+    ],
+  ].map(([name, date, time, room, at, cam, site]) => ({
+    name,
+    query: `room=${room}&quality=low&time=${time}&at=${at}&cam=${cam}`,
+    live: true,
+    act: async (page: Page) => {
+      await page.evaluate(
+        `import('/src/client/city/weather/season.ts').then(m=>m.setDevDate(${JSON.stringify(date)}))`,
+      );
+      await page.waitForFunction(
+        (id) => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const find: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof find !== "function") return false;
+          return Boolean(Reflect.apply(find, scene, [`festival-site-${id}`]));
+        },
+        site,
+        { timeout: 300_000 },
+      );
+    },
+  })),
   // seasonal dressing (src/client/city/weather/SeasonalDressing.tsx), previewed with ?date=
   ...[
     // fairy lights along Nightlife Row's south facades
