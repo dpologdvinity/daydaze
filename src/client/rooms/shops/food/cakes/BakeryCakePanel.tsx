@@ -228,6 +228,7 @@ export function BakeryCakePanel({
               <label key={key}>
                 {key}
                 <select
+                  aria-label={key}
                   value={design[key]}
                   onChange={(event) => {
                     const next = cleanCakeDesign({
