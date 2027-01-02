@@ -166,7 +166,7 @@ STYLES: dict[str, dict] = {
         "src": "hair-sketchfab-summer66-twintail-19984", "head": "retopo",
         "keep": ["hair_l", "hair_tail"], "textures": True,
         "original_maps": True, "tris": FULL, "lift": 0.003,
-        "bend": (0.10, 20), "tail_curl": (0.027, 0.15),
+        "bend": (0.10, 20), "tail_curl": (0.014, 0.22),
     },
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
