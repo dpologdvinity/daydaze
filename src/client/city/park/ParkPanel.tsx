@@ -6,7 +6,12 @@
 // DogPark.tsx) writes `parkDesk`; this only reads it.
 
 import { useEffect, useRef, useState, type JSX } from "react";
-import { CROPS } from "../../../game/venues/outdoors/farm.ts";
+import {
+  CROPS,
+  produceFullPayLeft,
+  sellProduce,
+} from "../../../game/venues/outdoors/farm.ts";
+import { earn } from "../../../game/economy/wallet.ts";
 import {
   STALLS,
   buyProduce,
@@ -75,6 +80,11 @@ export function ParkPanel(): JSX.Element | null {
 
   const crop = stall?.sells ?? null;
   const price = crop ? marketPrice(crop) : 0;
+  const now = Date.now();
+  const producedToday =
+    farm.produce.day === Math.floor(now / 86_400_000) ? farm.produce.sold : 0;
+  const fullPayLeft = produceFullPayLeft(farm, now);
+  const owned = crop ? farm.groceries[crop] || 0 : 0;
   const buy = () => {
     if (!crop) return;
     const res = buyProduce(farm, coins, crop);
@@ -85,12 +95,26 @@ export function ParkPanel(): JSX.Element | null {
     farmDesk.get().commit?.(next, res.coins - coins);
     say("action-ordering");
   };
+  const sell = () => {
+    if (!crop) return;
+    const current = farmDesk.get();
+    const res = sellProduce(current.farm, crop, 1, "market", Date.now());
+    if (!res) return;
+    const next = {
+      farm: res.farm,
+      coins: earn(current.coins, res.coinsEarned),
+    };
+    farmDesk.set(next);
+    current.commit?.(next, res.coinsEarned);
+    say("action-selling");
+  };
   return (
     <>
       {stall && (
         <section
           className="park-panel"
           aria-label={`${stall.name}, a farmers market stall`}
+          data-produce-sold={producedToday}
         >
           <h3>{stall.name}</h3>
           <p className="park-line">
@@ -101,14 +125,20 @@ export function ParkPanel(): JSX.Element | null {
               Chat
             </button>
             {crop && (
-              <button type="button" disabled={coins < price} onClick={buy}>
-                Buy {CROPS[crop].name.toLowerCase()}: {price} coins
-              </button>
+              <>
+                <button type="button" disabled={coins < price} onClick={buy}>
+                  Buy {CROPS[crop].name.toLowerCase()}: {price} coins
+                </button>
+                <button type="button" disabled={owned <= 0} onClick={sell}>
+                  Sell {CROPS[crop].name.toLowerCase()}
+                </button>
+              </>
             )}
           </div>
           {crop && (
             <p className="park-note">
-              In your groceries: {farm.groceries[crop] || 0}
+              In your groceries: {owned} · Full price for {fullPayLeft} more
+              today
               {coins < price && " (not enough coins)"}
             </p>
           )}
