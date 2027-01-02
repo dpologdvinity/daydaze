@@ -2031,6 +2031,16 @@ export function wearOf(look: {
   return decodeWear(look.wear) ?? outfitWear(look.outfit, look.outfitColor);
 }
 
+/** Render-only fitted shorts for short or open-front dresses whose hems can
+ * lift in seated poses. Saved wear and the closet slot rules stay independent. */
+export function liningOf(wear: Wear): Worn | undefined {
+  const dress = wear.dress;
+  if (wear.bottom || (dress?.id !== "sundress" && dress?.id !== "bathrobe")) {
+    return undefined;
+  }
+  return { id: "bikini-bottom-one", color: dress.color };
+}
+
 /** Wear with a garment put on in `color` (and `fabricId`, if it is one). A
  * one-piece takes off the top and bottom; a top or bottom takes off a one-piece, and the half it leaves bare
  * is filled from the house look in the one-piece's color. Unknown garments

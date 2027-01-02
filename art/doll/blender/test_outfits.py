@@ -117,6 +117,9 @@ assert np.allclose(hinged[2], [0, 0.375, 0.125, 0.375, 0.125]), "the cloth does 
 assert np.allclose(hinged[3], [0, 0, 0, 0.75, 0.25]), "the ankle cloth still follows the thighs"
 assert np.allclose(hinged.sum(axis=1), weights.sum(axis=1)), "skirt hinge changed total weights"
 assert (hinged >= 0).all(), "skirt hinge produced negative weights"
+hung = outfits.skirt_hinge_weights(heights, weights, hip=1.0, knee=0.5, hang=0.6)
+assert np.isclose(hung[1, 0], 0.24), "short loose skirt lost its hip hang above the knee"
+assert np.allclose(hung[3], hinged[3]), "hip hang held the ankle panel up"
 
 
 def ball(name, radius, keys=True):
@@ -140,6 +143,23 @@ def off_skin(ob, key=None):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body = ball("Body", 0.15, keys=False)
+# A stretched helper face can bridge a bent joint even when its corners clear.
+# Subdivide the panel and transfer nearby skin weights at its final length.
+long_skirt = ball("Bottom_long_helper", 0.165)
+long_bones = [f"mixamorig:{name}" for name in ("Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")]
+for name in long_bones:
+    long_skirt.vertex_groups.new(name=name)
+long_skirt.vertex_groups[0].add(list(range(len(long_skirt.data.vertices))), 1.0, "REPLACE")
+long_ctx = SimpleNamespace(
+    PB=np.array([v.co[:] for v in body.data.vertices]),
+    FACES={"body": [list(p.vertices) for p in body.data.polygons]},
+    BONES=long_bones,
+    W=np.tile([0, 0, 0, 0, 1], (len(body.data.vertices), 1)),
+)
+long_count = len(long_skirt.data.vertices)
+outfits.fit_lengthened_skirt(long_ctx, long_skirt, hip=1.5, knee=1.2)
+assert len(long_skirt.data.vertices) > long_count, "stretched skirt kept its coarse original panels"
+assert all(sum(g.weight for g in v.groups if g.group == 4) > 0.9 for v in long_skirt.data.vertices), "nearby cloth did not follow the skin at its final height"
 top = ball("Top_roomy", 0.18)  # 3 cm off the skin: past UNDER
 coat = ball("Outer_tight", 0.16)  # 1 cm off: inside OVER
 outfits.layer(body, [top, coat], hip=0.0, waist=0.0)  # all of it above the waist

@@ -15,6 +15,7 @@ import {
   encodeWear,
   garmentsIn,
   gripOf,
+  liningOf,
   isWearValid,
   putOn,
   recolor,
@@ -350,4 +351,25 @@ test("handheld bags keep their grip while worn gloves leave the hand open", () =
     model: "hair-hijab",
     tuck: null,
   });
+});
+
+// Short and open-front dresses need a fitted underlayer when a pose lifts the hem.
+test("dress lining follows the dress color without changing saved wear", () => {
+  for (const id of ["sundress", "bathrobe"]) {
+    const wear: Wear = { dress: { id, color: "#b766d6" } };
+    assert.deepEqual(liningOf(wear), {
+      id: "bikini-bottom-one",
+      color: "#b766d6",
+    });
+    assert.deepEqual(wear, { dress: { id, color: "#b766d6" } });
+  }
+  assert.equal(liningOf(tee), undefined);
+  assert.equal(
+    liningOf({ dress: { id: "sequin-gown", color: "#b766d6" } }),
+    undefined,
+  );
+  assert.equal(
+    liningOf({ ...tee, dress: { id: "sundress", color: "#b766d6" } }),
+    undefined,
+  );
 });

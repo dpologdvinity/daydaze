@@ -297,6 +297,9 @@ framing for each image. The lineup page also accepts explicit body traits on
 a single appearance case (for example, `appearance=feminine-swim-lifeguard&weight=100`)
 so the selected garment can be reviewed at slider extremes with `cam` and
 `target` close-ups.
+The `wardrobe-maxi-feminine`, `wardrobe-gown-feminine` and
+`wardrobe-sundress-feminine` shots (and their `-masculine` counterparts)
+frame the garment in a single seated pose for fit review.
 
 ## Inspecting with the threejs-devtools MCP
 

@@ -83,6 +83,7 @@ import {
 import {
   garmentAsset,
   gripOf,
+  liningOf,
   SLOTS,
   wearOf,
 } from "../../../game/avatar/wardrobe.ts";
@@ -397,7 +398,8 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
           finish: "cloth" as const,
         }))
       : SLOTS.flatMap((slot) => {
-          const worn = wear[slot];
+          const worn =
+            wear[slot] ?? (slot === "bottom" ? liningOf(wear) : undefined);
           if (!worn || bare) return [];
           const { model, tuck } = garmentAsset(slot, worn.id);
           const finish: "cloth" | "sheer" | "fishnet" =

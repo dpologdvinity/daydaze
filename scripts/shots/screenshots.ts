@@ -6368,6 +6368,38 @@ const SHOTS: {
   lineupShot("doll-dresses-pose", `wears=${DRESS_WEARS[0] ?? ""}`, "pose"),
   lineupShot("doll-dresses-sit", `wears=${DRESS_WEARS[3] ?? ""}`, "sit"),
   lineupShot("doll-skirts-dance", `wears=${BOTTOM_WEARS[6] ?? ""}`, "dance"),
+  // Close seated fits for the three lengthened helper skirts (#236).
+  // Single held poses keep the garment large enough to see skin intersections.
+  lineupShot(
+    "wardrobe-maxi-feminine",
+    "holds=sit-crossed&wears=tee~f0e5d6.maxi-skirt~447d9a.fur-jacket~e8e2ff&studio=1&cam=1.8,.85,.75&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-gown-feminine",
+    "holds=sit-crossed&wears=sequin-gown~eab76f&studio=1&cam=.5,.85,2.15&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-sundress-feminine",
+    "holds=sit-hug-knee&wears=sundress~b766d6&weight=100&studio=1&cam=.5,.85,2.2&target=0,.65,0",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-maxi-masculine",
+    "holds=sit-crossed&wears=tee~f0e5d6.maxi-skirt~447d9a.fur-jacket~e8e2ff&studio=1&cam=1.8,.85,.75&target=0,.65,0&men=1",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-gown-masculine",
+    "holds=sit-crossed&wears=sequin-gown~eab76f&studio=1&cam=.5,.85,2.15&target=0,.65,0&men=1",
+    "sit",
+  ),
+  lineupShot(
+    "wardrobe-sundress-masculine",
+    "holds=sit-hug-knee&wears=sundress~b766d6&weight=100&studio=1&cam=.5,.85,2.2&target=0,.65,0&men=1",
+    "sit",
+  ),
   lineupShot(
     "doll-bottoms-men",
     `men=1&wears=${BOTTOM_WEARS[0] ?? ""}`,

@@ -202,7 +202,7 @@ def ease_skirt(ob, skin, hip):
         hips.add([v.index], h, "REPLACE")
 
 
-def skirt_hinge_weights(z, weights, hip, knee):
+def skirt_hinge_weights(z, weights, hip, knee, hang=0.0):
     """Retarget a lengthened helper skirt to the actual leg joints. Its
     original short mesh has hip and thigh weights even at ankle height.
     Below the seat, pass the hip influence to the two thighs proportionally;
@@ -215,11 +215,14 @@ def skirt_hinge_weights(z, weights, hip, knee):
     shares = np.divide(legs, total, out=np.full_like(legs, 0.5), where=total > 1e-6)
     below_seat = np.clip((hip - z - 0.05) / 0.15, 0, 1)
     below_seat = below_seat * below_seat * (3 - 2 * below_seat)
-    hip_transfer = fitted[:, 0] * below_seat
-    fitted[:, 0] -= hip_transfer
-    legs += shares * hip_transfer[:, None]
     hinge = np.clip((knee + 0.075 - z) / 0.15, 0, 1)
     hinge = hinge * hinge * (3 - 2 * hinge)
+    # A short, loose hem retains some of the original hip hang above
+    # the knee so a seated thigh does not lift the entire skirt edge.
+    hang_fade = np.clip(1 - hinge / 0.15, 0, 1)
+    hip_transfer = fitted[:, 0] * below_seat * (1 - hang * hang_fade)
+    fitted[:, 0] -= hip_transfer
+    legs += shares * hip_transfer[:, None]
     shin_transfer = legs * hinge[:, None]
     legs -= shin_transfer
     fitted[:, 3:5] += shin_transfer
@@ -227,29 +230,44 @@ def skirt_hinge_weights(z, weights, hip, knee):
 
 
 def fit_lengthened_skirt(ctx, ob, hip, knee):
-    """Only the three helper skirts stretched to the knee or ankle need
-    these hinges. The hem retains the eased left-to-right thigh blend from
-    ease_skirt, while the lower panels follow knee flexion and the calves."""
-    groups = [ob.vertex_groups[f"mixamorig:{name}"] for name in (
+    """Subdivide the stretched helper panels before retargeting their weights.
+    The loose cloth follows the eased knee hinge; vertices close to the body
+    follow the skin at their final height, including the bent thigh and calf.
+    """
+    subdivide_fitted(ob)
+    groups = [ob.vertex_groups[name] for name in ctx.BONES]
+    indexes = {group.index: i for i, group in enumerate(groups)}
+    legs = [ctx.BONES.index(f"mixamorig:{name}") for name in (
         "Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg",
     )]
-    indexes = {group.index: i for i, group in enumerate(groups)}
     coords = np.array([v.co[:] for v in ob.data.vertices])
     weights = np.zeros((len(coords), len(groups)))
     for v in ob.data.vertices:
         for g in v.groups:
             if g.group in indexes:
                 weights[v.index, indexes[g.group]] = g.weight
-    fitted = skirt_hinge_weights(coords[:, 2], weights, hip, knee)
-    for v in ob.data.vertices:
-        if coords[v.index, 2] >= hip - 0.05:
-            continue
-        for group, weight in zip(groups, fitted[v.index]):
-            group.add([v.index], float(weight), "REPLACE")
-    # The stretched mesh was cleared against the skin at its old, short
-    # length. Recheck the lower cloth at its final height before export.
     below = coords[:, 2] < hip - 0.05
+    fitted = weights.copy()
+    hang = 0.6 if ob.name == "Dress_sundress" else 0.0
+    fitted[:, legs] = skirt_hinge_weights(coords[:, 2], weights[:, legs], hip, knee, hang)
+    # The short helper was fitted before stretching. The longer cloth needs
+    # both clearance and local skin weights where it meets the actual legs.
     coords[below] = clear_skin(ctx, coords[below], 0.012)
+    fitted[below] = proxies.snug_weights(ctx, coords[below], fitted[below], 0.09)
+    # A change of the closest leg across a short edge can stretch a face
+    # into a pointed strip when the legs cross. Blend the final weights on
+    # the subdivided mesh, pinning the original waist and bodice.
+    ends = np.array([e.vertices for e in ob.data.edges])
+    fitted = blend_loose(fitted, ~below, ends, 3)
+    fitted /= np.maximum(fitted.sum(axis=1, keepdims=True), 1e-9)
+    for v in ob.data.vertices:
+        if not below[v.index]:
+            continue
+        for group_index in [g.group for g in v.groups]:
+            if group_index in indexes and fitted[v.index, indexes[group_index]] <= 0.002:
+                ob.vertex_groups[group_index].remove([v.index])
+        for i in np.flatnonzero(fitted[v.index] > 0.002):
+            groups[i].add([v.index], float(fitted[v.index, i]), "REPLACE")
     ob.data.vertices.foreach_set("co", coords.ravel())
     sync_keys(ob, coords)
 
@@ -373,19 +391,25 @@ def clear_skin(ctx, co, least):
     return co + normals * np.maximum(least - offsets, 0)[:, None]
 
 
+def subdivide_fitted(ob):
+    """Add samples between the fitted vertices, preserving UVs, bone weights
+    and body shape keys so the denser cloth can follow the skin."""
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.subdivide(number_cuts=1, smoothness=0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def fit_snug_skin(body, ob, gap):
     """Fitted cloth must stay outside the body even where the old
     community proxies have sparse faces spanning a curved bust or crotch.
     Add one edge loop to sparse meshes, keeping their UVs and skin weights,
     then fit the basis and each matching body shape to its skin surface."""
     if len(ob.data.polygons) < 1500:
-        bpy.ops.object.select_all(action="DESELECT")
-        ob.select_set(True)
-        bpy.context.view_layer.objects.active = ob
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.mesh.subdivide(number_cuts=1, smoothness=0)
-        bpy.ops.object.mode_set(mode="OBJECT")
+        subdivide_fitted(ob)
     body_keys = body.data.shape_keys.key_blocks
     cloth_keys = ob.data.shape_keys.key_blocks
     faces = [tuple(p.vertices) for p in body.data.polygons]
