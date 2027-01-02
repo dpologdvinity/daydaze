@@ -134,7 +134,7 @@ function rewardDescription(
 }
 
 type Props = {
-  journal?: ChallengeJournal;
+  journal?: ChallengeJournal | undefined;
   guest: boolean;
   onDance(move: DanceCue): void;
   onComplete(run: CompletedChallenge): void;

@@ -52,3 +52,11 @@ celebrity preview, `?celebrity=65` holds the star after she has finished her
 stroll, so the photo target is stable. The normal event clock and effects
 are unchanged. Leaving the city or changing player identity abandons the
 local run. Signed-in practice does not pay an account reward until #2629.
+
+Street performances, the Wandering Wardrobe and Plaza Afterglow rotate on
+the shared wall clock, one four-minute pop-up per half-hour. Each returns
+every three slots; the plaza location and stock are deterministic.
+`PopUpEvents.tsx` marks a live site with a host, and the city event popup
+offers a location, countdown and action. Signed-in attendance uses the
+existing city-event progress endpoint. The traveling merchant sells one
+personal, half-price wardrobe find through the current thrift wallet rules.

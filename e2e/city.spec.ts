@@ -19,6 +19,13 @@ import { BUS_CYCLE, BUS_STOPS } from "../src/game/city/traffic/transit.ts";
 import { flashMobSpot } from "../src/game/city/events/flashMob.ts";
 import { SUBSTATION } from "../src/game/city/events/blackout.ts";
 import { celebrityWhere } from "../src/game/city/events/celebrity.ts";
+import {
+  popupSite,
+  popupSlotFrom,
+  popupStart,
+  POPUP_SLOT,
+} from "../src/game/city/events/popups.ts";
+import { popupStock } from "../src/game/city/events/popupMerchant.ts";
 import { STALLS } from "../src/game/city/events/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../src/game/city/layout.ts";
@@ -2138,31 +2145,66 @@ test("street fight opponent stays visible during a longer bout and exits when in
   expect(errors).toEqual([]);
 });
 
+// Challenge clocks are fixed previews, but their panel reads the mounted
+// player's live position. Keep the scene rendering and advance the paused
+// virtual clock until the entry button actually becomes eligible. Keyboard
+// activation avoids a pointer action waiting for a frozen animation frame.
+async function openChallenge(page: Page, query: string, title: string) {
+  const epoch = new Date(Date.now());
+  await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
+  await page.clock.pauseAt(epoch);
+  await page.goto(`${LOW}&room=city&${query}`);
+  await waitCityFrames(page);
+  const panel = page.getByRole("region", { name: title });
+  const start = panel.getByRole("button", { name: "Start challenge" });
+  await expect
+    .poll(
+      async () => {
+        await page.clock.fastForward(250);
+        return (
+          (await start.count()) === 1 &&
+          (await start.isVisible()) &&
+          (await start.isEnabled())
+        );
+      },
+      { timeout: 150_000 },
+    )
+    .toBe(true);
+  await expect(panel).toContainText("Preview practice");
+  await start.press("Enter");
+  return panel;
+}
+
+async function pressChallengeCue(page: Page, panel: Locator) {
+  const status = panel.getByRole("status");
+  await pollText(page, status, "Now:");
+  const label = (await status.textContent())?.replace("Now: ", "") ?? "";
+  const cue = panel.getByRole("button", { name: label, exact: true });
+  await expect(cue).toBeEnabled();
+  await cue.press("Enter");
+}
+
 test("city challenge pilots: flash mob dance cues and preview completion", async ({
   page,
 }) => {
   test.setTimeout(330_000);
-  const epoch = new Date(Date.now());
-  await page.clock.install({ time: epoch });
-  await page.clock.pauseAt(epoch);
-  await page.goto(
-    `${STILL}&room=city&flashmob=0&at=${flashMobSpot(1000).join(",")}`,
+  const panel = await openChallenge(
+    page,
+    `flashmob=20&blackout=310&celebrity=160&at=${flashMobSpot(1000).join(",")}`,
+    "Flash mob challenge",
   );
-  await waitCityFrames(page);
-  const panel = page.getByRole("region", { name: "Flash mob challenge" });
-  await pollText(page, panel, "Preview practice", 150_000);
-  await expect(
-    panel.getByRole("button", { name: "Start challenge" }),
-  ).toBeEnabled();
-  await panel.getByRole("button", { name: "Start challenge" }).click();
   for (let cue = 0; cue < 4; cue++) {
-    const status = panel.getByRole("status");
-    await expect(status).toContainText("Now:");
-    const move = (await status.textContent())?.replace("Now: ", "") ?? "";
-    await panel.getByRole("button", { name: move, exact: true }).click();
-    if (cue < 3) await page.clock.runFor(4100);
+    await pressChallengeCue(page, panel);
+    if (cue < 3) {
+      await pollText(
+        page,
+        panel.getByLabel("Challenge progress"),
+        `${cue + 1}/4 steps`,
+      );
+      await page.clock.fastForward(4000);
+    }
   }
-  await expect(panel).toContainText("Challenge completed!");
+  await pollText(page, panel, "Challenge completed!");
   await expect(panel).toContainText("Preview result");
 });
 
@@ -2170,24 +2212,22 @@ test("city challenge pilots: blackout relay restoration preview", async ({
   page,
 }) => {
   test.setTimeout(330_000);
-  const epoch = new Date(Date.now());
-  await page.clock.install({ time: epoch });
-  await page.clock.pauseAt(epoch);
-  await page.goto(`${STILL}&room=city&blackout=15&at=${SUBSTATION.join(",")}`);
-  await waitCityFrames(page);
-  const panel = page.getByRole("region", {
-    name: "Grid restoration challenge",
-  });
-  await pollText(page, panel, "Preview practice", 150_000);
-  await panel.getByRole("button", { name: "Start challenge" }).click();
+  const panel = await openChallenge(
+    page,
+    `flashmob=100&blackout=15&celebrity=160&at=${SUBSTATION.join(",")}`,
+    "Grid restoration challenge",
+  );
   for (let step = 0; step < 3; step++) {
-    await page.clock.runFor(1700);
-    const status = panel.getByRole("status");
-    await expect(status).toContainText("Now:");
-    const relay = (await status.textContent())?.replace("Now: ", "") ?? "";
-    await panel.getByRole("button", { name: relay, exact: true }).click();
+    await page.clock.fastForward(1750);
+    await pressChallengeCue(page, panel);
+    if (step < 2)
+      await pollText(
+        page,
+        panel.getByLabel("Challenge progress"),
+        `${step + 1}/3 steps`,
+      );
   }
-  await expect(panel).toContainText("Challenge completed!");
+  await pollText(page, panel, "Challenge completed!");
   await expect(panel).toContainText("Preview result");
 });
 
@@ -2195,17 +2235,46 @@ test("city challenge pilots: celebrity discovery and actual snapshot preview", a
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.goto(
-    `${STILL}&room=city&celebrity=65&at=${celebrityWhere(1000, 65).join(",")}`,
+  const panel = await openChallenge(
+    page,
+    `flashmob=100&blackout=310&celebrity=65&at=${celebrityWhere(1000, 65).join(",")}`,
+    "Star sighting challenge",
   );
-  const panel = page.getByRole("region", { name: "Star sighting challenge" });
-  await panel
-    .getByRole("button", { name: "Start challenge" })
-    .click({ timeout: 150_000 });
-  await panel.getByRole("button", { name: "Spot the star" }).click();
-  const download = page.waitForEvent("download", { timeout: 60_000 });
-  await panel.getByRole("button", { name: "Take a photo" }).click();
+  await pressChallengeCue(page, panel);
+  await pollText(page, panel.getByLabel("Challenge progress"), "1/2 steps");
+  // Rendering and downloading a real snapshot can be slow on SwiftShader.
+  // Keep game time paused while the actual browser capture completes.
+  const download = page.waitForEvent("download", { timeout: 150_000 });
+  await pressChallengeCue(page, panel);
+  await page.clock.fastForward(250);
   await download;
-  await expect(panel).toContainText("Challenge completed!");
+  await pollText(page, panel, "Challenge completed!");
   await expect(panel).toContainText("Preview result");
+});
+
+test("a traveling merchant offers a real plaza bargain and one attendance reward", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const slot = popupSlotFrom(
+    "traveling-merchant",
+    Math.floor(Date.UTC(2027, 0, 2) / 1000 / POPUP_SLOT),
+  );
+  const [x, z] = popupSite(slot).where;
+  const stock = popupStock(slot);
+  await seedSave(page, { coins: 500 });
+  await page.clock.setFixedTime(new Date((popupStart(slot) + 20) * 1000));
+  await page.goto(`${LOW}&room=city&at=${x},${z}`);
+  const merchant = page.getByRole("status", { name: "Wandering Wardrobe" });
+  await expect(merchant).toBeVisible({ timeout: 150_000 });
+  await merchant.getByRole("button", { name: "Meet merchant" }).click();
+  await expect(merchant.getByRole("button", { name: "Joined" })).toBeDisabled();
+  await merchant.getByRole("button", { name: "Buy find" }).click();
+  await expect(merchant).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).coins)
+    .toBe(500 - stock.price);
+  await expect
+    .poll(async () => (await readSave(page)).progression?.xp?.hustle)
+    .toBeGreaterThanOrEqual(20);
 });
