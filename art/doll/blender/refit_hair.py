@@ -172,7 +172,13 @@ STYLES: dict[str, dict] = {
     # marvibun, CC-BY
     "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
     # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
-    "hijab": {"src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.34, "flat": True, "tris": 12000, "drape": True},
+    "hijab": {
+        "src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.0,
+        "textures": True, "original_maps": True, "authored_normals": True,
+        "tris": FULL, "drape": True, "crown_ease": 0.18,
+        "front_ease": 0.012, "hijab_opening": 0.035, "smooth_body": True,
+        "lift": 0.006,
+    },
     # harsh4756, CC-BY
     "turban": {"src": "hair-sketchfab-harsh4756-sikh-turban-30cdd", "grow": 1.32, "flat": True, "offset": (0.0, 0.012, 0.01)},
     # DLM96, CC-BY: an untextured sculpt, combed with the strand image
@@ -872,6 +878,24 @@ def ease_front_locks(ctx, co, amount):
     return out
 
 
+def ease_hijab_opening(ctx, co, drop):
+    """Lower the cloth immediately under the jaw, leaving the crown and drape.
+
+    The effect fades across the cheeks and down into the chest, so the face
+    opening follows the doll's own eye and jaw proportions instead of scaling
+    the entire cloth up around the chin.
+    """
+    eye = ctx.JB["lEye"]
+    ahead = np.clip((eye[1] + 0.035 - co[:, 1]) / 0.045, 0, 1)
+    across = np.clip((0.085 - np.abs(co[:, 0])) / 0.04, 0, 1)
+    below = np.clip((eye[2] - 0.02 - co[:, 2]) / 0.035, 0, 1)
+    above_chest = np.clip((co[:, 2] - (eye[2] - 0.15)) / 0.04, 0, 1)
+    influence = ahead * across * below * above_chest
+    out = co.copy()
+    out[:, 2] -= drop * influence * influence * (3 - 2 * influence)
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` meters under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -1049,6 +1073,8 @@ def build_style(ctx, sid, opts):
         co = shorten_fringe(ctx, co, opts["fringe"])
     if "front_ease" in opts:
         co = ease_front_locks(ctx, co, opts["front_ease"])
+    if "hijab_opening" in opts:
+        co = ease_hijab_opening(ctx, co, opts["hijab_opening"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
     # Avoid projecting separate crown vertices onto the skull, which folds
     # and flattens the sculpted locks, but still run body clearance so lower
