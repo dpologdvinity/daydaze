@@ -4,7 +4,7 @@
 // doll step is a scrollable grid of starter looks (src/game/avatar/starterLooks.ts)
 // with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
-// stays playable, and Skip ends it at any step. `App.tsx` shows it until the
+// stays playable, and Skip (or Just explore on the last card) ends it. `App.tsx` shows it until the
 // save's `onboarded` flag is set, which finishing or skipping does. The name is
 // saved when the player leaves the name step with Next or Enter; Skip keeps the
 // old name. Styles: `.onboarding*` in `../styles/menu.css`.

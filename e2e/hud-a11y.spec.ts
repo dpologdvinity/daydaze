@@ -526,7 +526,7 @@ test("the walkthrough names you, dresses you and shows you around", async ({
   await context.close();
 });
 
-test("a first night out: pick Fame, get sent to the Karaoke Loft, see the controls", async ({
+test("a first night out: pick Fame, the plan card shows, travels and is saved", async ({
   browser,
 }) => {
   test.setTimeout(330_000);

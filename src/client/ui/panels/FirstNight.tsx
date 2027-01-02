@@ -84,7 +84,7 @@ export function FirstNight({
         onClose={() => setNext(false)}
         closeLabel="Close what next"
       >
-        <p>Nice one. Your prize is in. What next?</p>
+        <p>Nice one. Pick what to do next, or keep exploring.</p>
         <div className="night-choices">
           {others.map((p) => (
             <Button

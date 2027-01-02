@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   NIGHT_PATHS,
+  type FirstNight,
   cleanFirstNight,
   completeNight,
   pathFor,
@@ -112,6 +113,6 @@ test("withNightDone updates a save-shaped object only when the night finishes", 
     firstNight: { path: "hustle", done: true },
   });
   assert.equal(withNightDone(picked, "hoops"), picked);
-  const none = { coins: 5 };
+  const none: { coins: number; firstNight?: FirstNight } = { coins: 5 };
   assert.equal(withNightDone(none, "karaoke"), none);
 });
