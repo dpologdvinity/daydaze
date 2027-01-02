@@ -160,18 +160,18 @@ def vpm2(mesh, x, y):
 
 
 STYLES: dict[str, dict] = {
-    "sleek-side-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "flip-layers": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "swoop-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "center-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "loose-braids": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "fringe-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "flared-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "long-bangs": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0, back=True), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "wispy-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.5), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "round-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0), "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "swept-lob": {"src": V09, "keep": ["hair02"], "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
-    "curly-top-bun": {"src": V09, "keep": ["hair04"], "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "sleek-side-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "flip-layers": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "swoop-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "center-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "loose-braids": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "fringe-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "flared-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "long-bangs": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0, back=True), "head": "Model_Basemesh11", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "wispy-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.5), "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "round-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0), "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "swept-lob": {"src": V09, "keep": ["hair02"], "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "curly-top-bun": {"src": V09, "keep": ["hair04"], "head": "Model_Basemesh12", "row": True, "crown_ease": 0.10, "smooth_body": True, "textures": True, "original_maps": True, "authored_normals": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
         "src": "hair-sketchfab-summer66-twintail-19984",
