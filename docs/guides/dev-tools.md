@@ -442,3 +442,7 @@ proportions, and drop local GLBs into the studio. Presets and settings exports
 keep experiments; **Save to code** writes the validated appearance source file.
 See [Character Lab](character-lab.md) for controls, source-saving behavior and
 import limitations. The editor and its source writer are development-only.
+
+The plaza pop-up clocks can be held with `?street-performer=20`,
+`?traveling-merchant=20`, or `?popup-party=20` to preview 20 seconds
+into a visit. The dev panel also starts these events.

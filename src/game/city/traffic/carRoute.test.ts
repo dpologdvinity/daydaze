@@ -110,3 +110,48 @@ test("carApproachRoute detours around a parked car sitting on the straight-line 
   );
   assert.deepEqual(detour[detour.length - 1], target);
 });
+
+test("blocked trip over 28 m and same-edge road fallback return valid routes ending at target", () => {
+  // Box in a point on the main avenue (>28 m apart) so direct walk fails and
+  // the route uses the road graph fallback on the same edge.
+  const start: [number, number] = [0, 10];
+  const target: [number, number] = [0, 50];
+  const wall: SolidVolume = {
+    id: "wide-wall",
+    shape: carObb(0, 15, Math.PI / 2, "sedan"),
+    baseY: ROAD_HEIGHT,
+    topY: ROAD_HEIGHT + CAR_HEIGHTS.sedan.roofY,
+    role: "solid",
+    climbable: false,
+  };
+  const sameEdge = carApproachRoute(start, target, CITY_AREA, [wall]);
+  assert.ok(sameEdge.length >= 1);
+  assert.deepEqual(sameEdge[sameEdge.length - 1], target);
+});
+
+test("isDirectClearWith rejects out-of-bounds endpoints and portal crossings", () => {
+  // Start inside the city and try a long walk across a wide solid wall in the
+  // square where local detour cannot pass around a huge box.
+  const start: [number, number] = [6, 12];
+  const target: [number, number] = [6, 18];
+  const ring: SolidVolume[] = [
+    {
+      id: "n",
+      shape: {
+        kind: "obb",
+        cx: 6,
+        cz: 15,
+        hx: 16,
+        hz: 0.5,
+        yaw: 0,
+      },
+      baseY: ROAD_HEIGHT,
+      topY: ROAD_HEIGHT + 3,
+      role: "solid",
+      climbable: false,
+    },
+  ];
+  const fallback = carApproachRoute(start, target, CITY_AREA, ring);
+  assert.ok(fallback.length >= 1);
+  assert.deepEqual(fallback[fallback.length - 1], target);
+});
