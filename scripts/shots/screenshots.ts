@@ -1852,6 +1852,19 @@ const SHOTS: {
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 120_000 });
     },
   },
+  {
+    name: "mocktail-mixology",
+    query: "room=velvet-room",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Mocktail station" })
+        .click({ timeout: 120_000 });
+      await page.getByRole("button", { name: "Mix mocktail" }).click();
+      await expect(
+        page.getByRole("button", { name: "Save signature" }),
+      ).toBeVisible();
+    },
+  },
   { name: "velvet-room", query: "room=velvet-room" },
   { name: "rooftop-bar", query: "room=rooftop-bar" },
   { name: "rooftop-lounge", query: "room=rooftop-bar&cam=-1,2.4,4.5,-7,0.8,1" },

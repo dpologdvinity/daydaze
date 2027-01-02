@@ -1,0 +1,103 @@
+/* Velvet Room station, above the usual HUD controls and scrollable on touch. */
+.mocktail-launcher {
+  position: fixed;
+  right: 1rem;
+  bottom: 7rem;
+  z-index: 9;
+}
+.mocktail-panel {
+  position: fixed;
+  z-index: 30;
+  right: 1rem;
+  bottom: 6rem;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(76vh, 40rem);
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid #aa779c;
+  background: #231629f5;
+  color: #fff9f4;
+  box-shadow: 0 0.5rem 2rem #0008;
+}
+.mocktail-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.mocktail-panel h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+.mocktail-panel p {
+  margin: 0.5rem 0;
+}
+.mocktail-panel button {
+  margin: 0.15rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #956b91;
+  border-radius: 0.45rem;
+  color: inherit;
+  background: #3d2547;
+}
+.mocktail-panel button[aria-pressed="true"] {
+  background: #a45087;
+  border-color: #ffcbe5;
+}
+.mocktail-panel button:disabled {
+  opacity: 0.45;
+}
+.mocktail-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+}
+.mocktail-choices fieldset {
+  min-width: 0;
+  border: 1px solid #694962;
+  border-radius: 0.4rem;
+  margin: 0;
+  padding: 0.25rem;
+}
+.mocktail-choices legend {
+  text-transform: capitalize;
+}
+.mocktail-ticket {
+  background: #543044;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+}
+.mocktail-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.mocktail-glass {
+  width: 2.3rem;
+  height: 3.1rem;
+  border: 2px solid #ffffffb0;
+  border-radius: 0.2rem 0.2rem 0.5rem 0.5rem;
+  box-shadow: inset 0.35rem 0 #ffffff44;
+  position: relative;
+}
+.mocktail-glass.coupe {
+  width: 3.1rem;
+  height: 1.9rem;
+  border-radius: 0.3rem 0.3rem 1.5rem 1.5rem;
+}
+.mocktail-glass.tumbler {
+  width: 2.8rem;
+  height: 2.2rem;
+}
+.mocktail-glass span {
+  position: absolute;
+  right: -0.35rem;
+  top: -0.5rem;
+}
+.mocktail-book {
+  border-top: 1px solid #694962;
+  margin-top: 0.75rem;
+}

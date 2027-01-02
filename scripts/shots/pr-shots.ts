@@ -186,6 +186,8 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [/^src\/client\/rooms\/nightlife\/mixology\//, "mocktail-mixology"],
+  [/^src\/game\/hobbies\/mocktails\.ts$/, "mocktail-mixology"],
   [
     /^src\/client\/rooms\/activities\/museum\/(?:Donation|donation|useMuseum)/,
     ["museum-donations"],
