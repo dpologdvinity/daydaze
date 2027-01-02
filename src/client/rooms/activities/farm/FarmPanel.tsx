@@ -12,23 +12,41 @@ import {
   CROPS,
   FARM_SPECIES,
   plotGrowth,
+  produceFullPayLeft,
+  sellProduce,
   type CropId,
 } from "../../../../game/venues/outdoors/farm.ts";
+import { dayOf } from "../../../../game/economy/challenges.ts";
 import { readFlags } from "../../../flags.ts";
 import { useFarmState } from "./farmSession.ts";
 
-/** `?debug=1`, read once at load: shows the skip-time buttons. */
-const DEBUG = readFlags().debug;
-
 /** The farm panel: tabs for plots, stand, pastures and mastery, with a status message for the last action. */
-export function FarmPanel(): JSX.Element {
-  const { farm, coins, plant, water, harvest, sell, feed, skipTime } =
-    useFarmState();
+export function FarmPanel(props: {
+  /** Override `?debug=1` to show the skip/ripen buttons (used by unit tests). */
+  debug?: boolean;
+}): JSX.Element {
+  const debug = props.debug ?? readFlags().debug;
+  const {
+    farm,
+    coins,
+    plant,
+    water,
+    harvest,
+    sell,
+    eat,
+    feed,
+    skipTime,
+    ripen,
+  } = useFarmState();
   const [activeTab, setActiveTab] = useState<
     "plots" | "stand" | "animals" | "mastery"
   >("plots");
   const [selectedCrop, setSelectedCrop] = useState<CropId>("carrot");
   const [message, setMessage] = useState<string>("");
+  // re-read each render; the session re-renders every second
+  const now = Date.now();
+  const producedToday = farm.produce.day === dayOf(now) ? farm.produce.sold : 0;
+  const fullPayLeft = produceFullPayLeft(farm, now);
 
   // each handler sets the message only when the action worked (the session
   // returns false or null otherwise)
@@ -71,6 +89,12 @@ export function FarmPanel(): JSX.Element {
     }
   };
 
+  const handleEat = (crop: CropId) => {
+    if (eat(crop)) {
+      setMessage(`Ate 1 ${CROPS[crop].name}. Yum!`);
+    }
+  };
+
   // feeding always reads as success here; the session's heart result is not shown
   const handleFeed = (animal: string) => {
     feed(animal);
@@ -83,6 +107,7 @@ export function FarmPanel(): JSX.Element {
       className="room-game-panel farm-panel"
       role="region"
       aria-label="Sunny Acres Farm"
+      data-produce-sold={producedToday}
     >
       <div
         className="farm-tabs"
@@ -168,8 +193,6 @@ export function FarmPanel(): JSX.Element {
             }}
           >
             {farm.plots.map((plot, i) => {
-              // re-read each render; the session re-renders every second
-              const now = Date.now();
               const growth = plotGrowth(plot, now);
               return (
                 <div
@@ -274,8 +297,15 @@ export function FarmPanel(): JSX.Element {
             })}
           </div>
 
-          {DEBUG && (
-            <div style={{ marginTop: "12px", display: "flex", gap: "8px" }}>
+          {debug && (
+            <div
+              style={{
+                marginTop: "12px",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
               <button
                 type="button"
                 className="debug-skip-btn"
@@ -293,6 +323,14 @@ export function FarmPanel(): JSX.Element {
               >
                 Skip 120s (Debug)
               </button>
+              <button
+                type="button"
+                onClick={() => ripen()}
+                aria-label="Debug: Ripen crops"
+                style={{ fontSize: "11px", opacity: 0.8 }}
+              >
+                Ripen crops (Debug)
+              </button>
             </div>
           )}
         </div>
@@ -300,13 +338,24 @@ export function FarmPanel(): JSX.Element {
 
       {activeTab === "stand" && (
         <div className="farm-stand-section">
-          <p style={{ margin: "0 0 8px 0" }}>
-            Fresh harvest in your basket. Sell for coins or save for cooking:
+          <p style={{ margin: "0 0 4px 0" }}>
+            Fresh harvest in your basket. Save some to eat or sell at a market
+            for more.
+          </p>
+          <p style={{ margin: "0 0 8px 0", color: "#ffd166" }}>
+            Full price for {fullPayLeft} more today
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             {CROP_IDS.map((id) => {
               const count = farm.groceries[id] || 0;
               const def = CROPS[id];
+              const payout =
+                count > 0
+                  ? (sellProduce(farm, id, count, "stand", now)?.coinsEarned ??
+                    0)
+                  : 0;
+              const unitPrice =
+                fullPayLeft > 0 ? def.sellPrice : Math.floor(def.sellPrice / 2);
               return (
                 <div
                   key={id}
@@ -314,22 +363,34 @@ export function FarmPanel(): JSX.Element {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    gap: "8px",
                     background: "rgba(0,0,0,0.5)",
                     padding: "6px 10px",
                     borderRadius: "4px",
                   }}
                 >
                   <span>
-                    {def.name}: <strong>{count}</strong> ({def.sellPrice}c each)
+                    {def.name}: <strong>{count}</strong> ({unitPrice}c each
+                    {fullPayLeft === 0 ? ", half pay" : ""})
                   </span>
-                  <button
-                    type="button"
-                    disabled={count === 0}
-                    onClick={() => handleSell(id)}
-                    aria-label={`Sell all ${def.name}`}
-                  >
-                    Sell all ({count * def.sellPrice}c)
-                  </button>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <button
+                      type="button"
+                      disabled={count === 0}
+                      onClick={() => handleEat(id)}
+                      aria-label={`Eat ${def.name}`}
+                    >
+                      Eat
+                    </button>
+                    <button
+                      type="button"
+                      disabled={count === 0}
+                      onClick={() => handleSell(id)}
+                      aria-label={`Sell all ${def.name}`}
+                    >
+                      Sell all ({payout}c)
+                    </button>
+                  </div>
                 </div>
               );
             })}
