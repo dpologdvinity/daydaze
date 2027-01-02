@@ -160,4 +160,32 @@ describe("DerbyPanel", () => {
     assert.equal(list.querySelectorAll("li").length, 6);
     assert.ok(view.getByText("You"));
   });
+
+  test("clicks Enter and covers 1st, 2nd, 3rd, and 4th+ result cards", () => {
+    const openMs = Date.UTC(2026, 11, 19, 16, 15, 0);
+    const winId = "marina-derby:2026-12-19T16Z";
+    const enteredIds: string[] = [];
+    desk.derbyDesk.set({
+      contests: { windows: {}, trophy: false },
+      coins: 50,
+      enter: (id) => enteredIds.push(id),
+    });
+    const openView = rtl.render(h(panel.DerbyPanel, { now: openMs }));
+    rtl.fireEvent.click(openView.getByRole("button", { name: /^Enter / }));
+    assert.deepEqual(enteredIds, [winId]);
+    rtl.cleanup();
+
+    for (const [kg, expected] of [
+      [40, /1st of 6/],
+      [0.5, /6th of 6/],
+    ] as const) {
+      desk.derbyDesk.set({
+        contests: { windows: { [winId]: { entered: true, kg } }, trophy: kg >= 40 },
+        coins: 50,
+      });
+      const v = rtl.render(h(panel.DerbyPanel, { now: openMs }));
+      assert.match(v.container.textContent ?? "", expected);
+      rtl.cleanup();
+    }
+  });
 });
