@@ -305,6 +305,15 @@ export function fabricMaps(
   const key = `${entry.id}:${rich}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  // Satin and silk use the same fine weave images with separate tile sizes
+  // and finishes; do not load or upload copies of the shared source.
+  if (entry.fileId) {
+    const shared = fabricMaps(entry.fileId, rich);
+    if (!shared) return null;
+    const made = { ...shared, feel: entry.feel ?? null };
+    cache.set(key, made);
+    return made;
+  }
   let map: THREE.Texture;
   let normalMap: THREE.Texture | null = null;
   let surfaceMap: THREE.Texture | null = null;

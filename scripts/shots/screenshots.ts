@@ -6311,7 +6311,11 @@ const SHOTS: {
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
   // over a top, legwear under a skirt; body, then in motion
   lineupShot("doll-fabric-materials", `wears=${FABRIC_WEARS}&studio=1`, "body"),
-  lineupShot("doll-fabric-men", `wears=${FABRIC_WEARS}&studio=1&men=1`, "men"),
+  lineupShot(
+    "doll-fabric-men",
+    `wears=${FABRIC_WEARS.replace("~satin", "~silk")}&studio=1&men=1`,
+    "men",
+  ),
   lineupShot(
     "doll-fabric-low",
     `wears=${FABRIC_WEARS}&studio=1&quality=low`,

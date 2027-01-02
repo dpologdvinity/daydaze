@@ -29,16 +29,26 @@ test("selects skirt, fur and long-hair profiles without affecting trousers", () 
 
 test("the spring uniforms start at rest, trail the clip, and reset for seated poses", () => {
   const motion = new ClothMotion();
-  assert.deepEqual(motion.tip.value.toArray(), [0, 0, 0, 0]);
+  assert.deepEqual(motion.skirt.tip.value.toArray(), [0, 0, 0, 0]);
   motion.step(1 / 60, 0, 1, true);
-  assert.ok(motion.tip.value.x > motion.tip.value.z);
-  assert.ok(motion.middle.value.x > motion.tip.value.x);
+  assert.ok(motion.skirt.tip.value.x > motion.skirt.tip.value.z);
+  assert.ok(motion.skirt.middle.value.x > motion.skirt.tip.value.x);
   for (let i = 0; i < 120; i++) motion.step(1 / 60, i / 10, 1, true);
-  for (const value of motion.tip.value.toArray())
+  for (const value of motion.skirt.tip.value.toArray())
     assert.ok(value >= 0 && value <= 1);
+  assert.notDeepEqual(
+    motion.fur.tip.value.toArray(),
+    motion.hair.tip.value.toArray(),
+  );
+  assert.notDeepEqual(
+    motion.hair.tip.value.toArray(),
+    motion.skirt.tip.value.toArray(),
+  );
   motion.step(1 / 60, 0, 1, false);
-  assert.deepEqual(motion.middle.value.toArray(), [0, 0, 0, 0]);
-  assert.deepEqual(motion.tip.value.toArray(), [0, 0, 0, 0]);
+  assert.deepEqual(motion.skirt.middle.value.toArray(), [0, 0, 0, 0]);
+  assert.deepEqual(motion.skirt.tip.value.toArray(), [0, 0, 0, 0]);
+  assert.deepEqual(motion.fur.tip.value.toArray(), [0, 0, 0, 0]);
+  assert.deepEqual(motion.hair.tip.value.toArray(), [0, 0, 0, 0]);
 });
 
 test("rest-skinned fabric has pinned attachment points and bounded outward hem travel", () => {
@@ -65,6 +75,28 @@ test("rest-skinned fabric has pinned attachment points and bounded outward hem t
   assert.equal(mesh.customDepthMaterial, depth);
   assert.ok(material.customProgramCacheKey().endsWith("|cloth-spring"));
   assert.ok(depth.customProgramCacheKey().endsWith("|cloth-spring"));
+  // Use the actual standard/depth shader chunks and invoke each compile hook.
+  // They must bind the same uniform objects to render a matching shadow.
+  for (const [mat, lib] of [
+    [material, THREE.ShaderLib.standard],
+    [depth, THREE.ShaderLib.depth],
+  ] as const) {
+    const shader = {
+      vertexShader: lib.vertexShader,
+      fragmentShader: lib.fragmentShader,
+      uniforms: Object.assign({}, lib.uniforms),
+    };
+    Reflect.apply(mat.onBeforeCompile, mat, [shader, undefined]);
+    assert.match(
+      shader.vertexShader,
+      /transformed \+= aClothDirection.xyz \* clothTravel/,
+    );
+    assert.equal(Reflect.get(shader.uniforms, "clothTip"), motion.skirt.tip);
+    assert.equal(
+      Reflect.get(shader.uniforms, "clothMiddle"),
+      motion.skirt.middle,
+    );
+  }
   const direction = geometry.getAttribute("aClothDirection");
   const panels = geometry.getAttribute("aClothPanels");
   assert.equal(direction.getX(0), 0);

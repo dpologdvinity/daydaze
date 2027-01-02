@@ -7,11 +7,13 @@
  * surface map `<id>_rm.webp`); "drawn" ones are
  * painted on a canvas at runtime and need no file. */
 export interface Fabric {
-  /** Also the texture file name for "file" fabrics. */
+  /** Also the texture file name unless a file fabric shares another set. */
   readonly id: string;
   /** The name shown in the closet. */
   readonly label: string;
   readonly kind: "file" | "drawn";
+  /** Fabric ID whose file maps this fabric shares, with its own finish. */
+  readonly fileId?: string;
   /** A packed roughness (green) and metalness (blue) texture is available. */
   readonly surface?: true;
   /** Tiles across a garment's UVs. */
@@ -55,11 +57,20 @@ export const FABRICS: readonly Fabric[] = [
   },
   {
     id: "satin",
-    label: "Satin / silk",
+    label: "Satin",
     kind: "file",
     surface: true,
     repeat: 12,
     feel: { roughness: 0.3 },
+  },
+  {
+    id: "silk",
+    label: "Silk",
+    kind: "file",
+    fileId: "satin",
+    surface: true,
+    repeat: 15,
+    feel: { roughness: 0.42 },
   },
   {
     id: "wool",
@@ -120,7 +131,6 @@ export function defaultFabric(
   material: string | undefined,
 ): string | undefined {
   const kind = material?.split("_")[0];
-  if (kind === "silk") return "satin";
   if (kind === "cloth" || kind === "canvas" || kind === "velour")
     return "cotton";
   return fabric(kind)?.kind === "file" ? kind : undefined;

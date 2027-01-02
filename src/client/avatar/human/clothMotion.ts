@@ -159,18 +159,21 @@ export function clothProfile(
   return null;
 }
 
-/** Uniforms are per doll, shared by every visible garment and shadow pass.
- * Each link's four components are front, right, back and left panel travel. */
-export class ClothMotion {
+/** Uniforms for one garment or hair profile, shared by its color and shadow
+ * passes. Each link's components are front, right, back and left travel. */
+class PanelMotion {
   readonly middle = { value: new THREE.Vector4(0, 0, 0, 0) };
   readonly tip = { value: new THREE.Vector4(0, 0, 0, 0) };
-  readonly ponyX = new ClothSpring();
-  readonly ponyZ = new ClothSpring();
   private readonly panels = Array.from({ length: 4 }, () => new ClothSpring());
+  private running = false;
 
   /** Walk/run/dance phase drives the panels; a pose can reset the chain
    * before sitting, swimming or reduced-motion playback. */
   step(dt: number, phase: number, strength: number, enabled: boolean): void {
+    // A distant doll holds zero displacement without repeatedly resetting all
+    // its links on the thinned frame loop.
+    if (!enabled && !this.running) return;
+    this.running = enabled;
     for (let i = 0; i < this.panels.length; i++) {
       const panel = this.panels[i];
       if (!panel) continue;
@@ -183,6 +186,23 @@ export class ClothMotion {
       this.middle.value.setComponent(i, Math.max(0, panel.middle));
       this.tip.value.setComponent(i, Math.max(0, panel.tip));
     }
+  }
+}
+
+/** Each worn skirt/dress, fur trim and long-hair profile has its own
+ * chains. Their different phase offsets and drive strengths keep an outfit's
+ * loose parts from moving in unison. */
+export class ClothMotion {
+  readonly skirt = new PanelMotion();
+  readonly fur = new PanelMotion();
+  readonly hair = new PanelMotion();
+  readonly ponyX = new ClothSpring();
+  readonly ponyZ = new ClothSpring();
+
+  step(dt: number, phase: number, strength: number, enabled: boolean): void {
+    this.skirt.step(dt, phase, strength, enabled);
+    this.fur.step(dt, phase + Math.PI / 3, strength * 0.65, enabled);
+    this.hair.step(dt, phase - Math.PI / 4, strength * 0.85, enabled);
   }
 }
 
@@ -262,7 +282,7 @@ function preparePanels(src: THREE.SkinnedMesh, profile: Profile): boolean {
 
 /** Add the same spring displacement before skinning in both color and shadow
  * shaders. It composes with the existing fabric and hair material hooks. */
-function springShader(material: THREE.Material, motion: ClothMotion) {
+function springShader(material: THREE.Material, motion: PanelMotion) {
   const previous = material.onBeforeCompile.bind(material);
   const key = material.customProgramCacheKey();
   material.customProgramCacheKey = () => key + "|cloth-spring";
@@ -298,7 +318,7 @@ export function attachClothMotion(
   motion: ClothMotion,
 ): THREE.MeshDepthMaterial | null {
   if (!preparePanels(src, profile)) return null;
-  springShader(mat, motion);
+  springShader(mat, motion[profile]);
   const depth = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
   });
@@ -311,7 +331,7 @@ export function attachClothMotion(
     depth.alphaTest = mat.alphaTest;
     depth.side = mat.side;
   }
-  springShader(depth, motion);
+  springShader(depth, motion[profile]);
   mesh.customDepthMaterial = depth;
   return depth;
 }

@@ -43,6 +43,18 @@ describe("fabricMapsFor eviction", () => {
     assert.equal(fabricMapsFor("fur", g, false), low);
   });
 
+  it("shares the satin and silk images with distinct finishes and tile sizes", () => {
+    const g = geometry();
+    const satin = fabricMapsFor("satin", g);
+    const silk = fabricMapsFor("silk", g);
+    assert.ok(satin && silk);
+    assert.equal(satin.map.source, silk.map.source);
+    assert.equal(satin.normalMap?.source, silk.normalMap?.source);
+    assert.equal(satin.surfaceMap?.source, silk.surfaceMap?.source);
+    assert.notDeepEqual(satin.feel, silk.feel);
+    assert.notEqual(satin.map.repeat.x, silk.map.repeat.x);
+  });
+
   it("disposes the clones and rebuilds after the geometry is disposed", () => {
     for (const id of ["denim", "plaid", "fur"]) {
       const g = geometry();
