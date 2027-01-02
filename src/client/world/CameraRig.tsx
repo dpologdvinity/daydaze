@@ -35,6 +35,7 @@ import { useNight } from "../rooms/nightlife/useNight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "./cameraHold.ts";
 import { driving } from "./driving.ts";
+import { liveRush } from "../effects/rush.ts";
 import { getCamOverride, subscribeCamOverride } from "./camOverride.ts";
 import type { Player } from "./PlayerController.tsx";
 import { readFlags } from "../flags.ts";
@@ -959,7 +960,9 @@ export function CameraRig({
         s.distance = Math.min(
           clear,
           Number.isFinite(s.distance)
-            ? s.distance + (clear - s.distance) * (1 - Math.exp(-8 * dt))
+            ? s.distance +
+                (clear - s.distance) *
+                  (1 - Math.exp(-8 * liveRush.cameraDamp * dt))
             : clear,
         );
         camera.position.copy(s.aim).addScaledVector(s.direction, s.distance);
@@ -969,7 +972,7 @@ export function CameraRig({
     }
     // a face wants a longer lens than the room does; ?fov overrides both
     if (camera instanceof THREE.PerspectiveCamera) {
-      const fov = flags?.fov ?? portraitFov(away);
+      const fov = flags?.fov ?? portraitFov(away) + liveRush.fovDelta;
       if (Math.abs(camera.fov - fov) > 0.05) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
