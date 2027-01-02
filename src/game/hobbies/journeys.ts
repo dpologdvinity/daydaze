@@ -1,13 +1,21 @@
 // Optional connected hobby journeys. Steps are derived directly from the
 // existing activity records; the journal only remembers a player's selection
 // and completed journeys. XP, coins and display items come from those activities.
-import type { SaveV1 } from "../save.ts";
 import { ROOMS } from "../rooms.ts";
 import { isOneOf, isRecord } from "../core/typed.ts";
-import { canCook, type RecipeId } from "./cooking.ts";
-import { RESTORATION_IDS, RESTORATION_PROJECTS } from "./restoration.ts";
+import { canCook, type CookingSave, type RecipeId } from "./cooking.ts";
+import type { FarmSave } from "../venues/outdoors/farm.ts";
+import type { GardenSave } from "../venues/outdoors/garden.ts";
+import type { HomeSave } from "../home/home.ts";
+import type { PhotoAssignmentId } from "../photo/photoAssignments.ts";
+import type { FishJournal } from "./fishJournal.ts";
+import {
+  RESTORATION_IDS,
+  RESTORATION_PROJECTS,
+  type RestorationProjects,
+} from "./restoration.ts";
 import { eligibleMuseumItems } from "./museumDonations.ts";
-import { MUSEUM_TRAILS } from "./museumTrails.ts";
+import { MUSEUM_TRAILS, type TrailJournal } from "./museumTrails.ts";
 
 export const JOURNEY_IDS = [
   "garden-table",
@@ -44,21 +52,21 @@ export const JOURNEYS: Record<JourneyId, { title: string; reward: string }> = {
   },
 };
 
-/** The existing save records that certify journey steps, including already-earned progress. */
-export type JourneyEvidence = Pick<
-  SaveV1,
-  | "farm"
-  | "garden"
-  | "cooking"
-  | "restoration"
-  | "cabinetRestoration"
-  | "home"
-  | "photoAssignments"
-  | "fishJournal"
-  | "museumTrails"
-  | "donations"
-  | "finds"
->;
+/** The existing activity records that certify journey steps, including
+ * already-earned progress. The save loader depends on the journal codec in
+ * this module, so describe the evidence using domain records rather than
+ * importing the aggregate save type back into it. */
+export type JourneyEvidence = RestorationProjects & {
+  farm: FarmSave;
+  garden: GardenSave;
+  cooking: CookingSave;
+  home: HomeSave;
+  photoAssignments?: readonly PhotoAssignmentId[];
+  fishJournal: FishJournal;
+  museumTrails?: TrailJournal;
+  donations: readonly string[];
+  finds: readonly string[];
+};
 export type JourneyStep = { title: string; instruction: string; done: boolean };
 
 /** Journey recipes have genuine ingredient costs; the quick garden routes don't require long farm growth. */
