@@ -1,6 +1,7 @@
 // The city's seasons and holidays follow the city's New York calendar date.
 // Pure date rules; src/client/city/weather/ decides what to dress from them.
 import { cityTime } from "./cityClock.ts";
+import { isLunarNewYearDate } from "../../events/festivals/dateRules.ts";
 
 /** Meteorological-ish seasons, cut on fixed month/day boundaries. */
 export type Season = "winter" | "spring" | "summer" | "autumn";
@@ -25,13 +26,6 @@ export function season(date: Date): Season {
   return "autumn";
 }
 
-// Formats a date in the Chinese lunar calendar (numeric month and day).
-const lunarCalendar = new Intl.DateTimeFormat("en-u-ca-chinese", {
-  month: "numeric",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
 /** The themes active on a date on the city clock (inclusive month/day
  * ranges): autumn Sep 22 to Nov 30, halloween Oct 15 to 31, winter-holidays
  * Dec 1 to Jan 6, summer Jun 1 to Aug 31 and pride all of June. Lunar New
@@ -45,13 +39,7 @@ export function dressings(date: Date): Dressing[] {
   if (md >= 1201 || md <= 106) result.push("winter-holidays");
   if (md >= 601 && md <= 831) result.push("summer");
   if (month === 6) result.push("pride");
-  // UTC noon represents the same calendar date regardless of the user's zone.
-  const parts = lunarCalendar.formatToParts(
-    new Date(Date.UTC(year, month - 1, day, 12)),
-  );
-  const lunarMonth = parts.find((part) => part.type === "month")?.value;
-  const lunarDay = Number(parts.find((part) => part.type === "day")?.value);
-  if (lunarMonth === "1" && lunarDay <= 15) result.push("lunar-new-year");
+  if (isLunarNewYearDate({ year, month, day })) result.push("lunar-new-year");
   return result;
 }
 
