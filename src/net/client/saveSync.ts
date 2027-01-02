@@ -2,6 +2,7 @@
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 // Also holds the pure rules for merging a fetched cloud save with local edits.
 // Used by the client's save loop; api.ts does the actual PUT/GET.
+import { mergeBirdJournals } from "../../game/hobbies/birdwatching.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
@@ -140,6 +141,7 @@ export function mergePlayerCloudSave(
     "strainCollection",
     ...serverOwned,
     "photoAssignments",
+    "birdJournal",
     "carMeets",
     "secretChains",
     "coins",
@@ -221,7 +223,13 @@ export function mergePlayerCloudSave(
     : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
+  const cloudBirds = cloud.birdJournal ?? [];
+  const birdJournal = sameSaveIdentity(current, cloud)
+    ? mergeBirdJournals(cloudBirds, current.birdJournal ?? [])
+    : cloudBirds;
+  const birdsDirty = birdJournal !== cloudBirds;
   if (
+    !birdsDirty &&
     !walletDirty &&
     !strainsDirty &&
     !meetsDirty &&
@@ -235,12 +243,14 @@ export function mergePlayerCloudSave(
       ...(walletDirty ? { coins, courier } : {}),
       ...(strainsDirty ? { strainCollection } : {}),
       ...(photosDirty ? { photoAssignments } : {}),
+      ...(birdJournal.length ? { birdJournal } : {}),
       ...(carMeets ? { carMeets } : {}),
       ...(secretChains ? { secretChains } : {}),
     },
     // Any flag set means the cloud copy needs this save pushed back.
     dirty: [
       merged.dirty,
+      birdsDirty,
       walletDirty,
       strainsDirty,
       meetsDirty,

@@ -3,6 +3,7 @@
 // stored JSON so a corrupt or older save never loses the rest. Also
 // display-name rules and random guest names.
 
+import { rewardBirdDiscoveries } from "./hobbies/birdRewards.ts";
 import {
   cleanCourier,
   NO_COURIER,
@@ -29,6 +30,7 @@ import {
   cleanTrailJournal,
   type TrailJournal,
 } from "./hobbies/museumTrails.ts";
+import { cleanBirdJournal, type BirdJournal } from "./hobbies/birdwatching.ts";
 import {
   cleanSecretJournal,
   type SecretJournal,
@@ -227,6 +229,7 @@ export type SaveV1 = {
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
+  birdJournal?: BirdJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -395,6 +398,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
+  const birdJournal = cleanBirdJournal(save.get("birdJournal"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
@@ -497,6 +501,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
+    ...(birdJournal.length ? { birdJournal } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),
@@ -561,6 +566,11 @@ export function adoptStoredSave(
   );
   if (photoAssignments !== storedPhotos)
     merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
+  merged = rewardBirdDiscoveries(
+    merged,
+    stored.birdJournal ?? [],
+    guestPhotoRewards,
+  );
   return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 

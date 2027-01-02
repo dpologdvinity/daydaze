@@ -1,6 +1,7 @@
 // The photo button's snapshot: the overlay bumps a counter and the scene takes
 // the picture, tagged with the place's name.
 import { useThree } from "@react-three/fiber";
+import { Vector3 } from "three";
 import { useEffect } from "react";
 import { photoCaption, photoFileName } from "../../game/photo/photo.ts";
 import { keepSnap } from "../albumSnaps.ts";
@@ -29,7 +30,18 @@ export function Photo() {
     const print = filePhoto(gl.domElement, place, new Date());
     if (print) {
       downloadPhoto(print);
-      complete?.();
+      complete?.({
+        visible: (at, objectName) => {
+          if (objectName && !scene.getObjectByName(objectName)?.visible)
+            return false;
+          const point = new Vector3(...at).project(camera);
+          return (
+            Math.abs(point.x) <= 1 &&
+            Math.abs(point.y) <= 1 &&
+            Math.abs(point.z) <= 1
+          );
+        },
+      });
     }
   }, [n, place, complete, gl, scene, camera]);
   return null;

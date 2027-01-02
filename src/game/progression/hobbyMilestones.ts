@@ -4,6 +4,10 @@
 // never from stored amounts. The same allowlist determines guest XP and account
 // XP; neither can select a reward amount from saved data. Pure; payment is in
 // hobbyRewards.ts and the upload in src/net/client/progressSync.ts.
+import {
+  mergeBirdJournals,
+  type BirdJournal,
+} from "../hobbies/birdwatching.ts";
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
   mergeCraftSave,
@@ -85,6 +89,7 @@ type HobbyRecords = CropRecords &
     strainCollection: StrainCollection;
     stash: Stash;
     secretChains?: SecretJournal;
+    birdJournal?: BirdJournal;
   };
 
 /** Per crop: Hustle XP at 1, 5 and 15 harvests, and for a first rare one
@@ -311,7 +316,13 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.secretChains,
     incoming.secretChains,
   );
+  const birdsBefore = crops.birdJournal ?? [];
+  const birdJournal = mergeBirdJournals(
+    birdsBefore,
+    incoming.birdJournal ?? [],
+  );
   const merged =
+    birdJournal === birdsBefore &&
     secretChains === crops.secretChains &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
@@ -325,6 +336,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
           finds,
           strainCollection,
           ...(secretChains ? { secretChains } : {}),
+          ...(birdJournal.length ? { birdJournal } : {}),
         };
   const cooked = mergeCookingSave(
     merged,
