@@ -5,6 +5,15 @@ import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../economy/prizes.ts";
 import { challengesFor, dayOf } from "../economy/challenges.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import {
+  POPUP_KINDS,
+  popupSlotFrom,
+  popupStart,
+} from "../city/events/popups.ts";
+import {
+  CITY_EVENT_LADDER,
+  CITY_EVENT_XP,
+} from "../city/events/cityEventKinds.ts";
 import { cityEventAt } from "../city/events/cityEvents.ts";
 import { heistStart } from "../city/events/heist.ts";
 import { flashMobStart } from "../city/events/flashMob.ts";
@@ -325,4 +334,21 @@ test("fishing trip grades still pay coins and Hustle XP alongside journal record
   assert.equal(result.save.progression.xp.fame, 0);
   assert.deepEqual(result.save.fishJournal, save.fishJournal);
   assert.equal(result.save.bests.fishing, 25);
+});
+
+test("new pop-up attendance claims and their ordinary XP survive legacy save reloads", () => {
+  for (const kind of POPUP_KINDS) {
+    const slot = popupSlotFrom(kind, 1000);
+    const event = cityEventAt(kind, popupStart(slot) + 1);
+    assert.ok(event);
+    const original = createDefaultSave("Mango");
+    const joined = rewardCityEvent(original, event);
+    const reloaded = loadSave(serializeSave(joined), "Guest");
+    assert.equal(reloaded.progression.city[kind], slot);
+    assert.equal(
+      reloaded.progression.xp[CITY_EVENT_LADDER[kind]],
+      CITY_EVENT_XP[kind],
+    );
+    assert.equal(rewardCityEvent(reloaded, event), reloaded);
+  }
 });

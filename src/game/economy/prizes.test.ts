@@ -81,6 +81,30 @@ test("races grade on finishing place, lower is better", () => {
   }
   assert.equal(PRIZE_TABLES.speedway.format(1), "1st place");
   assert.equal(PRIZE_TABLES["jet-ski"].format(3), "3rd place");
+  assert.equal(PRIZE_TABLES.speedway.format(4), "4th place");
+});
+
+test("every prize game formats a score as non-empty text", () => {
+  for (const game of PRIZE_GAMES) {
+    const text = PRIZE_TABLES[game].format(PRIZE_TABLES[game].grades[1]);
+    assert.equal(typeof text, "string", game);
+    assert.ok(text.length > 0, game);
+  }
+  assert.equal(PRIZE_TABLES.trivia.format(8), "8 right");
+  assert.equal(PRIZE_TABLES["pool-volleyball"].format(6), "6 points to 7");
+  assert.equal(PRIZE_TABLES.volleyball.format(5), "5 points to 7");
+  assert.equal(PRIZE_TABLES.gymnastics.format(10.5), "10.500");
+  assert.equal(PRIZE_TABLES["dance-off"].format(20), "20 s on the floor");
+  assert.equal(PRIZE_TABLES.fishing.format(15), "15 kg");
+  assert.equal(PRIZE_TABLES.tennis.format(6), "6 of 7 points");
+  assert.equal(PRIZE_TABLES["siren-song"].format(7), "7 rounds");
+  assert.equal(PRIZE_TABLES["ice-show"].format(10), "10.000");
+  assert.equal(PRIZE_TABLES["seal-show"].format(10), "10.000");
+  assert.equal(PRIZE_TABLES.runway.format(10), "10.000");
+  assert.equal(PRIZE_TABLES["fit-check"].format(70), "70");
+  assert.equal(PRIZE_TABLES["dance-battle"].format(70), "70");
+  assert.equal(PRIZE_TABLES["dance-duet"].format(70), "70");
+  assert.equal(PRIZE_TABLES["reef-dive"].format(8), "8 sightings");
 });
 
 test("bumper cars, the Midway booths and the arcade cabinets have prizes", () => {

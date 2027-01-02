@@ -9,6 +9,14 @@
 // the same one. Pure.
 
 import type { Vec2 } from "../../core/walk.ts";
+import {
+  isPopupKind,
+  POPUP_LENGTH,
+  POPUP_SLOT,
+  popupKind,
+  popupSite,
+  popupStart,
+} from "./popups.ts";
 import type { CityEventKind } from "./cityEventKinds.ts";
 import {
   blankChase,
@@ -79,6 +87,21 @@ export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
     blurb: "Thunder over the whole city. Duck under cover in Downtown Plaza.",
     join: "Ride it out",
   },
+  "street-performer": {
+    title: "Sidewalk Spotlight",
+    blurb: "A street performer has set up a short show.",
+    join: "Applaud",
+  },
+  "traveling-merchant": {
+    title: "Wandering Wardrobe",
+    blurb: "A traveling vintage vendor has a rotating bargain.",
+    join: "Meet merchant",
+  },
+  "popup-party": {
+    title: "Plaza Afterglow",
+    blurb: "An impromptu dance gathering is on the plaza.",
+    join: "Dance together",
+  },
   blackout: {
     title: "Blackout",
     blurb: "The grid is down. The crew at the plaza substation needs a hand.",
@@ -103,6 +126,18 @@ const scratchChase = blankChase();
  * null. Each kind has its own slot length, so `slot` numbers differ per kind.
  * The final branch is the chase: it follows the fleeing car, so `where` moves. */
 export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
+  if (isPopupKind(kind)) {
+    const slot = Math.floor(t / POPUP_SLOT);
+    const into = t - popupStart(slot);
+    if (popupKind(slot) !== kind || into < 0 || into >= POPUP_LENGTH)
+      return null;
+    return {
+      kind,
+      slot,
+      where: popupSite(slot).where,
+      left: POPUP_LENGTH - into,
+    };
+  }
   if (kind === "heist") {
     const into = heistInto(t);
     return into === null

@@ -744,7 +744,6 @@ def _edges(ctx, solid):
 # volume (lift off the scalp); ids match HAIR_STYLES in src/game/avatar/look.ts
 STRAND_STYLES = {
     "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
-    "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),
     # a defined twist-out: loose spirals with lift, to the shoulder
     "twist-out": dict(length=0.3, count=480, curl=0.03, wave=0.02, volume=2.2),
 }
@@ -905,6 +904,30 @@ def _spiral_distance_twin(ob, sid="spiral-curls", ratio=0.02):
     return twin
 
 
+def _polybit_distance_twin(ctx, ob, scalp, sid):
+    """Add a scalp underlay only to the independently simplified crowd mesh."""
+    tris = sum(len(poly.vertices) - 2 for poly in ob.data.polygons)
+    strands = _hair_copy_without_morphs(ob)
+    # Crowd meshes use one shared hair draw call, plus the independent bow.
+    # Near layers have the same material maps but distinct blend-sort groups.
+    hair_slots = {
+        i for i, material in enumerate(strands.data.materials)
+        if not material.name.endswith("_tie")
+    }
+    hair_slot = min(hair_slots)
+    for poly in strands.data.polygons:
+        if poly.material_index in hair_slots:
+            poly.material_index = hair_slot
+    _decimate_hair(strands, min(1.0, 2100 / tris))
+    opts = {"tone": hair_roots.tone(strands), "part": "center"}
+    if sid == "polybit-pony":
+        opts = {"tone": hair_roots.tone(strands), "tie": (0.07, -0.05)}
+    roots = hair_roots.cap(ctx, scalp, sid, opts)
+    twin = hair_built._join(strands, roots)
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
+    return twin
+
+
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
     shading every style gets but one that keeps its source's textures
@@ -930,12 +953,18 @@ def _finish(ctx, parts, scalp):
             out.append(joined)
         if sid == "spiral-curls":
             out.append(_spiral_distance_twin(ob))
+        if sid == "messy-quiff":
+            out.append(_spiral_distance_twin(ob, sid, 0.04))
+        if sid == "coils":
+            out.append(_spiral_distance_twin(ob, sid, 0.0065))
         if sid == "kinky-puff":
             out.append(_spiral_distance_twin(ob, sid, 0.0085))
         if sid == "mid-curly":
             out.append(_spiral_distance_twin(ob, sid, 0.035))
         if sid == "curly-bob":
             out.append(_spiral_distance_twin(ob, sid, 0.075))
+        if sid in ("polybit-waves", "polybit-pony"):
+            out.append(_polybit_distance_twin(ctx, ob, scalp, sid))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
