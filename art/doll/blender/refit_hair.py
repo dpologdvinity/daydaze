@@ -312,6 +312,8 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
     # This model uses the original rotated diffuse atlas and face-framing strands.
     "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003, "fringe": 0.06, "front_ease": 0.023},
+    # ComfDespL's short coily shell uses an unlit alpha-cut source map.
+    "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.

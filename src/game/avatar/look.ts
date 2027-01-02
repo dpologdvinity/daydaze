@@ -218,6 +218,7 @@ export const HAIR_STYLES = [
   { id: "textured-fade", sourceColor: true, label: "Textured crop fade" },
   { id: "tousled-fringe", sourceColor: true, label: "Tousled fringe" },
   { id: "curly-top", sourceColor: true, label: "Curly top" },
+  { id: "coily-crop", sourceColor: true, label: "Coily crop" },
   { id: "tousled-flow", sourceColor: true, label: "Tousled flow" },
   { id: "textured-crop", label: "Textured crop" },
   { id: "slick-side-part", sourceColor: true, label: "Slick side part" },

@@ -4339,6 +4339,14 @@ export const CREDITS: readonly {
           "Choppy layers on both bodies, with the complete source hair mesh, original diffuse map and its authored texture rotation.",
       },
       {
+        title: "Low poly hair",
+        author: "ComfDespL",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/88abf81caf904c0abcfb3f75a3d4d7ca",
+        usedFor:
+          "Coily crop on both bodies, with full source geometry and the original cutout map at full dimensions. Recolored through the source unlit material.",
+      },
+      {
         title: "FREE 21 Realtime man Hairstyles collection",
         author: "Vincent Page",
         license: "CC-BY 4.0",

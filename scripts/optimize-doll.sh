@@ -91,6 +91,12 @@ for src in "${files[@]}"; do
       "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
       "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
+    hair-coily-crop | hair-coily-crop-m)
+      # The authored 4096×8192 cutout PNG exceeds the 25 MiB worker limit.
+      # WebP quality 90 keeps its pixel dimensions and lossless alpha.
+      "$GLTF_TRANSFORM" webp "$f" "$LO/$name-webp.glb" --quality 90 --effort 60
+      "$GLTF_TRANSFORM" optimize "$LO/$name-webp.glb" "$OUT/$name.glb" "${near_opts[@]}"
+      ;;
     *) "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
   esac
   # High-detail variants reuse the ordinary model's distant twin.
