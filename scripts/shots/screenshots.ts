@@ -4378,6 +4378,27 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // The shared slot-1002 performer on the south side of Downtown Plaza.
+    name: "city-street-performer",
+    query:
+      "room=city&view=room&time=17:00&street-performer=20&at=15,40&cam=20,5,45,15,1,39",
+    act: furnitureReady,
+  },
+  {
+    // A live slot-1000 merchant visit on the west side of the plaza.
+    name: "city-traveling-merchant",
+    query:
+      "room=city&view=room&time=17:00&traveling-merchant=20&at=-36,32&cam=-31,5,37,-36,1,31",
+    act: furnitureReady,
+  },
+  {
+    // Slot-1001's outdoor party, held while the host is dancing.
+    name: "city-popup-party",
+    query:
+      "room=city&view=room&time=20:00&popup-party=20&at=36,32&cam=41,5,37,36,1,31",
+    act: furnitureReady,
+  },
+  {
     // the celebrity sighting: the star under her beam with fans ringed round
     // (slot 1000's sighting, 70 s in, standing at the end of her walk)
     name: "city-celebrity",
