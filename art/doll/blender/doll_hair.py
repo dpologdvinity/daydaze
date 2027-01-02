@@ -882,7 +882,7 @@ def _taper_distance_twin(ctx, ob):
 
 
 def _spiral_layer(ob, cap):
-    """Copy just one transparent layer of Spiral Curls for its distant mesh."""
+    """Copy one transparent layer of the authored curls for its distant mesh."""
     twin = _hair_copy_without_morphs(ob)
     mesh = bmesh.new()
     mesh.from_mesh(twin.data)
@@ -894,14 +894,14 @@ def _spiral_layer(ob, cap):
     return twin
 
 
-def _spiral_distance_twin(ob):
+def _spiral_distance_twin(ob, sid):
     """Keep the 1,242 scalp triangles and simplify only the detached curls."""
     cap = _spiral_layer(ob, cap=True)
     strands = _spiral_layer(ob, cap=False)
-    # 2% of the 76,000 strand triangles leaves room for the full scalp layer.
-    _decimate_hair(strands, 0.02)
+    # Keep at most about 1,550 strand triangles alongside the complete scalp.
+    _decimate_hair(strands, 0.018 if sid == "curl-shag" else 0.02)
     twin = hair_built._join(strands, cap)
-    twin.name = twin.data.name = "Hair_spiral-curls@lo"
+    twin.name = twin.data.name = f"Hair_{sid}@lo"
     return twin
 
 
@@ -921,8 +921,8 @@ def _finish(ctx, parts, scalp):
             out.append(_pigtail_distance_twin(ctx, ob, scalp))
         if sid == "curly-taper":
             out.append(_taper_distance_twin(ctx, ob))
-        if sid == "spiral-curls":
-            out.append(_spiral_distance_twin(ob))
+        if sid in ("spiral-curls", "curl-shag"):
+            out.append(_spiral_distance_twin(ob, sid))
     for ob in out:
         sid = ob.name.split("_", 1)[1]
         if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
