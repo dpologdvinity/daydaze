@@ -2141,6 +2141,10 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    name: "marina-derby",
+    query: "room=marina&contest=marina-derby",
+  },
+  {
     name: "marina-fishing-props",
     query:
       "room=marina&quality=ultra&at=0,-11.2&cam=1.3,1.6,-11.2,0.6,1.1,-11.92",

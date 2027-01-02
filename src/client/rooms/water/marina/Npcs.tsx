@@ -9,11 +9,15 @@ import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
 import {
+  ANGLER_SPOTS,
   BAR,
   BENCH_SEATS,
   DOCK,
+  HARBORMASTER,
   YACHTS,
 } from "../../../../game/venues/water/marina.ts";
+import { contestOn } from "../../../../game/events/contests.ts";
+import { contestClock } from "../../../city/events/eventClocks.ts";
 import { drink } from "../../../effects/drunk.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
@@ -48,6 +52,41 @@ const DOCKHAND_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
+// Look for Maren the harbormaster on the landing beside the long dock.
+const HARBORMASTER_LOOK: Look = {
+  skin: "#d8a484",
+  hairStyle: "sleek-bob",
+  hairColor: "#3b2314",
+  lips: "lips-rose-velvet",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#1e3a5f",
+  shadow: "#ffb02e",
+};
+
+// Handwritten fictional anglers standing along the cross dock during a derby.
+const ANGLERS: readonly { name: string; look: Look }[] = (
+  [
+    ["Marge", "#e5b89a", "bun", "#c9c4be", "blouse", "#f28482"],
+    ["Tomasz", "#d4a688", "crop", "#5a3c28", "shorts", "#4a6fa5"],
+    ["Nadia", "#6b4226", "coils", "#1b1014", "shorts", "#3fe0d0"],
+    ["Jun-ho", "#e8c4a8", "crop", "#1b1014", "blouse", "#8ab17d"],
+    ["Rosa", "#c0845c", "low-pony", "#2a1610", "shorts", "#f4a261"],
+  ] as const
+).map(([name, skin, hairStyle, hairColor, outfit, outfitColor]) => ({
+  name,
+  look: {
+    skin,
+    hairStyle,
+    hairColor,
+    outfit,
+    outfitColor,
+    lips: "lips-nude-pink-gloss",
+    brows: "brows-feathered-honey",
+    shadow: "#3fe0d0",
+  },
+}));
+
 /** The two partiers on the Golden Hour's deck (the second also stands in as
  * the regular on the benches): built from [skin, hair style, hair color,
  * outfit, outfit color] rows. */
@@ -67,10 +106,12 @@ const PARTY: readonly Look[] = (
   shadow: "#ffd1f0",
 }));
 
-/** The yacht club's bartender, a dockhand on the long dock and a little
- * party dancing on the biggest yacht's deck. */
+/** The yacht club's bartender, a dockhand on the long dock, the harbormaster,
+ * a party dancing on the biggest yacht's deck, and five anglers along the cross
+ * dock while a Marina Derby window is open. */
 export function MarinaNpcs(): JSX.Element {
   const golden = YACHTS[1];
+  const derbyOpen = contestOn("marina-derby", contestClock());
   return (
     <>
       <VenueChats room="marina" />
@@ -98,6 +139,44 @@ export function MarinaNpcs(): JSX.Element {
         greet
         context={CONTEXT}
       />
+      <TalkingNpc
+        name="Maren"
+        role="harbormaster"
+        look={HARBORMASTER_LOOK}
+        mood="idle"
+        at={[HARBORMASTER[0], 0, HARBORMASTER[1]]}
+        rot={-Math.PI / 2}
+        seed={260}
+        greet
+        context={CONTEXT}
+      />
+      {derbyOpen &&
+        ANGLER_SPOTS.map((spot, i) => {
+          const angler = ANGLERS[i];
+          if (!angler) return null;
+          return (
+            <group key={angler.name}>
+              <TalkingNpc
+                name={angler.name}
+                role="angler"
+                look={angler.look}
+                mood="idle"
+                at={[spot[0], 0, spot[1]]}
+                rot={Math.PI}
+                seed={261 + i}
+                context={CONTEXT}
+              />
+              {/* Simple fishing rod angled out over the water (-z). */}
+              <mesh
+                position={[spot[0] + 0.28, 1.35, spot[1] - 0.65]}
+                rotation-x={-0.75}
+              >
+                <cylinderGeometry args={[0.01, 0.02, 2.0, 6]} />
+                <meshStandardMaterial color="#1c1c2a" />
+              </mesh>
+            </group>
+          );
+        })}
       {PARTY.map((look, i) => (
         <group
           key={i}

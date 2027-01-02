@@ -202,6 +202,13 @@ import { npcDesk } from "./ui/state/npcDesk.ts";
 import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
+import {
+  DERBY_FEE,
+  enterContest,
+  recordContestCatch,
+  type ContestCatchResult,
+} from "../game/events/contests.ts";
+import { derbyDesk } from "./rooms/water/marina/derbyDesk.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
 import { pottery } from "./rooms/activities/pottery/session.ts";
 import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
@@ -1397,6 +1404,52 @@ export function App() {
         }),
     });
     return () => fishJournalDesk.set({ record: null });
+  }, []);
+  // Marina Derby bridge: mirrors contests and coins, charges the entry fee
+  // and pays podium + participation coins atomically in one save write.
+  useEffect(
+    () => derbyDesk.set({ contests: save.contests, coins: save.coins }),
+    [save.contests, save.coins],
+  );
+  useEffect(() => {
+    derbyDesk.set({
+      enter: (windowId) => {
+        const cur = latest.current;
+        if (Object.hasOwn(cur.contests.windows, windowId)) return false;
+        if (spend(cur.coins, DERBY_FEE) === null) return false;
+        let entered = false;
+        setSave((s) => {
+          const nextContests = enterContest(s.contests, windowId);
+          if (nextContests === s.contests) return s;
+          const nextCoins = spend(s.coins, DERBY_FEE);
+          if (nextCoins === null) return s;
+          entered = true;
+          return { ...s, contests: nextContests, coins: nextCoins };
+        });
+        return entered;
+      },
+      recordCatch: (startedAt, finishedAt, kg) => {
+        let result: ContestCatchResult | null = null;
+        setSave((s) => {
+          const recorded = recordContestCatch(
+            s.contests,
+            "marina-derby",
+            startedAt,
+            finishedAt,
+            kg,
+          );
+          if (!recorded) return s;
+          result = recorded;
+          return {
+            ...s,
+            contests: recorded.contests,
+            coins: earn(s.coins, recorded.coins),
+          };
+        });
+        return result;
+      },
+    });
+    return () => derbyDesk.set({ enter: null, recordCatch: null });
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
   const petAccountBound = accountHobby(save);

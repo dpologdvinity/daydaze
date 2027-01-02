@@ -15,6 +15,8 @@ import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
 import { pottery } from "../activities/pottery/session.ts";
 import { PotMesh } from "../activities/pottery/PotMesh.tsx";
+import { derbyDesk } from "../water/marina/derbyDesk.ts";
+import { hasDerbyTrophy } from "../../../game/events/contests.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   FURNITURE_CATALOG,
@@ -716,11 +718,34 @@ const SHELF_SLOT_X = [-0.33, -0.11, 0.11, 0.33] as const;
 const SHELF_TIER_Y = [0, 0.5] as const;
 const SHELF_POT_SCALE = 0.17;
 
+/** Small gold Marina Derby cup displayed on the apartment shelf once won. */
+function DerbyTrophy() {
+  return (
+    <group position={[0.42, 0.01, 0]} name="derby-trophy">
+      <mesh position={[0, 0.025, 0]} material={GOLD}>
+        <boxGeometry args={[0.1, 0.05, 0.1]} />
+      </mesh>
+      <mesh position={[0, 0.08, 0]} material={GOLD}>
+        <cylinderGeometry args={[0.018, 0.026, 0.07, 10]} />
+      </mesh>
+      <mesh position={[0, 0.155, 0]} material={GOLD}>
+        <cylinderGeometry args={[0.058, 0.032, 0.09, 12]} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]} rotation-x={Math.PI / 2} material={GOLD}>
+        <torusGeometry args={[0.056, 0.008, 8, 16]} />
+      </mesh>
+    </group>
+  );
+}
+
 /** All fired ceramics (`pots`, up to SHELF_CAP = 8) arranged across one or two
- * shelves beside the window. Publishes the newest piece's target to
- * `data-pottery-piece` and the shelf count to `data-shelf-pots` for tests. */
+ * shelves beside the window, plus the gold Marina Derby trophy once won.
+ * Publishes the newest piece's target to `data-pottery-piece`, the shelf count
+ * to `data-shelf-pots`, and `data-derby-trophy` for tests. */
 function PotteryShelf() {
   const { pots } = pottery.use();
+  const { contests } = derbyDesk.use();
+  const trophy = hasDerbyTrophy(contests);
   const { gl } = useThree();
   useEffect(() => {
     const latest = pots.at(-1);
@@ -728,12 +753,16 @@ function PotteryShelf() {
       gl.domElement.dataset.potteryPiece = latest.target;
       gl.domElement.dataset.shelfPots = String(pots.length);
     }
+    if (trophy) {
+      gl.domElement.dataset.derbyTrophy = "true";
+    }
     return () => {
       delete gl.domElement.dataset.potteryPiece;
       delete gl.domElement.dataset.shelfPots;
+      delete gl.domElement.dataset.derbyTrophy;
     };
-  }, [pots, gl]);
-  if (pots.length === 0) return null;
+  }, [pots, trophy, gl]);
+  if (pots.length === 0 && !trophy) return null;
   const tiers = pots.length > 4 ? [0, 1] : [0];
   return (
     <group position={[0.5, 1.35, -2.8]} name="apartment-pottery">
@@ -763,6 +792,7 @@ function PotteryShelf() {
           </group>
         );
       })}
+      {trophy && <DerbyTrophy />}
     </group>
   );
 }
