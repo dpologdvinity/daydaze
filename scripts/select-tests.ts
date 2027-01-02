@@ -42,7 +42,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { isClientSpec } from "./client-specs.ts";
-import { behaviorChangedFiles } from "./ci/behavior-fingerprint.ts";
 import { isDocsOnly } from "./ci/docs-only.ts";
 
 /** One recorded test: its title and the repo paths it loaded. */
@@ -652,13 +651,18 @@ export function toolchainMovedSince(
 
 /** `changed` minus the files whose behavior is identical at `rev` and in the
  * working tree. Without a revision nothing is dropped. A file git cannot show
- * at `rev` (new, or a bad revision) reads as null, which keeps it. */
-export function behaviorChangedSince(
+ * at `rev` (new, or a bad revision) reads as null, which keeps it.
+ *
+ * Dynamically imports `./ci/behavior-fingerprint.ts` (which imports
+ * `typescript`) so importers that never run fingerprinting, such as the
+ * merge-train workflow jobs, work without installing `node_modules`. */
+export async function behaviorChangedSince(
   changed: readonly string[],
   rev: string | undefined,
-): string[] {
+): Promise<string[]> {
   const files = changed.map((f) => f.trim()).filter(Boolean);
   if (!rev) return files;
+  const { behaviorChangedFiles } = await import("./ci/behavior-fingerprint.ts");
   return behaviorChangedFiles(
     files,
     (path) => {
@@ -692,7 +696,7 @@ if (import.meta.main) {
     );
     process.exit(0);
   }
-  const changed = behaviorChangedSince(listed, process.env.BASE_REV);
+  const changed = await behaviorChangedSince(listed, process.env.BASE_REV);
   const dropped = listed.filter((f) => f.trim() && !changed.includes(f.trim()));
   if (dropped.length > 0)
     console.error(
