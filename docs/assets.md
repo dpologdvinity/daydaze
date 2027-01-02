@@ -4,7 +4,7 @@ Sources for third-party assets shipped in Daydaze. Daydaze uses procedural and r
 Mixamo animations (Adobe), used under Mixamo's terms.
 
 To add an asset, append a row under the appropriate group and a matching entry
-in `src/game/credits.ts`. Keep all five fields identical; `credits.test.ts`
+in `src/game/core/credits.ts`. Keep all five fields identical; `credits.test.ts`
 compares every row in every table, so new assets cannot silently miss credits.
 Use plain text and absolute HTTP(S) URLs in cells (no literal pipe characters).
 CC-BY entries must name the original author, exact license and source URL.
