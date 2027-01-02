@@ -4,6 +4,7 @@ import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
+import { recordAchievementGame } from "../../src/game/economy/achievementProgress.ts";
 import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
@@ -1382,4 +1383,39 @@ test("account achievements pay only verified evidence and repeat claims are idem
   assert.equal(repeat.state, claim.state);
   assert.equal(repeat.xp, 0);
   assert.equal(applyAchievementClaim(played.state, "unknown"), null);
+});
+
+test("guest achievement claims are seeded, merged and parsed only when evidenced", () => {
+  const save = recordAchievementGame(
+    createDefaultSave("Mango"),
+    "bowling",
+    "S",
+    false,
+  );
+  save.bests = { bowling: 150 };
+  if (!save.achievements) throw new Error("achievements expected");
+  // unknown ids are normally cleaned on load, so force a raw list here
+  save.achievements.claimed = ["first-game", "games-1000", "unknown"];
+  // seeding keeps only claims the server's own records prove
+  assert.deepEqual(seedState(save).achievementClaims, ["first-game"]);
+  // importing unions them with existing receipts, without paying twice
+  const account = { ...freshState(), achievementClaims: ["first-game"] };
+  assert.equal(importGuestProgress(account, save).achievementClaims?.length, 1);
+  const fresh = importGuestProgress(freshState(), save);
+  assert.deepEqual(fresh.achievementClaims, ["first-game"]);
+  // a stored receipt list parses, dropping unknown ids
+  const parsed = parseProgressRow({
+    street_xp: 0,
+    fame_xp: 0,
+    hustle_xp: 0,
+    title: null,
+    visited: "[]",
+    bests: "{}",
+    day: 0,
+    day_xp: 0,
+    achievement_claims: '["first-game","nope"]',
+    shift_at: 0,
+    rev: 1,
+  });
+  assert.deepEqual(parsed?.state.achievementClaims, ["first-game"]);
 });
