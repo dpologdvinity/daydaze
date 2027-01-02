@@ -13,7 +13,8 @@ import { hairDye } from "./hairDye.ts";
 /** Clone a source-backed glTF hair material (a standard or unlit basic one named
  * `hair_original_*`) and dye the clone to `color`. Returns null for any other
  * material, or an array, so the caller keeps its own handling. A `_tie`
- * keeps its own material and uses `tieColor` independently of the hair. */
+ * keeps its own material and uses `tieColor` independently of the hair.
+ * A source material with a fixed-color tag retains its authored underlay. */
 export function cloneSourceHairMaterial(
   material: Material | Material[],
   color: string,
@@ -32,7 +33,10 @@ export function cloneSourceHairMaterial(
   if (material.name.endsWith("_tie")) {
     if (tieColor) clone.color.set(tieColor);
   } else {
-    dyeSourceHair(clone, color);
+    dyeSourceHair(
+      clone,
+      material.userData.hair_source_fixed_color === true ? "original" : color,
+    );
   }
   return clone;
 }

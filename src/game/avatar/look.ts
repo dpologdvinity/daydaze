@@ -125,7 +125,7 @@ export const HAIR_STYLES = [
   // head coverings: the hair color tints the cloth
   { id: "hijab", label: "Hijab" },
   { id: "head-wrap", label: "Head wrap" },
-  { id: "turban", label: "Turban" },
+  { id: "turban", sourceColor: true, label: "Turban" },
   // short cuts
   { id: "crop", sourceColor: true, label: "Crop" },
   { id: "textured", sourceColor: true, label: "Textured top" },
