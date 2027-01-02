@@ -12,6 +12,8 @@
     "scripts/appearance/*.{ts,mjs}",
     "scripts/assets/*.{ts,mjs}",
     "scripts/ci/*.{ts,mjs}",
+    // Run by the isolated native TSX coverage child process, not by an import.
+    "scripts/ci/fixtures/tsx-coverage.tsx",
     "scripts/mixamo-downloads/*.{js,mjs}",
     "scripts/shots/*.{ts,mjs}",
     "server/scripts/*.mjs",
