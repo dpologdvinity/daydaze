@@ -549,7 +549,7 @@ PROBES = np.array(
 )
 
 
-def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
+def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1, max_lift=math.inf):
     """Lifts the scalp cap's vertices until its surface clears the skin.
 
     A decimated cap is a few hundred big triangles, and a flat triangle
@@ -557,7 +557,7 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
     the middle of the triangle though every vertex sits outside the head.
     Probes each triangle of material `index` and pushes its vertices
     radially out from the head's center by what the worst probe lacks,
-    until none does."""
+    until none does or the vertex reaches its total lift allowance."""
     me = ob.data
     me.calc_loop_triangles()
     tris = np.array(
@@ -571,6 +571,7 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
     lo, hi = head_box(ctx)
     centre = (lo + hi) / 2
     co = np.array([v.co[:] for v in me.vertices])
+    allowance = np.full(len(co), max_lift)
     first = last = 0
     for rnd in range(rounds):
         push = np.zeros(len(co))
@@ -584,6 +585,8 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
                 need = min(clearance - gap, 0.02)
                 if need > 0:
                     push[tri] = np.maximum(push[tri], need)
+        np.minimum(push, allowance, out=push)
+        allowance -= push
         last = int((push > 0).sum())
         first = first or last
         if not last:

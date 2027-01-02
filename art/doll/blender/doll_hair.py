@@ -875,7 +875,7 @@ def _spiral_distance_twin(ctx, ob):
     twin = _decimated_hair_copy(ob, 0.035)
     # Limit radial pushes around the temples so the shell stays under the
     # strands. The original close-up fit uses the finer source shell.
-    refit_hair.lift_cap(ctx, twin, clearance=0.002, rounds=5, index=1)
+    refit_hair.lift_cap(ctx, twin, clearance=0.002, rounds=5, index=1, max_lift=0.008)
     twin.name = twin.data.name = "Hair_spiral-curls@lo"
     return twin
 
