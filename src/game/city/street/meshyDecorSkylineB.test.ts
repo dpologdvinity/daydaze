@@ -21,6 +21,7 @@ const CROWN_BOX = 3.5;
 
 const FACADE: readonly (readonly [string, string])[] = [
   ["vesper-hotel-copper-leaf-canopy", "vesper-hotel"],
+  ["city-trust-medallion", "city-trust"],
 ];
 const ROOF: readonly (readonly [string, string])[] = [
   ["vesper-hotel-catalpa-planter-1", "vesper-hotel"],
@@ -62,6 +63,7 @@ function foot(p: (typeof DECOR)[number]): Vec2[] {
 test("every Skyline B model is registered in its venue's folder", () => {
   for (const [id, folder] of [
     ["copper-leaf-canopy", "vesper-hotel"],
+    ["city-trust-medallion", "city-trust"],
     ["catalpa-roof-planter", "vesper-hotel"],
     ["meteor-roof-pavilion", "skydeck"],
     ["celestial-roof-stone-blockout", "skydeck"],
@@ -184,4 +186,13 @@ test("Skyline B adds no solids and is drawn from down the avenue", () => {
     assert.ok(p.reach.low >= 100 && p.reach.high >= 250);
   }
   for (const [id] of FACADE) assert.ok(piece(id).reach.low >= 60);
+});
+
+test("City Trust medallion spans eight meters above the bank door and alarm", () => {
+  const p = piece("city-trust-medallion");
+  assert.equal(sizeOf(p)[0], 8);
+  assert.equal(p.position[0], -165);
+  assert.equal(p.position[1], 5.8);
+  assert.ok(p.position[2] > -16);
+  assert.equal(p.yaw, 0);
 });
