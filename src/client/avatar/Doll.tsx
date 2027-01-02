@@ -122,6 +122,7 @@ const TOON_CUT: Record<Outfit, "flares" | "mini" | "fur"> = {
   suit: "flares",
   overalls: "flares",
   "night-runner": "flares",
+  "filipiniana-terno": "mini",
 };
 
 /** The toon materials for a look (skin, face, cloth, hair...), rebuilt only

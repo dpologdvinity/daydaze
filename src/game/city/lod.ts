@@ -8,7 +8,7 @@
 //     ambulance-lo scores 0.744-0.809 even at 120 m. On low tier, dropping the
 //     separate -lo pool and drawing near bodies across the 80 m range actually
 //     saves 2-5 draw calls while staying well inside the 580k-triangle cap.
-//   - doll/body-lo hides eyeballs and flattens the silhouette at 9 m
+//   - doll/body-lo flattens the silhouette at 9 m
 //     (296 px tall, 4.2 px eyes at 1080p, 0.944); 18 m reaches 0.958,
 //     32 m reaches 0.967.
 //   - crowd-far (875 tris, 256 px texture, 2-pose flip-book) scores 0.951
