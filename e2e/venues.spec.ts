@@ -2493,6 +2493,36 @@ test("the midway's water-gun race runs until a horse wins", async ({
   ).toBeVisible({ timeout: 60_000 });
 });
 
+test("Velvet Room alcohol-free signature mocktail survives reload and can be sipped", async ({
+  page,
+}) => {
+  await page.goto(`${LOW}&room=velvet-room`);
+  await page.getByRole("button", { name: "Mocktail station" }).click();
+  const panel = page.getByRole("region", { name: "Mocktail station" });
+  await panel.getByRole("button", { name: "berry", exact: true }).click();
+  await panel.getByRole("button", { name: "Mix mocktail" }).click();
+  await expect(panel.getByText("Berry Sparkling Mint · 0.0%")).toBeVisible();
+  await panel.getByRole("button", { name: "Save signature" }).click();
+  await expect(panel.getByText(/Signature book 1\/12/)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("daydaze-save-v1") ?? ""),
+    )
+    .toContain('"mocktails"');
+  await page.reload();
+  await page.getByRole("button", { name: "Mocktail station" }).click();
+  await panel
+    .getByRole("button", {
+      name: "Berry Sparkling Mint · honey · highball · stir",
+    })
+    .click();
+  await panel.getByRole("button", { name: "Mix mocktail" }).click();
+  await panel.getByRole("button", { name: "Take your mocktail" }).click();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Sip it" }).click();
+  await expect(page.getByRole("button", { name: "Sip it" })).toHaveCount(0);
+});
+
 test("the player takes a seat at the Velvet Room bar and stands to walk", async ({
   page,
 }) => {

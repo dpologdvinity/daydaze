@@ -4,6 +4,10 @@
 // display-name rules and random guest names.
 
 import {
+  cleanMocktailJournal,
+  type MocktailJournal,
+} from "./hobbies/mocktails.ts";
+import {
   cleanCourier,
   NO_COURIER,
   type CourierSave,
@@ -227,6 +231,7 @@ export type SaveV1 = {
   /** Optional journals; absent until first used, so a fresh save omits them. */
   museumTrails?: TrailJournal;
   secretChains?: SecretJournal;
+  mocktails?: MocktailJournal;
   restoration?: Restoration;
   cabinetRestoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
@@ -394,6 +399,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   // so absent stays absent and a save round-trips byte for byte.
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
+  const mocktails = cleanMocktailJournal(save.get("mocktails"));
   const secretChains = cleanSecretJournal(save.get("secretChains"));
   const restoration = cleanRestoration(save.get("restoration"));
   const cabinetRestoration = cleanRestoration(save.get("cabinetRestoration"));
@@ -497,6 +503,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     ...(museumTrails ? { museumTrails } : {}),
     ...(secretChains ? { secretChains } : {}),
+    ...(mocktails ? { mocktails } : {}),
     ...(restoration ? { restoration } : {}),
     ...(cabinetRestoration ? { cabinetRestoration } : {}),
     garden: cleanGarden(save.get("garden")),

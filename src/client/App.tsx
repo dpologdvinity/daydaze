@@ -4,6 +4,7 @@
 // ?online=1. Everything else gets state and setters through props. Mounted by
 // main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
+import { saveSignature, recordContest } from "../game/hobbies/mocktails.ts";
 import {
   lazy,
   useCallback,
@@ -234,6 +235,7 @@ import {
   secretPlayerPosition,
 } from "./rooms/activities/museum/secretJournal.ts";
 import "./rooms/activities/museum/secretJournal.css";
+import "./rooms/nightlife/mixology/mocktails.css";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
@@ -409,6 +411,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/panels/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const MocktailPanel = lazy(() =>
+  import("./rooms/nightlife/mixology/MocktailPanel.tsx").then((m) => ({
+    default: m.MocktailPanel,
   })),
 );
 const SecretJournalPanel = lazy(() =>
@@ -2508,6 +2515,32 @@ export function App() {
                     account.get().me?.isGuest !== false,
                   ),
                 )
+              }
+            />
+          </LazyPanel>
+        )}
+        {venue === "velvet-room" && (
+          <LazyPanel>
+            <MocktailPanel
+              journal={save.mocktails}
+              onSignature={(recipe) =>
+                setSave((s) =>
+                  payHobbyMilestones(
+                    { ...s, mocktails: saveSignature(s.mocktails, recipe) },
+                    account.get().signupPending,
+                  ),
+                )
+              }
+              onContest={(contest) =>
+                setSave((s) => {
+                  const mocktails = recordContest(s.mocktails, contest);
+                  return mocktails
+                    ? payHobbyMilestones(
+                        { ...s, mocktails },
+                        account.get().signupPending,
+                      )
+                    : s;
+                })
               }
             />
           </LazyPanel>
