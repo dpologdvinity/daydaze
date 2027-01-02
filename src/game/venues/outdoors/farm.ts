@@ -17,8 +17,12 @@ import {
   cleanReceipts,
   type HarvestReceipt,
 } from "../../hobbies/harvestLedger.ts";
-import { dayOf } from "../../economy/challenges.ts";
 import { typedKeys } from "../../core/typed.ts";
+
+// UTC day number for the daily produce allowance (matches challenges.dayOf
+// without importing challenges -> prizes -> rooms, which would create a cycle).
+const DAY_MS = 86_400_000;
+const dayOf = (ms: number): number => Math.floor(ms / DAY_MS);
 
 /** The four crops that can be planted. */
 export type CropId = "carrot" | "tomato" | "corn" | "wheat";
