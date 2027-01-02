@@ -120,4 +120,14 @@ test("writeRush writes in place and applyRushInput scales throttle without mutat
   applyRushInput(input, target, out);
   assert.deepEqual(input, { throttle: 1, brake: 0.5, steer: -1 });
   assert.deepEqual(out, { throttle: 0.75, brake: 0.5, steer: -1 });
+
+  // non-finite heatStars and steer sanitize cleanly
+  assert.equal(computeRush(m, Number.NaN, 1, false).overload, 0);
+  assert.equal(computeRush(m, -2, 1, false).overload, 0);
+  applyRushInput({ throttle: 1, brake: 0, steer: Number.NaN }, target, out);
+  assert.equal(out.steer, 0);
+  applyRushInput({ throttle: 1, brake: 0, steer: 2 }, target, out);
+  assert.equal(out.steer, 1);
+  applyRushInput({ throttle: 1, brake: 0, steer: -2 }, target, out);
+  assert.equal(out.steer, -1);
 });
