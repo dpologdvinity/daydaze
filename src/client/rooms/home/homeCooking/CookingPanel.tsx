@@ -12,10 +12,10 @@ import {
   pantryCount,
   recipeIngredients,
   RECIPES,
-  RECIPE_IDS,
+  HOME_RECIPE_IDS,
   type CookAction,
   type CookingRun,
-  type RecipeId,
+  type HomeRecipeId,
 } from "../../../../game/hobbies/cooking.ts";
 import type { SaveV1 } from "../../../../game/save.ts";
 import { playSoundFile, preloadSounds } from "../../../../audio/soundFiles.ts";
@@ -53,7 +53,7 @@ export function CookingPanel({
       ]),
     [],
   );
-  const [recipe, setRecipe] = useState<RecipeId>("practice");
+  const [recipe, setRecipe] = useState<HomeRecipeId>("practice");
   const full = historyFull(save.cooking.history, accountHobby(save));
   const [run, setRun] = useState<CookingRun | null>(null);
   const active = useRef<CookingRun | null>(null);
@@ -91,8 +91,7 @@ export function CookingPanel({
     setRun(null);
   };
   const finished = run && run.step === RECIPES[run.recipe].steps.length;
-  const plated =
-    finished && save.cooking.last?.id === run.id ? run.recipe : null;
+  const plated = finished && save.cooking.last?.id === run.id ? recipe : null;
   useEffect(() => {
     cookingDisplay.set({ recipe, plated });
     return () => cookingDisplay.set({ recipe: null, plated: null });
@@ -146,7 +145,7 @@ export function CookingPanel({
             </p>
           )}
           <div className="game-row" role="group" aria-label="Recipes">
-            {RECIPE_IDS.map((id) => (
+            {HOME_RECIPE_IDS.map((id) => (
               <button
                 key={id}
                 type="button"

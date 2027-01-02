@@ -427,6 +427,11 @@ const CarMeetPanel = lazy(() =>
     default: m.CarMeetPanel,
   })),
 );
+const BakeryCakePanel = lazy(() =>
+  import("./rooms/shops/food/cakes/BakeryCakePanel.tsx").then((m) => ({
+    default: m.BakeryCakePanel,
+  })),
+);
 const ApartmentPanel = lazy(() =>
   import("./ui/panels/ApartmentPanel.tsx").then((m) => ({
     default: m.ApartmentPanel,
@@ -2381,6 +2386,11 @@ export function App() {
                 });
               }}
             />
+          </LazyPanel>
+        )}
+        {venue === "ube-bakery" && !driving.session && !driving.passenger && (
+          <LazyPanel>
+            <BakeryCakePanel save={save} onCook={onCook} />
           </LazyPanel>
         )}
         {here.room === "thrift-temple" && (

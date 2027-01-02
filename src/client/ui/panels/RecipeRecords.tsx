@@ -2,6 +2,10 @@
 // quality stay visible even when the ingredients have been eaten or sold.
 // Display only; the cooking rules are in `src/game/hobbies/cooking.ts`. Shown
 // on the Collections "Recipes" page and in the apartment's cooking panel.
+import {
+  describeCake,
+  isCakeRecipeId,
+} from "../../../game/hobbies/cakeDesign.ts";
 import type { JSX } from "react";
 import {
   RECIPE_IDS,
@@ -23,6 +27,12 @@ export function RecipeRecords({
     <ul className="recipe-records" aria-label="Recipe mastery">
       {RECIPE_IDS.map((id) => {
         const record = cooking.records[id];
+        const cake = isCakeRecipeId(id);
+        const design = cake
+          ? [...(cooking.history ?? [])]
+              .reverse()
+              .find((receipt) => receipt.recipe === id)?.design
+          : undefined;
         return (
           <li key={id}>
             <strong>{RECIPES[id].title}</strong>
@@ -36,6 +46,8 @@ export function RecipeRecords({
             ) : (
               <span>Undiscovered</span>
             )}
+            {cake && <small>Bake at Purple Pandesal Bakery</small>}
+            {design && <small>Last cake · {describeCake(design)}</small>}
           </li>
         );
       })}

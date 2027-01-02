@@ -480,6 +480,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // Sucre's Meshy ribbon counter, the face of the pastry case
   [
+    /^src\/(client\/rooms\/shops\/food\/cakes\/|game\/hobbies\/cake(?:Baking|Design)\.ts$)/,
+    "cake-workshop",
+  ],
+  [
     /^src\/client\/rooms\/shops\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
     ["patisserie", "patisserie-case"],
   ],

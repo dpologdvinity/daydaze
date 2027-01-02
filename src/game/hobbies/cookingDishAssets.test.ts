@@ -1,12 +1,12 @@
-// Each plated recipe has a licensed, self-contained model in all three tiers.
+// Each plated apartment recipe has a licensed, self-contained model in all three tiers.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../../scripts/pruneMorphs.ts";
 import { CREDITS } from "../core/credits.ts";
-import { RECIPE_IDS, type RecipeId } from "./cooking.ts";
+import { HOME_RECIPE_IDS, type HomeRecipeId } from "./cooking.ts";
 
-type Dish = RecipeId | "plate";
+type Dish = HomeRecipeId | "plate";
 import { isRecord } from "../core/typed.ts";
 
 const SOURCES: Record<Dish, string> = {
@@ -76,7 +76,7 @@ function stats(dish: Dish, detail: "low" | "medium" | "high") {
 test("plated home recipes have ordered, self-contained LODs and source credits", () => {
   const credits =
     CREDITS.find((group) => group.title === "3D models")?.entries ?? [];
-  for (const dish of [...RECIPE_IDS, "plate"] as const) {
+  for (const dish of [...HOME_RECIPE_IDS, "plate"] as const) {
     const low = stats(dish, "low");
     const medium = stats(dish, "medium");
     const high = stats(dish, "high");

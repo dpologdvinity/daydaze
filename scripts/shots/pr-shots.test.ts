@@ -903,3 +903,24 @@ test("the home aquascape folder maps to the apartment aquarium shot", () => {
     ["apartment-aquarium"],
   );
 });
+
+test("bakery mechanics and canvas select the active cake workshop shot", () => {
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/shops/food/cakes/BakeryCakePanel.tsx"], known),
+    ["cake-workshop"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/shops/food/cakes/CakePreview.tsx"], known),
+    ["cake-workshop"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["src/game/hobbies/cakeBaking.ts", "src/game/hobbies/cakeDesign.ts"],
+      known,
+    ),
+    ["cake-workshop"],
+  );
+});

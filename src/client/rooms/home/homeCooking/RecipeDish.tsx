@@ -4,7 +4,7 @@
 // `CookingDisplay.tsx` on the player's counter.
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import type { RecipeId } from "../../../../game/hobbies/cooking.ts";
+import type { HomeRecipeId } from "../../../../game/hobbies/cooking.ts";
 import type { StaticAssetDetail } from "../../../../game/graphics.ts";
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { Prop } from "../../shared/Prop.tsx";
@@ -12,7 +12,7 @@ import { useStaticAssetDetail } from "../../shared/useStaticAssetDetail.ts";
 
 /** Per recipe: the dish's footprint width in meters and whether it sits on a
  * separate plate model (the others are served in their own bowl). */
-const DISHES: Record<RecipeId, { width: number; plate: boolean }> = {
+const DISHES: Record<HomeRecipeId, { width: number; plate: boolean }> = {
   practice: { width: 0.16, plate: true },
   "tomato-salad": { width: 0.28, plate: false },
   "carrot-soup": { width: 0.24, plate: false },
@@ -28,7 +28,7 @@ function DishModel({
   recipe,
   detail,
 }: {
-  recipe: RecipeId;
+  recipe: HomeRecipeId;
   detail: StaticAssetDetail;
 }) {
   const canvas = useThree((state) => state.gl.domElement);
@@ -74,7 +74,7 @@ function DishFallback() {
 
 /** The finished `recipe` dish at the origin of its group. Starts on the plain
  * plate, then the low model, then better ones as the camera nears. */
-export function RecipeDish({ recipe }: { recipe: RecipeId }) {
+export function RecipeDish({ recipe }: { recipe: HomeRecipeId }) {
   const { group, detail } = useStaticAssetDetail();
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => invalidate(), [detail, invalidate, recipe]);

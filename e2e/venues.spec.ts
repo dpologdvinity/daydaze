@@ -2452,6 +2452,65 @@ test("the Purple Pandesal Bakery opens from a query and renders", async ({
   expect(errors).toEqual([]);
 });
 
+test("bakery cake commission uses real produce, decorates and records a recipe", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await seedSave(page, { garden: { produce: { strawberry: 2 } } });
+  const now = Date.UTC(2027, 0, 2, 12);
+  await page.clock.setFixedTime(new Date(now));
+  await page.goto(`${STILL}&room=ube-bakery&time=12:00`);
+  await expect(roomTitle(page)).toHaveText("Purple Pandesal Bakery", {
+    timeout: 150_000,
+  });
+  await page
+    .getByRole("button", { name: "Cake workshop", exact: true })
+    .click();
+  const panel = page.getByRole("region", { name: "Cake workshop" });
+  await expect(
+    panel.getByRole("list", { name: "Cake ingredients" }),
+  ).toContainText("strawberry: 2 / 2");
+  await panel.getByRole("button", { name: "Start commission" }).click();
+  await page.clock.setFixedTime(new Date(now + 1500));
+  await panel.getByRole("button", { name: "Stop mixing" }).click();
+  await page.clock.setFixedTime(new Date(now + 4000));
+  await panel.getByRole("button", { name: "Take out cake" }).click();
+  for (const [label, value] of Object.entries({
+    shape: "heart",
+    frosting: "berry",
+    piping: "rosettes",
+    topping: "strawberries",
+    layers: "two",
+  }))
+    await panel.getByLabel(label, { exact: true }).selectOption(value);
+  await expect(panel.getByRole("status")).toContainText("5/5");
+  await expect(
+    panel.getByRole("img", { name: /heart · two layers/ }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Finish cake" }).click();
+  await expect(
+    panel.getByRole("status", { name: "Cake result" }),
+  ).toContainText("Quality 100%");
+  await expect(
+    panel.getByRole("status", { name: "Cake result" }),
+  ).toContainText("Recipe recorded");
+  await panel
+    .getByRole("button", { name: "Choose another commission" })
+    .click();
+  await expect(
+    panel.getByRole("list", { name: "Cake ingredients" }),
+  ).toContainText("strawberry: 0 / 2");
+  await page.reload();
+  await (await fromMenu(page, "Collections")).click();
+  const book = page.getByRole("dialog", { name: "Collections" });
+  await book.getByRole("button", { name: "Recipes" }).click();
+  const recipe = book
+    .getByRole("listitem")
+    .filter({ hasText: "Strawberry celebration cake" });
+  await expect(recipe).toContainText("Best 100%");
+  await expect(recipe).toContainText("heart · two layers");
+});
+
 test("beach volleyball at the city net: first to seven pays a prize", async ({
   page,
 }) => {

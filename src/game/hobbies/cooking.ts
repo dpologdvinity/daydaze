@@ -22,6 +22,12 @@ import {
   type GardenCropId,
   type GardenSave,
 } from "../venues/outdoors/garden.ts";
+import {
+  cleanCakeDesign,
+  isCakeRecipeId,
+  type CakeDesign,
+  type CakeRecipeId,
+} from "./cakeDesign.ts";
 import { isRecord, typedKeys } from "../core/typed.ts";
 
 /** The produce a recipe can call for: the farm's groceries and the garden's produce. */
@@ -47,7 +53,7 @@ type Recipe = {
 };
 
 /** Every recipe by id; `practice` needs no ingredients. */
-export const RECIPES = {
+const HOME_RECIPES = {
   practice: {
     title: "Practice toast",
     ingredients: {},
@@ -84,6 +90,30 @@ export const RECIPES = {
     steps: ["wash", "chop", "mix", "plate"],
   },
 } as const satisfies Record<string, Recipe>;
+
+/** The licensed plated models belong to the original apartment menu. Cakes
+ * have their own decorating canvas in Purple Pandesal Bakery. */
+export type HomeRecipeId = keyof typeof HOME_RECIPES;
+export const HOME_RECIPE_IDS = typedKeys(HOME_RECIPES);
+
+const BAKERY_RECIPES = {
+  "cake-berry": {
+    title: "Strawberry celebration cake",
+    ingredients: { strawberry: 2 },
+    steps: ["mix", "heat", "mix", "plate"],
+  },
+  "cake-carrot": {
+    title: "Carrot spice layer cake",
+    ingredients: { carrot: 2, wheat: 1 },
+    steps: ["mix", "heat", "mix", "plate"],
+  },
+  "cake-golden": {
+    title: "Golden sponge cake",
+    ingredients: { corn: 1, wheat: 1 },
+    steps: ["mix", "heat", "mix", "plate"],
+  },
+} as const satisfies Record<CakeRecipeId, Recipe>;
+export const RECIPES = { ...HOME_RECIPES, ...BAKERY_RECIPES };
 export type RecipeId = keyof typeof RECIPES;
 /** The recipe ids, in catalog order. */
 export const RECIPE_IDS = typedKeys(RECIPES);
@@ -100,6 +130,7 @@ type CompletedRecipe = HobbyReceipt & {
   recipe: RecipeId;
   score: number;
   materials?: RecipeMaterials;
+  design?: CakeDesign;
 };
 /** The player's cooking journal. */
 export type CookingSave = {
@@ -107,7 +138,12 @@ export type CookingSave = {
   records: Partial<Record<RecipeId, RecipeRecord>>;
   /** Total completed runs across recipes; the next run's expected `sequence`. */
   sequence: number;
-  last: { id: string; recipe: RecipeId; score: number } | null;
+  last: {
+    id: string;
+    recipe: RecipeId;
+    score: number;
+    design?: CakeDesign;
+  } | null;
   /** Recent receipts (trimmed), used to recognize a run already counted. */
   history?: CompletedRecipe[];
 };
@@ -176,6 +212,10 @@ export function cleanCooking(value: unknown): CookingSave {
       )
         continue;
       const materials = cleanRecipeMaterials(entry.materials, entry.recipe);
+      const design = isCakeRecipeId(entry.recipe)
+        ? cleanCakeDesign(entry.design)
+        : undefined;
+      if (isCakeRecipeId(entry.recipe) && !design) continue;
       history.push({
         id: entry.id,
         recipe: entry.recipe,
@@ -184,8 +224,13 @@ export function cleanCooking(value: unknown): CookingSave {
         ...(entry.confirmed === true ? { confirmed: true } : {}),
         ...(entry.accountPending === true ? { accountPending: true } : {}),
         ...(materials ? { materials } : {}),
+        ...(design ? { design } : {}),
       });
     }
+  const lastDesign =
+    isRecord(last) && isCakeRecipeId(last.recipe)
+      ? cleanCakeDesign(last.design)
+      : undefined;
   return {
     records,
     sequence,
@@ -196,7 +241,12 @@ export function cleanCooking(value: unknown): CookingSave {
       isRecipeId(last.recipe) &&
       !!records[last.recipe] &&
       validScore(last.score)
-        ? { id: last.id, recipe: last.recipe, score: last.score }
+        ? {
+            id: last.id,
+            recipe: last.recipe,
+            score: last.score,
+            ...(lastDesign ? { design: lastDesign } : {}),
+          }
         : null,
   };
 }
@@ -285,6 +335,8 @@ export type CookingRun = {
   accountPending?: true;
   confirmed?: true;
   recipe: RecipeId;
+  /** Cake-only bounded decoration data for the completed receipt. */
+  design?: CakeDesign;
   /** The journal's `sequence` when the run began; stale runs are refused. */
   sequence: number;
   /** Index of the next step to answer. */
@@ -322,6 +374,10 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
   save: T,
   run: CookingRun,
 ): T {
+  const design = isCakeRecipeId(run.recipe)
+    ? cleanCakeDesign(run.design)
+    : undefined;
+  if (isCakeRecipeId(run.recipe) && !design) return save;
   if (
     run.sequence !== save.cooking.sequence ||
     save.cooking.history?.some((entry) => entry.id === run.id) ||
@@ -364,7 +420,12 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
         },
       },
       sequence: save.cooking.sequence + 1,
-      last: { id: run.id, recipe: run.recipe, score: run.score },
+      last: {
+        id: run.id,
+        recipe: run.recipe,
+        score: run.score,
+        ...(design ? { design } : {}),
+      },
       history: trimHistory([
         ...(save.cooking.history ?? []),
         {
@@ -373,6 +434,7 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
           score: run.score,
           sequence: save.cooking.sequence + 1,
           ...(ingredients.length ? { materials } : {}),
+          ...(design ? { design } : {}),
           ...(run.accountPending ? { accountPending: true as const } : {}),
           ...(run.confirmed ? { confirmed: true as const } : {}),
         },
@@ -430,6 +492,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
       id: entry.id,
       recipe: entry.recipe,
       score: entry.score,
+      ...(entry.design ? { design: entry.design } : {}),
       ...(entry.accountPending ? { accountPending: true } : {}),
       ...(entry.confirmed ? { confirmed: true } : {}),
       sequence: merged.cooking.sequence,
