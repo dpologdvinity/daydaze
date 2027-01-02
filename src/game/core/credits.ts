@@ -4400,7 +4400,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow and Slick side part preserve their full source geometry and original materials; the other styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop, Long slicked back and Tousled flow hairstyles: untextured source sculpts. Tousled flow, Slick side part, Shaggy mullet, Messy quiff, Slicked-back undercut and French crop fade preserve their full source geometry and original materials; earlier styles use the strand image. The Man bun is fitted by its own crown and grown from the scalp. Brushed-up crop and Slick side part use a source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Long Wavy Hair",

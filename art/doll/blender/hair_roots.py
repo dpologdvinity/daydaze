@@ -141,6 +141,8 @@ ROOTS = {
     "edges": dict(babies=520),
     # the undercut: hair on top only
     "shaved-sides": dict(cover="top", babies=0),
+    "slick-undercut": dict(cover="fade", babies=0),
+    "french-crop-fade": dict(cover="fade", babies=0),
     "mohawk": dict(cover="strip", babies=0),
     # a buzz cut: hair everywhere, just very short; a crisp edge
     "buzz": dict(babies=90),
