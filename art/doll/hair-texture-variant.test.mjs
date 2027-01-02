@@ -77,8 +77,10 @@ test("resizes only large images while preserving geometry and alpha metadata", a
       { bufferView: 0, mimeType: "image/png" },
       { bufferView: 2, mimeType: "image/png" },
     ],
+    extensionsUsed: ["KHR_materials_ior"],
     materials: [
       {
+        extensions: { KHR_materials_ior: { ior: 1.55 } },
         alphaMode: "BLEND",
         pbrMetallicRoughness: { baseColorFactor: [0.1, 0.2, 0.3, 0.5] },
       },
@@ -86,6 +88,7 @@ test("resizes only large images while preserving geometry and alpha metadata", a
   };
   const result = unpack(await textureVariant(glb(json, bin), 1024));
   assert.deepEqual(result.json.materials, json.materials);
+  assert.deepEqual(result.json.extensionsUsed, json.extensionsUsed);
   const v = result.json.bufferViews;
   assert.deepEqual(
     result.bin.subarray(v[1].byteOffset, v[1].byteOffset + v[1].byteLength),
